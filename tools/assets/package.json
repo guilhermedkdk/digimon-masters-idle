@@ -1,0 +1,8 @@
+{
+  "name": "@dmi/assets",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc"
+  }
+}

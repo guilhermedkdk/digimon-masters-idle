@@ -1,0 +1,35 @@
+:root {
+  --night: #0b1a33;
+  --grid: #13305c;
+  --data: #4fd1ff;
+  --ink: #e8f4ff;
+
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 30%, var(--grid), var(--night) 70%);
+  font-family: system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+body {
+  margin: 0;
+}
+
+.home {
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  min-height: 100dvh;
+  padding: 1rem;
+  text-align: center;
+}
+
+.home h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 8vw, 3rem);
+  color: var(--data);
+}
+
+.home p {
+  margin: 0;
+  opacity: 0.8;
+}
