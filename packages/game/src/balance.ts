@@ -63,3 +63,11 @@ export const GRADE_ODDS = {
   SS: 9,
   SSS: 1,
 } as const satisfies Record<Grade, number>
+
+// Provisional odds per attempt, in per mille: up to +4 nothing breaks; from +5 an attempt can
+// destroy the egg. Protection changes only the consequence of a destruction (GDD 8.3).
+export const UPGRADE_ODDS = {
+  safe: { success: 800, failure: 200, destroyed: 0 },
+  risky: { success: 500, failure: 350, destroyed: 150 },
+} as const
+export const FIRST_RISKY_UPGRADE = 5 // provisional: "around +5" was only an example
