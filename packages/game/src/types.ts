@@ -4,6 +4,43 @@ export type Stage = 'rookie' | 'champion' | 'ultimate'
 /** The franchise type that changes damage between an attacker and a target. */
 export type Affinity = 'vaccine' | 'data' | 'virus' | 'free'
 
+/** An egg's letter, fixed and visible; it sets the size range (GDD 8). */
+export type Grade = 'D' | 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS'
+
+/** An egg of one line, which hatches that line's rookie. `upgrade` goes from 0 to 10. */
+export interface Egg {
+  line: string
+  grade: Grade
+  upgrade: number
+}
+
+/**
+ * A Digimon an account owns. `origin` records the egg it hatched from, with no effect on play;
+ * it is null for starters and fusions.
+ */
+export interface Digimon {
+  species: string
+  level: number
+  /** In percent, from 80 to 180, fixed after hatching. */
+  size: number
+  origin: Pick<Egg, 'grade' | 'upgrade'> | null
+}
+
+/** One edge of the evolution graph: the level and the chip it asks for. */
+export interface Evolution {
+  from: string
+  to: string
+  level: number
+  chip: string
+}
+
+/** Two Champions that fuse into an Ultimate, both at least at `level`. */
+export interface FusionRecipe {
+  parents: readonly [string, string]
+  result: string
+  level: number
+}
+
 /** The four combat stats. */
 export type StatName = 'hp' | 'atk' | 'ski' | 'def'
 

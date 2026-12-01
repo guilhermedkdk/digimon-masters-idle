@@ -1,5 +1,15 @@
 export { simulateBattle } from './battle'
 export { affinity, mitigation } from './damage'
+export {
+  type ExchangeResult,
+  exchangeData,
+  hatch,
+  hatchDurationMs,
+  sizeRange,
+  type UpgradeResult,
+  upgradeEgg,
+} from './eggs'
+export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
 export { growth, naturalStats } from './stats'
 export type {
   Affinity,
@@ -10,9 +20,14 @@ export type {
   BattleMode,
   Combatant,
   Curve,
+  Digimon,
   Effect,
+  Egg,
   EnemyTarget,
+  Evolution,
   FighterRef,
+  FusionRecipe,
+  Grade,
   Magnitude,
   Modifiable,
   Passive,
