@@ -116,18 +116,21 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
     { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 } },
   ])
 
-  // Gabumon's placeholder skill: 65 SKI × 0.5 / 1.2 = 27.08 → 27. Pepper Breath:
-  // 2.5 × 35 SKI × 0.5 × 1.2 = 52.5 → 53 (formulas 3.8).
-  const skillHits = log.events.filter((event) => event.kind === 'hit' && event.cause === 'skill')
-  expect(skillHits.slice(0, 2)).toEqual([
+  // Formulas 3.8: Blue Blaster cuts DEF 50 → 40 for 4 s at SKI 65, so mitigation drops to 45%
+  // and Pepper Breath deals 2.5 × 35 × 0.55 × 1.2 (Vaccine on Virus) = 57.75 → 58.
+  const skillEffects = log.events.filter(
+    (event) => (event.kind === 'hit' && event.cause === 'skill') || event.kind === 'modifier',
+  )
+  expect(skillEffects.slice(0, 2)).toEqual([
     {
-      kind: 'hit',
+      kind: 'modifier',
       atMs: 8300,
       source: { side: 'ally', slot: 1 },
       target: { side: 'enemy', slot: 1 },
-      cause: 'skill',
-      damage: 27,
-      hp: 123,
+      property: 'def',
+      direction: 'debuff',
+      intensity: 0.2,
+      untilMs: 12_300,
     },
     {
       kind: 'hit',
@@ -135,8 +138,8 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
       source: { side: 'ally', slot: 2 },
       target: { side: 'enemy', slot: 1 },
       cause: 'skill',
-      damage: 53,
-      hp: 70,
+      damage: 58,
+      hp: 92,
     },
   ])
 
@@ -147,6 +150,18 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
   )
   expect(basicTimes.filter((atMs) => atMs > 7500 && atMs < 10_200)).toEqual([])
   expect(basicTimes.filter((atMs) => atMs >= 10_200).slice(0, 2)).toEqual([11_700, 12_200])
+})
+
+test('SKI stretches a fixed-intensity debuff along the compressed curve', () => {
+  // Formulas 3.8: Blue Blaster lasts 4.325 s for a size-100 rookie at level 100.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quietGabumon, { level: 100 }), fighter(quietAgumon)],
+    enemies: [fighter(virusTarget)],
+  })
+
+  const debuff = log.events.find((event) => event.kind === 'modifier')
+  expect(debuff).toMatchObject({ atMs: 8300, intensity: 0.2, untilMs: 8300 + 4325 })
 })
 
 test('an executor that falls mid-skill loses its effect, and the next skill starts at once', () => {

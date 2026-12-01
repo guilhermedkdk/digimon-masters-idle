@@ -18,10 +18,47 @@ export interface Basic {
 }
 
 /** Who a hostile effect lands on. */
-export type EnemyTarget = 'firstEnemy'
+export type EnemyTarget = 'firstEnemy' | 'allEnemies'
 
-/** What a skill does: exactly one effect (GDD H1). */
-export type Effect = { kind: 'damage'; target: EnemyTarget; coefficient: number }
+/** Who a friendly effect lands on; the executor counts as an ally. */
+export type AllyTarget = 'firstAlly' | 'allAllies' | 'self'
+
+/**
+ * The compressed curve of formulas 3.1.1: `min + (max − min) × x / (1 + x)`, with
+ * `x = (SKI / k)^p`. It grows with SKI and never reaches `max`.
+ */
+export interface Curve {
+  min: number
+  max: number
+  k: number
+  p: number
+}
+
+/** What a buff raises or a debuff lowers. `basicRate` is how often basics come. */
+export type Modifiable = 'atk' | 'ski' | 'def' | 'basicRate'
+
+/** SKI scales either the intensity or the duration of an effect, never both (GDD H7). */
+export type Magnitude =
+  | { scales: 'intensity'; intensity: Curve; durationMs: number }
+  | { scales: 'duration'; intensity: number; durationMs: Curve }
+
+/** What a skill does: exactly one effect, in one of seven categories (GDD H1). */
+export type Effect =
+  | { kind: 'damage'; target: EnemyTarget; coefficient: number }
+  | { kind: 'heal'; target: AllyTarget; coefficient: number }
+  | { kind: 'shield'; target: AllyTarget; coefficient: number; durationMs: number }
+  | { kind: 'buff'; target: AllyTarget; property: Modifiable; magnitude: Magnitude }
+  | { kind: 'debuff'; target: EnemyTarget; property: Modifiable; magnitude: Magnitude }
+  /** Stops basics and the start of skills; fixed intensity, duration by SKI. */
+  | { kind: 'control'; target: EnemyTarget; durationMs: Curve }
+  /** Each tick deals a fraction of the target's max HP, through DEF and affinity (GDD H9). */
+  | {
+      kind: 'dot'
+      target: EnemyTarget
+      fractionOfMaxHp: number
+      tickMs: number
+      durationMs: Curve
+    }
 
 /** A species' special action, used only in boss battles in the MVP. */
 export interface Skill {
@@ -75,11 +112,41 @@ export type BattleEvent =
       atMs: number
       source: FighterRef
       target: FighterRef
-      cause: 'basic' | 'skill'
+      cause: 'basic' | 'skill' | 'dot'
       damage: number
+      /** The part of the damage a shield took; present only when a shield absorbed some. */
+      absorbed?: number
       /** The target's HP after the hit. */
       hp: number
     }
+  | {
+      kind: 'heal'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      amount: number
+      hp: number
+    }
+  | {
+      kind: 'shield'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      amount: number
+      untilMs: number
+    }
+  | {
+      kind: 'modifier'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      property: Modifiable
+      direction: 'buff' | 'debuff'
+      intensity: number
+      untilMs: number
+    }
+  | { kind: 'control'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  | { kind: 'dot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'defeat'; atMs: number; fighter: FighterRef }
   /** A side's bar after a change, in tenths of a point. Boss battles only. */
   | { kind: 'energy'; atMs: number; side: Side; energy: number }

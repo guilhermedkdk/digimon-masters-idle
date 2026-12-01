@@ -1,0 +1,180 @@
+import { expect, test } from 'vitest'
+import { type BattleLog, type Effect, type Sheet, simulateBattle } from '../src'
+import { agumon, fighter, quiet, terriermon, virusTarget, wormmon } from './fixtures'
+
+function basicTimes(log: BattleLog, side: 'ally' | 'enemy', slot: 1 | 2 | 3) {
+  return log.events.flatMap((event) =>
+    event.kind === 'hit' &&
+    event.cause === 'basic' &&
+    event.source.side === side &&
+    event.source.slot === slot
+      ? [event.atMs]
+      : [],
+  )
+}
+
+/**
+ * A quiet Agumon whose first basic fills the bar, so its skill starts at 2 s, lands at 3 s
+ * and the sequence ends at 3.5 s.
+ */
+function caster(effect: Effect): Sheet {
+  return {
+    ...quiet(agumon),
+    basic: { intervalMs: 2000, energy: 1000, coefficient: 0 },
+    skill: { ...agumon.skill, effect },
+  }
+}
+
+test('a slow stretches the basic clock without losing its progress', () => {
+  // Wormmon fills the bar at 12 s; Sticky Net lands at 12.7 s on every enemy for 4 s (SKI 75).
+  // Each enemy had charged 700 of its 2000 ms: the rest takes 1300 / 0.8 = 1625 ms, so 14.325 s.
+  // From there, 2375 ms at 0.8 charge 1900 ms by 16.7 s, and the last 100 ms come at full rate.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quiet(wormmon))],
+    enemies: [fighter(virusTarget), fighter(virusTarget)],
+  })
+
+  for (const slot of [1, 2] as const) {
+    expect(basicTimes(log, 'enemy', slot).filter((atMs) => atMs > 12_000 && atMs < 19_000)).toEqual(
+      [14_325, 16_800, 18_800],
+    )
+  }
+  expect(
+    log.events.filter((event) => event.kind === 'modifier' && event.atMs === 12_700),
+  ).toHaveLength(2)
+  expect(log.events.find((event) => event.kind === 'modifier')).toMatchObject({
+    atMs: 12_700,
+    property: 'basicRate',
+    untilMs: 16_700,
+  })
+})
+
+test('a stun pauses the basic clock and resumes it where it stopped', () => {
+  // Terriermon fills the bar at 10.8 s; Terrier Tornado lands at 11.5 s for 1.5 s (SKI 55).
+  // The enemy had charged 1500 ms; it resumes at 13 s and fires 500 ms later.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quiet(terriermon))],
+    enemies: [fighter(virusTarget)],
+  })
+
+  expect(
+    basicTimes(log, 'enemy', 1)
+      .filter((atMs) => atMs > 10_000)
+      .slice(0, 2),
+  ).toEqual([13_500, 15_500])
+  expect(log.events.find((event) => event.kind === 'control')).toMatchObject({
+    atMs: 11_500,
+    untilMs: 13_000,
+  })
+})
+
+test('damage over time ticks each second through DEF and affinity, the last tick at expiry', () => {
+  // 2% of 150 HP = 3 raw, × 0.5 for DEF 50, × 1.2 for Vaccine on Virus = 1.8 → 2. With SKI 35
+  // and k = 35 the curve gives 4 s, so ticks land at 4, 5, 6 and 7 s (formulas 3.1.2).
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [
+      fighter(
+        caster({
+          kind: 'dot',
+          target: 'firstEnemy',
+          fractionOfMaxHp: 0.02,
+          tickMs: 1000,
+          durationMs: { min: 2000, max: 6000, k: 35, p: 0.2 },
+        }),
+      ),
+    ],
+    enemies: [fighter(virusTarget)],
+  })
+
+  // The caster recasts at 6.5 s, whose ticks fall on the half seconds until 10.5 s.
+  const ticks = log.events.flatMap((event) =>
+    event.kind === 'hit' && event.cause === 'dot' ? [[event.atMs, event.damage]] : [],
+  )
+  expect(ticks.filter(([atMs = 0]) => atMs <= 8000 && atMs % 1000 === 0)).toEqual([
+    [4000, 2],
+    [5000, 2],
+    [6000, 2],
+    [7000, 2],
+  ])
+})
+
+test('a shield absorbs damage after DEF and affinity', () => {
+  // The shield holds 0.6 × 35 SKI = 21. The enemy hits at 4 s for
+  // 100 ATK × (1 − 0.9·35/75) / 1.2 (Virus on Vaccine) = 48.3 → 48: 21 absorbed, 27 lost.
+  const bruiser: Sheet = {
+    ...virusTarget,
+    distribution: { hp: 0.3, atk: 0.5, ski: 0, def: 0.2 },
+    basic: { ...virusTarget.basic, intervalMs: 4000 },
+  }
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [
+      fighter(caster({ kind: 'shield', target: 'self', coefficient: 0.6, durationMs: 5000 })),
+    ],
+    enemies: [fighter(bruiser)],
+  })
+
+  expect(log.events.find((event) => event.kind === 'shield')).toMatchObject({
+    atMs: 3000,
+    amount: 21,
+    untilMs: 8000,
+  })
+  expect(log.events.find((event) => event.kind === 'hit' && event.atMs === 4000)).toMatchObject({
+    damage: 48,
+    absorbed: 21,
+    hp: 38,
+  })
+})
+
+test('healing never goes past max HP', () => {
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(caster({ kind: 'heal', target: 'self', coefficient: 1 }), { hp: 50 })],
+    enemies: [fighter(virusTarget)],
+  })
+
+  expect(log.events.find((event) => event.kind === 'heal')).toMatchObject({
+    atMs: 3000,
+    amount: 15,
+    hp: 65,
+  })
+})
+
+test('a buff raises the stat only while it lasts', () => {
+  // Two basics fill the bar at 4 s; +50% ATK lands at 5 s for 4 s and basics restart at 5.5 s,
+  // so 7.5 s is buffed and 9.5 s is not. Agumon on the Virus target: 65 × 0.5 × 1.2 = 39, and
+  // 97.5 × 0.5 × 1.2 = 58.5 → 59 while buffed.
+  const buffer: Sheet = {
+    ...caster({
+      kind: 'buff',
+      target: 'self',
+      property: 'atk',
+      magnitude: {
+        scales: 'duration',
+        intensity: 0.5,
+        durationMs: { min: 2000, max: 6000, k: 35, p: 0.2 },
+      },
+    }),
+    basic: { intervalMs: 2000, energy: 500, coefficient: 1 },
+  }
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(buffer)],
+    enemies: [fighter(virusTarget)],
+  })
+
+  const damages = log.events.flatMap((event) =>
+    event.kind === 'hit' && event.cause === 'basic' && event.source.side === 'ally'
+      ? [[event.atMs, event.damage]]
+      : [],
+  )
+  expect(damages.slice(0, 4)).toEqual([
+    [2000, 39],
+    [4000, 39],
+    [7500, 59],
+    [9500, 39],
+  ])
+})

@@ -2,26 +2,51 @@ import { ENERGY_CAPACITY, MAX_BATTLE_MS } from './balance'
 import { affinity, mitigation } from './damage'
 import { naturalStats } from './stats'
 import type {
+  AllyTarget,
   BattleEvent,
   BattleLog,
   BattleMode,
   Combatant,
+  Curve,
+  Effect,
+  EnemyTarget,
   FighterRef,
+  Magnitude,
+  Modifiable,
   Sheet,
   Side,
   Stats,
   Team,
 } from './types'
 
+interface Modifier {
+  property: Modifiable
+  direction: 'buff' | 'debuff'
+  intensity: number
+  expiresAt: number
+}
+
+interface Dot {
+  source: Fighter
+  fraction: number
+  tickMs: number
+  nextTickAt: number
+  expiresAt: number
+}
+
 interface Fighter {
   ref: FighterRef
   sheet: Sheet
   level: number
-  stats: Stats
+  natural: Stats
   maxHp: number
   hp: number
-  /** Milliseconds of the basic interval already charged. */
+  /** Milliseconds of the basic interval already charged, at the normal rate. */
   basicProgress: number
+  modifiers: Modifier[]
+  shield: { amount: number; expiresAt: number } | null
+  stunnedUntil: number
+  dots: Dot[]
 }
 
 interface Execution {
@@ -42,18 +67,22 @@ interface SideState {
 const SLOTS = [1, 2, 3] as const
 
 function createFighter(combatant: Combatant, side: Side, index: number): Fighter {
-  const stats = naturalStats({ ...combatant.sheet, level: combatant.level, size: combatant.size })
-  const maxHp = Math.max(1, Math.round(stats.hp))
+  const natural = naturalStats({ ...combatant.sheet, level: combatant.level, size: combatant.size })
+  const maxHp = Math.max(1, Math.round(natural.hp))
   const hp = Math.min(maxHp, Math.max(0, Math.round(combatant.hp ?? maxHp)))
   const slot = SLOTS[index] ?? 3
   return {
     ref: { side, slot },
     sheet: combatant.sheet,
     level: combatant.level,
-    stats,
+    natural,
     maxHp,
     hp,
     basicProgress: 0,
+    modifiers: [],
+    shield: null,
+    stunnedUntil: 0,
+    dots: [],
   }
 }
 
@@ -61,25 +90,23 @@ function isAlive(fighter: Fighter): boolean {
   return fighter.hp > 0
 }
 
-/** Damage after DEF and affinity, rounded; anything positive deals at least 1. */
-function finalDamage(raw: number, source: Fighter, target: Fighter): number {
-  if (raw <= 0) return 0
-  const reduced =
-    raw *
-    (1 -
-      mitigation({
-        defense: target.stats.def,
-        attackerLevel: source.level,
-        defenderLevel: target.level,
-      })) *
-    affinity({ attacker: source.sheet.affinity, target: target.sheet.affinity })
-  return Math.max(1, Math.round(reduced))
+/** The compressed curve of formulas 3.1.1 at a given SKI. */
+function curveAt(curve: Curve, ski: number): number {
+  const x = (Math.max(0, ski) / curve.k) ** curve.p
+  return curve.min + (curve.max - curve.min) * (x / (1 + x))
+}
+
+/** Intensity and duration of a buff or debuff, with SKI scaling exactly one of them. */
+function magnitudeAt(magnitude: Magnitude, ski: number) {
+  return magnitude.scales === 'intensity'
+    ? { intensity: curveAt(magnitude.intensity, ski), durationMs: magnitude.durationMs }
+    : { intensity: magnitude.intensity, durationMs: Math.round(curveAt(magnitude.durationMs, ski)) }
 }
 
 /**
  * Runs one battle to the end, deterministically: same input, same log. Time is in whole
- * milliseconds and nobody acts at instant zero. At the same instant allies act before enemies,
- * a side's skill sequence before its basics, and fighters by slot.
+ * milliseconds and nobody acts at instant zero. At the same instant allies act before enemies;
+ * within a side the skill sequence comes first, then damage over time, then basics by slot.
  */
 export function simulateBattle(input: {
   mode: BattleMode
@@ -110,12 +137,64 @@ export function simulateBattle(input: {
   const opponentsOf = (fighter: Fighter) => (fighter.ref.side === 'ally' ? enemies : allies)
   const isDown = (side: SideState) => !side.fighters.some(isAlive)
   const isOver = () => isDown(allies) || isDown(enemies)
+  const isStunned = (fighter: Fighter) => fighter.stunnedUntil > now
 
-  function hit(source: Fighter, raw: number, cause: 'basic' | 'skill') {
-    const target = opponentsOf(source).fighters.find(isAlive)
-    if (!target) return
-    const damage = finalDamage(raw, source, target)
-    target.hp = Math.max(0, target.hp - damage)
+  /** The strongest active modifier in one direction; weaker ones wait with their own timers. */
+  function strongest(fighter: Fighter, property: Modifiable, direction: 'buff' | 'debuff') {
+    let best = 0
+    for (const modifier of fighter.modifiers) {
+      if (modifier.property !== property || modifier.direction !== direction) continue
+      if (modifier.expiresAt > now) best = Math.max(best, modifier.intensity)
+    }
+    return best
+  }
+
+  function modified(fighter: Fighter, property: Modifiable, base: number) {
+    return (
+      base *
+      (1 + strongest(fighter, property, 'buff')) *
+      (1 - strongest(fighter, property, 'debuff'))
+    )
+  }
+
+  const effective = (fighter: Fighter, stat: 'atk' | 'ski' | 'def') =>
+    modified(fighter, stat, fighter.natural[stat])
+
+  /** How fast the basic interval charges: 0 while stunned, below 1 while slowed. */
+  const basicRate = (fighter: Fighter) =>
+    isStunned(fighter) ? 0 : modified(fighter, 'basicRate', 1)
+
+  function enemyTargets(source: Fighter, target: EnemyTarget): Fighter[] {
+    const living = opponentsOf(source).fighters.filter(isAlive)
+    return target === 'allEnemies' ? living : living.slice(0, 1)
+  }
+
+  function allyTargets(source: Fighter, target: AllyTarget): Fighter[] {
+    if (target === 'self') return isAlive(source) ? [source] : []
+    const living = sideOf(source).fighters.filter(isAlive)
+    return target === 'allAllies' ? living : living.slice(0, 1)
+  }
+
+  function hit(source: Fighter, target: Fighter, raw: number, cause: 'basic' | 'skill' | 'dot') {
+    let damage = 0
+    if (raw > 0) {
+      const reduced =
+        raw *
+        (1 -
+          mitigation({
+            defense: effective(target, 'def'),
+            attackerLevel: source.level,
+            defenderLevel: target.level,
+          })) *
+        affinity({ attacker: source.sheet.affinity, target: target.sheet.affinity })
+      damage = Math.max(1, Math.round(reduced))
+    }
+    let absorbed = 0
+    if (target.shield && target.shield.expiresAt > now) {
+      absorbed = Math.min(damage, target.shield.amount)
+      target.shield.amount -= absorbed
+    }
+    target.hp = Math.max(0, target.hp - (damage - absorbed))
     events.push({
       kind: 'hit',
       atMs: now,
@@ -123,6 +202,7 @@ export function simulateBattle(input: {
       target: target.ref,
       cause,
       damage,
+      ...(absorbed > 0 ? { absorbed } : {}),
       hp: target.hp,
     })
     if (target.hp === 0) defeat(target)
@@ -155,7 +235,8 @@ export function simulateBattle(input: {
       for (const each of side.fighters) each.basicProgress = 0
       return
     }
-    if (!isAlive(fighter)) {
+    // A fallen or stunned Digimon cannot start its skill, so the sequence moves on.
+    if (!isAlive(fighter) || isStunned(fighter)) {
       startNextSkill(side)
       return
     }
@@ -169,9 +250,116 @@ export function simulateBattle(input: {
     events.push({ kind: 'skillStart', atMs: now, fighter: fighter.ref })
   }
 
-  function applySkill(fighter: Fighter) {
-    const { effect } = fighter.sheet.skill
-    hit(fighter, fighter.stats.ski * effect.coefficient, 'skill')
+  function applySkill(source: Fighter, effect: Effect) {
+    const ski = effective(source, 'ski')
+    switch (effect.kind) {
+      case 'damage':
+        for (const target of enemyTargets(source, effect.target)) {
+          hit(source, target, ski * effect.coefficient, 'skill')
+        }
+        return
+      case 'heal':
+        for (const target of allyTargets(source, effect.target)) {
+          const amount = Math.min(target.maxHp - target.hp, Math.round(ski * effect.coefficient))
+          target.hp += amount
+          events.push({
+            kind: 'heal',
+            atMs: now,
+            source: source.ref,
+            target: target.ref,
+            amount,
+            hp: target.hp,
+          })
+        }
+        return
+      case 'shield':
+        for (const target of allyTargets(source, effect.target)) {
+          const amount = Math.round(ski * effect.coefficient)
+          const remaining =
+            target.shield && target.shield.expiresAt > now ? target.shield.amount : 0
+          // Shields never add up: a new one replaces the current only when it is larger (H11).
+          if (amount <= remaining) continue
+          target.shield = { amount, expiresAt: now + effect.durationMs }
+          events.push({
+            kind: 'shield',
+            atMs: now,
+            source: source.ref,
+            target: target.ref,
+            amount,
+            untilMs: now + effect.durationMs,
+          })
+        }
+        return
+      case 'buff':
+      case 'debuff': {
+        const direction = effect.kind
+        const targets =
+          effect.kind === 'buff'
+            ? allyTargets(source, effect.target)
+            : enemyTargets(source, effect.target)
+        const { intensity, durationMs } = magnitudeAt(effect.magnitude, ski)
+        for (const target of targets) {
+          target.modifiers.push({
+            property: effect.property,
+            direction,
+            intensity,
+            expiresAt: now + durationMs,
+          })
+          events.push({
+            kind: 'modifier',
+            atMs: now,
+            source: source.ref,
+            target: target.ref,
+            property: effect.property,
+            direction,
+            intensity,
+            untilMs: now + durationMs,
+          })
+        }
+        return
+      }
+      case 'control': {
+        const durationMs = Math.round(curveAt(effect.durationMs, ski))
+        for (const target of enemyTargets(source, effect.target)) {
+          // Controls never add up: the longer remaining one wins (H12).
+          if (now + durationMs <= target.stunnedUntil) continue
+          target.stunnedUntil = now + durationMs
+          events.push({
+            kind: 'control',
+            atMs: now,
+            source: source.ref,
+            target: target.ref,
+            untilMs: target.stunnedUntil,
+          })
+        }
+        return
+      }
+      case 'dot': {
+        const durationMs = Math.round(curveAt(effect.durationMs, ski))
+        for (const target of enemyTargets(source, effect.target)) {
+          // Each application ticks on its own clock (formulas 3.1.3).
+          target.dots.push({
+            source,
+            fraction: effect.fractionOfMaxHp,
+            tickMs: effect.tickMs,
+            nextTickAt: now + effect.tickMs,
+            expiresAt: now + durationMs,
+          })
+          events.push({
+            kind: 'dot',
+            atMs: now,
+            source: source.ref,
+            target: target.ref,
+            untilMs: now + durationMs,
+          })
+        }
+        return
+      }
+      default: {
+        const unknown: never = effect
+        throw new Error(`Unknown effect ${JSON.stringify(unknown)}`)
+      }
+    }
   }
 
   function resolveSequence(side: SideState) {
@@ -179,17 +367,34 @@ export function simulateBattle(input: {
     if (!execution) return
     if (!execution.applied && execution.appliesAt === now) {
       execution.applied = true
-      applySkill(execution.fighter)
+      applySkill(execution.fighter, execution.fighter.sheet.skill.effect)
     }
     if (side.current === execution && execution.endsAt === now) startNextSkill(side)
+  }
+
+  /** Ticks due now from damage over time applied by this side. */
+  function tickDots(side: SideState) {
+    const targets = (side === allies ? enemies : allies).fighters
+    for (const target of targets) {
+      for (const dot of target.dots) {
+        if (isOver() || !isAlive(target)) return
+        if (dot.source.ref.side !== (side === allies ? 'ally' : 'enemy')) continue
+        if (dot.nextTickAt !== now) continue
+        dot.nextTickAt += dot.tickMs
+        hit(dot.source, target, dot.fraction * target.maxHp, 'dot')
+      }
+      target.dots = target.dots.filter((dot) => dot.nextTickAt <= dot.expiresAt)
+    }
   }
 
   function fireBasics(side: SideState) {
     for (const fighter of side.fighters) {
       if (isOver() || side.queue) return
       if (!isAlive(fighter) || fighter.basicProgress < fighter.sheet.basic.intervalMs) continue
+      const target = enemyTargets(fighter, 'firstEnemy')[0]
       fighter.basicProgress = 0
-      hit(fighter, fighter.stats.atk * fighter.sheet.basic.coefficient, 'basic')
+      if (!target) continue
+      hit(fighter, target, effective(fighter, 'atk') * fighter.sheet.basic.coefficient, 'basic')
       if (input.mode === 'boss' && isAlive(fighter)) gainEnergy(fighter)
     }
   }
@@ -200,10 +405,19 @@ export function simulateBattle(input: {
       if (side.current) {
         if (!side.current.applied) times.push(side.current.appliesAt)
         times.push(side.current.endsAt)
-      } else {
-        for (const fighter of side.fighters.filter(isAlive)) {
-          times.push(now + fighter.sheet.basic.intervalMs - fighter.basicProgress)
+      }
+      for (const fighter of side.fighters.filter(isAlive)) {
+        const rate = basicRate(fighter)
+        if (!side.queue && rate > 0) {
+          const remaining = fighter.sheet.basic.intervalMs - fighter.basicProgress
+          times.push(now + Math.max(0, Math.ceil(remaining / rate)))
         }
+        // Status changes alter rates and stats, so each expiry is an event of its own.
+        for (const modifier of fighter.modifiers) {
+          if (modifier.expiresAt > now) times.push(modifier.expiresAt)
+        }
+        if (fighter.stunnedUntil > now) times.push(fighter.stunnedUntil)
+        for (const dot of fighter.dots) times.push(dot.nextTickAt)
       }
     }
     return Math.min(...times)
@@ -217,13 +431,19 @@ export function simulateBattle(input: {
     }
     for (const side of sides) {
       if (side.queue) continue
-      for (const fighter of side.fighters.filter(isAlive)) fighter.basicProgress += next - now
+      for (const fighter of side.fighters.filter(isAlive)) {
+        fighter.basicProgress += (next - now) * basicRate(fighter)
+      }
     }
     now = next
+    for (const fighter of [...allies.fighters, ...enemies.fighters]) {
+      fighter.modifiers = fighter.modifiers.filter((modifier) => modifier.expiresAt > now)
+    }
 
     for (const side of sides) {
       if (isOver()) break
       resolveSequence(side)
+      tickDots(side)
       fireBasics(side)
     }
   }
