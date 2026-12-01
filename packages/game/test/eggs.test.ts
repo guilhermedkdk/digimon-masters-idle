@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest'
+import { type Grade, hatch, hatchDurationMs, sizeRange } from '../src'
+
+test('each upgrade raises the lower bound by the grade step, up to the grade ceiling', () => {
+  // GDD 8.2, approved in Q15: columns +0, +5 and +10.
+  const table: Record<Grade, [[number, number], [number, number], number]> = {
+    D: [[80, 110], [95, 110], 110],
+    C: [[92, 122], [107, 122], 122],
+    B: [[105, 135], [120, 135], 135],
+    A: [[118, 148], [133, 148], 148],
+    S: [[130, 160], [145, 160], 160],
+    SS: [[150, 170], [160, 170], 170],
+    SSS: [[170, 180], [175, 180], 180],
+  }
+  const grades = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const
+  for (const grade of grades) {
+    const [[min0, max0], [min5, max5], top] = table[grade]
+    expect(sizeRange({ grade, upgrade: 0 }), `${grade} +0`).toEqual({ min: min0, max: max0 })
+    expect(sizeRange({ grade, upgrade: 5 }), `${grade} +5`).toEqual({ min: min5, max: max5 })
+    expect(sizeRange({ grade, upgrade: 10 }), `${grade} +10`).toEqual({ min: top, max: top })
+  }
+})
+
+test('hatching takes longer for higher grades', () => {
+  // Provisional (SPEC, Lacunas): 10 min for D, doubling each grade up to 10 h 40 for SSS.
+  const grades: Grade[] = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS']
+  expect(grades.map((grade) => hatchDurationMs(grade) / 60_000)).toEqual([
+    10, 20, 40, 80, 160, 320, 640,
+  ])
+})
+
+test('a hatched rookie starts at level 1 with a whole size drawn from the egg range', () => {
+  const egg = { line: 'agumon', grade: 'SSS', upgrade: 0 } as const
+  const sizes = Array.from(
+    { length: 2000 },
+    (_, index) => hatch({ egg, seed: `egg-${index}` }).size,
+  )
+
+  expect(hatch({ egg, seed: 'egg-1' })).toEqual({
+    species: 'agumon',
+    level: 1,
+    size: sizes[1],
+    origin: { grade: 'SSS', upgrade: 0 },
+  })
+  expect(sizes.every((size) => Number.isInteger(size) && size >= 170 && size <= 180)).toBe(true)
+  // Uniform over 11 values: both ends show up and the mean sits near 175 (formulas 1.1).
+  expect(new Set(sizes)).toEqual(new Set([170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180]))
+  const mean = sizes.reduce((sum, size) => sum + size, 0) / sizes.length
+  expect(mean).toBeGreaterThan(174.5)
+  expect(mean).toBeLessThan(175.5)
+})
+
+test('the same seed hatches the same size, and +10 always hatches the ceiling', () => {
+  const egg = { line: 'gabumon', grade: 'B', upgrade: 3 } as const
+  expect(hatch({ egg, seed: 'same' }).size).toBe(hatch({ egg, seed: 'same' }).size)
+  for (const seed of ['a', 'b', 'c', 'd']) {
+    expect(hatch({ egg: { ...egg, upgrade: 10 }, seed }).size).toBe(135)
+  }
+})

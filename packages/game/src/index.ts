@@ -1,5 +1,6 @@
 export { simulateBattle } from './battle'
 export { affinity, mitigation } from './damage'
+export { hatch, hatchDurationMs, sizeRange } from './eggs'
 export { growth, naturalStats } from './stats'
 export type {
   Affinity,
@@ -10,9 +11,12 @@ export type {
   BattleMode,
   Combatant,
   Curve,
+  Digimon,
   Effect,
+  Egg,
   EnemyTarget,
   FighterRef,
+  Grade,
   Magnitude,
   Modifiable,
   Passive,
