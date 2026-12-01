@@ -71,3 +71,5 @@ export const UPGRADE_ODDS = {
   risky: { success: 500, failure: 350, destroyed: 150 },
 } as const
 export const FIRST_RISKY_UPGRADE = 5 // provisional: "around +5" was only an example
+
+export const FUSION_BITS = 1000 // provisional

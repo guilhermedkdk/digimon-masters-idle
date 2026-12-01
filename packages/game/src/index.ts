@@ -9,6 +9,7 @@ export {
   type UpgradeResult,
   upgradeEgg,
 } from './eggs'
+export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
 export { growth, naturalStats } from './stats'
 export type {
   Affinity,
@@ -23,7 +24,9 @@ export type {
   Effect,
   Egg,
   EnemyTarget,
+  Evolution,
   FighterRef,
+  FusionRecipe,
   Grade,
   Magnitude,
   Modifiable,

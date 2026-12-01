@@ -26,6 +26,21 @@ export interface Digimon {
   origin: Pick<Egg, 'grade' | 'upgrade'> | null
 }
 
+/** One edge of the evolution graph: the level and the chip it asks for. */
+export interface Evolution {
+  from: string
+  to: string
+  level: number
+  chip: string
+}
+
+/** Two Champions that fuse into an Ultimate, both at least at `level`. */
+export interface FusionRecipe {
+  parents: readonly [string, string]
+  result: string
+  level: number
+}
+
 /** The four combat stats. */
 export type StatName = 'hp' | 'atk' | 'ski' | 'def'
 
