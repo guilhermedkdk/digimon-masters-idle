@@ -34,11 +34,14 @@ test('high grades come out of the exchange less often', () => {
   }
   const share = (grade: Grade) => (counts.get(grade) ?? 0) / draws
 
-  expect(share('D')).toBeCloseTo(0.4, 1)
-  expect(share('C')).toBeCloseTo(0.28, 1)
-  expect(share('B')).toBeCloseTo(0.18, 1)
-  expect(share('A')).toBeCloseTo(0.09, 1)
-  expect(share('S')).toBeCloseTo(0.04, 1)
+  // About three standard deviations for 20 000 draws.
+  const near = (grade: Grade, expected: number, tolerance: number) =>
+    expect(Math.abs(share(grade) - expected), grade).toBeLessThan(tolerance)
+  near('D', 0.4, 0.011)
+  near('C', 0.28, 0.01)
+  near('B', 0.18, 0.009)
+  near('A', 0.09, 0.006)
+  near('S', 0.04, 0.005)
   expect(share('SS')).toBeGreaterThan(0.004)
   expect(share('SS')).toBeLessThan(0.014)
   expect(share('SSS')).toBeGreaterThan(0)

@@ -26,17 +26,17 @@ test('a successful attempt raises the egg one level, a failed one keeps it', () 
 test('the first steps never destroy an egg', () => {
   // GDD 8.3; provisional odds up to +4: 80% success, 20% failure.
   const share = tally(4, false)
-  expect(share('success')).toBeCloseTo(0.8, 1)
-  expect(share('failure')).toBeCloseTo(0.2, 1)
+  expect(Math.abs(share('success') - 0.8)).toBeLessThan(0.011)
+  expect(Math.abs(share('failure') - 0.2)).toBeLessThan(0.011)
   expect(share('destroyed')).toBe(0)
 })
 
 test('from +5 an unprotected attempt can destroy the egg', () => {
   // Provisional odds from +5: 50% success, 35% failure, 15% destruction.
   const share = tally(7, false)
-  expect(share('success')).toBeCloseTo(0.5, 1)
-  expect(share('failure')).toBeCloseTo(0.35, 1)
-  expect(share('destroyed')).toBeCloseTo(0.15, 1)
+  expect(Math.abs(share('success') - 0.5)).toBeLessThan(0.011)
+  expect(Math.abs(share('failure') - 0.35)).toBeLessThan(0.011)
+  expect(Math.abs(share('destroyed') - 0.15)).toBeLessThan(0.011)
   expect(share('protected')).toBe(0)
 })
 
@@ -44,8 +44,8 @@ test('protection turns a destruction into a drop of one level and changes no odd
   // GDD 8.3: +7 trying +8 with protection lands on +6 instead of breaking.
   const share = tally(7, true)
   expect(share('destroyed')).toBe(0)
-  expect(share('protected')).toBeCloseTo(0.15, 1)
-  expect(share('success')).toBeCloseTo(0.5, 1)
+  expect(Math.abs(share('protected') - 0.15)).toBeLessThan(0.011)
+  expect(Math.abs(share('success') - 0.5)).toBeLessThan(0.011)
 
   const protectedResult = Array.from({ length: 200 }, (_, index) =>
     upgradeEgg({ egg: egg(7), protect: true, seed: `try-${index}` }),

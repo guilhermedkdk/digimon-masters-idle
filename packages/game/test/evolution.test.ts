@@ -52,10 +52,16 @@ test('a fusion averages size and level, rounding down, and costs bits', () => {
 })
 
 test('a fusion needs the recipe species, the level on both and the bits', () => {
+  expect(fuse({ first: exveemon, second: exveemon, recipe: paildramon, bits: 1500 })).toEqual({
+    kind: 'refused',
+    reason: 'sameDigimon',
+  })
   expect(
     fuse({ first: exveemon, second: { ...stingmon, level: 99 }, recipe: paildramon, bits: 1500 }),
   ).toEqual({ kind: 'refused', reason: 'levelTooLow' })
-  expect(fuse({ first: exveemon, second: exveemon, recipe: paildramon, bits: 1500 })).toEqual({
+  expect(
+    fuse({ first: exveemon, second: { ...exveemon }, recipe: paildramon, bits: 1500 }),
+  ).toEqual({
     kind: 'refused',
     reason: 'wrongSpecies',
   })

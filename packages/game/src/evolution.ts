@@ -26,11 +26,12 @@ export function evolve<T extends Digimon>(input: {
 /** What a fusion did: the new Digimon and the bits left. */
 export type FuseResult =
   | { kind: 'fused'; digimon: Digimon; bits: number }
-  | { kind: 'refused'; reason: 'wrongSpecies' | 'levelTooLow' | 'notEnoughBits' }
+  | { kind: 'refused'; reason: 'sameDigimon' | 'wrongSpecies' | 'levelTooLow' | 'notEnoughBits' }
 
 /**
- * Fuses the two Digimon of a recipe, in any order, into its result. Both must be at the recipe
- * level; the result takes the average size and level, rounded down, and both are consumed.
+ * Fuses two different Digimon of a recipe, in any order, into its result. Both must be at the
+ * recipe level; the result takes the average size and level, rounded down, and both are
+ * consumed. The server still checks that the two are distinct rows.
  */
 export function fuse(input: {
   first: Digimon
@@ -39,6 +40,7 @@ export function fuse(input: {
   bits: number
 }): FuseResult {
   const { first, second, recipe } = input
+  if (first === second) return { kind: 'refused', reason: 'sameDigimon' }
   const [a, b] = recipe.parents
   const matches =
     (first.species === a && second.species === b) || (first.species === b && second.species === a)
