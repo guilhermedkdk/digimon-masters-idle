@@ -31,7 +31,7 @@ export const testWorld: World = {
       enemies: ['gabumon'],
       levels: { min: 10, max: 10 },
       reward: 'data',
-      boss: null,
+      boss: { species: 'agumon', level: 50 },
       unlock: { afterBossOf: null, tamerLevel: 1 },
     },
   ],

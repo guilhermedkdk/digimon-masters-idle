@@ -1,5 +1,6 @@
 export { experienceToNext } from './balance'
 export { simulateBattle } from './battle'
+export { type BossResult, fightBoss } from './boss'
 export { affinity, mitigation } from './damage'
 export {
   type ExchangeResult,

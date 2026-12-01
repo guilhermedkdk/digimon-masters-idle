@@ -95,3 +95,7 @@ export function experiencePerEnemy(enemyGrowth: number): number {
 export function bitsPerEnemy(enemyGrowth: number): number {
   return Math.round(5 * enemyGrowth)
 }
+
+export const BOSS_COOLDOWN_MS = 3_600_000 // provisional
+export const BOSS_DATA = 50 // provisional: Data of the boss's line per victory
+export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level
