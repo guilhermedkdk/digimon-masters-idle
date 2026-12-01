@@ -43,6 +43,15 @@ function toTeam(combatants: Combatant[]): Team | null {
   return [first, second, third]
 }
 
+// Rebuilds the one-to-three tuple after the members were copied and changed.
+function toFarmTeam(members: FarmMember[]): Farm['team'] {
+  const [first, second, third] = members
+  if (!first) throw new Error('A farm team needs at least one member')
+  if (!second) return [first]
+  if (!third) return [first, second]
+  return [first, second, third]
+}
+
 function fullHp(world: World, member: FarmMember): number {
   const { species, level, size } = member.digimon
   return maxHp({ sheet: speciesOf(world, species), level, size })
@@ -69,15 +78,15 @@ export function settleFarm(input: {
   const passive = world.tamers[input.farm.tamer.id]?.passive
   const cutoff = Math.min(input.now, input.farm.lastSettledAt + OFFLINE_CAP_MS)
 
-  const team = input.farm.team.map((member) => ({ ...member }))
+  const team: FarmMember[] = input.farm.team.map((member) => ({ ...member }))
   let tamer = { ...input.farm.tamer }
   let { nextBattleAt, battleIndex, potions, status } = input.farm
-  const report = {
+  const report: Omit<Settlement, 'farm'> = {
     victories: 0,
     defeated: false,
     bits: 0,
-    data: {} as Record<string, number>,
-    chips: {} as Record<string, number>,
+    data: {},
+    chips: {},
     protections: 0,
     potionsUsed: 0,
   }
@@ -164,7 +173,7 @@ export function settleFarm(input: {
     ...report,
     farm: {
       ...input.farm,
-      team,
+      team: toFarmTeam(team),
       tamer,
       potions,
       lastSettledAt: input.now,

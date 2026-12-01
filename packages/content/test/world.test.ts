@@ -42,12 +42,12 @@ test('every starter group, with either Tamer, beats each line of the first map a
         if (!sheet) throw new Error(`unknown starter ${id}`)
         return { sheet, level: group.level, size: 100 }
       })
-      const [first, second] = allies
+      const [first, second, third] = allies
       if (!first) throw new Error(`empty group ${group.id}`)
       const passive = world.tamers[tamerId]?.passive
       const log = simulateBattle({
         mode: 'farm',
-        allies: second ? [first, second] : [first],
+        allies: !second ? [first] : !third ? [first, second] : [first, second, third],
         enemies: [{ sheet: enemy, level: firstMap.levels.min, size: 100 }],
         ...(passive ? { tamer: passive } : {}),
       })

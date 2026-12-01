@@ -294,7 +294,10 @@ export interface TamerState {
 export interface Farm {
   map: string
   /** One to three members, in slot order. */
-  team: readonly FarmMember[]
+  team:
+    | readonly [FarmMember]
+    | readonly [FarmMember, FarmMember]
+    | readonly [FarmMember, FarmMember, FarmMember]
   tamer: TamerState
   potions: number
   /** A member under this fraction of its max HP drinks a potion between battles. */
