@@ -1,0 +1,101 @@
+# Decisões e aprendizados
+
+### 2026-12-01 — O game design vence a entrevista
+
+**Armadilha:** a entrevista de planejamento deu respostas que o game design depois contradisse, e é
+fácil seguir a resposta mais lembrada.
+**Regra:** vale a revisão mais recente de `docs/game-design/`; a SPEC é corrigida. A decisão do
+responsável vale onde o game design é omisso, e o resto é provisório. Regra dada pelo responsável.
+**Onde:** `docs/SPEC.md` (Precedência), `docs/game-design/`.
+
+### 2026-12-01 — O farm usa a equipe inteira
+
+**Armadilha:** na rodada 4 o responsável descreveu o farm com um Digimon só. O game design modela o farm
+com a equipe: DPS somado dos vivos, composição livre "inclusive farm" e compensação para grupos
+iniciais menores (GDD 10 e 12.19).
+**Regra:** os Digimon da equipe (até três) farmam juntos e só eles ganham experiência. Os de fora da
+equipe não ganham nada. Confirmado pelo responsável no mesmo dia.
+**Onde:** `packages/game` (`settleFarm`), `docs/SPEC.md` (Equipe, Farm).
+
+### 2026-12-01 — O elenco do MVP é o dos grupos iniciais
+
+**Armadilha:** a entrevista montou os mapas com Palmon, Hawkmon e Tentomon e a receita Aquilamon +
+Gatomon → Silphymon. O game design trabalha as fichas só dos nove Rookies dos grupos iniciais.
+**Regra:** as nove linhas do MVP são as dos grupos iniciais. Palmon, Hawkmon e Tentomon só aparecem no
+mapa 4, sem ovo. Silphymon fica fora porque Hawkmon não está no elenco.
+**Onde:** `packages/content`, `docs/SPEC.md` (Mapas, Conteúdo do MVP).
+
+### 2026-12-01 — Stingmon é Champion e Paildramon só sai por fusão
+
+**Armadilha:** em `assets/shared/especies.json`, Wormmon evolui para Dinohumon, Stingmon é Ultimate e
+ExVeemon evolui direto para Paildramon. Copiar os dados apaga a única receita de fusão do MVP.
+**Regra:** Wormmon → Stingmon (Champion); ExVeemon + Stingmon → Paildramon só por fusão. Os dados são
+referência e perdem para o game design e para as decisões.
+**Onde:** `packages/content`.
+
+### 2026-12-01 — Ovos vêm da Troca de Data, e todo sorteio é do servidor
+
+**Armadilha:** no DMO o ovo cai do inimigo, e sortear no cliente deixaria o jogador escolher o
+resultado.
+**Regra:** ovo só sai da Troca de Data. A grade é sorteada na troca, o aprimoramento na tentativa e o
+tamanho no fim da chocagem, sempre no servidor, com semente de `crypto` passada a uma função pura do
+`game`. A batalha não tem sorteio.
+**Onde:** `packages/game`, `apps/server/src/game/`.
+
+### 2026-12-01 — O leve vem dos assets, não do framework
+
+**Armadilha:** trocar React por Preact ou PixiJS por Canvas próprio para "pesar menos". A diferença é de
+dezenas de KB. O Agumon tem 1 MB no disco e uns 20 MB decodificado; a folha de andar sozinha, com
+984×1920 px, ocupa 7 MB.
+**Regra:** React e PixiJS ficam. O peso cai no preparo: 2 das 8 direções, tamanho de tela, WebP, carga
+sob demanda e descarte quando o Digimon sai. Meta de perto de 2 MB por Digimon na tela.
+**Onde:** `tools/assets`, `apps/web` (carregador de sprites).
+
+### 2026-12-01 — `assets/` fica fora do git
+
+**Armadilha:** versionar a arte original (1,3 GB) ou gerar os sprites no CI, que não tem a arte.
+**Regra:** `assets/` está no `.gitignore`. A saída de `pnpm assets` (WebP e manifesto) é versionada, e
+nenhum build depende de `assets/`.
+**Onde:** `tools/assets`, `apps/web/public/sprites/`, `packages/content`.
+
+### 2026-12-01 — Derrota total para o farm
+
+**Armadilha:** "melhorar" o idle fazendo a equipe voltar a farmar sozinha depois de cair. A escolha foi
+explicada ao responsável, com a perda de progresso offline, e a resposta foi parar.
+**Regra:** se a equipe inteira cai, ela vai ao Hub, é curada e o farm para até o jogador mandar de novo.
+**Onde:** `packages/game` (`settleFarm`).
+
+### 2026-12-01 — Sem troca direta, e o Data não circula
+
+**Armadilha:** adicionar troca entre dois jogadores ou pôr o Data no mercado.
+**Regra:** tudo entre jogadores passa pelo mercado (Alfa 2), em bits, com imposto destruído para conter
+a inflação. O Data fica preso à conta; senão quem farma um mapa compra o resto.
+**Onde:** o mercado do Alfa 2; `docs/SPEC.md` (Roteiro).
+
+### 2026-12-01 — "Atributo" nos dados é a afinidade
+
+**Armadilha:** o campo `atributo` de `especies.json` (Vaccine, Data, Virus, Free) tem o nome do que no
+código é HP, ATK, SKI e DEF. Os dados também trazem seis valores (`hp`, `atk`, `def`, `spAtk`, `spDef`,
+`spd`) para quatro atributos.
+**Regra:** `atributo` dos dados vira `affinity`. Ficha sem número no game design usa `spAtk` como SKI e a
+média de `def` e `spDef` como DEF, normalizada; `spd` é ignorado (não existe SPD).
+**Onde:** `packages/content`.
+
+### 2026-12-01 — Projeto de fã, nome e vendas
+
+**Armadilha:** tratar a permissão de uso como ilimitada. O game design registra a permissão da Bandai sem
+verificar o escopo, e "Digimon Masters" é o nome de um jogo oficial (o DMO).
+**Regra:** créditos aos detentores dos direitos e "projeto de fã" na tela. Nada é vendido antes do
+lançamento, e vender ou fixar o nome Digimon Masters Idle depende de confirmar o alcance da permissão.
+**Onde:** `docs/SPEC.md` (Objetivo, Roteiro), tela de créditos.
+
+## 2026-11-30 — Estrutura dos assets
+
+- `assets/arte-manifesto.json` lista todos os arquivos de arte: `arquivos: [caminho, bytes, crc32]`. O terceiro
+  campo é o **CRC32** do arquivo (hex, 8 dígitos) e serve para conferir a integridade de cada um.
+- Os Digimons não são 3D: são sprites pré-renderizados. Em `img/digimon/<nome>.png`, as 8 colunas são as 8
+  direções e as linhas são os quadros da animação de andar. `img/parado/<nome>/0..7.png` traz uma imagem parada por direção.
+- As imagens de `api/v1/game-visual-assets/` são spritesheets de efeitos de golpe (projétil, impacto etc.),
+  ligadas a cada Digimon pelo `assetId` em `shared/visual-configs.json`.
+- Alguns objetos em `mapas/objetos/` têm nome em coreano: ferramentas que montam caminho ou URL precisam aceitar
+  caracteres fora do ASCII.

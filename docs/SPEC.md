@@ -1,0 +1,376 @@
+# Especificação
+
+O que o jogo faz. A organização do código está em `docs/ARCHITECTURE.md`, o vocabulário em
+`docs/GLOSSARY.md`, o porquê das escolhas em `docs/DECISIONS.md`, e as regras e os números do game
+design em `docs/game-design/`.
+
+## Objetivo
+
+Digimon Masters Idle (DMI) é um jogo idle de navegador no mundo de Digimon, feito por fãs. O jogador
+escolhe um grupo inicial de Digimon e um Tamer, monta uma equipe de até três Digimon e deixa a equipe
+farmando sozinha nos mapas, online ou offline. Cada vitória rende Data da linha do Digimon derrotado. O
+Data vira ovos e itens para aprimorá-los, e os ovos chocam Digimon de tamanhos variados, que sobem de
+nível, evoluem e se fundem. O objetivo de longo prazo é a coleção: Digimon maiores, estágios mais altos
+e mapas mais difíceis.
+
+Inspirações: Digimon Masters Online (ovos, aprimoramento, Tamers, mapas por nível), Digimon World e
+Digimon Story: Cyber Sleuth / Hacker's Memory.
+
+Acessibilidade é requisito, não acabamento: celular primeiro, no navegador, e pouca memória. O jogo
+tem de rodar num PC fraco e num celular com pouca RAM.
+
+Time: desenvolvimento (com Claude) e game design. O game design é dono das regras e dos números; o
+desenvolvimento propõe valores provisórios onde faltar.
+
+Projeto de fã: os créditos nomeiam os detentores dos direitos de Digimon, e o jogo se apresenta como
+projeto de fã. Segundo o responsável, o time tem permissão para usar todos os arquivos de `assets/`.
+
+| Etapa             | O que é                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| Alfa 1 (este MVP) | O ciclo central: farm, Data, ovos, chocagem, equipe, evolução, fusão e chefes. Testers convidados |
+| Alfa 2            | O social: ranking, mercado, chat e guilda, com os mesmos testers                             |
+| Beta              | Fechado, com inscrição, fila de espera e limite de vagas                                     |
+| Lançamento        | O único momento com vendas                                                                   |
+
+## Precedência
+
+As regras vêm de `docs/game-design/Digimon_Game_Design_Consolidado.md` (o GDD) e de
+`docs/game-design/Digimon_Formulas_Universais_Transicao.md` (as fórmulas). Quando eles e este documento
+discordam, vale a revisão mais recente do game design, e este documento é corrigido. O que o game
+design não define segue as decisões do responsável registradas aqui. O que ninguém definiu é
+**provisório** e está nas Lacunas.
+
+## Checklist
+
+Cada linha só é marcada quando o teste que a prova existe e passa. O que depende de olhar a tela é
+marcado depois de conferido no navegador, e a prova diz isso.
+
+|     | Capacidade                                                                                            | Fase | Prova |
+| --- | ----------------------------------------------------------------------------------------------------- | ---- | ----- |
+| [ ] | Monorepo com lint, type-check e testes num comando só, e CI no GitHub                                 | 0    |       |
+| [ ] | Atributos naturais pelo orçamento do game design, mitigação por níveis e afinidade                    | 1    |       |
+| [ ] | Batalha determinística até 3 contra 3, com básicos, barra de energia, sequência de skills e registro  | 1    |       |
+| [ ] | As sete categorias de efeito de skill, com escalonamento e empilhamento do game design                | 1    |       |
+| [ ] | Troca de Data por ovo (grade sorteada) e por item de aprimoramento                                    | 2    |       |
+| [ ] | Aprimoramento de ovo com sucesso, falha, destruição e proteção                                        | 2    |       |
+| [ ] | Incubadora e chocagem, com tamanho sorteado na faixa da grade                                         | 2    |       |
+| [ ] | Evolução e fusão                                                                                      | 2    |       |
+| [ ] | Farm com acerto pelo tempo, limite offline, HP persistente, poções e derrota de volta ao Hub          | 3    |       |
+| [ ] | Experiência e nível dos Digimon da equipe e do Tamer ativo; passiva do Tamer ativo                    | 3    |       |
+| [ ] | Batalha de chefe com skills, tempo de espera e abertura do mapa seguinte                                 | 3    |       |
+| [ ] | Mapa de recursos com chance de chip e de proteção                                                     | 3    |       |
+| [ ] | Conteúdo da Ilha File validado contra o esquema                                                       | 3    |       |
+| [ ] | Entrar com Discord, lista de convidados, criar conta com grupo inicial e Tamer                        | 4    |       |
+| [ ] | Equipe, coleção, ovos, evolução, fusão, farm e chefe pela API, com acerto a cada requisição           | 4    |       |
+| [ ] | Preparo dos assets: 2 direções, tamanho de tela, WebP e manifesto                                     | 5    |       |
+| [ ] | Telas no celular: Hub, mapas, equipe, coleção, ovos, Tamers, chefe e créditos                         | 6    |       |
+| [ ] | Encenação em PixiJS com carga sob demanda, poucos quadros por segundo e pausa com a aba escondida     | 6    |       |
+| [ ] | Memória por Digimon na tela dentro do limite, medida no navegador                                     | 6    |       |
+| [ ] | Resumo "enquanto você esteve fora" ao voltar                                                          | 6    |       |
+| [ ] | No ar para os testers do Alfa 1                                                                       | 7    |       |
+
+## Conta e acesso
+
+- Entrar só com Discord no Alfa. Google vem no beta e se liga à mesma conta.
+- No Alfa, só entra quem está na lista de convidados (IDs do Discord). No beta, inscrição com fila de
+  espera e vagas que o responsável libera.
+- Sem trava de idade até haver vendas.
+- A conta tem um apelido único, de 3 a 16 caracteres (letras, números e `_`), que não muda. É o nome
+  que outros jogadores veem.
+- Ao criar a conta, o jogador escolhe um grupo inicial e um dos Tamers dele. A conta recebe os Digimon
+  do grupo, o Tamer escolhido, uma incubadora vazia e o mapa 1 aberto.
+
+## Tamers
+
+Regras do game design (GDD 12.18 a 12.26; fórmulas 3.5):
+
+- O Tamer é um personagem do anime. A conta coleciona Tamers; um só fica ativo, e a troca só acontece
+  fora de combate. O Tamer não luta.
+- Cada Tamer tem uma passiva única e fixa, que não cresce com o nível. Só a passiva do Tamer ativo vale.
+- O nível do Tamer é ilimitado e individual, e só marca progresso. Só o Tamer ativo ganha experiência,
+  das mesmas fontes que os Digimon.
+- Cada Tamer tem uma trilha de marcos únicos, com recompensa resgatável uma vez por conta. O conteúdo
+  dos marcos é do game design (Lacunas).
+- Outros Tamers vêm de missões e da progressão da conta (GDD T10). Como, no MVP, está nas Lacunas.
+
+Grupos iniciais, o elenco de trabalho do game design (GDD 12.19):
+
+| Digimon              | Tamers         | Passivas                                                                                  |
+| -------------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| Agumon + Gabumon     | Tai / Matt     | Tai: +10% de ATK da equipe. Matt: +10% de duração dos debuffs. Aprovadas (T15)            |
+| V-mon + Wormmon      | Davis / Ken    | Davis: +5% de dano da equipe. Ken: +10% de energia por básico. Experimentais (T18)        |
+| Guilmon + Terriermon | Takato / Henry | Takato: +10% de frequência de básicos. Henry: +10% de duração de controle. Candidatas     |
+| Patamon + Salamon    | T.K. / Kari    | Provisórias (Lacunas)                                                                     |
+| Impmon               | Ai / Mako      | Provisórias (Lacunas)                                                                     |
+
+## Digimon e coleção
+
+- Um Digimon pertence à conta e guarda espécie, nível, experiência e tamanho, além da grade e do
+  aprimoramento do ovo de onde nasceu (só como registro, sem efeito).
+- Nasce de um ovo, sempre Rookie, ou vem do grupo inicial.
+- Atributos (GDD 6 e 11): HP, ATK, SKI e DEF. Orçamento `B = 200 × G(N) × E × q(s) × F`, com
+  `G(N) = (1 + (N − 1)/50)^1,5`, `E` = 1 / 1,5 / 2,25 para Rookie / Champion / Ultimate, `q(s) = s/100`
+  e `F = 1`. Cada atributo é `B × D_i`, pela distribuição da espécie. Sem Raridade.
+- A afinidade (Vaccine, Data, Virus ou Free) é da espécie e só muda o dano (GDD 12.26).
+- Mesma espécie, nível e tamanho dão o mesmo Digimon, seja qual for o ovo ou o caminho de evolução.
+- O tamanho aparece na escala do sprite.
+- A coleção não tem limite no MVP. Digimon fora da equipe pode ser dispensado por bits.
+
+## Equipe
+
+- Até três Digimon, nos slots 1, 2 e 3, em ordem livre. O slot 1 é a linha de frente e o alvo
+  prioritário; a ordem também é a ordem da sequência de skills. Slots vazios são permitidos.
+- Só os Digimon da equipe lutam e ganham experiência. Os outros não ganham nada.
+- Mudar a equipe ou o Tamer ativo acerta o farm antes, e o que vier depois usa a equipe nova.
+
+## Combate
+
+As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que são a fonte. Resumo:
+
+- Tempo real. Cada Digimon tem um ataque básico automático, com o intervalo da ficha da espécie (não
+  existe SPD). Dano bruto do básico: `ATK × c_b`.
+- Mitigação: `r = 0,90 × DEF / (K_D + DEF)`, com `K_D = 40 × G(N_def)^0,90 × G(N_atk)/G(N_def)`. Dano
+  final: `bruto × (1 − r) × afinidade`.
+- Afinidade: Vaccine > Virus > Data > Vaccine com 1,20 e 1/1,20; Free ataca com 1,10 e é atacado com 1.
+- Dois modos:
+  - **Farm:** só básicos, sem energia e sem skills.
+  - **Chefe:** barra de energia da equipe, de 100 pontos, que começa vazia. Cada básico rende a energia
+    da ficha. Cheia, a barra é consumida inteira e as skills saem em sequência: slot 1, 2 e 3. Durante a
+    sequência os básicos aliados param e os inimigos continuam; no fim, os temporizadores aliados
+    recomeçam do zero. Digimon derrotado não gera energia e a skill dele é pulada.
+- Cada espécie tem uma skill, com um efeito único de uma das sete categorias: dano, cura, escudo, buff,
+  debuff, controle e DoT. SKI escala só a intensidade ou só a duração, pela hipérbole comprimida nos
+  efeitos percentuais e de tempo. Empilhamento conforme fórmulas 3.1.3.
+- Sem crítico, sem erro e sem sorteio: a batalha é determinística. Mesma entrada, mesmo registro.
+- Inimigos usam as mesmas regras e as mesmas fichas.
+
+## Farm e acerto
+
+- A conta tem no máximo um farm: a equipe num mapa aberto, lutando sem parar, uma batalha por vez.
+- O HP continua de uma batalha para a outra. No intervalo entre batalhas, uma poção é usada sozinha em cada
+  Digimon com HP abaixo do limite que o jogador escolhe. Poções são compradas com bits no Hub.
+- Digimon que cai fica fora até a equipe voltar ao Hub.
+- Se a equipe inteira cai, ela volta ao Hub, é curada por completo e o farm para até o jogador mandar de
+  novo.
+- O Hub é a área inicial, sem combate. Ir ao Hub cura a equipe toda.
+- O acerto acontece em toda requisição da conta. Ele simula as batalhas do tempo passado desde o último
+  acerto, até o limite offline, e aplica o que elas renderam. O tempo além do limite não rende.
+- Ao voltar depois de um tempo, o jogo mostra um resumo do que o farm rendeu.
+
+## O que uma vitória rende
+
+- Experiência para cada Digimon da equipe que terminou de pé e para o Tamer ativo. O nível não tem
+  teto, e os atributos sobem sozinhos com ele. Subir de nível pode acontecer várias vezes num acerto.
+- Bits.
+- Nos mapas 1 a 3, Data da linha do Digimon derrotado: vencer um Agumon rende Data de Agumon.
+- No mapa 4, chance de chip e de item de proteção, no lugar do Data.
+
+## Data, ovos e incubadora
+
+- O Data é contado por linha e preso à conta: nunca vai ao mercado.
+- **Troca de Data.** 100 de Data de uma linha viram:
+  - um ovo dessa linha, com a grade sorteada na troca; as grades altas têm chance menor;
+  - ou um item de aprimoramento dessa linha, que só serve em ovos dela.
+- A grade (D, C, B, A, S, SS, SSS) é fixa e visível desde a troca. Ela define a faixa de tamanho
+  (GDD 8.2):
+
+  | Grade | +0      | +10 | Passo por aprimoramento |
+  | ----- | ------- | --- | ----------------------- |
+  | D     | 80–110  | 110 | 3                       |
+  | C     | 92–122  | 122 | 3                       |
+  | B     | 105–135 | 135 | 3                       |
+  | A     | 118–148 | 148 | 3                       |
+  | S     | 130–160 | 160 | 3                       |
+  | SS    | 150–170 | 170 | 2                       |
+  | SSS   | 170–180 | 180 | 1                       |
+
+- **Aprimoramento**, de +0 a +10 (GDD 8.3). Cada tentativa gasta um item de aprimoramento da linha.
+  Sucesso sobe um nível e eleva o limite inferior da faixa em um passo. Falha mantém o nível. Destruição
+  perde o ovo; com proteção, desce um nível (nunca abaixo de +0). As primeiras etapas não têm
+  destruição. A proteção é escolhida antes da tentativa e só é gasta quando impede uma destruição. Em
+  +10, o tamanho é o teto da grade.
+- **Incubadora.** Uma no MVP. A chocagem leva um tempo que cresce com a grade e pode ser cancelada,
+  devolvendo o ovo. Quando ela termina, o servidor sorteia o tamanho, inteiro e uniforme, entre o
+  limite inferior atual e o teto da grade. O Digimon nasce Rookie, no nível 1.
+- Ovos iguais (linha, grade e aprimoramento) se empilham. Ovo pode ser vendido por bits. Só se aprimora
+  ovo fora da incubadora.
+
+## Evolução e fusão
+
+- Evoluir é permanente e mantém nível e tamanho; os atributos são recalculados pela espécie nova.
+  Requisito: nível e um chip específico, que é gasto (GDD 9).
+- Caminhos diferentes podem levar à mesma espécie, e o caminho não dá bônus.
+- Estágios do MVP: Rookie, Champion e Ultimate.
+- **Fusão:** dois Digimon Champion de uma receita, ambos no nível da evolução para Ultimate, mais um
+  custo em bits, viram um Ultimate. Os dois são consumidos. Tamanho e nível do resultado são a média dos
+  dois, e `F = 1` (GDD E6).
+- Receita do MVP: ExVeemon + Stingmon → Paildramon. Paildramon só sai por fusão.
+- Fusões de três ou mais Digimon (DigiXros, como a do Shoutmon) ficam para depois do MVP.
+
+## Mapas e chefes
+
+A área do MVP é a Ilha File: o Hub, três mapas de farm e um mapa de recursos.
+
+| Mapa | Cenário (`assets/mapas/`) | Linhas (Data e ovos)          | Chefe    | Abre com                  |
+| ---- | ------------------------- | ----------------------------- | -------- | ------------------------- |
+| Hub  | `mainCity`                | —                             | —        | conta nova                |
+| 1    | Floresta (`plantBiome`)   | Agumon, Gabumon, V-mon        | Greymon  | conta nova                |
+| 2    | Vento (`windBiome`)       | Patamon, Salamon, Wormmon     | Angemon  | chefe do mapa 1           |
+| 3    | Terra (`earthBiome`)      | Guilmon, Terriermon, Impmon   | Growlmon | chefe do mapa 2           |
+| 4    | Caverna (`caveBiome`)     | Palmon, Hawkmon, Tentomon     | —        | chefe do mapa 1           |
+
+Os mapas também pedem nível de Tamer (Lacunas).
+
+- Nos mapas 1 a 3, os inimigos do farm são os Rookies das três linhas do mapa.
+- **Chefe:** um Champion de uma das linhas do mapa, numa batalha 3 contra 1 com skills, no cenário
+  `bossArena`. O jogador inicia a batalha; ela não roda offline. A equipe entra curada, e perder custa só a
+  tentativa. A primeira vitória abre o mapa seguinte. Depois disso o chefe pode ser enfrentado de novo
+  após um tempo de espera, e cada vitória rende muito Data da linha dele.
+- **Mapa 4:** Palmon, Hawkmon e Tentomon não têm ovo no MVP. Cada vitória tem chance de render um chip
+  ou um item de proteção. Como a equipe farma um mapa por vez, ir ao mapa 4 custa o Data dos outros.
+
+## Conteúdo do MVP
+
+As nove linhas são os Rookies dos grupos iniciais do game design. Nomes, estágios, afinidades e grafo de
+evolução vêm de `assets/shared/especies.json`, com as exceções do game design e das decisões.
+
+| Linha      | Rookie (afinidade) | Champion              | Ultimate                            | Ficha do Rookie      |
+| ---------- | ------------------ | --------------------- | ----------------------------------- | -------------------- |
+| Agumon     | Agumon (Vaccine)   | Greymon               | MetalGreymon                        | aprovada (GDD 12.23) |
+| Gabumon    | Gabumon (Data)     | Garurumon             | WereGarurumon                       | aprovada (GDD 12.23) |
+| V-mon      | V-mon (Free)       | ExVeemon, Veedramon   | AeroVeedramon; Paildramon por fusão | aprovada (GDD 12.26) |
+| Wormmon    | Wormmon (Free)     | Stingmon              | Paildramon por fusão                | aprovada (GDD 12.26) |
+| Guilmon    | Guilmon (Virus)    | Growlmon              | WarGrowlmon                         | candidata (GDD 12.26) |
+| Terriermon | Terriermon (Vaccine) | Gargomon            | Rapidmon                            | candidata (GDD 12.26) |
+| Patamon    | Patamon (Data)     | Angemon               | HolyAngemon                         | provisória           |
+| Salamon    | Salamon (Vaccine)  | Gatomon, BlackGatomon | Angewomon, LadyDevimon              | provisória           |
+| Impmon     | Impmon (Virus)     | IceDevimon            | Mephistomon                         | provisória           |
+
+- Nos dados, V-mon e Wormmon aparecem como Vaccine e Virus; vale o Free do game design.
+- Nos dados, Wormmon evolui para Dinohumon, e Stingmon é Ultimate. No MVP, Stingmon é o Champion do
+  Wormmon, por causa da receita de fusão. O Ultimate próprio do Stingmon fica para o game design.
+- Todas as fichas de Champion e Ultimate são provisórias.
+
+## Interface
+
+- Só pt-BR no MVP. Todo texto de interface fica centralizado no conteúdo, pronto para tradução.
+- Celular primeiro, no navegador, e confortável no desktop.
+- Telas: entrar; criar conta (grupo inicial, Tamer e apelido); Hub (loja de poções, Tamers, cura);
+  mapas, com o farm sempre visível; equipe; coleção, com a ficha do Digimon (atributos, tamanho,
+  afinidade e evoluções); ovos (Data, troca, aprimoramento e incubadora); itens; chefe; fusão; créditos;
+  e o resumo da volta.
+- A tela de créditos diz que é um projeto de fã e nomeia os detentores dos direitos. O texto final é do
+  responsável.
+
+## Arte e leveza
+
+- `assets/` (1,3 GB) é a matéria-prima e nunca vai para o navegador. Um script prepara uma vez o que o
+  jogo usa:
+  - mantém só as 2 das 8 direções que a batalha usa;
+  - reduz cada sprite ao tamanho em que ele aparece na tela;
+  - converte para WebP;
+  - escreve o manifesto que o cliente lê.
+- O cliente carrega o sprite quando o Digimon aparece e solta quando ele sai.
+- A batalha desenha com poucos quadros por segundo e para quando a aba fica escondida.
+- Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original, medida no
+  navegador.
+- O ângulo de visão está em aberto no game design; o provisório é a diagonal.
+- Tamers sem sprite em `assets/img/tamer` usam um sprite genérico até a arte chegar (Lacunas).
+
+## Lacunas do game design
+
+O que o game design ainda não define. Cada valor abaixo é **provisório**, marcado assim no código, até
+o game design decidir.
+
+| Lacuna                                  | Valor provisório                                                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Experiência para subir do nível N       | `round(100 × N^1,5)`, igual para Digimon e Tamer                                                                     |
+| Experiência por inimigo vencido         | `round(10 × G(N_inimigo))`, inteira para cada Digimon de pé e para o Tamer ativo                                     |
+| Bits por inimigo vencido                | `round(5 × G(N_inimigo))`                                                                                            |
+| Data por inimigo vencido                | 1 da linha dele                                                                                                      |
+| Troca de Data                           | 100 de Data por ovo; 100 por item de aprimoramento                                                                   |
+| Grade na troca                          | D 40%, C 28%, B 18%, A 9%, S 4%, SS 0,9%, SSS 0,1%                                                                   |
+| Aprimoramento                           | De +0 a +4: sucesso 80%, falha 20%, destruição 0%. De +5 a +9: sucesso 50%, falha 35%, destruição 15%. 1 item por tentativa |
+| Chocagem                                | D 10 min, C 20 min, B 40 min, A 1 h 20, S 2 h 40, SS 5 h 20, SSS 10 h 40                                             |
+| Sorteio de tamanho                      | Inteiro, uniforme e inclusivo entre o limite inferior atual e o teto (fórmulas 1.1)                                  |
+| Pilha de ovos                           | Até 50 ovos guardados; troca bloqueada com o inventário cheio                                                        |
+| Vender ovo e dispensar Digimon          | Ovo: `10 × (índice da grade + 1)` bits. Digimon: `round(20 × G(N) × E)` bits                                         |
+| Grupo inicial                           | Digimon no nível 1 e tamanho 100; sem compensação para quem começa com um só (GDD T4 em aberto)                      |
+| Outros Tamers no MVP                    | O segundo Tamer do grupo inicial abre quando o Tamer ativo chega ao nível 10; os demais ficam para depois do MVP     |
+| Passivas de T.K., Kari, Ai e Mako       | T.K.: +10% de cura. Kari: +10% de escudo. Ai: +10% de duração de DoT. Mako: +10% de ATK contra alvos com DoT         |
+| Marcos dos Tamers                       | Nenhum marco no MVP                                                                                                  |
+| Fichas sem número no game design        | Distribuição pelos dados: `hp`→HP, `atk`→ATK, `spAtk`→SKI, média de `def` e `spDef`→DEF, normalizada para somar 1. Intervalo 2 s, energia 10 |
+| Skills sem número no game design        | O primeiro golpe da espécie nos dados. Dano: `2,0 × SKI`. Outras categorias pela identidade da linha. Execução 1,2 s, aplicação 0,8 s |
+| Coeficiente do básico                   | `c_b = 1` para todos (candidato do GDD)                                                                              |
+| Primeira ação                           | Ninguém age no instante zero: o primeiro básico vem depois de um intervalo completo                                 |
+| Energia                                 | Em décimos inteiros (Ken: 12 → 13,2). O excedente ao encher a barra é descartado                                    |
+| Alvos                                   | Básicos e skills ofensivas no primeiro inimigo vivo. Inimigos atacam o slot 1 e, se ele cair, o próximo slot vivo. Cura e escudo no primeiro aliado vivo |
+| Empate no mesmo milissegundo            | Aliados antes de inimigos, depois pelo slot                                                                          |
+| Arredondamento                          | Dano, cura e escudo inteiros ao serem aplicados; tempos em milissegundos inteiros                                    |
+| Dano mínimo                             | Golpe com dano bruto maior que zero causa pelo menos 1                                                               |
+| Duração máxima da batalha               | 120 s; sem vencedor até lá, conta como derrota                                                                       |
+| Inimigos no farm                        | Um Rookie por batalha, sorteado entre as linhas do mapa pela semente da batalha; tamanho 100                              |
+| Nível dos inimigos                      | Mapa 1: 1 a 5, chefe 10. Mapa 2: 6 a 15, chefe 20. Mapa 3: 16 a 30, chefe 35. Mapa 4: 10 a 20                        |
+| Nível de Tamer dos mapas                | Maior nível de Tamer da conta: mapa 2 pede 10, mapa 3 pede 25, mapa 4 pede 5                                         |
+| Intervalo entre batalhas                   | 3 s; as poções são usadas nele                                                                                       |
+| Poção                                   | Cura 30% do HP máximo; custa 20 bits; limite padrão de uso em 50% do HP                                              |
+| Digimon caído no farm                   | Fica fora até o Hub; não ganha experiência                                                                           |
+| Chefe                                   | Espera de 1 h entre vitórias; rende 50 de Data da linha e 10 vezes a experiência e os bits de um inimigo do mesmo nível |
+| Mapa 4                                  | Por vitória: 5% de chance de chip (sorteado entre os chips que o conteúdo usa) e 3% de proteção                      |
+| Evolução                                | Nível e chip dos dados: Champion no nível 40, Ultimate no nível 100. O chip é gasto                                  |
+| Fusão                                   | Custa 1.000 bits; média de tamanho e de nível arredondada para baixo                                                 |
+| Limite offline                          | 8 h                                                                                                                  |
+| Sessão                                  | 30 dias                                                                                                              |
+| Ângulo de visão                         | Diagonal                                                                                                             |
+| Quadros por segundo da batalha          | 30                                                                                                                   |
+| Sprite de Tamer ausente                 | Davis, Ken, Ai e Mako não têm sprite próprio em `assets/img/tamer`; usam `starter_male_1` ou `starter_female_1`     |
+
+## Fases de construção
+
+Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
+
+0. **Fundação:** monorepo pnpm, TypeScript estrito, Biome, Vitest, pacotes vazios e CI.
+1. **Combate:** atributos, mitigação, afinidade e a batalha determinística com energia, sequência de
+   skills e as sete categorias de efeito, em `packages/game`, por TDD.
+2. **Ovos e coleção:** Data, troca, aprimoramento, incubadora, chocagem, evolução e fusão, em
+   `packages/game`, por TDD.
+3. **Farm:** acerto, limite offline, HP persistente, poções, derrota, experiência, chefes, mapa de
+   recursos e o conteúdo da Ilha File com esquema validado.
+4. **Servidor:** banco, Discord, lista de convidados, conta com grupo inicial e todas as rotas do jogo.
+5. **Assets:** o script de preparo, o manifesto e a medição de memória.
+6. **Cliente:** telas em React no celular, encenação em PixiJS, resumo da volta e créditos.
+7. **Alfa 1:** hospedagem e os testers jogando.
+
+## Roteiro depois do MVP
+
+Ficou fora do MVP por escopo, não por decisão de produto. O código do MVP não fecha a porta para
+nenhum destes.
+
+| Etapa      | O que entra                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------- |
+| Alfa 2     | Ranking pelo maior nível de Tamer, com empate para quem chegou primeiro. Mercado (abaixo). Chat global e de guilda, com denúncia, silêncio e banimento pelo responsável. Guilda com nome, líder, até 20 membros e chat |
+| Beta       | Entrar com Google; inscrição com fila de espera; mais áreas da Ilha File e as regiões seguintes dos dados     |
+| Depois     | Ver as ideias guardadas abaixo                                                                                |
+| Lançamento | Vendas, só depois de confirmar o alcance da permissão de uso da marca; trava de idade                          |
+
+**Mercado (Alfa 2).** Não existe troca direta entre jogadores; tudo passa pelo mercado, em bits.
+- Vende-se: ovos (com grade e aprimoramento visíveis), Digimon fora da equipe, chips, itens de proteção e
+  itens de aprimoramento. Data não.
+- Contra a inflação:
+  - imposto sobre a venda, cobrado do vendedor e destruído;
+  - taxa de anúncio pequena e sem devolução;
+  - anúncio que expira em 48 h;
+  - limite de anúncios ativos por jogador.
+- Fora do mercado, poções e o custo da fusão também tiram bits do jogo.
+
+**Ideias guardadas:**
+- Treino: o jogador põe Digimon fora da equipe para treinar e ganhar nível, gastando um recurso novo,
+  talvez fome ou amizade, para não virar spam.
+- Trilha de progressão da conta: mais incubadoras, limite offline maior.
+- Requisitos de evolução no estilo Digimon World e missões de evolução (GDD 9).
+- Estágio Mega e fusões de três ou mais Digimon.
+- Chefes ocasionais no meio do farm (GDD 4.1).
+- Rodízio de chefes por mapa.
+- Equipamentos para Digimon e Tamer.
+- Versão brilhante (shiny).
+- Compra de Tamers e outras opções de Cash Shop, a decidir pelo game design (GDD 12.20).
