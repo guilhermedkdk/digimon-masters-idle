@@ -45,29 +45,29 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 Cada linha só é marcada quando o teste que a prova existe e passa. O que depende de olhar a tela é
 marcado depois de conferido no navegador, e a prova diz isso.
 
-|     | Capacidade                                                                                           | Fase | Prova |
-| --- | ---------------------------------------------------------------------------------------------------- | ---- | ----- |
-| [ ] | Monorepo com lint, type-check e testes num comando só, e CI no GitHub                                | 0    |       |
-| [ ] | Atributos naturais pelo orçamento do game design, mitigação por níveis e afinidade                   | 1    |       |
-| [ ] | Batalha determinística até 3 contra 3, com básicos, barra de energia, sequência de skills e registro | 1    |       |
-| [ ] | As sete categorias de efeito de skill, com escalonamento e empilhamento do game design               | 1    |       |
-| [ ] | Troca de Data por ovo (grade sorteada) e por item de aprimoramento                                   | 2    |       |
-| [ ] | Aprimoramento de ovo com sucesso, falha, destruição e proteção                                       | 2    |       |
-| [ ] | Incubadora e chocagem, com tamanho sorteado na faixa da grade                                        | 2    |       |
-| [ ] | Evolução e fusão                                                                                     | 2    |       |
-| [ ] | Farm com acerto pelo tempo, limite offline, HP persistente, poções e derrota de volta ao Hub         | 3    |       |
-| [ ] | Experiência e nível dos Digimon da equipe e do Tamer ativo; passiva do Tamer ativo                   | 3    |       |
-| [ ] | Batalha de chefe com skills, tempo de espera e abertura do mapa seguinte                             | 3    |       |
-| [ ] | Mapa de recursos com chance de chip e de proteção                                                    | 3    |       |
-| [ ] | Conteúdo da Ilha File validado contra o esquema                                                      | 3    |       |
-| [ ] | Entrar com Discord, lista de convidados, criar conta com grupo inicial e Tamer                       | 4    |       |
-| [ ] | Equipe, coleção, ovos, evolução, fusão, farm e chefe pela API, com acerto a cada requisição          | 4    |       |
-| [ ] | Preparo dos assets: 2 direções, tamanho de tela, WebP e manifesto                                    | 5    |       |
-| [ ] | Telas no celular: Hub, mapas, equipe, coleção, ovos, Tamers, chefe e créditos                        | 6    |       |
-| [ ] | Encenação em PixiJS com carga sob demanda, poucos quadros por segundo e pausa com a aba escondida    | 6    |       |
-| [ ] | Memória por Digimon na tela dentro do limite, medida no navegador                                    | 6    |       |
-| [ ] | Resumo "enquanto você esteve fora" ao voltar                                                         | 6    |       |
-| [ ] | No ar para os testers do Alfa 1                                                                      | 7    |       |
+|     | Capacidade                                                                                           | Fase | Prova                                                                                                              |
+| --- | ---------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
+| [x] | Monorepo com lint, type-check e testes num comando só, e CI no GitHub                                | 0    | `pnpm check`, `health.test.ts`, `config.test.ts`, `App.test.tsx`; CI verde no PR #1; `docker compose up` conferido |
+| [ ] | Atributos naturais pelo orçamento do game design, mitigação por níveis e afinidade                   | 1    |                                                                                                                    |
+| [ ] | Batalha determinística até 3 contra 3, com básicos, barra de energia, sequência de skills e registro | 1    |                                                                                                                    |
+| [ ] | As sete categorias de efeito de skill, com escalonamento e empilhamento do game design               | 1    |                                                                                                                    |
+| [ ] | Troca de Data por ovo (grade sorteada) e por item de aprimoramento                                   | 2    |                                                                                                                    |
+| [ ] | Aprimoramento de ovo com sucesso, falha, destruição e proteção                                       | 2    |                                                                                                                    |
+| [ ] | Incubadora e chocagem, com tamanho sorteado na faixa da grade                                        | 2    |                                                                                                                    |
+| [ ] | Evolução e fusão                                                                                     | 2    |                                                                                                                    |
+| [ ] | Farm com acerto pelo tempo, limite offline, HP persistente, poções e derrota de volta ao Hub         | 3    |                                                                                                                    |
+| [ ] | Experiência e nível dos Digimon da equipe e do Tamer ativo; passiva do Tamer ativo                   | 3    |                                                                                                                    |
+| [ ] | Batalha de chefe com skills, tempo de espera e abertura do mapa seguinte                             | 3    |                                                                                                                    |
+| [ ] | Mapa de recursos com chance de chip e de proteção                                                    | 3    |                                                                                                                    |
+| [ ] | Conteúdo da Ilha File validado contra o esquema                                                      | 3    |                                                                                                                    |
+| [ ] | Entrar com Discord, lista de convidados, criar conta com grupo inicial e Tamer                       | 4    |                                                                                                                    |
+| [ ] | Equipe, coleção, ovos, evolução, fusão, farm e chefe pela API, com acerto a cada requisição          | 4    |                                                                                                                    |
+| [ ] | Preparo dos assets: 2 direções, tamanho de tela, WebP e manifesto                                    | 5    |                                                                                                                    |
+| [ ] | Telas no celular: Hub, mapas, equipe, coleção, ovos, Tamers, chefe e créditos                        | 6    |                                                                                                                    |
+| [ ] | Encenação em PixiJS com carga sob demanda, poucos quadros por segundo e pausa com a aba escondida    | 6    |                                                                                                                    |
+| [ ] | Memória por Digimon na tela dentro do limite, medida no navegador                                    | 6    |                                                                                                                    |
+| [ ] | Resumo "enquanto você esteve fora" ao voltar                                                         | 6    |                                                                                                                    |
+| [ ] | No ar para os testers do Alfa 1                                                                      | 7    |                                                                                                                    |
 
 ## Conta e acesso
 
