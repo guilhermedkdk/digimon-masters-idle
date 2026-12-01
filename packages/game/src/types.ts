@@ -60,6 +60,25 @@ export type Effect =
       durationMs: Curve
     }
 
+/**
+ * The active Tamer's passive: one fixed effect for the whole team, never scaled by the
+ * Tamer's level (GDD T5 to T18). `bonus` is a fraction: 0.1 means +10%.
+ */
+export type Passive = {
+  kind:
+    | 'atk'
+    | 'debuffDuration'
+    | 'damage'
+    | 'energy'
+    | 'basicRate'
+    | 'controlDuration'
+    | 'heal'
+    | 'shield'
+    | 'dotDuration'
+    | 'atkVsDot'
+  bonus: number
+}
+
 /** A species' special action, used only in boss battles in the MVP. */
 export interface Skill {
   executionMs: number

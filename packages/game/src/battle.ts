@@ -13,6 +13,7 @@ import type {
   FighterRef,
   Magnitude,
   Modifiable,
+  Passive,
   Sheet,
   Side,
   Stats,
@@ -100,7 +101,7 @@ function curveAt(curve: Curve, ski: number): number {
 function magnitudeAt(magnitude: Magnitude, ski: number) {
   return magnitude.scales === 'intensity'
     ? { intensity: curveAt(magnitude.intensity, ski), durationMs: magnitude.durationMs }
-    : { intensity: magnitude.intensity, durationMs: Math.round(curveAt(magnitude.durationMs, ski)) }
+    : { intensity: magnitude.intensity, durationMs: curveAt(magnitude.durationMs, ski) }
 }
 
 /**
@@ -112,6 +113,8 @@ export function simulateBattle(input: {
   mode: BattleMode
   allies: Team
   enemies: Team
+  /** The active Tamer's passive, which helps the allies only. */
+  tamer?: Passive
 }): BattleLog {
   const allies: SideState = {
     fighters: input.allies.map((combatant, index) => createFighter(combatant, 'ally', index)),
@@ -139,6 +142,10 @@ export function simulateBattle(input: {
   const isOver = () => isDown(allies) || isDown(enemies)
   const isStunned = (fighter: Fighter) => fighter.stunnedUntil > now
 
+  /** The Tamer's bonus of one kind for this fighter: only allies get it. */
+  const bonus = (fighter: Fighter, kind: Passive['kind']) =>
+    fighter.ref.side === 'ally' && input.tamer?.kind === kind ? input.tamer.bonus : 0
+
   /** The strongest active modifier in one direction; weaker ones wait with their own timers. */
   function strongest(fighter: Fighter, property: Modifiable, direction: 'buff' | 'debuff') {
     let best = 0
@@ -157,12 +164,19 @@ export function simulateBattle(input: {
     )
   }
 
+  // The Tamer's ATK bonus comes before every other modifier (GDD T15).
   const effective = (fighter: Fighter, stat: 'atk' | 'ski' | 'def') =>
-    modified(fighter, stat, fighter.natural[stat])
+    modified(
+      fighter,
+      stat,
+      fighter.natural[stat] * (stat === 'atk' ? 1 + bonus(fighter, 'atk') : 1),
+    )
 
   /** How fast the basic interval charges: 0 while stunned, below 1 while slowed. */
   const basicRate = (fighter: Fighter) =>
-    isStunned(fighter) ? 0 : modified(fighter, 'basicRate', 1)
+    isStunned(fighter) ? 0 : modified(fighter, 'basicRate', 1 + bonus(fighter, 'basicRate'))
+
+  const hasDot = (fighter: Fighter) => fighter.dots.some((dot) => dot.expiresAt > now)
 
   function enemyTargets(source: Fighter, target: EnemyTarget): Fighter[] {
     const living = opponentsOf(source).fighters.filter(isAlive)
@@ -186,7 +200,8 @@ export function simulateBattle(input: {
             attackerLevel: source.level,
             defenderLevel: target.level,
           })) *
-        affinity({ attacker: source.sheet.affinity, target: target.sheet.affinity })
+        affinity({ attacker: source.sheet.affinity, target: target.sheet.affinity }) *
+        (1 + bonus(source, 'damage'))
       damage = Math.max(1, Math.round(reduced))
     }
     let absorbed = 0
@@ -217,7 +232,7 @@ export function simulateBattle(input: {
 
   function gainEnergy(fighter: Fighter) {
     const side = sideOf(fighter)
-    side.energy += fighter.sheet.basic.energy
+    side.energy += Math.round(fighter.sheet.basic.energy * (1 + bonus(fighter, 'energy')))
     events.push({ kind: 'energy', atMs: now, side: fighter.ref.side, energy: side.energy })
     if (side.energy < ENERGY_CAPACITY) return
     // The whole bar is spent at once; any excess is lost (provisional).
@@ -260,7 +275,10 @@ export function simulateBattle(input: {
         return
       case 'heal':
         for (const target of allyTargets(source, effect.target)) {
-          const amount = Math.min(target.maxHp - target.hp, Math.round(ski * effect.coefficient))
+          const amount = Math.min(
+            target.maxHp - target.hp,
+            Math.round(ski * effect.coefficient * (1 + bonus(source, 'heal'))),
+          )
           target.hp += amount
           events.push({
             kind: 'heal',
@@ -274,7 +292,7 @@ export function simulateBattle(input: {
         return
       case 'shield':
         for (const target of allyTargets(source, effect.target)) {
-          const amount = Math.round(ski * effect.coefficient)
+          const amount = Math.round(ski * effect.coefficient * (1 + bonus(source, 'shield')))
           const remaining =
             target.shield && target.shield.expiresAt > now ? target.shield.amount : 0
           // Shields never add up: a new one replaces the current only when it is larger (H11).
@@ -297,7 +315,11 @@ export function simulateBattle(input: {
           effect.kind === 'buff'
             ? allyTargets(source, effect.target)
             : enemyTargets(source, effect.target)
-        const { intensity, durationMs } = magnitudeAt(effect.magnitude, ski)
+        const magnitude = magnitudeAt(effect.magnitude, ski)
+        const { intensity } = magnitude
+        // Matt stretches debuffs after the SKI curve (GDD 12.24).
+        const stretch = effect.kind === 'debuff' ? 1 + bonus(source, 'debuffDuration') : 1
+        const durationMs = Math.round(magnitude.durationMs * stretch)
         for (const target of targets) {
           target.modifiers.push({
             property: effect.property,
@@ -319,7 +341,9 @@ export function simulateBattle(input: {
         return
       }
       case 'control': {
-        const durationMs = Math.round(curveAt(effect.durationMs, ski))
+        const durationMs = Math.round(
+          curveAt(effect.durationMs, ski) * (1 + bonus(source, 'controlDuration')),
+        )
         for (const target of enemyTargets(source, effect.target)) {
           // Controls never add up: the longer remaining one wins (H12).
           if (now + durationMs <= target.stunnedUntil) continue
@@ -335,7 +359,9 @@ export function simulateBattle(input: {
         return
       }
       case 'dot': {
-        const durationMs = Math.round(curveAt(effect.durationMs, ski))
+        const durationMs = Math.round(
+          curveAt(effect.durationMs, ski) * (1 + bonus(source, 'dotDuration')),
+        )
         for (const target of enemyTargets(source, effect.target)) {
           // Each application ticks on its own clock (formulas 3.1.3).
           target.dots.push({
@@ -394,7 +420,12 @@ export function simulateBattle(input: {
       const target = enemyTargets(fighter, 'firstEnemy')[0]
       fighter.basicProgress = 0
       if (!target) continue
-      hit(fighter, target, effective(fighter, 'atk') * fighter.sheet.basic.coefficient, 'basic')
+      // Mako only helps against targets already under a DoT.
+      const raw =
+        effective(fighter, 'atk') *
+        fighter.sheet.basic.coefficient *
+        (hasDot(target) ? 1 + bonus(fighter, 'atkVsDot') : 1)
+      hit(fighter, target, raw, 'basic')
       if (input.mode === 'boss' && isAlive(fighter)) gainEnergy(fighter)
     }
   }

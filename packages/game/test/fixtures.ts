@@ -37,6 +37,19 @@ export const gabumon: Sheet = {
   },
 }
 
+/** Approved: Free generalist, Veemon Headbutt for 180% SKI (GDD 12.26). */
+export const vmon: Sheet = {
+  stage: 'rookie',
+  affinity: 'free',
+  distribution: { hp: 0.275, atk: 0.275, ski: 0.25, def: 0.2 },
+  basic: { intervalMs: 1800, energy: 120, coefficient: 1 },
+  skill: {
+    executionMs: 1400,
+    applicationMs: 900,
+    effect: { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 },
+  },
+}
+
 /** Approved: Free support, Sticky Net slows every enemy's basics by 20% (GDD 12.26). */
 export const wormmon: Sheet = {
   stage: 'rookie',
