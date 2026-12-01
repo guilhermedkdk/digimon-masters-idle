@@ -1,5 +1,17 @@
 # Decisões e aprendizados
 
+### 2026-12-01 — O relógio do básico é progresso, não horário marcado
+
+**Armadilha:** guardar o "próximo básico" como um horário fixo. A lentidão muda só a taxa e o controle
+pausa sem perder progresso (fórmulas 3.10), então o horário muda no meio. Com taxa fracionária, a conta
+em ponto flutuante deixa o progresso em `intervalo − 1e-13`, e o básico sai 1 ms atrasado. E um controle
+que chega no mesmo milissegundo em que um básico vence precisa barrar esse básico.
+**Regra:** cada lutador guarda o progresso do intervalo; toda expiração de efeito é um evento, para a
+taxa ser constante entre eventos; a comparação usa a tolerância `EPSILON`; `fireBasics` pula quem está
+controlado. Os testes de linha do tempo usam fichas `quiet()` e alvos sem energia, para isolar o que
+está sendo medido.
+**Onde:** `packages/game/src/battle.ts`, `packages/game/test/fixtures.ts`.
+
 ### 2026-12-01 — Docker: workspace no bundle, pnpm do `package.json` e `assets/` fora do contexto
 
 **Armadilha:** os pacotes do workspace exportam TypeScript cru (`./src/index.ts`), que o Node não roda
