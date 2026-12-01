@@ -158,4 +158,4 @@ hospedagem do Alfa 1 é decidida na fase 7.
 ## Comandos
 
 Um comando na raiz roda tudo: `pnpm check` (Biome, `tsc` em cada pacote e Vitest). O CI roda o mesmo
-comando. `pnpm assets` refaz o preparo dos sprites.
+comando. `pnpm assets` refaz o preparo dos sprites (entra na fase 5).
