@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { simulateBattle } from '../src'
-import { agumon, fighter, gabumon } from './fixtures'
+import { agumon, fighter, gabumon, quiet, terriermon, virusTarget } from './fixtures'
 
 test('a farm duel trades basic attacks until one side falls', () => {
   // By hand, level 1 and size 100:
@@ -73,14 +73,8 @@ test('allies move to the next living enemy once the first one falls', () => {
 })
 
 // The Adventure pair with no basic damage, so only energy and skills move the battle.
-const quietGabumon = { ...gabumon, basic: { ...gabumon.basic, coefficient: 0 } }
-const quietAgumon = { ...agumon, basic: { ...agumon.basic, coefficient: 0 } }
-// GDD's reference target: a level-1 Virus with 50 DEF that never hurts anyone.
-const virusTarget = {
-  ...agumon,
-  affinity: 'virus',
-  distribution: { hp: 0.75, atk: 0, ski: 0, def: 0.25 },
-} as const
+const quietGabumon = quiet(gabumon)
+const quietAgumon = quiet(agumon)
 
 test('a full bar fires the skills in slot order, pausing allied basics until the end', () => {
   // GDD 12.23: the bar of 100 fills at 7.5 s (3 basics of Agumon, 5 of Gabumon), Gabumon's
@@ -227,4 +221,18 @@ test('a battle with no winner after 120 s counts as a defeat', () => {
   expect(log.outcome).toBe('defeat')
   expect(log.endMs).toBe(120_000)
   expect(log.end).toEqual({ allies: [100], enemies: [100] })
+})
+
+test('a stun landing at the instant of a due basic holds that basic until the stun ends', () => {
+  // Terrier Tornado lands at 11.5 s for 1.5 s, the very instant the enemy's first basic is due.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quiet(terriermon))],
+    enemies: [fighter({ ...virusTarget, basic: { ...virusTarget.basic, intervalMs: 11_500 } })],
+  })
+
+  const enemyBasic = log.events.find(
+    (event) => event.kind === 'hit' && event.cause === 'basic' && event.source.side === 'enemy',
+  )
+  expect(enemyBasic?.atMs).toBe(13_000)
 })

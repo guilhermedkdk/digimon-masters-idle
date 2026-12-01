@@ -42,7 +42,7 @@ interface Fighter {
   natural: Stats
   maxHp: number
   hp: number
-  /** Milliseconds of the basic interval already charged, at the normal rate. */
+  // Milliseconds of the basic interval already charged, at the normal rate.
   basicProgress: number
   modifiers: Modifier[]
   shield: { amount: number; expiresAt: number } | null
@@ -60,12 +60,19 @@ interface Execution {
 interface SideState {
   fighters: Fighter[]
   energy: number
-  /** Fighters still to act in the running skill sequence; null when none is running. */
+  // Fighters still to act in the running skill sequence; null when none is running.
   queue: Fighter[] | null
   current: Execution | null
 }
 
 const SLOTS = [1, 2, 3] as const
+
+// Absorbs float error in the basic clock, so a slowed basic is never a millisecond late.
+const EPSILON = 1e-9
+
+function isBasicDue(fighter: Fighter): boolean {
+  return fighter.basicProgress >= fighter.sheet.basic.intervalMs - EPSILON
+}
 
 function createFighter(combatant: Combatant, side: Side, index: number): Fighter {
   const natural = naturalStats({ ...combatant.sheet, level: combatant.level, size: combatant.size })
@@ -91,13 +98,13 @@ function isAlive(fighter: Fighter): boolean {
   return fighter.hp > 0
 }
 
-/** The compressed curve of formulas 3.1.1 at a given SKI. */
+// The compressed curve of formulas 3.1.1 at a given SKI.
 function curveAt(curve: Curve, ski: number): number {
   const x = (Math.max(0, ski) / curve.k) ** curve.p
   return curve.min + (curve.max - curve.min) * (x / (1 + x))
 }
 
-/** Intensity and duration of a buff or debuff, with SKI scaling exactly one of them. */
+// Intensity and duration of a buff or debuff, with SKI scaling exactly one of them.
 function magnitudeAt(magnitude: Magnitude, ski: number) {
   return magnitude.scales === 'intensity'
     ? { intensity: curveAt(magnitude.intensity, ski), durationMs: magnitude.durationMs }
@@ -142,11 +149,11 @@ export function simulateBattle(input: {
   const isOver = () => isDown(allies) || isDown(enemies)
   const isStunned = (fighter: Fighter) => fighter.stunnedUntil > now
 
-  /** The Tamer's bonus of one kind for this fighter: only allies get it. */
+  // The Tamer's bonus of one kind for this fighter: only allies get it.
   const bonus = (fighter: Fighter, kind: Passive['kind']) =>
     fighter.ref.side === 'ally' && input.tamer?.kind === kind ? input.tamer.bonus : 0
 
-  /** The strongest active modifier in one direction; weaker ones wait with their own timers. */
+  // The strongest active modifier in one direction; weaker ones wait with their own timers.
   function strongest(fighter: Fighter, property: Modifiable, direction: 'buff' | 'debuff') {
     let best = 0
     for (const modifier of fighter.modifiers) {
@@ -172,7 +179,7 @@ export function simulateBattle(input: {
       fighter.natural[stat] * (stat === 'atk' ? 1 + bonus(fighter, 'atk') : 1),
     )
 
-  /** How fast the basic interval charges: 0 while stunned, below 1 while slowed. */
+  // How fast the basic interval charges: 0 while stunned, below 1 while slowed.
   const basicRate = (fighter: Fighter) =>
     isStunned(fighter) ? 0 : modified(fighter, 'basicRate', 1 + bonus(fighter, 'basicRate'))
 
@@ -398,12 +405,12 @@ export function simulateBattle(input: {
     if (side.current === execution && execution.endsAt === now) startNextSkill(side)
   }
 
-  /** Ticks due now from damage over time applied by this side. */
+  // Ticks due now from damage over time applied by this side.
   function tickDots(side: SideState) {
     const targets = (side === allies ? enemies : allies).fighters
     for (const target of targets) {
       for (const dot of target.dots) {
-        if (isOver() || !isAlive(target)) return
+        if (isOver() || !isAlive(target)) break
         if (dot.source.ref.side !== (side === allies ? 'ally' : 'enemy')) continue
         if (dot.nextTickAt !== now) continue
         dot.nextTickAt += dot.tickMs
@@ -416,7 +423,7 @@ export function simulateBattle(input: {
   function fireBasics(side: SideState) {
     for (const fighter of side.fighters) {
       if (isOver() || side.queue) return
-      if (!isAlive(fighter) || fighter.basicProgress < fighter.sheet.basic.intervalMs) continue
+      if (!isAlive(fighter) || isStunned(fighter) || !isBasicDue(fighter)) continue
       const target = enemyTargets(fighter, 'firstEnemy')[0]
       fighter.basicProgress = 0
       if (!target) continue
@@ -441,7 +448,7 @@ export function simulateBattle(input: {
         const rate = basicRate(fighter)
         if (!side.queue && rate > 0) {
           const remaining = fighter.sheet.basic.intervalMs - fighter.basicProgress
-          times.push(now + Math.max(0, Math.ceil(remaining / rate)))
+          times.push(now + Math.max(0, Math.ceil(remaining / rate - EPSILON)))
         }
         // Status changes alter rates and stats, so each expiry is an event of its own.
         for (const modifier of fighter.modifiers) {
