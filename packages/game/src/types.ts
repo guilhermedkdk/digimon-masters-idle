@@ -1,0 +1,190 @@
+/** A Digimon's evolution stage in the MVP. */
+export type Stage = 'rookie' | 'champion' | 'ultimate'
+
+/** The franchise type that changes damage between an attacker and a target. */
+export type Affinity = 'vaccine' | 'data' | 'virus' | 'free'
+
+/** The four combat stats. */
+export type StatName = 'hp' | 'atk' | 'ski' | 'def'
+
+/** One number per combat stat. */
+export type Stats = Record<StatName, number>
+
+/** A species' automatic attack. `energy` is in tenths of a point (10 points = 100). */
+export interface Basic {
+  intervalMs: number
+  energy: number
+  coefficient: number
+}
+
+/** Who a hostile effect lands on. */
+export type EnemyTarget = 'firstEnemy' | 'allEnemies'
+
+/** Who a friendly effect lands on; the executor counts as an ally. */
+export type AllyTarget = 'firstAlly' | 'allAllies' | 'self'
+
+/**
+ * The compressed curve of formulas 3.1.1: `min + (max − min) × x / (1 + x)`, with
+ * `x = (SKI / k)^p`. It grows with SKI and never reaches `max`.
+ */
+export interface Curve {
+  min: number
+  max: number
+  k: number
+  p: number
+}
+
+/** What a buff raises or a debuff lowers. `basicRate` is how often basics come. */
+export type Modifiable = 'atk' | 'ski' | 'def' | 'basicRate'
+
+/** SKI scales either the intensity or the duration of an effect, never both (GDD H7). */
+export type Magnitude =
+  | { scales: 'intensity'; intensity: Curve; durationMs: number }
+  | { scales: 'duration'; intensity: number; durationMs: Curve }
+
+/** What a skill does: exactly one effect, in one of seven categories (GDD H1). */
+export type Effect =
+  | { kind: 'damage'; target: EnemyTarget; coefficient: number }
+  | { kind: 'heal'; target: AllyTarget; coefficient: number }
+  | { kind: 'shield'; target: AllyTarget; coefficient: number; durationMs: number }
+  | { kind: 'buff'; target: AllyTarget; property: Modifiable; magnitude: Magnitude }
+  | { kind: 'debuff'; target: EnemyTarget; property: Modifiable; magnitude: Magnitude }
+  /** Stops basics and the start of skills; fixed intensity, duration by SKI. */
+  | { kind: 'control'; target: EnemyTarget; durationMs: Curve }
+  /** Each tick deals a fraction of the target's max HP, through DEF and affinity (GDD H9). */
+  | {
+      kind: 'dot'
+      target: EnemyTarget
+      fractionOfMaxHp: number
+      tickMs: number
+      durationMs: Curve
+    }
+
+/**
+ * The active Tamer's passive: one fixed effect for the whole team, never scaled by the
+ * Tamer's level (GDD T5 to T18). `bonus` is a fraction: 0.1 means +10%.
+ */
+export type Passive = {
+  kind:
+    | 'atk'
+    | 'debuffDuration'
+    | 'damage'
+    | 'energy'
+    | 'basicRate'
+    | 'controlDuration'
+    | 'heal'
+    | 'shield'
+    | 'dotDuration'
+    | 'atkVsDot'
+  bonus: number
+}
+
+/** A species' special action, used only in boss battles in the MVP. */
+export interface Skill {
+  executionMs: number
+  /** When the effect lands, counted from the start of the execution. */
+  applicationMs: number
+  effect: Effect
+}
+
+/** The part of a species that combat reads (the GDD's "ficha"). */
+export interface Sheet {
+  stage: Stage
+  affinity: Affinity
+  /** Share of the budget per stat; the four add up to 1. */
+  distribution: Stats
+  basic: Basic
+  skill: Skill
+}
+
+/** A Digimon as it enters a battle. */
+export interface Combatant {
+  sheet: Sheet
+  level: number
+  /** In percent, from 80 to 180. */
+  size: number
+  /** Current HP when entering wounded; full HP when omitted. */
+  hp?: number
+}
+
+/** One to three combatants, in slot order. */
+export type Team =
+  | readonly [Combatant]
+  | readonly [Combatant, Combatant]
+  | readonly [Combatant, Combatant, Combatant]
+
+/** Farm battles use basics only; boss battles add the energy bar and skills. */
+export type BattleMode = 'farm' | 'boss'
+
+export type Side = 'ally' | 'enemy'
+
+/** A fighter's place in the battle. Slot 1 is the frontline. */
+export interface FighterRef {
+  side: Side
+  slot: 1 | 2 | 3
+}
+
+/** Something that happened at an instant of the battle. */
+export type BattleEvent =
+  | {
+      kind: 'hit'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      cause: 'basic' | 'skill' | 'dot'
+      damage: number
+      /** The part of the damage a shield took; present only when a shield absorbed some. */
+      absorbed?: number
+      /** The target's HP after the hit. */
+      hp: number
+    }
+  | {
+      kind: 'heal'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      amount: number
+      hp: number
+    }
+  | {
+      kind: 'shield'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      amount: number
+      untilMs: number
+    }
+  | {
+      kind: 'modifier'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      property: Modifiable
+      direction: 'buff' | 'debuff'
+      intensity: number
+      untilMs: number
+    }
+  | { kind: 'control'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  | { kind: 'dot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  | { kind: 'defeat'; atMs: number; fighter: FighterRef }
+  /** A side's bar after a change, in tenths of a point. Boss battles only. */
+  | { kind: 'energy'; atMs: number; side: Side; energy: number }
+  | { kind: 'skillStart'; atMs: number; fighter: FighterRef }
+
+/** HP of each fighter, in slot order. */
+export interface SideHp {
+  allies: number[]
+  enemies: number[]
+}
+
+/** Everything a battle did, from the allies' point of view. */
+export interface BattleLog {
+  outcome: 'victory' | 'defeat'
+  endMs: number
+  start: {
+    allies: { maxHp: number; hp: number }[]
+    enemies: { maxHp: number; hp: number }[]
+  }
+  events: BattleEvent[]
+  end: SideHp
+}
