@@ -73,3 +73,29 @@ export const UPGRADE_ODDS = {
 export const FIRST_RISKY_UPGRADE = 5 // provisional: "around +5" was only an example
 
 export const FUSION_BITS = 1000 // provisional
+
+/** Experience from +level to the next: round(100 × N^1.5) (provisional). */
+export function experienceToNext(level: number): number {
+  return Math.round(100 * level ** 1.5)
+}
+
+export const OFFLINE_CAP_MS = 8 * 3_600_000 // provisional
+export const REST_MS = 3000 // provisional: interval between farm battles, when potions are used
+export const POTION_HEAL = 0.3 // provisional: share of max HP a potion heals
+export const DATA_PER_VICTORY = 1 // provisional
+export const CHIP_CHANCE = 50 // provisional, per mille per victory in the resource map
+export const PROTECTION_CHANCE = 30 // provisional, per mille per victory in the resource map
+
+/** Experience each surviving Digimon and the active Tamer earn per defeated enemy (provisional). */
+export function experiencePerEnemy(enemyGrowth: number): number {
+  return Math.round(10 * enemyGrowth)
+}
+
+/** Bits per defeated enemy (provisional). */
+export function bitsPerEnemy(enemyGrowth: number): number {
+  return Math.round(5 * enemyGrowth)
+}
+
+export const BOSS_COOLDOWN_MS = 3_600_000 // provisional
+export const BOSS_DATA = 50 // provisional: Data of the boss's line per victory
+export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level

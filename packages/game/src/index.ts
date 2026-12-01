@@ -1,4 +1,6 @@
+export { experienceToNext } from './balance'
 export { simulateBattle } from './battle'
+export { type BossResult, fightBoss } from './boss'
 export { affinity, mitigation } from './damage'
 export {
   type ExchangeResult,
@@ -10,7 +12,9 @@ export {
   upgradeEgg,
 } from './eggs'
 export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
-export { growth, naturalStats } from './stats'
+export { settleFarm } from './farm'
+export { openMaps } from './progression'
+export { growth, maxHp, naturalStats } from './stats'
 export type {
   Affinity,
   AllyTarget,
@@ -20,23 +24,33 @@ export type {
   BattleMode,
   Combatant,
   Curve,
+  DesignState,
   Digimon,
   Effect,
   Egg,
   EnemyTarget,
   Evolution,
+  Farm,
+  FarmMember,
   FighterRef,
   FusionRecipe,
   Grade,
   Magnitude,
+  MapDef,
   Modifiable,
   Passive,
+  Settlement,
   Sheet,
   Side,
   SideHp,
   Skill,
+  SpeciesDef,
   Stage,
+  StarterGroup,
   StatName,
   Stats,
+  TamerDef,
+  TamerState,
   Team,
+  World,
 } from './types'

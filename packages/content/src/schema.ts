@@ -1,0 +1,189 @@
+import type { World } from '@dmi/game'
+import { z } from 'zod'
+
+const id = z.string().min(1)
+const positiveMs = z.number().int().positive()
+const fraction = z.number().min(0).max(1)
+
+const curve = z.object({
+  min: z.number().min(0),
+  max: z.number().min(0),
+  k: z.number().positive(),
+  p: z.number().positive(),
+})
+
+const enemyTarget = z.enum(['firstEnemy', 'allEnemies'])
+const allyTarget = z.enum(['firstAlly', 'allAllies', 'self'])
+const modifiable = z.enum(['atk', 'ski', 'def', 'basicRate'])
+const magnitude = z.discriminatedUnion('scales', [
+  z.object({ scales: z.literal('intensity'), intensity: curve, durationMs: positiveMs }),
+  z.object({ scales: z.literal('duration'), intensity: fraction, durationMs: curve }),
+])
+
+const effect = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('damage'), target: enemyTarget, coefficient: z.number().min(0) }),
+  z.object({ kind: z.literal('heal'), target: allyTarget, coefficient: z.number().min(0) }),
+  z.object({
+    kind: z.literal('shield'),
+    target: allyTarget,
+    coefficient: z.number().min(0),
+    durationMs: positiveMs,
+  }),
+  z.object({ kind: z.literal('buff'), target: allyTarget, property: modifiable, magnitude }),
+  z.object({ kind: z.literal('debuff'), target: enemyTarget, property: modifiable, magnitude }),
+  z.object({ kind: z.literal('control'), target: enemyTarget, durationMs: curve }),
+  z.object({
+    kind: z.literal('dot'),
+    target: enemyTarget,
+    fractionOfMaxHp: fraction,
+    tickMs: positiveMs,
+    durationMs: curve,
+  }),
+])
+
+const skill = z
+  .object({ executionMs: positiveMs, applicationMs: z.number().int().min(0), effect })
+  .refine((value) => value.applicationMs <= value.executionMs, {
+    message: 'a skill lands within its execution',
+  })
+
+const designState = z.enum(['approved', 'candidate', 'provisional'])
+const stage = z.enum(['rookie', 'champion', 'ultimate'])
+
+const species = z.object({
+  line: id,
+  stage,
+  affinity: z.enum(['vaccine', 'data', 'virus', 'free']),
+  distribution: z
+    .object({ hp: fraction, atk: fraction, ski: fraction, def: fraction })
+    .refine(({ hp, atk, ski, def }) => Math.abs(hp + atk + ski + def - 1) < 1e-9, {
+      message: 'the distribution adds up to 1',
+    }),
+  basic: z.object({
+    intervalMs: positiveMs,
+    energy: z.number().int().min(0),
+    coefficient: z.number().min(0),
+  }),
+  skill,
+  state: designState,
+})
+
+const passiveKind = z.enum([
+  'atk',
+  'debuffDuration',
+  'damage',
+  'energy',
+  'basicRate',
+  'controlDuration',
+  'heal',
+  'shield',
+  'dotDuration',
+  'atkVsDot',
+])
+
+const map = z.object({
+  id,
+  enemies: z.array(id).min(1),
+  levels: z
+    .object({ min: z.number().int().min(1), max: z.number().int().min(1) })
+    .refine(({ min, max }) => min <= max, { message: 'min level at most max level' }),
+  reward: z.enum(['data', 'items']),
+  boss: z.object({ species: id, level: z.number().int().min(1) }).nullable(),
+  unlock: z.object({ afterBossOf: id.nullable(), tamerLevel: z.number().int().min(1) }),
+})
+
+const NEXT_STAGE = { rookie: 'champion', champion: 'ultimate', ultimate: null } as const
+
+/**
+ * The shape of the world and every reference inside it: lines, evolutions, recipes, maps,
+ * Tamers and starter groups must point at things that exist, in the right stage.
+ */
+export const worldSchema = z
+  .object({
+    species: z.record(id, species),
+    evolutions: z.array(z.object({ from: id, to: id, level: z.number().int().min(1), chip: id })),
+    recipes: z.array(
+      z.object({ parents: z.tuple([id, id]), result: id, level: z.number().int().min(1) }),
+    ),
+    maps: z.array(map).min(1),
+    tamers: z.record(
+      id,
+      z.object({ passive: z.object({ kind: passiveKind, bonus: z.number() }), state: designState }),
+    ),
+    starterGroups: z.array(
+      z.object({
+        id,
+        digimon: z.array(id).min(1).max(3),
+        level: z.number().int().min(1),
+        tamers: z.array(id).min(1),
+      }),
+    ),
+    chips: z.array(id).min(1),
+  })
+  .superRefine((world, ctx) => {
+    const issue = (message: string, path: (string | number)[]) =>
+      ctx.addIssue({ code: 'custom', message, path })
+    const stageOf = (speciesId: string) => world.species[speciesId]?.stage
+
+    for (const [speciesId, each] of Object.entries(world.species)) {
+      const rookie = world.species[each.line]
+      if (rookie?.stage !== 'rookie' || rookie.line !== each.line) {
+        issue(`line ${each.line} is not a rookie of its own line`, ['species', speciesId, 'line'])
+      }
+      const { effect: skillEffect } = each.skill
+      // GDD 12.23: a DEF debuff has a fixed intensity and scales its duration with SKI.
+      if (
+        skillEffect.kind === 'debuff' &&
+        skillEffect.property === 'def' &&
+        skillEffect.magnitude.scales !== 'duration'
+      ) {
+        issue('a DEF debuff scales its duration', ['species', speciesId, 'skill'])
+      }
+    }
+
+    world.evolutions.forEach((edge, index) => {
+      const from = stageOf(edge.from)
+      const to = stageOf(edge.to)
+      if (!from || !to || NEXT_STAGE[from] !== to) {
+        issue(`${edge.from} → ${edge.to} is not one stage up`, ['evolutions', index])
+      }
+      if (!world.chips.includes(edge.chip))
+        issue(`unknown chip ${edge.chip}`, ['evolutions', index])
+    })
+
+    world.recipes.forEach((recipe, index) => {
+      if (recipe.parents.some((parent) => stageOf(parent) !== 'champion')) {
+        issue('both parents are champions', ['recipes', index])
+      }
+      if (stageOf(recipe.result) !== 'ultimate')
+        issue('the result is an ultimate', ['recipes', index])
+      if (world.evolutions.some((edge) => edge.to === recipe.result)) {
+        issue(`${recipe.result} only comes from fusion`, ['recipes', index])
+      }
+    })
+
+    const mapIds = world.maps.map((each) => each.id)
+    world.maps.forEach((each, index) => {
+      if (mapIds.indexOf(each.id) !== index) issue(`duplicate map ${each.id}`, ['maps', index])
+      for (const enemy of each.enemies) {
+        if (!world.species[enemy]) issue(`unknown enemy ${enemy}`, ['maps', index, 'enemies'])
+      }
+      if (each.boss && !world.species[each.boss.species]) {
+        issue(`unknown boss ${each.boss.species}`, ['maps', index, 'boss'])
+      }
+      const after = each.unlock.afterBossOf
+      if (after !== null && !world.maps.find((other) => other.id === after)?.boss) {
+        issue(`map ${after} has no boss to beat`, ['maps', index, 'unlock'])
+      }
+    })
+
+    world.starterGroups.forEach((group, index) => {
+      for (const digimon of group.digimon) {
+        if (stageOf(digimon) !== 'rookie')
+          issue(`${digimon} is not a rookie`, ['starterGroups', index])
+      }
+      for (const tamer of group.tamers) {
+        if (!world.tamers[tamer]) issue(`unknown Tamer ${tamer}`, ['starterGroups', index])
+      }
+    })
+  }) satisfies z.ZodType<World>

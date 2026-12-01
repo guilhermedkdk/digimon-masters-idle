@@ -39,6 +39,7 @@ test('a hatched rookie starts at level 1 with a whole size drawn from the egg ra
   expect(hatch({ egg, seed: 'egg-1' })).toEqual({
     species: 'agumon',
     level: 1,
+    xp: 0,
     size: sizes[1],
     origin: { grade: 'SSS', upgrade: 0 },
   })

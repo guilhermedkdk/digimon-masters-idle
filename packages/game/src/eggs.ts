@@ -31,6 +31,7 @@ export function hatch(input: { egg: Egg; seed: string }): Digimon {
   return {
     species: input.egg.line,
     level: 1,
+    xp: 0,
     size: createRandom(input.seed).integer(Math.ceil(min), Math.floor(max)),
     origin: { grade: input.egg.grade, upgrade: input.egg.upgrade },
   }

@@ -1,6 +1,6 @@
 import { ENERGY_CAPACITY, MAX_BATTLE_MS } from './balance'
 import { affinity, mitigation } from './damage'
-import { naturalStats } from './stats'
+import { maxHp, naturalStats } from './stats'
 import type {
   AllyTarget,
   BattleEvent,
@@ -76,15 +76,15 @@ function isBasicDue(fighter: Fighter): boolean {
 
 function createFighter(combatant: Combatant, side: Side, index: number): Fighter {
   const natural = naturalStats({ ...combatant.sheet, level: combatant.level, size: combatant.size })
-  const maxHp = Math.max(1, Math.round(natural.hp))
-  const hp = Math.min(maxHp, Math.max(0, Math.round(combatant.hp ?? maxHp)))
+  const full = maxHp(combatant)
+  const hp = Math.min(full, Math.max(0, Math.round(combatant.hp ?? full)))
   const slot = SLOTS[index] ?? 3
   return {
     ref: { side, slot },
     sheet: combatant.sheet,
     level: combatant.level,
     natural,
-    maxHp,
+    maxHp: full,
     hp,
     basicProgress: 0,
     modifiers: [],
