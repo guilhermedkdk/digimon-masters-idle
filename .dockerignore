@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/coverage
+**/.vite
+**/*.log
+.git
+.github
+.claude
+assets
+docs
+.env
+.env.*

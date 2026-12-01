@@ -1,5 +1,18 @@
 # Decisões e aprendizados
 
+### 2026-12-01 — Docker: workspace no bundle, pnpm do `package.json` e `assets/` fora do contexto
+
+**Armadilha:** os pacotes do workspace exportam TypeScript cru (`./src/index.ts`), que o Node não roda
+em produção; em `dependencies`, o tsdown os deixa fora do bundle. Rodar `pnpm fetch` antes de copiar o
+`package.json` faz o corepack baixar outro pnpm, que recusa o lockfile. O contexto de build é a raiz,
+onde mora `assets/` (1,3 GB). Aprendido no Idle Piece, menos o último ponto.
+**Regra:** no servidor, os pacotes `@dmi/*` ficam em `devDependencies` e o tsdown os embute
+(`deps.alwaysBundle`). Todo Dockerfile copia `package.json`, `pnpm-lock.yaml` e `pnpm-workspace.yaml`
+antes do `pnpm fetch`. `assets` fica no `.dockerignore`. O volume do PostgreSQL 18 monta em
+`/var/lib/postgresql`, não em `.../data`.
+**Onde:** `apps/server/package.json`, `apps/server/tsdown.config.ts`, `apps/*/Dockerfile`,
+`.dockerignore`, `docker-compose.yml`.
+
 ### 2026-12-01 — O game design vence a entrevista
 
 **Armadilha:** a entrevista de planejamento deu respostas que o game design depois contradisse, e é

@@ -1,0 +1,47 @@
+# Development: `pnpm db:up` starts only Postgres, and `pnpm dev` runs server and web on the host.
+# Whole system with only Docker: `docker compose up --build`, then http://localhost:8080.
+
+name: digimon-masters-idle
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dmi}
+      POSTGRES_USER: ${POSTGRES_USER:-dmi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dmi}
+    ports:
+      - "127.0.0.1:5432:5432"
+    # Postgres 18 images keep data under /var/lib/postgresql/<major> (docs/DECISIONS.md).
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    environment:
+      # Only nginx reaches the API, so its X-Forwarded-* headers are trustworthy.
+      TRUST_PROXY: "true"
+      DATABASE_URL: postgres://${POSTGRES_USER:-dmi}:${POSTGRES_PASSWORD:-dmi}@postgres:5432/${POSTGRES_DB:-dmi}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
