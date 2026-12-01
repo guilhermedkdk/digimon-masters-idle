@@ -7,5 +7,9 @@
   },
   "scripts": {
     "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@dmi/game": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

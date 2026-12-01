@@ -1,5 +1,25 @@
 # Decisões e aprendizados
 
+### 2026-12-01 — Ids de `especies.json` nem sempre batem com os nomes
+
+**Armadilha:** confiar no id dos dados. Em `assets/shared/especies.json`, o id `dinohumon` tem o nome
+Stingmon (Champion) e o id `stingmon` tem o nome JewelBeemon (Ultimate); `galgomon` é o Gargomon. A
+entrada "Stingmon é Champion" abaixo partiu do id e achou que os dados contrariavam o anime; pelos
+nomes, eles já trazem Wormmon → Stingmon → JewelBeemon.
+**Regra:** o conteúdo usa ids pelo nome da espécie. O sprite de cada uma é achado pelo id dos dados
+na fase de assets, com o mapeamento explícito onde os dois diferem.
+**Onde:** `packages/content/src/world.ts`, `tools/assets`.
+
+### 2026-12-01 — O Impmon começa no nível 15
+
+**Armadilha:** dar a todo grupo inicial o nível 1. Sozinho e no nível 1, o Impmon perde para o Agumon
+(Vaccine vence Virus) e para o V-mon do mapa 1, e o farm para na primeira derrota. O GDD prevê
+compensação para quem começa com menos Digimon (T4), sem número.
+**Regra:** cada grupo inicial tem o seu nível; o do Impmon é 15, o menor em que ele vence as três linhas
+do mapa 1 no nível mínimo, e o teste do conteúdo confere isso. É provisório até o game design decidir
+o T4.
+**Onde:** `packages/content/src/world.ts`, `packages/content/test/world.test.ts`.
+
 ### 2026-12-01 — O relógio do básico é progresso, não horário marcado
 
 **Armadilha:** guardar o "próximo básico" como um horário fixo. A lentidão muda só a taxa e o controle

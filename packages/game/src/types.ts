@@ -255,10 +255,14 @@ export interface TamerDef {
   state: DesignState
 }
 
-/** One of the groups a new account picks from: its Digimon and the Tamers that come with it. */
+/**
+ * One of the groups a new account picks from: its Digimon, the level they start at and the
+ * Tamers that come with it.
+ */
 export interface StarterGroup {
   id: string
   digimon: readonly string[]
+  level: number
   tamers: readonly string[]
 }
 
