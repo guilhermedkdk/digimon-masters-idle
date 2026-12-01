@@ -5,18 +5,18 @@ Como o código se organiza e por quê. O comportamento está em `docs/SPEC.md`, 
 
 ## Stack
 
-| Parte       | Escolha                                                                  |
-| ----------- | ------------------------------------------------------------------------ |
-| Linguagem   | TypeScript estrito em tudo, Node 24 LTS                                  |
-| Repositório | Monorepo com pnpm workspaces, escopo `@dmi`                              |
-| Regras      | TypeScript puro, sem dependência de runtime                              |
-| Cliente     | React com Vite; PixiJS só na cena de batalha                             |
-| Servidor    | Node com Fastify                                                         |
-| Banco       | PostgreSQL com Drizzle (esquema e migrations em TypeScript)              |
-| Validação   | Zod em toda entrada do servidor e no esquema do conteúdo                 |
-| Assets      | Script Node com `sharp`, rodado à mão quando a arte muda                 |
-| Testes      | Vitest em todos os pacotes; PGlite nos testes do servidor                |
-| Qualidade   | Biome (lint e formatação), `tsc --noEmit` em cada pacote                 |
+| Parte       | Escolha                                                     |
+| ----------- | ----------------------------------------------------------- |
+| Linguagem   | TypeScript estrito em tudo, Node 24 LTS                     |
+| Repositório | Monorepo com pnpm workspaces, escopo `@dmi`                 |
+| Regras      | TypeScript puro, sem dependência de runtime                 |
+| Cliente     | React com Vite; PixiJS só na cena de batalha                |
+| Servidor    | Node com Fastify                                            |
+| Banco       | PostgreSQL com Drizzle (esquema e migrations em TypeScript) |
+| Validação   | Zod em toda entrada do servidor e no esquema do conteúdo    |
+| Assets      | Script Node com `sharp`, rodado à mão quando a arte muda    |
+| Testes      | Vitest em todos os pacotes; PGlite nos testes do servidor   |
+| Qualidade   | Biome (lint e formatação), `tsc --noEmit` em cada pacote    |
 
 Tempo real (WebSocket) só entra no Alfa 2, com o chat. Até lá tudo é HTTP.
 
@@ -39,13 +39,13 @@ Dependências, sem ciclo: `game` não depende de nenhum pacote nem biblioteca; `
 tipos do mundo) e Zod; `protocol` usa `game`; `server` usa `game`, `content` e `protocol`; `web` usa os
 três. `tools/assets` não é dependência de ninguém: ele escreve arquivos que `content` e `web` leem.
 
-| Pacote     | Interface (o que outros pacotes usam)                                                                                                                                                                                    | O que fica escondido                                                                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pacote     | Interface (o que outros pacotes usam)                                                                                                                                                                                                                                               | O que fica escondido                                                                                                                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `game`     | `naturalStats`, `mitigation` e `affinity` (a ficha do Digimon mostra esses números); `simulateBattle` → `BattleLog`; `settleFarm` → `Settlement`; `exchangeData`, `upgradeEgg`, `hatch`, `evolve`, `fuse`, `fightBoss`; os tipos de domínio, inclusive o formato do mundo (`World`) | Todas as fórmulas do game design, as constantes de `balance.ts` com o seu estado (aprovada, candidata, provisória), a fila de eventos da batalha, a escolha de alvo, os efeitos e o empilhamento, os sorteios, a curva de experiência e o gerador com semente (`createRandom`) |
-| `content`  | `world` (espécies com ficha, linhas, grafo de evolução, receitas, mapas, inimigos, Tamers, grupos iniciais, itens), `worldSchema` (Zod, com as referências conferidas), `texts` (pt-BR), `sprites` (o manifesto gerado) | Os arquivos de dados. Um teste valida `world` contra o `worldSchema` e confere que todo grupo inicial vence o primeiro inimigo do mapa 1                                                         |
-| `protocol` | Esquemas Zod de cada requisição e resposta, e os tipos derivados                                                                                                                                                         | Nada: é contrato                                                                                                                                                                              |
-| `server`   | As rotas HTTP em `/api`                                                                                                                                                                                                  | Drizzle e as migrations, a sessão, o Discord e a lista de convidados, o acerto dentro da transação, a origem das sementes                                                                      |
-| `web`      | O site                                                                                                                                                                                                                   | Telas, estado do servidor, a encenação em PixiJS, o carregador de sprites                                                                                                                     |
+| `content`  | `world` (espécies com ficha, linhas, grafo de evolução, receitas, mapas, inimigos, Tamers, grupos iniciais, itens), `worldSchema` (Zod, com as referências conferidas), `texts` (pt-BR), `sprites` (o manifesto gerado)                                                             | Os arquivos de dados. Um teste valida `world` contra o `worldSchema` e confere que todo grupo inicial vence o primeiro inimigo do mapa 1                                                                                                                                       |
+| `protocol` | Esquemas Zod de cada requisição e resposta, e os tipos derivados                                                                                                                                                                                                                    | Nada: é contrato                                                                                                                                                                                                                                                               |
+| `server`   | As rotas HTTP em `/api`                                                                                                                                                                                                                                                             | Drizzle e as migrations, a sessão, o Discord e a lista de convidados, o acerto dentro da transação, a origem das sementes                                                                                                                                                      |
+| `web`      | O site                                                                                                                                                                                                                                                                              | Telas, estado do servidor, a encenação em PixiJS, o carregador de sprites                                                                                                                                                                                                      |
 
 Os nomes das funções de `game` são o ponto de partida; a fase que as implementa usa a skill
 `codebase-design` e corrige esta tabela.
@@ -98,11 +98,11 @@ existem e precisam funcionar.
 
 Organizado por funcionalidade em `apps/server/src/`:
 
-| Pasta   | Responsabilidade                                                                                                                                                                                        |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pasta   | Responsabilidade                                                                                                                                                                                                                                                       |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/`   | Esquema Drizzle (`schema.ts`) e conexão. Migrations SQL em `apps/server/drizzle/`, aplicadas ao subir. Tabelas previstas: `accounts`, `identities`, `allowlist`, `sessions`, `tamers`, `digimon`, `eggs`, `incubators`, `items`, `line_data`, `farms`, `boss_progress` |
-| `auth/` | OAuth do Discord atrás da interface `Discord` (real em `discord.ts`, falsa nos testes), lista de convidados, sessão em cookie `httpOnly`, login de desenvolvimento                                          |
-| `game/` | `state.ts`: o acerto da conta, a criação da conta e a leitura do estado. `routes.ts`: equipe, Tamer ativo, farm, ovos, incubadora, evolução, fusão, chefe, loja do Hub                                    |
+| `auth/` | OAuth do Discord atrás da interface `Discord` (real em `discord.ts`, falsa nos testes), lista de convidados, sessão em cookie `httpOnly`, login de desenvolvimento                                                                                                     |
+| `game/` | `state.ts`: o acerto da conta, a criação da conta e a leitura do estado. `routes.ts`: equipe, Tamer ativo, farm, ovos, incubadora, evolução, fusão, chefe, loja do Hub                                                                                                 |
 
 **O acerto é a peça central.** Toda requisição autenticada que lê ou muda o jogo começa acertando o farm
 da conta, numa transação que trava a linha do farm (`SELECT ... FOR UPDATE`). Assim, duas abas abertas
@@ -135,20 +135,20 @@ batalha, experiência, Data, grade ou tamanho; só escolhas.
 
 ## Testes
 
-| Onde      | Como                                                                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Onde      | Como                                                                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `game`    | Vitest pela interface pública, em TDD. Batalhas com registro esperado; sorteios com semente fixa; fórmulas contra os exemplos numéricos do game design (Agumon, Gabumon, Blue Blaster etc.) |
-| `content` | Um teste valida o mundo inteiro contra o esquema e confere referências (todo mapa aponta para espécies existentes, toda receita e evolução para espécies do MVP, todo sprite no manifesto) |
-| `server`  | Vitest com Fastify `inject` e um PGlite novo por teste, com as migrations reais. O Discord é trocado por um adaptador falso na seam do `auth`                                              |
-| `web`     | Vitest com Testing Library pelas telas, com a `FakeApi`; `frameAt` com registros reais; o PixiJS e a memória são conferidos no navegador                                                   |
+| `content` | Um teste valida o mundo inteiro contra o esquema e confere referências (todo mapa aponta para espécies existentes, toda receita e evolução para espécies do MVP, todo sprite no manifesto)  |
+| `server`  | Vitest com Fastify `inject` e um PGlite novo por teste, com as migrations reais. O Discord é trocado por um adaptador falso na seam do `auth`                                               |
+| `web`     | Vitest com Testing Library pelas telas, com a `FakeApi`; `frameAt` com registros reais; o PixiJS e a memória são conferidos no navegador                                                    |
 | `tools`   | O preparo roda num punhado de sprites de exemplo e confere direções, tamanho e manifesto                                                                                                    |
 
 ## Docker
 
-| Peça       | Onde                     | O que faz                                                                                         |
-| ---------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
-| `postgres` | `docker-compose.yml`     | PostgreSQL, só em `127.0.0.1`. No desenvolvimento é o único container                             |
-| `api`      | `apps/server/Dockerfile` | Imagem Node enxuta, sem root, com healthcheck em `/api/health`                                    |
+| Peça       | Onde                     | O que faz                                                                                          |
+| ---------- | ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `postgres` | `docker-compose.yml`     | PostgreSQL, só em `127.0.0.1`. No desenvolvimento é o único container                              |
+| `api`      | `apps/server/Dockerfile` | Imagem Node enxuta, sem root, com healthcheck em `/api/health`                                     |
 | `web`      | `apps/web/Dockerfile`    | Gera o site com Vite e serve com nginx sem root, que encaminha `/api` para o `api` (uma origem só) |
 
 O contexto de build dos dois Dockerfiles é a raiz do repositório, porque ambos dependem dos pacotes do

@@ -1,0 +1,25 @@
+{
+  "name": "@dmi/server",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "build": "tsdown",
+    "start": "node dist/main.mjs",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@dmi/content": "workspace:*",
+    "@dmi/game": "workspace:*",
+    "@dmi/protocol": "workspace:*",
+    "tsdown": "^0.23.7",
+    "tsx": "^4.23.15"
+  }
+}

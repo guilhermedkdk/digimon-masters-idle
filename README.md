@@ -1,0 +1,40 @@
+# Digimon Masters Idle
+
+Jogo idle de navegador no mundo de Digimon, projeto de fã. O que o jogo faz está em
+[`docs/SPEC.md`](docs/SPEC.md) e como o código se organiza em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Requisitos
+
+- Node 24 e pnpm 10 (`corepack enable` instala a versão do `package.json`)
+- Docker, para o PostgreSQL de desenvolvimento e para subir o sistema inteiro
+
+## Desenvolvimento
+
+```powershell
+pnpm install
+pnpm db:up
+pnpm dev
+```
+
+O site abre em http://localhost:5173 e encaminha `/api` para o servidor em http://localhost:3000.
+`.env.example` lista as variáveis; copie para `.env` só se quiser mudar algum padrão.
+
+| Comando                       | O que faz                                                       |
+| ----------------------------- | --------------------------------------------------------------- |
+| `pnpm check`                  | Biome, type-check de todos os pacotes e todos os testes         |
+| `pnpm format`                 | Corrige formatação e organiza imports                           |
+| `pnpm build`                  | Gera o site (`apps/web/dist`) e o servidor (`apps/server/dist`) |
+| `pnpm db:up` / `pnpm db:down` | Sobe ou para só o PostgreSQL                                    |
+
+## Só com Docker
+
+```powershell
+docker compose up --build
+```
+
+Abre em http://localhost:8080: nginx serve o site e encaminha `/api` para o servidor.
+
+## Arte
+
+A arte original fica em `assets/`, fora do git. O jogo usa só os sprites preparados a partir dela
+(`docs/ARCHITECTURE.md`, seção Assets).
