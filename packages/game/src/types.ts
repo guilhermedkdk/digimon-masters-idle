@@ -81,6 +81,9 @@ export type BattleEvent =
       hp: number
     }
   | { kind: 'defeat'; atMs: number; fighter: FighterRef }
+  /** A side's bar after a change, in tenths of a point. Boss battles only. */
+  | { kind: 'energy'; atMs: number; side: Side; energy: number }
+  | { kind: 'skillStart'; atMs: number; fighter: FighterRef }
 
 /** HP of each fighter, in slot order. */
 export interface SideHp {

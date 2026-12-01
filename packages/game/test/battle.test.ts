@@ -72,6 +72,131 @@ test('allies move to the next living enemy once the first one falls', () => {
   expect(log.outcome).toBe('victory')
 })
 
+// The Adventure pair with no basic damage, so only energy and skills move the battle.
+const quietGabumon = { ...gabumon, basic: { ...gabumon.basic, coefficient: 0 } }
+const quietAgumon = { ...agumon, basic: { ...agumon.basic, coefficient: 0 } }
+// GDD's reference target: a level-1 Virus with 50 DEF that never hurts anyone.
+const virusTarget = {
+  ...agumon,
+  affinity: 'virus',
+  distribution: { hp: 0.75, atk: 0, ski: 0, def: 0.25 },
+} as const
+
+test('a full bar fires the skills in slot order, pausing allied basics until the end', () => {
+  // GDD 12.23: the bar of 100 fills at 7.5 s (3 basics of Agumon, 5 of Gabumon), Gabumon's
+  // skill lands at 8.3 s, Agumon's at 9.7 s, the sequence ends at 10.2 s and the next basics
+  // come at 11.7 s and 12.2 s.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quietGabumon), fighter(quietAgumon)],
+    enemies: [fighter(virusTarget)],
+  })
+  expect(
+    log.events.flatMap((event) =>
+      event.kind === 'energy' && event.side === 'ally' && event.atMs <= 7500
+        ? [[event.atMs, event.energy]]
+        : [],
+    ),
+  ).toEqual([
+    [1500, 150],
+    [2000, 250],
+    [3000, 400],
+    [4000, 500],
+    [4500, 650],
+    [6000, 800],
+    [6000, 900],
+    [7500, 1050],
+    [7500, 0],
+  ])
+  const alliedSkillStarts = log.events.filter(
+    (event) => event.kind === 'skillStart' && event.fighter.side === 'ally',
+  )
+  expect(alliedSkillStarts.slice(0, 2)).toEqual([
+    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 } },
+    { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 } },
+  ])
+
+  // Gabumon's placeholder skill: 65 SKI × 0.5 / 1.2 = 27.08 → 27. Pepper Breath:
+  // 2.5 × 35 SKI × 0.5 × 1.2 = 52.5 → 53 (formulas 3.8).
+  const skillHits = log.events.filter((event) => event.kind === 'hit' && event.cause === 'skill')
+  expect(skillHits.slice(0, 2)).toEqual([
+    {
+      kind: 'hit',
+      atMs: 8300,
+      source: { side: 'ally', slot: 1 },
+      target: { side: 'enemy', slot: 1 },
+      cause: 'skill',
+      damage: 27,
+      hp: 123,
+    },
+    {
+      kind: 'hit',
+      atMs: 9700,
+      source: { side: 'ally', slot: 2 },
+      target: { side: 'enemy', slot: 1 },
+      cause: 'skill',
+      damage: 53,
+      hp: 70,
+    },
+  ])
+
+  const basicTimes = log.events.flatMap((event) =>
+    event.kind === 'hit' && event.cause === 'basic' && event.source.side === 'ally'
+      ? [event.atMs]
+      : [],
+  )
+  expect(basicTimes.filter((atMs) => atMs > 7500 && atMs < 10_200)).toEqual([])
+  expect(basicTimes.filter((atMs) => atMs >= 10_200).slice(0, 2)).toEqual([11_700, 12_200])
+})
+
+test('an executor that falls mid-skill loses its effect, and the next skill starts at once', () => {
+  // Enemies keep attacking during the allied sequence: the slow enemy's first basic, at 8 s,
+  // fells Gabumon (1 HP) between its start at 7.5 s and its application at 8.3 s.
+  const slowEnemy = {
+    ...virusTarget,
+    distribution: { hp: 0.75, atk: 0.05, ski: 0, def: 0.2 },
+    basic: { ...virusTarget.basic, intervalMs: 8000 },
+  }
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quietGabumon, { hp: 1 }), fighter(quietAgumon)],
+    enemies: [fighter(slowEnemy)],
+  })
+
+  const duringSequence = log.events.filter(
+    (event) =>
+      event.atMs >= 7500 &&
+      event.atMs < 9500 &&
+      event.kind !== 'energy' &&
+      !(event.kind === 'hit' && event.atMs === 7500),
+  )
+  expect(duringSequence).toEqual([
+    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 } },
+    expect.objectContaining({
+      kind: 'hit',
+      atMs: 8000,
+      source: { side: 'enemy', slot: 1 },
+      target: { side: 'ally', slot: 1 },
+      hp: 0,
+    }),
+    { kind: 'defeat', atMs: 8000, fighter: { side: 'ally', slot: 1 } },
+    { kind: 'skillStart', atMs: 8000, fighter: { side: 'ally', slot: 2 } },
+    expect.objectContaining({ kind: 'hit', atMs: 9000, cause: 'skill' }),
+  ])
+})
+
+test('farm battles have no energy and no skills', () => {
+  const log = simulateBattle({
+    mode: 'farm',
+    allies: [fighter(quietGabumon), fighter(quietAgumon)],
+    enemies: [fighter(virusTarget)],
+  })
+
+  expect(log.events.some((event) => event.kind === 'energy' || event.kind === 'skillStart')).toBe(
+    false,
+  )
+})
+
 test('a battle with no winner after 120 s counts as a defeat', () => {
   // A sheet with no ATK deals no damage, so two of them never finish each other.
   const punchingBag = {

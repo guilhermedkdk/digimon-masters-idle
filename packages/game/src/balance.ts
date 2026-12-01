@@ -16,6 +16,8 @@ export const MITIGATION_CAP = 0.9 // approved (M2, m_max)
 export const AFFINITY_ADVANTAGE = 1.2 // approved (AF6–AF8)
 export const FREE_ADVANTAGE = 1.1 // approved, offensive only (GDD 12.26)
 
+export const ENERGY_CAPACITY = 1000 // approved as 100 points (D13), kept in tenths
+
 export const MAX_BATTLE_MS = 120_000 // provisional: no winner by then counts as a defeat
 
 export const STAGE_MULTIPLIER = {

@@ -1,4 +1,4 @@
-import { MAX_BATTLE_MS } from './balance'
+import { ENERGY_CAPACITY, MAX_BATTLE_MS } from './balance'
 import { affinity, mitigation } from './damage'
 import { naturalStats } from './stats'
 import type {
@@ -22,6 +22,21 @@ interface Fighter {
   hp: number
   /** Milliseconds of the basic interval already charged. */
   basicProgress: number
+}
+
+interface Execution {
+  fighter: Fighter
+  appliesAt: number
+  endsAt: number
+  applied: boolean
+}
+
+interface SideState {
+  fighters: Fighter[]
+  energy: number
+  /** Fighters still to act in the running skill sequence; null when none is running. */
+  queue: Fighter[] | null
+  current: Execution | null
 }
 
 const SLOTS = [1, 2, 3] as const
@@ -63,69 +78,164 @@ function finalDamage(raw: number, source: Fighter, target: Fighter): number {
 
 /**
  * Runs one battle to the end, deterministically: same input, same log. Time is in whole
- * milliseconds, nobody acts at instant zero, and at the same instant allies act before
- * enemies, then by slot.
+ * milliseconds and nobody acts at instant zero. At the same instant allies act before enemies,
+ * a side's skill sequence before its basics, and fighters by slot.
  */
 export function simulateBattle(input: {
   mode: BattleMode
   allies: Team
   enemies: Team
 }): BattleLog {
-  const allies = input.allies.map((combatant, index) => createFighter(combatant, 'ally', index))
-  const enemies = input.enemies.map((combatant, index) => createFighter(combatant, 'enemy', index))
-  const everyone = [...allies, ...enemies]
+  const allies: SideState = {
+    fighters: input.allies.map((combatant, index) => createFighter(combatant, 'ally', index)),
+    energy: 0,
+    queue: null,
+    current: null,
+  }
+  const enemies: SideState = {
+    fighters: input.enemies.map((combatant, index) => createFighter(combatant, 'enemy', index)),
+    energy: 0,
+    queue: null,
+    current: null,
+  }
+  const sides = [allies, enemies]
   const start = {
-    allies: allies.map(({ maxHp, hp }) => ({ maxHp, hp })),
-    enemies: enemies.map(({ maxHp, hp }) => ({ maxHp, hp })),
+    allies: allies.fighters.map(({ maxHp, hp }) => ({ maxHp, hp })),
+    enemies: enemies.fighters.map(({ maxHp, hp }) => ({ maxHp, hp })),
   }
   const events: BattleEvent[] = []
   let now = 0
 
-  const opponents = (fighter: Fighter) => (fighter.ref.side === 'ally' ? enemies : allies)
-  const sideDown = (side: Fighter[]) => !side.some(isAlive)
+  const sideOf = (fighter: Fighter) => (fighter.ref.side === 'ally' ? allies : enemies)
+  const opponentsOf = (fighter: Fighter) => (fighter.ref.side === 'ally' ? enemies : allies)
+  const isDown = (side: SideState) => !side.fighters.some(isAlive)
+  const isOver = () => isDown(allies) || isDown(enemies)
 
-  function basicAttack(source: Fighter) {
-    const target = opponents(source).find(isAlive)
+  function hit(source: Fighter, raw: number, cause: 'basic' | 'skill') {
+    const target = opponentsOf(source).fighters.find(isAlive)
     if (!target) return
-    const damage = finalDamage(source.stats.atk * source.sheet.basic.coefficient, source, target)
+    const damage = finalDamage(raw, source, target)
     target.hp = Math.max(0, target.hp - damage)
     events.push({
       kind: 'hit',
       atMs: now,
       source: source.ref,
       target: target.ref,
-      cause: 'basic',
+      cause,
       damage,
       hp: target.hp,
     })
-    if (target.hp === 0) events.push({ kind: 'defeat', atMs: now, fighter: target.ref })
+    if (target.hp === 0) defeat(target)
   }
 
-  while (!sideDown(allies) && !sideDown(enemies)) {
-    const living = everyone.filter(isAlive)
-    const next = Math.min(
-      ...living.map((fighter) => now + fighter.sheet.basic.intervalMs - fighter.basicProgress),
-    )
+  function defeat(fighter: Fighter) {
+    events.push({ kind: 'defeat', atMs: now, fighter: fighter.ref })
+    // A skill not yet applied is cancelled when its executor falls (GDD H5).
+    const side = sideOf(fighter)
+    if (side.current?.fighter === fighter) startNextSkill(side)
+  }
+
+  function gainEnergy(fighter: Fighter) {
+    const side = sideOf(fighter)
+    side.energy += fighter.sheet.basic.energy
+    events.push({ kind: 'energy', atMs: now, side: fighter.ref.side, energy: side.energy })
+    if (side.energy < ENERGY_CAPACITY) return
+    // The whole bar is spent at once; any excess is lost (provisional).
+    side.energy = 0
+    events.push({ kind: 'energy', atMs: now, side: fighter.ref.side, energy: 0 })
+    side.queue = side.fighters.filter(isAlive)
+    startNextSkill(side)
+  }
+
+  function startNextSkill(side: SideState) {
+    side.current = null
+    const fighter = side.queue?.shift()
+    if (!fighter) {
+      side.queue = null
+      for (const each of side.fighters) each.basicProgress = 0
+      return
+    }
+    if (!isAlive(fighter)) {
+      startNextSkill(side)
+      return
+    }
+    const { applicationMs, executionMs } = fighter.sheet.skill
+    side.current = {
+      fighter,
+      appliesAt: now + applicationMs,
+      endsAt: now + executionMs,
+      applied: false,
+    }
+    events.push({ kind: 'skillStart', atMs: now, fighter: fighter.ref })
+  }
+
+  function applySkill(fighter: Fighter) {
+    const { effect } = fighter.sheet.skill
+    hit(fighter, fighter.stats.ski * effect.coefficient, 'skill')
+  }
+
+  function resolveSequence(side: SideState) {
+    const execution = side.current
+    if (!execution) return
+    if (!execution.applied && execution.appliesAt === now) {
+      execution.applied = true
+      applySkill(execution.fighter)
+    }
+    if (side.current === execution && execution.endsAt === now) startNextSkill(side)
+  }
+
+  function fireBasics(side: SideState) {
+    for (const fighter of side.fighters) {
+      if (isOver() || side.queue) return
+      if (!isAlive(fighter) || fighter.basicProgress < fighter.sheet.basic.intervalMs) continue
+      fighter.basicProgress = 0
+      hit(fighter, fighter.stats.atk * fighter.sheet.basic.coefficient, 'basic')
+      if (input.mode === 'boss' && isAlive(fighter)) gainEnergy(fighter)
+    }
+  }
+
+  function nextEventAt(): number {
+    const times: number[] = []
+    for (const side of sides) {
+      if (side.current) {
+        if (!side.current.applied) times.push(side.current.appliesAt)
+        times.push(side.current.endsAt)
+      } else {
+        for (const fighter of side.fighters.filter(isAlive)) {
+          times.push(now + fighter.sheet.basic.intervalMs - fighter.basicProgress)
+        }
+      }
+    }
+    return Math.min(...times)
+  }
+
+  while (!isOver()) {
+    const next = nextEventAt()
     if (next > MAX_BATTLE_MS) {
       now = MAX_BATTLE_MS
       break
     }
-    for (const fighter of living) fighter.basicProgress += next - now
+    for (const side of sides) {
+      if (side.queue) continue
+      for (const fighter of side.fighters.filter(isAlive)) fighter.basicProgress += next - now
+    }
     now = next
 
-    for (const fighter of everyone) {
-      if (sideDown(allies) || sideDown(enemies)) break
-      if (!isAlive(fighter) || fighter.basicProgress < fighter.sheet.basic.intervalMs) continue
-      fighter.basicProgress = 0
-      basicAttack(fighter)
+    for (const side of sides) {
+      if (isOver()) break
+      resolveSequence(side)
+      fireBasics(side)
     }
   }
 
   return {
-    outcome: sideDown(enemies) ? 'victory' : 'defeat',
+    outcome: isDown(enemies) ? 'victory' : 'defeat',
     endMs: now,
     start,
     events,
-    end: { allies: allies.map(({ hp }) => hp), enemies: enemies.map(({ hp }) => hp) },
+    end: {
+      allies: allies.fighters.map(({ hp }) => hp),
+      enemies: enemies.fighters.map(({ hp }) => hp),
+    },
   }
 }
