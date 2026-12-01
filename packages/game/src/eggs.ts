@@ -1,4 +1,4 @@
-import { HATCH_MS, MAX_UPGRADE, SIZE_RANGES } from './balance'
+import { DATA_PER_EXCHANGE, GRADE_ODDS, HATCH_MS, MAX_UPGRADE, SIZE_RANGES } from './balance'
 import { createRandom } from './random'
 import type { Digimon, Egg, Grade } from './types'
 
@@ -26,4 +26,37 @@ export function hatch(input: { egg: Egg; seed: string }): Digimon {
     size: createRandom(input.seed).integer(Math.ceil(min), Math.floor(max)),
     origin: { grade: input.egg.grade, upgrade: input.egg.upgrade },
   }
+}
+
+const GRADES: readonly Grade[] = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS']
+
+function drawGrade(seed: string): Grade {
+  let roll = createRandom(seed).integer(1, 1000)
+  for (const grade of GRADES) {
+    roll -= GRADE_ODDS[grade]
+    if (roll <= 0) return grade
+  }
+  return 'D'
+}
+
+/** What an exchange of Data gave, with the Data left of that line. */
+export type ExchangeResult =
+  | { kind: 'refused'; reason: 'notEnoughData' }
+  | { kind: 'egg'; data: number; egg: Egg }
+  | { kind: 'upgradeItem'; data: number; line: string }
+
+/**
+ * Spends Data of one line on an egg of that line, whose grade is drawn from the seed, or on an
+ * upgrade item that only serves eggs of that line.
+ */
+export function exchangeData(input: {
+  line: string
+  data: number
+  reward: 'egg' | 'upgradeItem'
+  seed: string
+}): ExchangeResult {
+  if (input.data < DATA_PER_EXCHANGE) return { kind: 'refused', reason: 'notEnoughData' }
+  const data = input.data - DATA_PER_EXCHANGE
+  if (input.reward === 'upgradeItem') return { kind: 'upgradeItem', data, line: input.line }
+  return { kind: 'egg', data, egg: { line: input.line, grade: drawGrade(input.seed), upgrade: 0 } }
 }

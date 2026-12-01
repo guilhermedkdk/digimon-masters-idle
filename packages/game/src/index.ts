@@ -1,6 +1,6 @@
 export { simulateBattle } from './battle'
 export { affinity, mitigation } from './damage'
-export { hatch, hatchDurationMs, sizeRange } from './eggs'
+export { type ExchangeResult, exchangeData, hatch, hatchDurationMs, sizeRange } from './eggs'
 export { growth, naturalStats } from './stats'
 export type {
   Affinity,

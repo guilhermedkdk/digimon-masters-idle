@@ -50,3 +50,16 @@ export const HATCH_MS = {
   SS: 320 * 60_000,
   SSS: 640 * 60_000,
 } as const satisfies Record<Grade, number>
+
+export const DATA_PER_EXCHANGE = 100 // provisional, the responsible's example
+
+// Provisional chance of each grade in an egg exchange, in per mille (they add up to 1000).
+export const GRADE_ODDS = {
+  D: 400,
+  C: 280,
+  B: 180,
+  A: 90,
+  S: 40,
+  SS: 9,
+  SSS: 1,
+} as const satisfies Record<Grade, number>
