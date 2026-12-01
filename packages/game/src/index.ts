@@ -11,6 +11,7 @@ export {
   upgradeEgg,
 } from './eggs'
 export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
+export { settleFarm } from './farm'
 export { openMaps } from './progression'
 export { growth, maxHp, naturalStats } from './stats'
 export type {
@@ -28,6 +29,8 @@ export type {
   Egg,
   EnemyTarget,
   Evolution,
+  Farm,
+  FarmMember,
   FighterRef,
   FusionRecipe,
   Grade,
@@ -35,6 +38,7 @@ export type {
   MapDef,
   Modifiable,
   Passive,
+  Settlement,
   Sheet,
   Side,
   SideHp,
@@ -45,6 +49,7 @@ export type {
   StatName,
   Stats,
   TamerDef,
+  TamerState,
   Team,
   World,
 } from './types'

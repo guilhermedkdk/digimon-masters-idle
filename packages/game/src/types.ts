@@ -272,3 +272,45 @@ export interface World {
   starterGroups: readonly StarterGroup[]
   chips: readonly string[]
 }
+
+/** A team Digimon in the farm, with the HP it carries from one battle to the next. */
+export interface FarmMember {
+  digimon: Digimon
+  hp: number
+}
+
+/** The active Tamer of an account: which one, and its own level and experience. */
+export interface TamerState {
+  id: string
+  level: number
+  xp: number
+}
+
+/** The team fighting without pause in one map, with or without the player around. */
+export interface Farm {
+  map: string
+  /** One to three members, in slot order. */
+  team: readonly FarmMember[]
+  tamer: TamerState
+  potions: number
+  /** A member under this fraction of its max HP drinks a potion between battles. */
+  potionThreshold: number
+  lastSettledAt: number
+  /** When the next battle starts; it replays identically until it ends. */
+  nextBattleAt: number
+  battleIndex: number
+  /** A farm stops when the whole team falls, until the player sends it out again. */
+  status: 'farming' | 'stopped'
+}
+
+/** What a settlement computed: the updated farm and what it earned meanwhile. */
+export interface Settlement {
+  farm: Farm
+  victories: number
+  defeated: boolean
+  bits: number
+  data: Record<string, number>
+  chips: Record<string, number>
+  protections: number
+  potionsUsed: number
+}
