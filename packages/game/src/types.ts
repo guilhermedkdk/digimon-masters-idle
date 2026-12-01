@@ -21,6 +21,8 @@ export interface Egg {
 export interface Digimon {
   species: string
   level: number
+  /** Experience gathered toward the next level. */
+  xp: number
   /** In percent, from 80 to 180, fixed after hatching. */
   size: number
   origin: Pick<Egg, 'grade' | 'upgrade'> | null
@@ -224,4 +226,49 @@ export interface BattleLog {
   }
   events: BattleEvent[]
   end: SideHp
+}
+
+/** How settled a number is in the game design (GDD 1). */
+export type DesignState = 'approved' | 'candidate' | 'provisional'
+
+/** A species as the world defines it: its sheet, its line and how settled the sheet is. */
+export interface SpeciesDef extends Sheet {
+  line: string
+  state: DesignState
+}
+
+/** A farm map: who shows up, at which levels, what a victory gives and what opens it. */
+export interface MapDef {
+  id: string
+  enemies: readonly string[]
+  levels: { min: number; max: number }
+  /** Farm maps give Data of the defeated line; the resource map gives chips and protections. */
+  reward: 'data' | 'items'
+  boss: { species: string; level: number } | null
+  /** The map whose boss must fall first, and the highest Tamer level the account needs. */
+  unlock: { afterBossOf: string | null; tamerLevel: number }
+}
+
+/** A Tamer the world offers, with its fixed passive. */
+export interface TamerDef {
+  passive: Passive
+  state: DesignState
+}
+
+/** One of the groups a new account picks from: its Digimon and the Tamers that come with it. */
+export interface StarterGroup {
+  id: string
+  digimon: readonly string[]
+  tamers: readonly string[]
+}
+
+/** Everything the rules read about the world. Names, texts and sprites live in content. */
+export interface World {
+  species: Readonly<Record<string, SpeciesDef>>
+  evolutions: readonly Evolution[]
+  recipes: readonly FusionRecipe[]
+  maps: readonly MapDef[]
+  tamers: Readonly<Record<string, TamerDef>>
+  starterGroups: readonly StarterGroup[]
+  chips: readonly string[]
 }

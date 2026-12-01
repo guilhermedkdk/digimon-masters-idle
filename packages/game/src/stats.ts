@@ -5,7 +5,7 @@ import {
   GROWTH_K,
   STAGE_MULTIPLIER,
 } from './balance'
-import type { Stage, Stats } from './types'
+import type { Sheet, Stage, Stats } from './types'
 
 /** The level curve G(N) that scales every natural stat (GDD 11). */
 export function growth(level: number): number {
@@ -30,4 +30,10 @@ export function naturalStats(input: {
     FORM_MULTIPLIER
   const { hp, atk, ski, def } = input.distribution
   return { hp: budget * hp, atk: budget * atk, ski: budget * ski, def: budget * def }
+}
+
+/** Natural HP rounded to a whole number, at least 1: the HP a Digimon has at full health. */
+export function maxHp(input: { sheet: Sheet; level: number; size: number }): number {
+  const stats = naturalStats({ ...input.sheet, level: input.level, size: input.size })
+  return Math.max(1, Math.round(stats.hp))
 }

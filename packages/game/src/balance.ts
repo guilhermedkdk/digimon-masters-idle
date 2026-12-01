@@ -73,3 +73,8 @@ export const UPGRADE_ODDS = {
 export const FIRST_RISKY_UPGRADE = 5 // provisional: "around +5" was only an example
 
 export const FUSION_BITS = 1000 // provisional
+
+/** Experience from +level to the next: round(100 × N^1.5) (provisional). */
+export function experienceToNext(level: number): number {
+  return Math.round(100 * level ** 1.5)
+}

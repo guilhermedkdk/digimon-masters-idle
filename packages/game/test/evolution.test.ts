@@ -4,6 +4,7 @@ import { type Digimon, evolve, fuse } from '../src'
 const agumon: Digimon = {
   species: 'agumon',
   level: 40,
+  xp: 12,
   size: 131,
   origin: { grade: 'S', upgrade: 2 },
 }
@@ -33,14 +34,14 @@ test('evolving needs the level, the chip and the right species', () => {
 })
 
 const paildramon = { parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 100 } as const
-const exveemon: Digimon = { species: 'exveemon', level: 100, size: 120, origin: null }
-const stingmon: Digimon = { species: 'stingmon', level: 110, size: 151, origin: null }
+const exveemon: Digimon = { species: 'exveemon', level: 100, xp: 5, size: 120, origin: null }
+const stingmon: Digimon = { species: 'stingmon', level: 110, xp: 9, size: 151, origin: null }
 
 test('a fusion averages size and level, rounding down, and costs bits', () => {
   // SPEC: both Champions at the Ultimate level; result at the average size and level.
   const expected = {
     kind: 'fused',
-    digimon: { species: 'paildramon', level: 105, size: 135, origin: null },
+    digimon: { species: 'paildramon', level: 105, xp: 0, size: 135, origin: null },
     bits: 500,
   }
   expect(fuse({ first: exveemon, second: stingmon, recipe: paildramon, bits: 1500 })).toEqual(

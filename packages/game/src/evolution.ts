@@ -54,6 +54,7 @@ export function fuse(input: {
     digimon: {
       species: recipe.result,
       level: Math.floor((first.level + second.level) / 2),
+      xp: 0,
       size: Math.floor((first.size + second.size) / 2),
       origin: null,
     },
