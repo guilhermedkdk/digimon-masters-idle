@@ -1,10 +1,11 @@
-import { fill, texts } from '@dmi/content'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fill, texts, world } from '@dmi/content'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useEffect } from 'react'
 import { expect, test, vi } from 'vitest'
 import { App } from './App'
 import { type Api, ApiError } from './api'
-import type { BattleView } from './battle/scene'
-import { sampleState } from './test/state'
+import { type BattleView, farmScene } from './battle/scene'
+import { NOW, sampleState } from './test/state'
 
 function unexpected(): never {
   throw new Error('unexpected request')
@@ -36,6 +37,14 @@ function fakeApi(overrides: Partial<Api>): Api {
 }
 
 const Battle: BattleView = ({ scene }) => <div data-testid="battle">{scene?.key ?? 'none'}</div>
+
+// Every battle ends as soon as it is staged.
+const Instant: BattleView = ({ scene, onEnd }) => {
+  useEffect(() => {
+    if (scene) onEnd(scene.key)
+  }, [scene, onEnd])
+  return <div data-testid="battle">{scene?.mode ?? 'none'}</div>
+}
 
 test('a visitor without a session sees the Discord sign-in', async () => {
   render(
@@ -96,6 +105,28 @@ test('a boss that fell while away shows in the farm log', async () => {
   const entry = within(log).getByText(texts.ui.log.away).parentElement
   expect(entry?.textContent).toContain(fill(texts.ui.log.boss, { count: '1' }))
   expect(entry?.textContent).not.toContain(fill(texts.ui.log.victories, { count: '0' }))
+})
+
+test('the boss result stays on the stage after the farm moves on to the next battle', async () => {
+  const boss = sampleState()
+  boss.farm.nextBossAt = boss.farm.nextBattleAt
+  const outcome = farmScene(boss, world)?.log.outcome
+  const after = sampleState()
+  after.farm = {
+    ...after.farm,
+    battleIndex: 1,
+    nextBattleAt: NOW + 3000,
+    nextBossAt: NOW + 600_000,
+  }
+  const me = vi.fn<Api['me']>().mockResolvedValueOnce(boss).mockResolvedValue(after)
+  render(<App api={fakeApi({ me })} Battle={Instant} />)
+
+  expect(await screen.findByTestId('battle')).toHaveProperty('textContent', 'boss')
+  await waitFor(() => expect(screen.getByTestId('battle').textContent).toBe('farm'), {
+    timeout: 3000,
+  })
+  expect(outcome).toBeDefined()
+  expect(screen.getByText(texts.ui.battle[outcome ?? 'victory'])).toBeDefined()
 })
 
 test('buying potions sends the request and shows the state the server answers', async () => {

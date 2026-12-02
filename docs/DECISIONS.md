@@ -18,6 +18,13 @@ atordoamento depois de a skill aplicar também corta a pose: o GDD interrompe o 
 (C15), e só o efeito já aplicado fica.
 **Onde:** `startNextSkill` em `packages/game/src/battle.ts`; `apps/web/src/battle/staging.ts`.
 
+### 2026-12-02 — O resultado do boss fica guardado à parte da cena
+
+**Armadilha:** mostrar o resultado enquanto a cena do boss está na tela. O `me()` que roda 800 ms
+depois do fim já encena a batalha seguinte, e o resultado sumia antes de ser lido.
+**Regra:** o `onEnd` de uma cena de boss guarda o resultado por `BOSS_RESULT_MS`, independente da cena.
+**Onde:** `apps/web/src/game/Game.tsx`.
+
 ### 2026-12-02 — O boss intermitente é sorteado no farm, e o nulo também é um sorteio
 
 **Armadilha:** sortear o próximo boss na rota que manda a equipe ao mapa. O cliente refaz a batalha

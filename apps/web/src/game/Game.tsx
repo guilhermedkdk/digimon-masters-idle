@@ -1,8 +1,16 @@
 import { fill, texts, world } from '@dmi/content'
+import type { BattleLog } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type Api, ApiError } from '../api'
-import { addVisit, type BattleView, EMPTY_SESSION, farmScene, nextAction } from '../battle/scene'
+import {
+  addVisit,
+  type BattleScene,
+  type BattleView,
+  EMPTY_SESSION,
+  farmScene,
+  nextAction,
+} from '../battle/scene'
 import { Icon, type IconName } from '../ui'
 import {
   FarmLog,
@@ -19,6 +27,14 @@ import { type ScreenId, Screens } from './screens'
 const POLL_MS = 30_000
 const AFTER_BATTLE_MS = 800
 const RETRY_MS = 4000
+// Shorter than the rest before the next battle, which already shows behind it.
+const BOSS_RESULT_MS = 2500
+
+const RESULT_CLASS = {
+  victory: 'lit',
+  defeat: 'error',
+  impasse: 'muted',
+} as const satisfies Record<BattleLog['outcome'], string>
 
 /** Runs a request and hands back the new state, or the player-facing reason it was refused. */
 export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
@@ -106,18 +122,28 @@ export function Game(props: {
 
   const scene = useMemo(() => farmScene(state, world), [state])
 
-  const sceneKey = useRef<string | null>(null)
-  sceneKey.current = scene?.key ?? null
+  const sceneRef = useRef<BattleScene | null>(null)
+  sceneRef.current = scene
+  const [bossResult, setBossResult] = useState<{
+    outcome: BattleLog['outcome']
+    until: number
+  } | null>(null)
   const farmTimer = useRef<number | null>(null)
   const onEnd = useCallback(
     (key: string) => {
+      // The next state stages the next battle at once, so the boss outcome is kept apart.
+      const ended = sceneRef.current
+      if (ended?.key === key && ended.mode === 'boss') {
+        const until = ended.startsAt + ended.log.endMs + BOSS_RESULT_MS
+        setBossResult({ outcome: ended.log.outcome, until })
+      }
       if (farmTimer.current !== null) return
       // Ask for the next battle until the farm moves past this one; a failed request or a
       // response from just before the battle's end would otherwise freeze the stage.
       const settle = (delay: number) => {
         farmTimer.current = window.setTimeout(() => {
           farmTimer.current = null
-          if (sceneKey.current !== key) return
+          if (sceneRef.current?.key !== key) return
           void refresh()
           settle(RETRY_MS)
         }, delay)
@@ -209,10 +235,10 @@ export function Game(props: {
                 </button>
               </div>
             ) : null}
-            {scene?.mode === 'boss' && now >= scene.startsAt + scene.log.endMs ? (
+            {bossResult && now < bossResult.until ? (
               <div className="stage-result">
-                <p className={scene.log.outcome === 'defeat' ? 'error' : 'lit'}>
-                  {texts.ui.battle[scene.log.outcome]}
+                <p className={RESULT_CLASS[bossResult.outcome]}>
+                  {texts.ui.battle[bossResult.outcome]}
                 </p>
               </div>
             ) : null}
