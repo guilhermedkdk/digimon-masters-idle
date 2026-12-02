@@ -13,8 +13,23 @@ export const createAccountRequest = z.object({
 /** Signs in without Discord, in local development only. */
 export const devLoginRequest = z.object({ user: id })
 
-/** The farm team, one to three Digimon in slot order. */
-export const teamRequest = z.object({ digimon: z.array(z.uuid()).min(1).max(3) })
+/**
+ * The farm team, one to three Digimon in field order, and the same Digimon in the order their
+ * skills run (C16); the skill order follows the field order when omitted.
+ */
+export const teamRequest = z
+  .object({
+    digimon: z.array(z.uuid()).min(1).max(3),
+    skillOrder: z.array(z.uuid()).min(1).max(3).optional(),
+  })
+  .refine(
+    ({ digimon, skillOrder }) =>
+      !skillOrder ||
+      (skillOrder.length === digimon.length &&
+        new Set(skillOrder).size === skillOrder.length &&
+        skillOrder.every((each) => digimon.includes(each))),
+    { message: 'the skill order is a permutation of the team' },
+  )
 
 export const tamerRequest = z.object({ tamer: id })
 
@@ -84,7 +99,10 @@ export interface GameState {
   farm: {
     id: string
     map: string
+    /** Digimon ids in field order: slot 1 is the front line. */
     team: string[]
+    /** The same ids in the order their skills run. */
+    skillOrder: string[]
     status: 'farming' | 'stopped'
     nextBattleAt: number
     battleIndex: number

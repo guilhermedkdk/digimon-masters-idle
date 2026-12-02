@@ -267,6 +267,44 @@ test('simultaneous allied basics go fastest first and move on once their target 
   ])
 })
 
+test('the skill order is its own permutation, apart from the field formation', () => {
+  // C16: Gabumon holds the front line but Agumon casts first. Pepper Breath runs 7.5 → 9 s and
+  // lands at 8.5 s, before any debuff; Blue Blaster runs 9 → 10.2 s.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quietGabumon), fighter(quietAgumon)],
+    enemies: [fighter(virusTarget)],
+    skillOrder: [2, 1],
+  })
+
+  expect(
+    log.events.flatMap((event) =>
+      event.kind === 'skillStart' && event.fighter.side === 'ally'
+        ? [[event.atMs, event.fighter.slot]]
+        : [],
+    ),
+  ).toEqual(
+    expect.arrayContaining([
+      [7500, 2],
+      [9000, 1],
+    ]),
+  )
+  expect(log.events.find((event) => event.kind === 'hit' && event.cause === 'skill')).toMatchObject(
+    { atMs: 8500, source: { side: 'ally', slot: 2 }, damage: 53 },
+  )
+})
+
+test('a skill order that is not a permutation of the team is refused', () => {
+  expect(() =>
+    simulateBattle({
+      mode: 'boss',
+      allies: [fighter(quietGabumon), fighter(quietAgumon)],
+      enemies: [fighter(virusTarget)],
+      skillOrder: [1, 1],
+    }),
+  ).toThrow()
+})
+
 test('farm battles have no energy and no skills', () => {
   const log = simulateBattle({
     mode: 'farm',

@@ -75,7 +75,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | ELN nos efeitos limitados                                                                                                                                    | 7    | `eln.test.ts`, `battle.test.ts`, `effects.test.ts` (jogo)                                                          |
 | [x] | Skills com vários efeitos a partir de Champion e os seletores das fichas aprovadas                                                                           | 7    | `skills.test.ts` (jogo)                                                                                            |
 | [x] | Passivas dos oito Tamers da 0.40                                                                                                                             | 7    | `passives.test.ts` (jogo)                                                                                          |
-| [ ] | Ordem de skills independente da formação, do motor à tela de equipe                                                                                          | 7    |                                                                                                                    |
+| [x] | Ordem de skills independente da formação, do motor à tela de equipe                                                                                          | 7    | `battle.test.ts` (jogo), `farm.test.ts` (servidor), `App.test.tsx`                                                 |
 | [ ] | Fichas aprovadas de 8 Rookie, 8 Champion e 7 Ultimate, quatro duplas iniciais e Jogress com F = 1,5                                                          | 7    |                                                                                                                    |
 | [ ] | Bosses intermitentes no farm, inclusive offline, no lugar do chefe de mapa                                                                                   | 7    |                                                                                                                    |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                              | 8    |                                                                                                                    |
@@ -129,7 +129,9 @@ Grupos iniciais, as quatro duplas do GDD 12.30, com as passivas fechadas na 12.3
 ## Equipe
 
 - Até três Digimon, nos slots 1, 2 e 3, em ordem livre. O slot 1 é a linha de frente e o alvo
-  prioritário; a ordem também é a ordem da sequência de skills. Slots vazios são permitidos.
+  prioritário. Slots vazios são permitidos.
+- A ordem de skills é outra permutação dos mesmos Digimon, independente dos slots (C16). Ela é
+  editada na tela de equipe, fora do combate, e segue a ordem dos slots até o jogador mudá-la.
 - Só os Digimon da equipe lutam e ganham experiência. Os outros não ganham nada.
 - Mudar a equipe ou o Tamer ativo acerta o farm antes, e o que vier depois usa a equipe nova.
 
@@ -145,7 +147,7 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - Dois modos:
   - **Farm:** só básicos, sem energia e sem skills.
   - **Chefe:** barra de energia da equipe, de 100 pontos, que começa vazia. Cada básico rende a energia
-    da ficha. Cheia, a barra é consumida inteira e as skills saem em sequência: slot 1, 2 e 3. Durante a
+    da ficha. Cheia, a barra é consumida inteira e as skills saem em sequência, na ordem de skills. Durante a
     sequência os básicos aliados param e os inimigos continuam; no fim, cada básico retoma o
     progresso que tinha (C13). Digimon derrotado não gera energia e a skill dele é pulada.
 - Básicos prontos no mesmo instante em lados opostos acontecem todos, mesmo que o executor caia com o

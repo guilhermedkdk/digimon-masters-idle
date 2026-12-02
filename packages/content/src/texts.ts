@@ -216,9 +216,12 @@ const ui = {
   },
   teamScreen: {
     title: 'Montar a equipe',
-    hint: 'Escolha até três. A ordem é a dos slots: o primeiro é a linha de frente.',
+    hint: 'Escolha até três. A ordem da escolha é a dos slots: o primeiro é a linha de frente.',
     save: 'Salvar equipe',
     slot: 'Slot {slot}',
+    skillOrder: 'Ordem das skills',
+    skillOrderHint: 'Quando a barra enche, as skills saem nesta ordem, que não depende dos slots.',
+    moveUp: 'Adiantar {name} na ordem das skills',
   },
   collection: {
     title: 'Coleção',

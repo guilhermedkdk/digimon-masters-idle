@@ -43,6 +43,8 @@ export function fightBoss(input: {
   world: World
   lastWinAt: number | null
   now: number
+  /** The team slots in the order their skills run (C16); field order when omitted. */
+  skillOrder?: readonly (1 | 2 | 3)[]
 }): BossResult {
   const { world } = input
   const boss = world.maps.find((map) => map.id === input.map)?.boss
@@ -70,6 +72,7 @@ export function fightBoss(input: {
     allies,
     enemies: [{ sheet: sheetOf(boss.species), level: boss.level, size: 100 }],
     ...(passive ? { tamer: passive } : {}),
+    ...(input.skillOrder ? { skillOrder: input.skillOrder } : {}),
   })
   const victory = log.outcome === 'victory'
   if (!victory) {

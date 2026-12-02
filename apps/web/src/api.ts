@@ -20,7 +20,7 @@ export interface Api {
   }): Promise<GameState>
   devLogin(user: string): Promise<void>
   logout(): Promise<void>
-  setTeam(digimon: string[]): Promise<GameState>
+  setTeam(digimon: string[], skillOrder: string[]): Promise<GameState>
   setTamer(tamer: string): Promise<GameState>
   farm(map: string): Promise<GameState>
   hub(): Promise<GameState>
@@ -72,7 +72,7 @@ export const httpApi: Api = {
   createAccount: (input) => call('POST', '/api/account', input),
   devLogin: (user) => call('POST', '/api/auth/dev', { user }),
   logout: () => call('POST', '/api/auth/logout'),
-  setTeam: (digimon) => call('PUT', '/api/team', { digimon }),
+  setTeam: (digimon, skillOrder) => call('PUT', '/api/team', { digimon, skillOrder }),
   setTamer: (tamer) => call('PUT', '/api/tamer', { tamer }),
   farm: (map) => call('PUT', '/api/farm', { map }),
   hub: () => call('POST', '/api/hub'),

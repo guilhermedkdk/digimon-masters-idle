@@ -59,7 +59,10 @@ interface Execution {
 }
 
 interface SideState {
+  // In field order: slot 1 first.
   fighters: Fighter[]
+  // The same fighters in the order their skills run (C16).
+  skillOrder: Fighter[]
   energy: number
   // Fighters still to act in the running skill sequence; null when none is running.
   queue: Fighter[] | null
@@ -99,6 +102,16 @@ function createFighter(combatant: Combatant, side: Side, index: number): Fighter
   }
 }
 
+function createSide(team: Team, side: Side, skillOrder?: readonly (1 | 2 | 3)[]): SideState {
+  const fighters = team.map((combatant, index) => createFighter(combatant, side, index))
+  const order = skillOrder ?? fighters.map((fighter) => fighter.ref.slot)
+  const inOrder = order.flatMap((slot) => fighters.filter((fighter) => fighter.ref.slot === slot))
+  if (order.length !== fighters.length || new Set(inOrder).size !== fighters.length) {
+    throw new Error(`The skill order ${order.join(',')} is not a permutation of the team`)
+  }
+  return { fighters, skillOrder: inOrder, energy: 0, queue: null, current: null }
+}
+
 function isAlive(fighter: Fighter): boolean {
   return fighter.hp > 0
 }
@@ -122,19 +135,14 @@ export function simulateBattle(input: {
   enemies: Team
   /** The active Tamer's passive, which helps the allies only. */
   tamer?: Passive
+  /**
+   * The ally slots in the order their skills run, a permutation of the team independent of the
+   * field formation (C16). Field order when omitted, as for the enemies.
+   */
+  skillOrder?: readonly (1 | 2 | 3)[]
 }): BattleLog {
-  const allies: SideState = {
-    fighters: input.allies.map((combatant, index) => createFighter(combatant, 'ally', index)),
-    energy: 0,
-    queue: null,
-    current: null,
-  }
-  const enemies: SideState = {
-    fighters: input.enemies.map((combatant, index) => createFighter(combatant, 'enemy', index)),
-    energy: 0,
-    queue: null,
-    current: null,
-  }
+  const allies = createSide(input.allies, 'ally', input.skillOrder)
+  const enemies = createSide(input.enemies, 'enemy')
   const sides = [allies, enemies]
   const start = {
     allies: allies.fighters.map(({ maxHp, hp }) => ({ maxHp, hp })),
@@ -287,7 +295,7 @@ export function simulateBattle(input: {
     // The whole bar is spent at once; any excess is lost (provisional).
     side.energy = 0
     events.push({ kind: 'energy', atMs: now, side: fighter.ref.side, energy: 0 })
-    side.queue = side.fighters.filter(isAlive)
+    side.queue = side.skillOrder.filter(isAlive)
     startNextSkill(side)
   }
 

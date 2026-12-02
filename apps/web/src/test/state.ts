@@ -29,6 +29,7 @@ export function sampleState(): GameState {
       id: 'farm-1',
       map: 'forest',
       team: ['d1', 'd2'],
+      skillOrder: ['d1', 'd2'],
       status: 'farming',
       nextBattleAt: NOW - 1000,
       battleIndex: 0,

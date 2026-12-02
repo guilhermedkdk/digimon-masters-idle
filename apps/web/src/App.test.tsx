@@ -1,4 +1,4 @@
-import { texts } from '@dmi/content'
+import { fill, texts } from '@dmi/content'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { App } from './App'
@@ -121,6 +121,29 @@ test('going to the Hub stops the farm from the maps screen', async () => {
 
   expect(await screen.findByRole('button', { name: texts.ui.mapsScreen.inHub })).toBeDefined()
   expect(hub).toHaveBeenCalledOnce()
+})
+
+test('the team screen sets the skill order apart from the field order', async () => {
+  const setTeam = vi.fn(() => Promise.resolve(sampleState()))
+  render(
+    <App api={fakeApi({ me: () => Promise.resolve(sampleState()), setTeam })} Battle={Battle} />,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.team }))
+  const order = screen.getByRole('list', { name: texts.ui.teamScreen.skillOrder })
+  expect(
+    within(order)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent),
+  ).toEqual([expect.stringContaining('Agumon'), expect.stringContaining('Gabumon')])
+  fireEvent.click(
+    within(order).getByRole('button', {
+      name: fill(texts.ui.teamScreen.moveUp, { name: 'Gabumon' }),
+    }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.teamScreen.save }))
+
+  expect(setTeam).toHaveBeenCalledWith(['d1', 'd2'], ['d2', 'd1'])
 })
 
 test('chips and upgrade items show under the resources once the account has any', async () => {

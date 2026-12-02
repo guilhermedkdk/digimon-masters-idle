@@ -56,14 +56,27 @@ export function Screens(props: ScreenProps & { screen: ScreenId; onClose: () => 
 
 function TeamScreen({ state, api, act }: ScreenProps) {
   const [chosen, setChosen] = useState<string[]>(state.farm.team)
-  const toggle = (id: string) =>
-    setChosen((current) =>
-      current.includes(id)
-        ? current.filter((each) => each !== id)
-        : current.length < 3
-          ? [...current, id]
-          : current,
-    )
+  const [order, setOrder] = useState<string[]>(state.farm.skillOrder)
+  const toggle = (id: string) => {
+    if (chosen.includes(id)) {
+      setChosen(chosen.filter((each) => each !== id))
+      setOrder(order.filter((each) => each !== id))
+    } else if (chosen.length < 3) {
+      setChosen([...chosen, id])
+      setOrder([...order, id])
+    }
+  }
+  // Swaps a Digimon with the one before it in the skill order.
+  const moveUp = (index: number) => {
+    const previous = order[index - 1]
+    const current = order[index]
+    if (previous === undefined || current === undefined) return
+    setOrder(order.with(index - 1, current).with(index, previous))
+  }
+  const nameOf = (id: string) => {
+    const species = state.digimon.find((each) => each.id === id)?.species
+    return species ? (texts.species[species] ?? species) : id
+  }
   return (
     <div className="screen-body">
       <p className="muted">{texts.ui.teamScreen.hint}</p>
@@ -94,11 +107,33 @@ function TeamScreen({ state, api, act }: ScreenProps) {
           )
         })}
       </ul>
+      <h3 className="subhead" id="skill-order">
+        {texts.ui.teamScreen.skillOrder}
+      </h3>
+      <p className="muted small">{texts.ui.teamScreen.skillOrderHint}</p>
+      <ol className="skill-order" aria-labelledby="skill-order">
+        {order.map((id, index) => (
+          <li key={id}>
+            <span className="numeric muted">{index + 1}</span>
+            <span>{nameOf(id)}</span>
+            {index > 0 ? (
+              <button
+                type="button"
+                className="button button-small"
+                aria-label={fill(texts.ui.teamScreen.moveUp, { name: nameOf(id) })}
+                onClick={() => moveUp(index)}
+              >
+                ↑
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ol>
       <button
         className="button button-primary"
         type="button"
         disabled={chosen.length === 0}
-        onClick={() => act(() => api.setTeam(chosen))}
+        onClick={() => act(() => api.setTeam(chosen, order))}
       >
         {texts.ui.teamScreen.save}
       </button>

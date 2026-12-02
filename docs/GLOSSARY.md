@@ -258,8 +258,12 @@ A barra da equipe que enche com os básicos e, cheia, dispara a sequência de sk
 _Evite_: mana, fúria, gauge
 
 **Sequência de skills** (`skillSequence`):
-As skills dos slots 1, 2 e 3, uma depois da outra, quando a barra enche.
+As skills da equipe, uma depois da outra, na ordem de skills, quando a barra enche.
 _Evite_: combo, rotação
+
+**Ordem de skills** (`skillOrder`):
+A ordem em que as skills da equipe saem, outra permutação dos mesmos Digimon, independente dos slots.
+_Evite_: ordem de ataque, prioridade
 
 **Poção** (`potion`):
 O item que cura um Digimon entre as batalhas do farm.

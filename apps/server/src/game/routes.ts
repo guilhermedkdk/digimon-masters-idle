@@ -70,6 +70,8 @@ interface Play {
 
 const idParams = z.object({ id: z.uuid() })
 
+const SLOTS = [1, 2, 3] as const
+
 async function account(tx: Database, accountId: string) {
   const [row] = await tx.select().from(accounts).where(eq(accounts.id, accountId))
   if (!row) throw new HttpError(404, 'account-not-found')
@@ -145,7 +147,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   app.put('/api/team', (request) =>
     stateOnly(request, async ({ tx, accountId, now }) => {
-      const { digimon: ids } = teamRequest.parse(request.body)
+      const { digimon: ids, skillOrder = ids } = teamRequest.parse(request.body)
       if (new Set(ids).size !== ids.length) throw new HttpError(409, 'duplicate-digimon')
       const owned = await tx
         .select({ id: digimon.id })
@@ -155,7 +157,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       // The battle in progress is dropped; the new team starts fighting now.
       await tx
         .update(farms)
-        .set({ team: ids, nextBattleAt: now })
+        .set({ team: ids, skillOrder, nextBattleAt: now })
         .where(eq(farms.accountId, accountId))
     }),
   )
@@ -425,7 +427,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     const { map } = bossRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId, now, world }) => {
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
-      const { team: ids } = await farmOf(tx, accountId)
+      const { team: ids, skillOrder } = await farmOf(tx, accountId)
       const rows = ids.length
         ? await tx
             .select()
@@ -444,8 +446,13 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .from(bossWins)
         .where(and(eq(bossWins.accountId, accountId), eq(bossWins.map, map)))
 
+      const slots = skillOrder.flatMap((id) => {
+        const slot = SLOTS[members.findIndex((member) => member.id === id)]
+        return slot ? [slot] : []
+      })
       const fight = fightBoss({
         team: members.map(toDigimon),
+        ...(slots.length === members.length ? { skillOrder: slots } : {}),
         tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
         map,
         world,
