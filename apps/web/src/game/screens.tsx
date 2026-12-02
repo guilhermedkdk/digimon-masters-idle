@@ -11,7 +11,7 @@ import {
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { useState } from 'react'
 import type { Api } from '../api'
-import { formatDuration, formatNumber, Icon, Panel, Portrait, TamerPortrait } from '../ui'
+import { formatNumber, Icon, Panel, Portrait, TamerPortrait } from '../ui'
 import type { Run } from './Game'
 
 export type ScreenId = 'team' | 'collection' | 'eggs' | 'tamers' | 'maps' | 'credits'

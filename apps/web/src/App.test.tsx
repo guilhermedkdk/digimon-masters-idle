@@ -87,6 +87,17 @@ test('the game shows the team, the resources, the farm log and the battle being 
   expect(screen.getByTestId('battle').textContent).toBe('farm-farm-1-0')
 })
 
+test('a boss that fell while away shows in the farm log', async () => {
+  const state = sampleState()
+  state.sinceLastVisit = { ...state.sinceLastVisit, victories: 0, bossVictories: 1, bits: 60 }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+
+  const log = await screen.findByRole('region', { name: texts.ui.log.title })
+  const entry = within(log).getByText(texts.ui.log.away).parentElement
+  expect(entry?.textContent).toContain(fill(texts.ui.log.boss, { count: '1' }))
+  expect(entry?.textContent).not.toContain(fill(texts.ui.log.victories, { count: '0' }))
+})
+
 test('buying potions sends the request and shows the state the server answers', async () => {
   const buyPotions = vi.fn((quantity: number) => {
     const next = sampleState()

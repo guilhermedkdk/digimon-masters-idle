@@ -190,13 +190,18 @@ export function TeamPanel({ state }: { state: GameState }) {
 type Earnings = Session['total']
 
 function earningsParts(entry: Earnings): { key: string; text: string }[] {
+  // A line where only a boss fell leaves out its "0 victories".
   const parts = [
-    {
-      key: 'victories',
-      text: fill(entry.victories === 1 ? texts.ui.log.victory : texts.ui.log.victories, {
-        count: formatNumber(entry.victories),
-      }),
-    },
+    ...(entry.victories > 0 || entry.bossVictories === 0
+      ? [
+          {
+            key: 'victories',
+            text: fill(entry.victories === 1 ? texts.ui.log.victory : texts.ui.log.victories, {
+              count: formatNumber(entry.victories),
+            }),
+          },
+        ]
+      : []),
     ...(entry.bossVictories > 0
       ? [
           {
