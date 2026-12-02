@@ -171,8 +171,9 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - **Troca de Data.** 100 de Data de uma linha viram:
   - um ovo dessa linha, com a grade sorteada na troca; as grades altas têm chance menor;
   - ou um item de aprimoramento dessa linha, que só serve em ovos dela.
-- A grade (D, C, B, A, S, SS, SSS) é fixa e visível desde a troca. Ela define a faixa de tamanho
-  (GDD 8.2):
+- A grade é fixa e visível desde a troca. A conversão convencional do MVP sorteia somente D, C, B,
+  A ou S nas chances 49%, 30%, 15%, 5% e 1%; SS e SSS ficam reservadas para conteúdo futuro. A grade
+  define a faixa de tamanho (GDD 8.2):
 
   | Grade | +0      | +10 | Passo por aprimoramento |
   | ----- | ------- | --- | ----------------------- |
@@ -198,7 +199,7 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 ## Evolução e fusão
 
 - Evoluir é permanente e mantém nível e tamanho; os atributos são recalculados pela espécie nova.
-  Requisito: nível e um chip específico, que é gasto (GDD 9).
+  Champion exige nível 20 e 20 chips; Ultimate exige nível 75 e 90 chips (GDD ECO21–ECO22).
 - Caminhos diferentes podem levar à mesma espécie, e o caminho não dá bônus.
 - Estágios do MVP: Rookie, Champion e Ultimate.
 - **Fusão:** dois Digimon Champion de uma receita, ambos no nível da evolução para Ultimate, mais um
@@ -284,14 +285,16 @@ evolução vêm de `assets/shared/especies.json`, com as exceções do game desi
 O que o game design ainda não define. Cada valor abaixo é **provisório**, marcado assim no código, até
 o game design decidir.
 
+Já estão aprovados e, portanto, não são lacunas: experiência para subir do nível N igual a
+`10 × (N + 9)²`; grades convencionais D/C/B/A/S nas chances 49%/30%/15%/5%/1%; evolução Champion no
+nível 20 por 20 chips e Ultimate no nível 75 por 90 chips.
+
 | Lacuna                            | Valor provisório                                                                                                                                                                         |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Experiência para subir do nível N | `round(100 × N^1,5)`, igual para Digimon e Tamer                                                                                                                                         |
 | Experiência por inimigo vencido   | `round(10 × G(N_inimigo))`, inteira para cada Digimon de pé e para o Tamer ativo                                                                                                         |
 | Bits por inimigo vencido          | `round(5 × G(N_inimigo))`                                                                                                                                                                |
 | Data por inimigo vencido          | 1 da linha dele                                                                                                                                                                          |
 | Troca de Data                     | 100 de Data por ovo; 100 por item de aprimoramento                                                                                                                                       |
-| Grade na troca                    | D 40%, C 28%, B 18%, A 9%, S 4%, SS 0,9%, SSS 0,1%                                                                                                                                       |
 | Aprimoramento                     | De +0 a +4: sucesso 80%, falha 20%, destruição 0%. De +5 a +9: sucesso 50%, falha 35%, destruição 15%. 1 item por tentativa                                                              |
 | Chocagem                          | D 10 min, C 20 min, B 40 min, A 1 h 20, S 2 h 40, SS 5 h 20, SSS 10 h 40                                                                                                                 |
 | Sorteio de tamanho                | Inteiro, uniforme e inclusivo entre o limite inferior atual e o teto (fórmulas 1.1)                                                                                                      |
@@ -329,7 +332,6 @@ o game design decidir.
 | Evolução e HP                     | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                   |
 | Convidados                        | Lista de IDs do Discord na tabela `allowlist`, mantida pelo responsável; quem já tem conta continua entrando                                                                             |
 | Mapa 4                            | Por vitória: 5% de chance de chip (sorteado entre os chips que o conteúdo usa) e 3% de proteção                                                                                          |
-| Evolução                          | Nível e chip dos dados: Champion no nível 40, Ultimate no nível 100. O chip é gasto                                                                                                      |
 | Fusão                             | Custa 1.000 bits; média de tamanho e de nível arredondada para baixo                                                                                                                     |
 | Limite offline                    | 8 h                                                                                                                                                                                      |
 | Sessão                            | 30 dias                                                                                                                                                                                  |

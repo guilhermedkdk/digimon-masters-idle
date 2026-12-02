@@ -23,7 +23,7 @@ test('beating a boss pays 50 Data of its line and ten enemies worth of bits and 
     data: { agumon: 50 },
     bits: 60,
     team: [{ species: 'agumon', level: 30, xp: 110 }],
-    tamer: { level: 2, xp: 10 },
+    tamer: { level: 1, xp: 110 },
   })
 })
 

@@ -3,7 +3,7 @@ import type { Digimon, Evolution, FusionRecipe } from './types'
 
 /** What an evolution did: the Digimon in its new species and the chip it spent. */
 export type EvolveResult<T extends Digimon> =
-  | { kind: 'evolved'; digimon: T; chip: string }
+  | { kind: 'evolved'; digimon: T; chip: string; chipCost: number }
   | { kind: 'refused'; reason: 'wrongSpecies' | 'levelTooLow' | 'missingChip' }
 
 /**
@@ -19,8 +19,13 @@ export function evolve<T extends Digimon>(input: {
   const { digimon, evolution } = input
   if (digimon.species !== evolution.from) return { kind: 'refused', reason: 'wrongSpecies' }
   if (digimon.level < evolution.level) return { kind: 'refused', reason: 'levelTooLow' }
-  if (input.chips < 1) return { kind: 'refused', reason: 'missingChip' }
-  return { kind: 'evolved', digimon: { ...digimon, species: evolution.to }, chip: evolution.chip }
+  if (input.chips < evolution.chipCost) return { kind: 'refused', reason: 'missingChip' }
+  return {
+    kind: 'evolved',
+    digimon: { ...digimon, species: evolution.to },
+    chip: evolution.chip,
+    chipCost: evolution.chipCost,
+  }
 }
 
 /** What a fusion did: the new Digimon and the bits left. */

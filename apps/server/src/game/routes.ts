@@ -351,7 +351,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       })
       if (result.kind === 'refused')
         throw new HttpError(409, result.reason === 'levelTooLow' ? 'level-too-low' : 'missing-chip')
-      await addItem(tx, accountId, `chip:${result.chip}`, -1)
+      await addItem(tx, accountId, `chip:${result.chip}`, -result.chipCost)
       // A new species changes max HP, so evolving leaves the Digimon at full HP (provisional).
       await tx
         .update(digimon)

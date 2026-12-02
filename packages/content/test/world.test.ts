@@ -20,7 +20,13 @@ test('the schema rejects a fusion result that a plain evolution also reaches', (
     ...world,
     evolutions: [
       ...world.evolutions,
-      { from: 'exveemon', to: 'paildramon', level: 100, chip: 'chip-physical' },
+      {
+        from: 'exveemon',
+        to: 'paildramon',
+        level: 75,
+        chip: 'chip-physical',
+        chipCost: 90,
+      },
     ],
   }
   const issues = worldSchema.safeParse(broken).error?.issues ?? []
