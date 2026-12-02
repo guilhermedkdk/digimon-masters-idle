@@ -205,7 +205,7 @@ Um confronto da equipe contra os inimigos, do início até um lado cair.
 _Evite_: luta, combate (é o sistema), round
 
 **Chefe** (`Boss`):
-O Champion de um mapa, enfrentado numa batalha com skills que o jogador inicia.
+O Champion de um mapa, que aparece no meio do farm numa batalha com skills.
 _Evite_: boss, chefão
 
 **Acerto** (`Settlement`):
@@ -229,8 +229,8 @@ A ação automática que cada Digimon repete no intervalo da sua ficha.
 _Evite_: auto-ataque, golpe normal
 
 **Skill** (`Skill`):
-A ação especial de uma espécie: um efeito no Rookie, um ou mais a partir de Champion. No MVP, só nas
-batalhas de chefe.
+A ação especial de uma espécie: um efeito no Rookie, um ou mais a partir de Champion. Só nas
+batalhas de chefe; o farm comum usa só básicos.
 _Evite_: habilidade, golpe, técnica
 
 **Efeito** (`Effect`):

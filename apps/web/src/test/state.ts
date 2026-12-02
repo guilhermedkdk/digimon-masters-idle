@@ -33,11 +33,13 @@ export function sampleState(): GameState {
       status: 'farming',
       nextBattleAt: NOW - 1000,
       battleIndex: 0,
+      nextBossAt: null,
     },
     maps: ['forest'],
     bosses: {},
     sinceLastVisit: {
       victories: 3,
+      bossVictories: 0,
       defeated: false,
       bits: 45,
       data: { agumon: 12 },

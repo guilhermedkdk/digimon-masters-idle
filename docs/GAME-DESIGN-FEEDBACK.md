@@ -71,13 +71,21 @@ Cada item segue este formato:
 - **O que o GDD diz:** 12.30 (B1 a B3) e 12.32 (B4 e B5). A 12.30 lista como pendentes a frequência,
   o relógio (tempo ativo e pausas), a transição, HP e efeitos na entrada, poções, offline, drops e as
   fichas dos bosses.
-- **O que o jogo faz hoje:** só o chefe de mapa, que o jogador inicia, entra curado, não mexe no HP do
-  farm e volta depois de 1 h. A primeira vitória sobre ele abre o mapa seguinte.
+- **O que o jogo faz hoje (fase 7, provisório):** o chefe de mapa iniciado pelo jogador saiu. O
+  Champion de cada mapa aparece sozinho no farm, inclusive offline, depois de uma espera exponencial de
+  média 10 min de tempo de farm, sorteada pela semente do farm e checada entre batalhas (como no
+  protótipo econômico da 0.27, que usou 90 s). Ele fica no menor nível do mapa (1, 6 e 16): no nível 10
+  antigo, metade das duplas iniciais só vencia o Greymon perto do nível 10 da equipe, e cada derrota
+  manda a equipe ao Hub e para o farm. A equipe entra com o HP do farm, quem caiu fica fora, e buffs,
+  escudos, energia e temporizadores começam do zero. O impasse não rende nada e o farm segue. A
+  vitória rende 50 de Data da linha, 10 vezes a experiência e os bits de um inimigo do mesmo nível, 25%
+  de chance de um chip, e a primeira abre o mapa seguinte. Poções valem no intervalo seguinte, como no
+  farm.
 - **Pergunta:** frequência e relógio do encontro; espécies, níveis e fichas por mapa; drops; o que
-  acontece com HP, efeitos e poções na entrada e na saída; se o encontro acontece no acerto offline. E
-  o chefe de mapa iniciado pelo jogador, que hoje abre o mapa seguinte, continua?
-- **Sugestão do desenvolvimento:** encontro também offline, sorteado pela semente do farm como as
-  lutas comuns, para o resultado não depender de o jogo estar aberto.
+  acontece com HP, efeitos e poções na entrada e na saída. A vitória sobre o boss intermitente pode
+  continuar abrindo o mapa seguinte?
+- **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
+  não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
 
 ### DEV-04 · Jogress: aquisição, herança e custo
 

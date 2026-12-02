@@ -1,5 +1,4 @@
 export {
-  BOSS_COOLDOWN_MS,
   DATA_PER_EXCHANGE,
   dismissPrice,
   EGG_LIMIT,
@@ -10,7 +9,6 @@ export {
   SECOND_TAMER_LEVEL,
 } from './balance'
 export { simulateBattle } from './battle'
-export { type BossResult, fightBoss } from './boss'
 export { affinity, mitigation } from './damage'
 export {
   type ExchangeResult,

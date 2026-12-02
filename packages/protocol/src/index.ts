@@ -1,4 +1,4 @@
-import type { BattleLog, Grade } from '@dmi/game'
+import type { Grade } from '@dmi/game'
 import { z } from 'zod'
 
 const id = z.string().min(1)
@@ -50,11 +50,10 @@ export const evolveRequest = z.object({ to: id })
 
 export const fuseRequest = z.object({ first: z.uuid(), second: z.uuid() })
 
-export const bossRequest = z.object({ map: id })
-
 /** What the farm earned since the previous request of the account. */
 export interface SinceLastVisit {
   victories: number
+  bossVictories: number
   defeated: boolean
   bits: number
   data: Record<string, number>
@@ -106,6 +105,8 @@ export interface GameState {
     status: 'farming' | 'stopped'
     nextBattleAt: number
     battleIndex: number
+    /** When the map's boss takes the next battle; null before the first draw or without a boss. */
+    nextBossAt: number | null
   }
   /** Maps the account can farm. */
   maps: string[]
@@ -125,5 +126,3 @@ export type UpgradeResponse = ActionResponse<{
 }>
 
 export type HatchResponse = ActionResponse<{ digimon: string }>
-
-export type BossResponse = ActionResponse<{ victory: boolean; log: BattleLog }>

@@ -767,6 +767,12 @@ input[type="text"] {
   gap: var(--space-3);
 }
 
+.map-boss {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .map-locked {
   opacity: 0.55;
 }

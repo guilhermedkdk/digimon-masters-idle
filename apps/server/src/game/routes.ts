@@ -5,7 +5,6 @@ import {
   eggPrice,
   evolve,
   exchangeData,
-  fightBoss,
   fuse,
   hatch,
   hatchDurationMs,
@@ -15,8 +14,6 @@ import {
   type World,
 } from '@dmi/game'
 import {
-  type BossResponse,
-  bossRequest,
   buyPotionsRequest,
   evolveRequest,
   exchangeRequest,
@@ -57,7 +54,6 @@ import {
   settleAccount,
   speciesOf,
   toDigimon,
-  unlockGroupTamers,
 } from './state'
 
 // What a game route works with: the transaction, the settled account and the request time.
@@ -69,8 +65,6 @@ interface Play {
 }
 
 const idParams = z.object({ id: z.uuid() })
-
-const SLOTS = [1, 2, 3] as const
 
 async function account(tx: Database, accountId: string) {
   const [row] = await tx.select().from(accounts).where(eq(accounts.id, accountId))
@@ -181,7 +175,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
       await tx
         .update(farms)
-        .set({ map, status: 'farming', nextBattleAt: now })
+        .set({ map, status: 'farming', nextBattleAt: now, nextBossAt: null })
         .where(eq(farms.accountId, accountId))
     }),
   )
@@ -189,7 +183,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   // The Hub has no combat: going there stops the farm and heals every Digimon.
   app.post('/api/hub', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      await tx.update(farms).set({ status: 'stopped' }).where(eq(farms.accountId, accountId))
+      await tx
+        .update(farms)
+        .set({ status: 'stopped', nextBossAt: null })
+        .where(eq(farms.accountId, accountId))
       await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
     }),
   )
@@ -422,74 +419,4 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       )
     }),
   )
-
-  app.post('/api/boss', async (request): Promise<BossResponse> => {
-    const { map } = bossRequest.parse(request.body)
-    const { state, result } = await play(request, async ({ tx, accountId, now, world }) => {
-      if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
-      const { team: ids, skillOrder } = await farmOf(tx, accountId)
-      const rows = ids.length
-        ? await tx
-            .select()
-            .from(digimon)
-            .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, ids)))
-        : []
-      const members = ids.flatMap((id) => rows.filter((row) => row.id === id))
-      const { activeTamer } = await account(tx, accountId)
-      const [tamer] = await tx
-        .select()
-        .from(tamers)
-        .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, activeTamer)))
-      if (!tamer) throw new Error(`account ${accountId} has no active Tamer`)
-      const [win] = await tx
-        .select()
-        .from(bossWins)
-        .where(and(eq(bossWins.accountId, accountId), eq(bossWins.map, map)))
-
-      const slots = skillOrder.flatMap((id) => {
-        const slot = SLOTS[members.findIndex((member) => member.id === id)]
-        return slot ? [slot] : []
-      })
-      const fight = fightBoss({
-        team: members.map(toDigimon),
-        ...(slots.length === members.length ? { skillOrder: slots } : {}),
-        tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
-        map,
-        world,
-        lastWinAt: win?.lastWinAt ?? null,
-        now,
-      })
-      if (fight.kind === 'refused') {
-        throw new HttpError(409, fight.reason === 'cooldown' ? 'boss-cooldown' : 'no-boss')
-      }
-      if (fight.victory) {
-        for (const [index, member] of fight.team.entries()) {
-          const row = members[index]
-          if (row)
-            await tx
-              .update(digimon)
-              .set({ level: member.level, xp: member.xp })
-              .where(eq(digimon.id, row.id))
-        }
-        await tx
-          .update(tamers)
-          .set({ level: fight.tamer.level, xp: fight.tamer.xp })
-          .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, tamer.tamer)))
-        for (const [line, amount] of Object.entries(fight.data))
-          await addData(tx, accountId, line, amount)
-        await addBits(tx, accountId, fight.bits)
-        await tx
-          .insert(bossWins)
-          .values({ accountId, map, lastWinAt: now })
-          .onConflictDoUpdate({
-            target: [bossWins.accountId, bossWins.map],
-            set: { lastWinAt: now },
-          })
-        await unlockGroupTamers(tx, accountId, world)
-      }
-      return { victory: fight.victory, log: fight.log }
-    })
-    if (!result) throw new Error('boss fight produced no result')
-    return { state, result }
-  })
 }

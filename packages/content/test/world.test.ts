@@ -82,6 +82,31 @@ test('every starter group, with either Tamer, beats each line of the first map a
   }
 })
 
+test('every starter group, with either Tamer, beats the first boss at its starting level', () => {
+  const boss = world.maps[0]?.boss
+  const sheet = boss && world.species[boss.species]
+  if (!boss || !sheet) throw new Error('the first map needs a boss')
+
+  for (const group of world.starterGroups) {
+    for (const tamerId of group.tamers) {
+      const [first, second, third] = group.digimon.map((id) => {
+        const ally = world.species[id]
+        if (!ally) throw new Error(`unknown starter ${id}`)
+        return { sheet: ally, level: group.level, size: 100 }
+      })
+      if (!first) throw new Error(`empty group ${group.id}`)
+      const passive = world.tamers[tamerId]?.passive
+      const log = simulateBattle({
+        mode: 'boss',
+        allies: !second ? [first] : !third ? [first, second] : [first, second, third],
+        enemies: [{ sheet, level: boss.level, size: 100 }],
+        ...(passive ? { tamer: passive } : {}),
+      })
+      expect(log.outcome, `${group.id} with ${tamerId}`).toBe('victory')
+    }
+  }
+})
+
 test('every species, map, Tamer, group and chip has a name', () => {
   for (const id of Object.keys(world.species)) expect(texts.species[id], id).toBeTruthy()
   for (const { id } of world.maps) expect(texts.maps[id], id).toBeTruthy()

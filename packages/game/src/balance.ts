@@ -99,9 +99,10 @@ export function bitsPerEnemy(enemyGrowth: number): number {
   return Math.round(5 * enemyGrowth)
 }
 
-export const BOSS_COOLDOWN_MS = 3_600_000 // provisional
+export const BOSS_MEAN_INTERVAL_MS = 10 * 60_000 // provisional: mean farm time until the boss (B2)
 export const BOSS_DATA = 50 // provisional: Data of the boss's line per victory
 export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level
+export const BOSS_CHIP_CHANCE = 250 // provisional, per mille per boss victory
 
 export const POTION_PRICE = 20 // provisional, in bits
 export const EGG_LIMIT = 50 // provisional: eggs an account keeps; the exchange stops when full

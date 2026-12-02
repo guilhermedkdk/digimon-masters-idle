@@ -30,6 +30,7 @@ type DigimonRow = typeof digimon.$inferSelect
 
 export const NOTHING_NEW: SinceLastVisit = {
   victories: 0,
+  bossVictories: 0,
   defeated: false,
   bits: 0,
   data: {},
@@ -117,6 +118,8 @@ export async function unlockGroupTamers(tx: Database, accountId: string, world: 
     .onConflictDoNothing()
 }
 
+const SLOTS = [1, 2, 3] as const
+
 function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
   const [first, second, third] = members
   if (!first) return null
@@ -159,22 +162,28 @@ export async function settleAccount(
   if (!team) {
     await tx
       .update(farms)
-      .set({ status: 'stopped', settledAt: now })
+      .set({ status: 'stopped', settledAt: now, nextBossAt: null })
       .where(eq(farms.accountId, accountId))
     return NOTHING_NEW
   }
+  const skillOrder = row.skillOrder.flatMap((id) => {
+    const slot = SLOTS[members.findIndex((member) => member.id === id)]
+    return slot ? [slot] : []
+  })
 
   const potions = await itemCount(tx, accountId, 'potion')
   const result = settleFarm({
     farm: {
       map: row.map,
       team,
+      skillOrder,
       tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
       potions,
       potionThreshold: account.potionThreshold / 100,
       lastSettledAt: row.settledAt,
       nextBattleAt: row.nextBattleAt,
       battleIndex: row.battleIndex,
+      nextBossAt: row.nextBossAt,
       status: row.status,
     },
     now,
@@ -206,8 +215,19 @@ export async function settleAccount(
       settledAt: result.farm.lastSettledAt,
       nextBattleAt: result.farm.nextBattleAt,
       battleIndex: result.farm.battleIndex,
+      nextBossAt: result.farm.nextBossAt,
     })
     .where(eq(farms.accountId, accountId))
+  // The first win opens the maps behind this boss; later ones only move its date.
+  if (result.bossVictories > 0) {
+    await tx
+      .insert(bossWins)
+      .values({ accountId, map: row.map, lastWinAt: now })
+      .onConflictDoUpdate({
+        target: [bossWins.accountId, bossWins.map],
+        set: { lastWinAt: now },
+      })
+  }
 
   await addItem(tx, accountId, 'potion', -result.potionsUsed)
   await addItem(tx, accountId, 'protection', result.protections)
@@ -218,8 +238,8 @@ export async function settleAccount(
   await addBits(tx, accountId, result.bits)
   await unlockGroupTamers(tx, accountId, world)
 
-  const { victories, defeated, bits, data, chips, protections, potionsUsed } = result
-  return { victories, defeated, bits, data, chips, protections, potionsUsed }
+  const { victories, bossVictories, defeated, bits, data, chips, protections, potionsUsed } = result
+  return { victories, bossVictories, defeated, bits, data, chips, protections, potionsUsed }
 }
 
 /** Everything the client shows, read after the request's own work. */
@@ -305,6 +325,7 @@ export async function readState(
       status: farm.status,
       nextBattleAt: farm.nextBattleAt,
       battleIndex: farm.battleIndex,
+      nextBossAt: farm.nextBossAt,
     },
     maps: openMaps({
       maps: world.maps,

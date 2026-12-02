@@ -31,7 +31,6 @@ function fakeApi(overrides: Partial<Api>): Api {
     evolve: unexpected,
     fuse: unexpected,
     dismiss: unexpected,
-    fightBoss: unexpected,
     ...overrides,
   }
 }

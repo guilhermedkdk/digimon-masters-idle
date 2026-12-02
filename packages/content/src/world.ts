@@ -512,13 +512,15 @@ const speciesList = {
   }),
 } satisfies Record<string, SpeciesDef>
 
+// Provisional: each boss is a Champion at the lowest level of its map, so a team that just
+// arrived can beat it when it shows up in the farm.
 const maps: MapDef[] = [
   {
     id: 'forest',
     enemies: ['agumon', 'gabumon', 'veemon'],
     levels: { min: 1, max: 5 },
     reward: 'data',
-    boss: { species: 'greymon', level: 10 },
+    boss: { species: 'greymon', level: 1 },
     unlock: { afterBossOf: null, tamerLevel: 1 },
   },
   {
@@ -526,7 +528,7 @@ const maps: MapDef[] = [
     enemies: ['patamon', 'salamon', 'wormmon'],
     levels: { min: 6, max: 15 },
     reward: 'data',
-    boss: { species: 'angemon', level: 20 },
+    boss: { species: 'angemon', level: 6 },
     unlock: { afterBossOf: 'forest', tamerLevel: 10 },
   },
   {
@@ -534,7 +536,7 @@ const maps: MapDef[] = [
     enemies: ['guilmon', 'terriermon', 'impmon'],
     levels: { min: 16, max: 30 },
     reward: 'data',
-    boss: { species: 'growlmon', level: 35 },
+    boss: { species: 'growlmon', level: 16 },
     unlock: { afterBossOf: 'wind', tamerLevel: 25 },
   },
   {

@@ -1,6 +1,5 @@
 import { fill, texts, world } from '@dmi/content'
 import {
-  BOSS_COOLDOWN_MS,
   DATA_PER_EXCHANGE,
   dismissPrice,
   EGG_LIMIT,
@@ -25,7 +24,6 @@ interface ScreenProps {
   act: Act
   run: Run
   now: number
-  onFightBoss: (map: string) => void
 }
 
 /** The screen the player opened, under the battle display. */
@@ -459,7 +457,7 @@ function TamersScreen({ state, api, act }: ScreenProps) {
   )
 }
 
-function MapsScreen({ state, api, act, now, onFightBoss }: ScreenProps) {
+function MapsScreen({ state, api, act }: ScreenProps) {
   const inHub = state.farm.status === 'stopped'
   return (
     <ul className="screen-body map-list">
@@ -483,8 +481,6 @@ function MapsScreen({ state, api, act, now, onFightBoss }: ScreenProps) {
       {world.maps.map((map) => {
         const open = state.maps.includes(map.id)
         const here = state.farm.map === map.id && state.farm.status === 'farming'
-        const lastWin = state.bosses[map.id]
-        const ready = lastWin === undefined || now >= lastWin + BOSS_COOLDOWN_MS
         const after = map.unlock.afterBossOf
         return (
           <li key={map.id} className={open ? '' : 'map-locked'}>
@@ -513,21 +509,15 @@ function MapsScreen({ state, api, act, now, onFightBoss }: ScreenProps) {
                   {here ? texts.ui.mapsScreen.farming : texts.ui.mapsScreen.farmHere}
                 </button>
                 {map.boss ? (
-                  <button
-                    className="button button-small"
-                    type="button"
-                    disabled={!ready}
-                    onClick={() => onFightBoss(map.id)}
-                  >
+                  <span className="map-boss muted small">
                     <Icon name="boss" size={16} />
-                    {ready
-                      ? fill(texts.ui.mapsScreen.boss, {
-                          species: texts.species[map.boss.species] ?? '',
-                        })
-                      : fill(texts.ui.mapsScreen.cooldown, {
-                          time: formatDuration((lastWin ?? now) + BOSS_COOLDOWN_MS - now),
-                        })}
-                  </button>
+                    {fill(
+                      state.bosses[map.id] === undefined
+                        ? texts.ui.mapsScreen.boss
+                        : texts.ui.mapsScreen.bossDown,
+                      { species: texts.species[map.boss.species] ?? '' },
+                    )}
+                  </span>
                 ) : null}
               </div>
             ) : (

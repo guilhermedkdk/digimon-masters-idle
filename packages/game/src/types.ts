@@ -330,6 +330,8 @@ export interface Farm {
     | readonly [FarmMember]
     | readonly [FarmMember, FarmMember]
     | readonly [FarmMember, FarmMember, FarmMember]
+  /** The team slots in the order their skills run in a boss fight (C16). */
+  skillOrder: readonly (1 | 2 | 3)[]
   tamer: TamerState
   potions: number
   /** A member under this fraction of its max HP drinks a potion between battles. */
@@ -338,6 +340,11 @@ export interface Farm {
   /** When the next battle starts; it replays identically until it ends. */
   nextBattleAt: number
   battleIndex: number
+  /**
+   * The map's boss takes the first battle from this instant on (B2). Null on a map without a
+   * boss, and before the first draw, which counts from the next battle.
+   */
+  nextBossAt: number | null
   /** A farm stops when the whole team falls, until the player sends it out again. */
   status: 'farming' | 'stopped'
 }
@@ -346,6 +353,7 @@ export interface Farm {
 export interface Settlement {
   farm: Farm
   victories: number
+  bossVictories: number
   defeated: boolean
   bits: number
   data: Record<string, number>

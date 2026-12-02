@@ -17,6 +17,7 @@ test('battles that ended since the last settlement pay Data, bits and experience
   // Two battles ended (2 s and 7 s); the third, from 10 s, has not finished.
   expect(report).toEqual({
     victories: 2,
+    bossVictories: 0,
     defeated: false,
     bits: 10,
     data: { gabumon: 2 },
