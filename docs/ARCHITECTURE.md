@@ -82,17 +82,18 @@ TypeScript, com o estado de cada número (aprovado, candidato ou provisório) ao
 
 ## Assets
 
-`assets/` tem 1,3 GB e fica fora do git; cada pessoa do time mantém a sua cópia. O `tools/assets` lê de
-lá e escreve a saída que entra no repositório:
+`assets/` tem 1,3 GB e fica fora do git; cada pessoa do time mantém a sua cópia. O `tools/assets`
+(`pnpm assets`) lê de lá e escreve a saída que entra no repositório:
 
-- só as 2 direções (de 8) que a batalha usa, das folhas `img/digimon`, `img/parado`, `digimon-skill` e
-  `digimon-queda`;
-- cada quadro reduzido ao tamanho de exibição;
-- WebP em `apps/web/public/sprites/`;
-- o manifesto (quadros, tamanhos, âncora) em `packages/content`.
+- por espécie e por direção da batalha (`nw` e `se`), quatro animações: parado (da folha de andar),
+  golpe, skill e queda, cada uma uma faixa WebP em `apps/web/public/sprites/`;
+- cada animação recortada pela área comum dos quadros, com a âncora nos pés, e reduzida à escala 0,7;
+- um sprite de Tamer por Tamer, de frente;
+- o manifesto em `packages/content/src/sprites.json` (quadros, tamanho, fps, âncora e memória), lido
+  pelo `content` como `sprites`. Ele é gerado: fica fora do Biome e nunca é editado à mão.
 
-O formato das folhas originais está em `docs/DECISIONS.md` (2026-11-30). Arquivos com nome fora do ASCII
-existem e precisam funcionar.
+O mapa entre o id do conteúdo e o da arte (ids trocados nos dados, sprites provisórios de Tamer)
+fica em `packages/content/src/art.ts`. O formato das folhas está em `docs/DECISIONS.md`.
 
 ## Servidor
 
@@ -158,4 +159,4 @@ hospedagem do Alfa 1 é decidida na fase 7.
 ## Comandos
 
 Um comando na raiz roda tudo: `pnpm check` (Biome, `tsc` em cada pacote e Vitest). O CI roda o mesmo
-comando. `pnpm assets` refaz o preparo dos sprites (entra na fase 5).
+comando. `pnpm assets` refaz o preparo dos sprites.
