@@ -10,7 +10,6 @@ import {
   tamerArt,
   world,
 } from '@dmi/content'
-import sharp from 'sharp'
 import { z } from 'zod'
 import { pickFrames } from './frames'
 import { prepareStrip, type Strip } from './sheet'
@@ -120,8 +119,7 @@ async function main() {
     const hitSheet = skills[String(acoes.hit)]
     if (!skillSheet || !hitSheet) throw new Error(`Missing skill sheets for ${id}`)
 
-    const directions = {} as Record<Direction, Record<Animation, SpriteStrip>>
-    for (const direction of ['nw', 'se'] as const) {
+    const strips = async (direction: Direction): Promise<Record<Animation, SpriteStrip>> => {
       const base = `sprites/digimon/${id}-${direction}`
       const idleFile = `${base}-idle.webp`
       const idle = await prepareStrip({
@@ -136,7 +134,7 @@ async function main() {
         output: join(PUBLIC, idleFile),
       })
       const hit = await actionStrip(hitSheet, COLUMNS[direction].action, `${base}-hit.webp`)
-      directions[direction] = {
+      return {
         idle: toManifest(`/${idleFile}`, idle),
         hit,
         // Single-target skills reuse the hit sheet; the site then loads it only once.
@@ -147,6 +145,7 @@ async function main() {
         fall: await actionStrip(source.animQueda, COLUMNS[direction].action, `${base}-fall.webp`),
       }
     }
+    const directions = { nw: await strips('nw'), se: await strips('se') }
     manifest.species[id] = directions
     console.log(
       `${id.padEnd(14)} ${(farmBytes(directions.se) / 1024 / 1024).toFixed(2)} MB in a farm battle`,
@@ -172,7 +171,6 @@ async function main() {
   await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)
   const total = Object.values(manifest.species).flatMap((directions) => Object.values(directions))
   console.log(`\n${total.length} species directions, manifest at ${MANIFEST}`)
-  await sharp.cache(false)
 }
 
 await main()

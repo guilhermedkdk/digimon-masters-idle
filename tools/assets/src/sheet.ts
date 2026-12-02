@@ -6,6 +6,8 @@ import { alphaBounds, type Box, unionOf } from './frames'
 // Without the cache, sharp lets go of every file at once; on Windows a cached file stays locked.
 sharp.cache(false)
 
+const MAX_TEXTURE = 4096
+
 /** One prepared animation: a horizontal strip of equal frames and where the feet stand. */
 export interface Strip {
   frameWidth: number
@@ -57,6 +59,10 @@ export async function prepareStrip(input: {
 
   const frameWidth = Math.max(1, Math.round(box.width * input.scale))
   const frameHeight = Math.max(1, Math.round(box.height * input.scale))
+  // Many phones refuse WebGL textures wider than this; fail here instead of on the site.
+  if (frameWidth * cells.length > MAX_TEXTURE) {
+    throw new Error(`${input.output} would be ${frameWidth * cells.length} px wide`)
+  }
   const frames = await Promise.all(
     cells.map((cell) =>
       sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
