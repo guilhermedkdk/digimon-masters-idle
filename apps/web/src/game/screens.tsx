@@ -1,4 +1,4 @@
-import { fill, texts, world } from '@dmi/content'
+import { fill, type IconArt, texts, world } from '@dmi/content'
 import {
   DATA_PER_EXCHANGE,
   dismissPrice,
@@ -9,12 +9,27 @@ import {
   sizeRange,
 } from '@dmi/game'
 import type { DigimonView, GameState } from '@dmi/protocol'
-import { useState } from 'react'
+import { type CSSProperties, useId, useState } from 'react'
 import type { Api } from '../api'
-import { formatNumber, Icon, Panel, Portrait, TamerPortrait } from '../ui'
+import type { Session } from '../battle/scene'
+import { ArtIcon, formatNumber, Icon, Portrait, TamerPortrait } from '../ui'
 import type { Run } from './Game'
+import { FarmLogBody, PotionsControl } from './panels'
 
-export type ScreenId = 'team' | 'collection' | 'eggs' | 'tamers' | 'maps' | 'credits'
+export type ScreenId =
+  | 'team'
+  | 'swap'
+  | 'order'
+  | 'collection'
+  | 'eggs'
+  | 'items'
+  | 'tamers'
+  | 'maps'
+  | 'credits'
+  | 'log'
+
+/** Opens a screen; `focus` picks the Digimon a team screen starts on. */
+export type Open = (screen: ScreenId, focus?: string) => void
 
 type Act = (request: () => Promise<GameState>) => Promise<void>
 
@@ -24,57 +39,122 @@ interface ScreenProps {
   act: Act
   run: Run
   now: number
+  onOpen: Open
 }
 
-/** The screen the player opened, under the battle display. */
-export function Screens(props: ScreenProps & { screen: ScreenId; onClose: () => void }) {
-  const titles: Record<ScreenId, string> = {
-    team: texts.ui.teamScreen.title,
-    collection: texts.ui.collection.title,
-    eggs: texts.ui.eggs.title,
-    tamers: texts.ui.tamersScreen.title,
-    maps: texts.ui.mapsScreen.title,
-    credits: texts.ui.credits.title,
-  }
+const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
+  team: { title: texts.ui.teamScreen.title, icon: 'team' },
+  swap: { title: texts.ui.teamScreen.swapTitle, icon: 'swap' },
+  order: { title: texts.ui.teamScreen.orderTitle, icon: 'edit' },
+  collection: { title: texts.ui.collection.title, icon: 'collection' },
+  eggs: { title: texts.ui.eggs.title, icon: 'eggs' },
+  items: { title: texts.ui.resources.items, icon: 'items' },
+  tamers: { title: texts.ui.tamersScreen.title, icon: 'tamers' },
+  maps: { title: texts.ui.mapsScreen.title, icon: 'maps' },
+  credits: { title: texts.ui.credits.title, icon: 'credits' },
+  log: { title: texts.ui.log.title, icon: 'log' },
+}
+
+/** The screen the player opened, risen over the lower half of the table while the battle runs. */
+export function Screens(
+  props: ScreenProps & {
+    screen: ScreenId
+    focus?: string | undefined
+    session: Session
+    onClose: () => void
+  },
+) {
+  const titleId = useId()
+  const { title, icon } = SCREENS[props.screen]
   return (
-    <Panel title={titles[props.screen]} className="screen">
-      <button className="button button-small screen-close" type="button" onClick={props.onClose}>
-        <Icon name="back" size={16} />
-        {texts.ui.nav.close}
-      </button>
-      {props.screen === 'team' ? <TeamScreen {...props} /> : null}
-      {props.screen === 'collection' ? <CollectionScreen {...props} /> : null}
-      {props.screen === 'eggs' ? <EggsScreen {...props} /> : null}
-      {props.screen === 'tamers' ? <TamersScreen {...props} /> : null}
-      {props.screen === 'maps' ? <MapsScreen {...props} /> : null}
-      {props.screen === 'credits' ? <CreditsScreen /> : null}
-    </Panel>
+    <section className="screen" aria-labelledby={titleId}>
+      <header className="screen-head">
+        <ArtIcon name={icon} size={44} />
+        <h2 id={titleId}>{title}</h2>
+        <button
+          className="button button-small screen-close"
+          type="button"
+          onClick={props.onClose}
+          aria-label={texts.ui.nav.close}
+        >
+          <Icon name="close" size={18} />
+        </button>
+      </header>
+      <div className="screen-scroll">
+        {props.screen === 'team' ? <TeamScreen {...props} /> : null}
+        {props.screen === 'swap' ? <SwapScreen {...props} /> : null}
+        {props.screen === 'order' ? <OrderScreen {...props} /> : null}
+        {props.screen === 'collection' ? <CollectionScreen {...props} /> : null}
+        {props.screen === 'eggs' ? <EggsScreen {...props} /> : null}
+        {props.screen === 'items' ? <ItemsScreen {...props} /> : null}
+        {props.screen === 'tamers' ? <TamersScreen {...props} /> : null}
+        {props.screen === 'maps' ? <MapsScreen {...props} /> : null}
+        {props.screen === 'credits' ? <CreditsScreen /> : null}
+        {props.screen === 'log' ? <FarmLogBody session={props.session} /> : null}
+      </div>
+    </section>
   )
 }
 
-function TeamScreen({ state, api, act }: ScreenProps) {
+function teamOf(state: GameState): DigimonView[] {
+  return state.farm.team.flatMap((id) => {
+    const digimon = state.digimon.find((each) => each.id === id)
+    return digimon ? [digimon] : []
+  })
+}
+
+/** The team in play, one tab per Digimon, with the chosen one's sheet. */
+function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
+  const { state, onOpen } = props
+  const team = teamOf(state)
+  const [selected, setSelected] = useState(props.focus ?? team[0]?.id)
+  const digimon = team.find(({ id }) => id === selected) ?? team[0]
+  return (
+    <div className="screen-body">
+      <div className="team-tabs" role="tablist" aria-label={texts.ui.team.title}>
+        {team.map((each) => (
+          <button
+            key={each.id}
+            type="button"
+            role="tab"
+            className="team-tab"
+            aria-selected={each.id === digimon?.id}
+            onClick={() => setSelected(each.id)}
+          >
+            <Portrait species={each.species} height={40} />
+            <span className="team-name">{texts.species[each.species]}</span>
+            <span className="numeric muted">
+              {fill(texts.ui.team.level, { level: formatNumber(each.level) })}
+            </span>
+          </button>
+        ))}
+        <span className="team-tab-actions">
+          <button className="button button-small" type="button" onClick={() => onOpen('order')}>
+            <ArtIcon name="edit" size={22} />
+            {texts.ui.dock.edit}
+          </button>
+          <button className="button button-small" type="button" onClick={() => onOpen('swap')}>
+            <ArtIcon name="swap" size={22} />
+            {texts.ui.dock.swap}
+          </button>
+        </span>
+      </div>
+      {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
+    </div>
+  )
+}
+
+/** Swaps who plays: up to three, in slot order; the skill order keeps the ones that stay. */
+function SwapScreen({ state, api, act }: ScreenProps) {
   const [chosen, setChosen] = useState<string[]>(state.farm.team)
-  const [order, setOrder] = useState<string[]>(state.farm.skillOrder)
   const toggle = (id: string) => {
-    if (chosen.includes(id)) {
-      setChosen(chosen.filter((each) => each !== id))
-      setOrder(order.filter((each) => each !== id))
-    } else if (chosen.length < 3) {
-      setChosen([...chosen, id])
-      setOrder([...order, id])
-    }
+    if (chosen.includes(id)) setChosen(chosen.filter((each) => each !== id))
+    else if (chosen.length < 3) setChosen([...chosen, id])
   }
-  // Swaps a Digimon with the one before it in the skill order.
-  const moveUp = (index: number) => {
-    const previous = order[index - 1]
-    const current = order[index]
-    if (previous === undefined || current === undefined) return
-    setOrder(order.with(index - 1, current).with(index, previous))
-  }
-  const nameOf = (id: string) => {
-    const species = state.digimon.find((each) => each.id === id)?.species
-    return species ? (texts.species[species] ?? species) : id
-  }
+  const order = [
+    ...state.farm.skillOrder.filter((id) => chosen.includes(id)),
+    ...chosen.filter((id) => !state.farm.skillOrder.includes(id)),
+  ]
   return (
     <div className="screen-body">
       <p className="muted">{texts.ui.teamScreen.hint}</p>
@@ -85,7 +165,8 @@ function TeamScreen({ state, api, act }: ScreenProps) {
             <li key={digimon.id}>
               <button
                 type="button"
-                className="digimon-card"
+                className="digimon-tile"
+                data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
                 aria-pressed={slot >= 0}
                 onClick={() => toggle(digimon.id)}
               >
@@ -105,33 +186,65 @@ function TeamScreen({ state, api, act }: ScreenProps) {
           )
         })}
       </ul>
-      <h3 className="subhead" id="skill-order">
-        {texts.ui.teamScreen.skillOrder}
-      </h3>
-      <p className="muted small">{texts.ui.teamScreen.skillOrderHint}</p>
-      <ol className="skill-order" aria-labelledby="skill-order">
-        {order.map((id, index) => (
-          <li key={id}>
-            <span className="numeric muted">{index + 1}</span>
-            <span>{nameOf(id)}</span>
-            {index > 0 ? (
-              <button
-                type="button"
-                className="button button-small"
-                aria-label={fill(texts.ui.teamScreen.moveUp, { name: nameOf(id) })}
-                onClick={() => moveUp(index)}
-              >
-                ↑
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ol>
       <button
         className="button button-primary"
         type="button"
         disabled={chosen.length === 0}
         onClick={() => act(() => api.setTeam(chosen, order))}
+      >
+        {texts.ui.teamScreen.save}
+      </button>
+    </div>
+  )
+}
+
+/** The order the skills fire in, apart from the field order. */
+function OrderScreen({ state, api, act }: ScreenProps) {
+  const [order, setOrder] = useState<string[]>(state.farm.skillOrder)
+  const listId = useId()
+  // Swaps a Digimon with the one before it in the skill order.
+  const moveUp = (index: number) => {
+    const previous = order[index - 1]
+    const current = order[index]
+    if (previous === undefined || current === undefined) return
+    setOrder(order.with(index - 1, current).with(index, previous))
+  }
+  const digimonOf = (id: string) => state.digimon.find((each) => each.id === id)
+  const nameOf = (id: string) => {
+    const species = digimonOf(id)?.species
+    return species ? (texts.species[species] ?? species) : id
+  }
+  return (
+    <div className="screen-body">
+      <p className="muted" id={listId}>
+        {texts.ui.teamScreen.skillOrderHint}
+      </p>
+      <ol className="skill-order" aria-label={texts.ui.teamScreen.skillOrder}>
+        {order.map((id, index) => {
+          const species = digimonOf(id)?.species
+          return (
+            <li key={id}>
+              <span className="skill-slot numeric">{index + 1}</span>
+              {species ? <Portrait species={species} height={40} /> : null}
+              <span className="team-name">{nameOf(id)}</span>
+              {index > 0 ? (
+                <button
+                  type="button"
+                  className="button button-small"
+                  aria-label={fill(texts.ui.teamScreen.moveUp, { name: nameOf(id) })}
+                  onClick={() => moveUp(index)}
+                >
+                  ↑
+                </button>
+              ) : null}
+            </li>
+          )
+        })}
+      </ol>
+      <button
+        className="button button-primary"
+        type="button"
+        onClick={() => act(() => api.setTeam(state.farm.team, order))}
       >
         {texts.ui.teamScreen.save}
       </button>
@@ -146,9 +259,11 @@ function DigimonSheet({ digimon, state, api, act }: ScreenProps & { digimon: Dig
   const inTeam = state.farm.team.includes(digimon.id)
   const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
   return (
-    <div className="sheet">
+    <div className="sheet" data-affinity={species.affinity}>
       <div className="sheet-head">
-        <Portrait species={digimon.species} height={96} />
+        <span className="sheet-art">
+          <Portrait species={digimon.species} height={104} animate />
+        </span>
         <div>
           <h3>{texts.species[digimon.species]}</h3>
           <p className="muted">
@@ -177,29 +292,26 @@ function DigimonSheet({ digimon, state, api, act }: ScreenProps & { digimon: Dig
       </dl>
       <div className="sheet-actions">
         {evolutions.map((evolution) => (
-          <button
-            key={evolution.to}
-            className="button"
-            type="button"
-            disabled={
-              digimon.level < evolution.level || (state.inventory.chips[evolution.chip] ?? 0) < 1
-            }
-            onClick={() => act(() => api.evolve(digimon.id, evolution.to))}
-            title={fill(texts.ui.collection.evolveNeeds, {
-              level: evolution.level,
-              chip: texts.chips[evolution.chip] ?? evolution.chip,
-            })}
-          >
-            {fill(texts.ui.collection.evolve, {
-              species: texts.species[evolution.to] ?? evolution.to,
-            })}
+          <span key={evolution.to} className="evolve">
+            <button
+              className="button"
+              type="button"
+              disabled={
+                digimon.level < evolution.level || (state.inventory.chips[evolution.chip] ?? 0) < 1
+              }
+              onClick={() => act(() => api.evolve(digimon.id, evolution.to))}
+            >
+              {fill(texts.ui.collection.evolve, {
+                species: texts.species[evolution.to] ?? evolution.to,
+              })}
+            </button>
             <span className="muted small">
               {fill(texts.ui.collection.evolveNeeds, {
                 level: evolution.level,
                 chip: texts.chips[evolution.chip] ?? evolution.chip,
               })}
             </span>
-          </button>
+          </span>
         ))}
         {inTeam ? (
           <span className="chip">{texts.ui.collection.inTeam}</span>
@@ -239,7 +351,8 @@ function CollectionScreen(props: ScreenProps) {
           <li key={each.id}>
             <button
               type="button"
-              className="digimon-card"
+              className="digimon-tile"
+              data-affinity={world.species[each.species]?.affinity ?? 'free'}
               aria-pressed={each.id === digimon?.id}
               onClick={() => setSelected(each.id)}
             >
@@ -314,17 +427,31 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
         <p className="muted">{texts.ui.eggs.exchangeHint}</p>
         <ul className="data-exchange">
           {lines.map(([line, amount]) => (
-            <li key={line}>
-              <Portrait species={line} height={32} />
-              <span>{texts.species[line]}</span>
-              <span className="numeric">{formatNumber(amount)}</span>
+            <li key={line} className={amount >= DATA_PER_EXCHANGE ? 'data-ready' : ''}>
+              <Portrait species={line} height={36} />
+              <span className="team-name">{texts.species[line]}</span>
+              <span className="data-progress">
+                <span className="bar">
+                  <span
+                    style={
+                      {
+                        '--ratio': Math.min(1, amount / DATA_PER_EXCHANGE),
+                        '--fill': 'var(--energy)',
+                      } as CSSProperties
+                    }
+                  />
+                </span>
+                <span className="numeric muted">
+                  {formatNumber(amount)} / {formatNumber(DATA_PER_EXCHANGE)}
+                </span>
+              </span>
               <button
                 className="button button-small button-primary"
                 type="button"
                 disabled={amount < DATA_PER_EXCHANGE || state.eggs.length >= EGG_LIMIT}
                 onClick={() => act(() => api.exchange(line, 'egg'))}
               >
-                <Icon name="egg" size={16} />
+                <ArtIcon name="egg" size={20} />
                 {texts.ui.eggs.buyEgg}
               </button>
               <button
@@ -351,7 +478,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
             {texts.ui.eggs.protect} ({formatNumber(state.inventory.protections)})
           </label>
         ) : null}
-        {outcome ? <p className="lit">{outcome}</p> : null}
+        {outcome ? <p className="stamp">{outcome}</p> : null}
         {state.eggs.length ? (
           <ul className="egg-list">
             {state.eggs.map((egg) => {
@@ -412,6 +539,60 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
   )
 }
 
+/** Potions, data per line, evolution chips and upgrade items: what the account holds besides bits. */
+function ItemsScreen({ state, act, api }: ScreenProps) {
+  const lines = Object.entries(state.data)
+  const items = [
+    ...Object.entries(state.inventory.chips).map(([chip, count]) => ({
+      key: chip,
+      name: texts.chips[chip] ?? chip,
+      count,
+    })),
+    ...Object.entries(state.inventory.upgradeItems).map(([line, count]) => ({
+      key: `upgrade-${line}`,
+      name: fill(texts.ui.resources.upgradeItem, { line: texts.species[line] ?? line }),
+      count,
+    })),
+  ].filter(({ count }) => count > 0)
+  return (
+    <div className="screen-body">
+      <PotionsControl state={state} act={act} api={api} />
+      <section>
+        <h3 className="subhead">{texts.ui.resources.data}</h3>
+        {lines.length ? (
+          <ul className="item-grid">
+            {lines.map(([line, amount]) => (
+              <li key={line} className={amount >= DATA_PER_EXCHANGE ? 'data-ready' : ''}>
+                <Portrait species={line} height={36} />
+                <span>
+                  {fill(texts.ui.resources.lineData, { species: texts.species[line] ?? '' })}
+                </span>
+                <span className="numeric">{formatNumber(amount)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">{texts.ui.resources.noData}</p>
+        )}
+      </section>
+      {items.length ? (
+        <section>
+          <h3 className="subhead">{texts.ui.resources.items}</h3>
+          <ul className="item-grid">
+            {items.map(({ key, name, count }) => (
+              <li key={key}>
+                <ArtIcon name="data" size={32} />
+                <span>{name}</span>
+                <span className="numeric">{formatNumber(count)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  )
+}
+
 function TamersScreen({ state, api, act }: ScreenProps) {
   return (
     <div className="screen-body">
@@ -463,6 +644,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
     <ul className="screen-body map-list">
       <li className="map-hub">
         <div className="map-head">
+          <ArtIcon name="hub" size={32} />
           <h3>{texts.hub}</h3>
           <span className="muted small">{texts.ui.mapsScreen.hubHint}</span>
         </div>
@@ -473,7 +655,6 @@ function MapsScreen({ state, api, act }: ScreenProps) {
             disabled={inHub}
             onClick={() => act(() => api.hub())}
           >
-            <Icon name="hub" />
             {inHub ? texts.ui.mapsScreen.inHub : texts.ui.mapsScreen.goHub}
           </button>
         </div>
@@ -483,7 +664,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
         const here = state.farm.map === map.id && state.farm.status === 'farming'
         const after = map.unlock.afterBossOf
         return (
-          <li key={map.id} className={open ? '' : 'map-locked'}>
+          <li key={map.id} className={open ? '' : 'map-locked'} data-map={map.id}>
             <div className="map-head">
               <h3>{texts.maps[map.id]}</h3>
               <span className="chip numeric">{fill(texts.ui.battle.levels, map.levels)}</span>
@@ -510,7 +691,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                 </button>
                 {map.boss ? (
                   <span className="map-boss muted small">
-                    <Icon name="boss" size={16} />
+                    <ArtIcon name="boss" size={22} />
                     {fill(
                       state.bosses[map.id] === undefined
                         ? texts.ui.mapsScreen.boss

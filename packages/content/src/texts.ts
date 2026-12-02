@@ -137,14 +137,27 @@ const ui = {
     startsAt: 'Começam no nível {level}',
   },
   nav: {
+    menu: 'Menu',
     team: 'Equipe',
     collection: 'Coleção',
     eggs: 'Ovos',
+    items: 'Itens',
     tamers: 'Tamers',
     maps: 'Mapas',
     credits: 'Créditos',
     close: 'Voltar à batalha',
     logout: 'Sair',
+  },
+  dock: {
+    edit: 'Editar',
+    swap: 'Trocar',
+    open: 'Ver a ficha de {species}',
+    vacant: 'Escolher um Digimon para este lugar',
+  },
+  chat: {
+    title: 'Chat',
+    soon: 'Em breve',
+    hint: 'O chat chega depois do alfa. Este espaço fica reservado para ele.',
   },
   resources: {
     title: 'Recursos',
@@ -180,6 +193,7 @@ const ui = {
   },
   log: {
     title: 'Registro do farm',
+    open: 'Ver o registro do farm',
     session: 'nesta sessão',
     away: 'Enquanto você esteve fora',
     victory: '{count} vitória',
@@ -214,7 +228,9 @@ const ui = {
     go: 'Ir',
   },
   teamScreen: {
-    title: 'Montar a equipe',
+    title: 'Sua equipe',
+    swapTitle: 'Trocar Digimon',
+    orderTitle: 'Ordem das skills',
     hint: 'Escolha até três. A ordem da escolha é a dos slots: o primeiro é a linha de frente.',
     save: 'Salvar equipe',
     slot: 'Slot {slot}',
