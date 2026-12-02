@@ -26,6 +26,17 @@ O site abre em http://localhost:5173 e encaminha `/api` para o servidor em http:
 | `pnpm build`                  | Gera o site (`apps/web/dist`) e o servidor (`apps/server/dist`) |
 | `pnpm db:up` / `pnpm db:down` | Sobe ou para só o PostgreSQL                                    |
 
+## Convidados do alfa
+
+Só quem está na lista de convidados cria conta com Discord. Para convidar alguém, use o ID do
+Discord da pessoa:
+
+```sql
+INSERT INTO allowlist (discord_id, note) VALUES ('123456789012345678', 'nome do tester');
+```
+
+No desenvolvimento, `DEV_LOGIN=true` no `.env` libera `POST /api/auth/dev`, que entra sem Discord.
+
 ## Só com Docker
 
 ```powershell
