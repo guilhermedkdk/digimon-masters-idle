@@ -431,6 +431,20 @@ input[type="text"] {
   gap: 2px;
 }
 
+.item-lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .data-lines li,
 .data-exchange li {
   display: grid;

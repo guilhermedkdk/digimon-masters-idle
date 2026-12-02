@@ -159,6 +159,8 @@ const ui = {
     protections: 'Proteções',
     data: 'Data',
     noData: 'Nenhum Data ainda. Vença Digimon nos mapas.',
+    items: 'Itens',
+    upgradeItem: 'Aprimoramento {line}',
   },
   tamer: { level: 'Nv. {level}', xp: 'XP' },
   team: {

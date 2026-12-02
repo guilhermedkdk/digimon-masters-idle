@@ -38,6 +38,18 @@ export function TamerPanel({ state }: { state: GameState }) {
 
 export function ResourcesPanel({ state }: { state: GameState }) {
   const lines = Object.entries(state.data)
+  const items = [
+    ...Object.entries(state.inventory.chips).map(([chip, count]) => ({
+      key: chip,
+      name: texts.chips[chip] ?? chip,
+      count,
+    })),
+    ...Object.entries(state.inventory.upgradeItems).map(([line, count]) => ({
+      key: `upgrade-${line}`,
+      name: fill(texts.ui.resources.upgradeItem, { line: texts.species[line] ?? line }),
+      count,
+    })),
+  ].filter(({ count }) => count > 0)
   return (
     <Panel title={texts.ui.resources.title} className="resources-panel">
       <dl className="resources">
@@ -74,6 +86,19 @@ export function ResourcesPanel({ state }: { state: GameState }) {
       ) : (
         <p className="muted">{texts.ui.resources.noData}</p>
       )}
+      {items.length ? (
+        <>
+          <h3 className="subhead">{texts.ui.resources.items}</h3>
+          <ul className="item-lines">
+            {items.map(({ key, name, count }) => (
+              <li key={key}>
+                <span>{name}</span>
+                <span className="numeric">{formatNumber(count)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </Panel>
   )
 }

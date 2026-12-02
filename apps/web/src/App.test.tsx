@@ -122,3 +122,15 @@ test('going to the Hub stops the farm from the maps screen', async () => {
   expect(await screen.findByRole('button', { name: texts.ui.mapsScreen.inHub })).toBeDefined()
   expect(hub).toHaveBeenCalledOnce()
 })
+
+test('chips and upgrade items show under the resources once the account has any', async () => {
+  const state = sampleState()
+  state.inventory.chips = { 'chip-fire': 2 }
+  state.inventory.upgradeItems = { agumon: 1, gabumon: 0 }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+
+  const resources = await screen.findByRole('region', { name: texts.ui.resources.title })
+  expect(within(resources).getByText('Chip de Fogo')).toBeDefined()
+  expect(within(resources).getByText('Aprimoramento Agumon')).toBeDefined()
+  expect(within(resources).queryByText('Aprimoramento Gabumon')).toBeNull()
+})
