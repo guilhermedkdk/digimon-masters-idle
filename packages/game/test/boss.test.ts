@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { maxHp, nextFarmBattle, type Sheet, settleFarm, simulateBattle, type World } from '../src'
+import {
+  type Farm,
+  maxHp,
+  nextFarmBattle,
+  type Sheet,
+  settleFarm,
+  simulateBattle,
+  type World,
+} from '../src'
 import { agumon, fighter, gabumon, quiet, virusTarget } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 
@@ -168,6 +176,24 @@ test('settling in steps meets the same bosses as settling once', () => {
 
   expect(second.farm).toEqual(once.farm)
   expect(first.bossVictories + second.bossVictories).toBe(once.bossVictories)
+})
+
+test('time lost past the offline cap does not count toward the boss', () => {
+  const cap = 8 * 3_600_000
+  const start = farm({
+    map: 'lair',
+    team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+    potions: 1_000,
+    nextBossAt: cap + 60_000,
+  })
+  const wait = (after: Farm) => (after.nextBossAt ?? Number.NaN) - after.nextBattleAt
+
+  const atCap = settleFarm({ farm: start, now: cap, world: testWorld, seed: 'farm-1' })
+  const later = settleFarm({ farm: start, now: cap + 3_600_000, world: testWorld, seed: 'farm-1' })
+
+  expect(later.farm.nextBattleAt).toBe(cap + 3_600_000)
+  expect(wait(later.farm)).toBe(wait(atCap.farm))
+  expect(nextFarmBattle({ farm: later.farm, world: testWorld, seed: 'farm-1' })?.mode).toBe('farm')
 })
 
 test('over 8 hours the boss shows up every 10 minutes or so and sometimes drops a chip', () => {

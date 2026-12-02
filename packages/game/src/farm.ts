@@ -279,8 +279,10 @@ export function settleFarm(input: {
     }
   }
 
-  // Time beyond the offline cap is lost: the next battle starts now.
+  // Time beyond the offline cap is lost: the next battle starts now, and the boss still waits the
+  // farm time it had left.
   if (status === 'farming' && cutoff < input.now && nextBattleAt < input.now) {
+    if (nextBossAt !== null) nextBossAt += input.now - nextBattleAt
     nextBattleAt = input.now
   }
 
