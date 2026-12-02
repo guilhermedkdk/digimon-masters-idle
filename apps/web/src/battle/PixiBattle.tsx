@@ -128,7 +128,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     refs.callbacks.onEnd(current.key)
   }
 
-  const unit = height / 330
+  const unit = height / 250
   for (const actor of refs.actors) {
     const staged = frame.fighters.find(({ ref }) => refKey(ref) === actor.key)
     const spot = SPOTS[actor.side][actor.slot - 1] ?? [0.5, 0.5]
@@ -215,6 +215,9 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
       if (document.visibilityState === 'hidden') app.ticker.stop()
       else app.ticker.start()
     }
+    // resizeTo only follows window resizes; opening a screen shrinks the stage without one.
+    const observer = new ResizeObserver(() => appRef.current?.queueResize())
+    observer.observe(element)
 
     void app
       .init({
@@ -239,7 +242,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
           const text = new Text({
             text: '',
             style: {
-              fontFamily: 'Pixelify Sans',
+              fontFamily: 'Chakra Petch',
               fontSize: 18,
               fontWeight: '600',
               fill: 0xffffff,
@@ -270,6 +273,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
 
     return () => {
       disposed = true
+      observer.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
       for (const actor of actorsRef.current) {
         for (const loaded of Object.values(actor.strips)) freeStrip(loaded)

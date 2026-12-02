@@ -30,7 +30,6 @@ export function SignIn({ api, onSignedIn }: { api: Api; onSignedIn: () => void }
       <img className="entry-art" src="/brand/key-art-pixel.webp" alt="" />
       <div className="entry-card">
         <h1 className="visually-hidden">{texts.gameTitle}</h1>
-        <img className="entry-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
         <p className="entry-tag">{texts.ui.signIn.alpha}</p>
         {notInvited ? <p className="error">{texts.ui.signIn.notInvited}</p> : null}
         <a className="button button-primary entry-discord" href="/api/auth/discord">

@@ -12,7 +12,7 @@
 }
 
 .subhead {
-  font-family: var(--display);
+  font-family: var(--text);
   font-size: 13px;
   font-weight: 600;
   color: var(--cyan);
@@ -35,13 +35,16 @@
 
 .entry-title-screen {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   align-items: end;
+  padding-bottom: 4dvh;
 }
 
 .entry-art {
   position: absolute;
   inset: 0;
+  z-index: -2;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -52,27 +55,26 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, var(--night) 8%, rgb(7 13 34 / 0.55) 42%, transparent 70%);
+  z-index: -1;
+  background: linear-gradient(
+    to top,
+    var(--night) 0,
+    rgb(7 13 34 / 0.92) 24%,
+    rgb(7 13 34 / 0.35) 42%,
+    transparent 56%
+  );
 }
 
 .entry-card {
-  position: relative;
   display: grid;
   justify-items: center;
   gap: var(--space-3);
   max-width: 440px;
-  padding-bottom: 6dvh;
   text-align: center;
 }
 
-.entry-logo {
-  width: min(360px, 80vw);
-  height: auto;
-  display: none;
-}
-
 .entry-tag {
-  font-family: var(--display);
+  font-family: var(--text);
   color: var(--cyan);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -124,6 +126,22 @@ input[type="text"] {
   justify-self: center;
   width: min(300px, 70vw);
   height: auto;
+}
+
+.create-logo,
+.game-logo {
+  border: 6px solid transparent;
+  border-image: url("/ui/frame.svg") 12 / 6px stretch;
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
 }
 
 .create-groups,
@@ -181,7 +199,7 @@ input[type="text"] {
 
 .create-group-name,
 .team-name {
-  font-family: var(--display);
+  font-family: var(--text);
   font-weight: 600;
 }
 
@@ -189,6 +207,7 @@ input[type="text"] {
   display: grid;
   gap: var(--space-1);
   max-width: 360px;
+  margin-bottom: var(--space-2);
 }
 
 .create-start {
@@ -217,7 +236,6 @@ input[type="text"] {
   width: 170px;
   height: auto;
   flex: none;
-  mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, black 62%, transparent 100%);
 }
 
 .game-nav {
@@ -237,7 +255,7 @@ input[type="text"] {
   border-radius: 4px;
   background: linear-gradient(#142a63, #0b1738);
   color: var(--ink);
-  font-family: var(--display);
+  font-family: var(--text);
   font-size: 13px;
   cursor: pointer;
   transition: border-color 120ms ease-out;
@@ -299,7 +317,7 @@ input[type="text"] {
   padding: 3px 14px 3px 10px;
   background: var(--magenta);
   color: white;
-  font-family: var(--display);
+  font-family: var(--text);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -308,6 +326,7 @@ input[type="text"] {
 
 .stage-view {
   position: relative;
+  overflow: hidden;
   border: 12px solid transparent;
   border-image: url("/ui/frame.svg") 12 fill / 12px stretch;
   background: radial-gradient(90% 80% at 55% 70%, #12306e 0%, #091230 75%);
@@ -537,6 +556,11 @@ input[type="text"] {
   text-align: center;
 }
 
+.potion-buy {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
 .potion-threshold {
   display: grid;
   gap: var(--space-1);
@@ -713,23 +737,34 @@ input[type="text"] {
       "center" auto
       "right" auto
       "left" auto / minmax(0, 1fr);
-    padding: 8px 10px 16px;
+    padding: 8px 10px calc(76px + env(safe-area-inset-bottom));
   }
 
   .game-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-2);
+    justify-content: center;
   }
 
   .game-logo {
-    width: 140px;
-    align-self: center;
+    width: 120px;
+  }
+
+  .game-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    border-top: 2px solid var(--cyan-dim);
+    background: rgb(7 13 34 / 0.96);
+    overflow: visible;
   }
 
   .nav-tile {
-    min-width: 64px;
-    font-size: 12px;
+    min-width: 0;
+    padding: 5px 0 4px;
+    font-size: 10px;
   }
 
   .battle-canvas {

@@ -12,3 +12,6 @@ coverage/
 # Local agent tooling (the Impeccable skill ships a 17 MB binary)
 .claude/skills/
 .claude/agents/
+
+# Screenshots taken for the design review, rebuilt on each review
+apps/web/.impeccable/review/
