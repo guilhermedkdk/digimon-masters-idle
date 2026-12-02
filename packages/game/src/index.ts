@@ -19,7 +19,7 @@ export {
   upgradeEgg,
 } from './eggs'
 export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
-export { settleFarm } from './farm'
+export { nextFarmBattle, settleFarm } from './farm'
 export { openMaps } from './progression'
 export { growth, maxHp, naturalStats } from './stats'
 export type {
