@@ -28,7 +28,7 @@ const species: Names = {
   jewelbeemon: 'JewelBeemon',
   wargrowlmon: 'WarGrowlmon',
   rapidmon: 'Rapidmon',
-  holyangemon: 'HolyAngemon',
+  magnaangemon: 'MagnaAngemon',
   angewomon: 'Angewomon',
   ladydevimon: 'LadyDevimon',
   mephistomon: 'Mephistomon',
@@ -53,16 +53,13 @@ const tamers: Names = {
   henry: 'Henry',
   tk: 'T.K.',
   kari: 'Kari',
-  ai: 'Ai',
-  mako: 'Mako',
 }
 
 const starterGroups: Names = {
   adventure: 'Adventure',
   adventure02: 'Adventure 02',
   tamers: 'Tamers',
-  light: 'Luz',
-  impmon: 'Impmon',
+  light: 'Esperança e Luz',
 }
 
 const chips: Names = {
@@ -80,15 +77,13 @@ const chips: Names = {
 // What each Tamer's passive does, in the player's words.
 const passives: Names = {
   atk: '+{bonus}% de ATK da equipe',
-  debuffDuration: '+{bonus}% de duração dos debuffs',
+  damageVsDebuffed: '+{bonus}% de dano contra alvos com debuff',
   damage: '+{bonus}% de dano da equipe',
-  energy: '+{bonus}% de energia por ataque básico',
+  skillSpeed: 'Skills {bonus}% mais rápidas',
   basicRate: '+{bonus}% de frequência de ataque básico',
-  controlDuration: '+{bonus}% de duração dos controles',
-  heal: '+{bonus}% de cura',
+  basicDamageReduction: '−{bonus}% de dano recebido de ataques básicos',
+  heal: '+{bonus}% de cura das skills',
   shield: '+{bonus}% de escudo',
-  dotDuration: '+{bonus}% de duração do dano contínuo',
-  atkVsDot: '+{bonus}% de ATK contra alvos com dano contínuo',
 }
 
 // Refusals from the server, by error code.
@@ -114,8 +109,6 @@ const errors: Names = {
   'same-digimon': 'Escolha dois Digimon diferentes.',
   'in-team': 'Tire esse Digimon da equipe antes.',
   'map-locked': 'Esse mapa ainda está fechado.',
-  'boss-cooldown': 'O chefe ainda está se recuperando.',
-  'no-boss': 'Esse mapa não tem chefe.',
   'tamer-not-found': 'Você ainda não tem esse Tamer.',
   'digimon-not-found': 'Esse Digimon não está mais na sua coleção.',
   'egg-not-found': 'Esse ovo não está mais com você.',
@@ -183,7 +176,7 @@ const ui = {
     boss: 'Chefe',
     victory: 'Vitória',
     defeat: 'Derrota',
-    back: 'Voltar ao farm',
+    impasse: 'Impasse',
   },
   log: {
     title: 'Registro do farm',
@@ -191,6 +184,8 @@ const ui = {
     away: 'Enquanto você esteve fora',
     victory: '{count} vitória',
     victories: '{count} vitórias',
+    boss: '{count} chefe derrotado',
+    bosses: '{count} chefes derrotados',
     defeated: 'A equipe caiu e voltou ao Hub',
     empty: 'As vitórias aparecem aqui.',
   },
@@ -214,16 +209,18 @@ const ui = {
     collect: 'Seu ovo chocou',
     incubate: 'A incubadora está livre',
     exchange: 'Você tem Data para um ovo de {line}',
-    boss: 'O chefe de {map} está disponível',
     resume: 'A equipe está parada no Hub',
     nothing: 'Tudo correndo. O farm segue sozinho.',
     go: 'Ir',
   },
   teamScreen: {
     title: 'Montar a equipe',
-    hint: 'Escolha até três. A ordem é a dos slots: o primeiro é a linha de frente.',
+    hint: 'Escolha até três. A ordem da escolha é a dos slots: o primeiro é a linha de frente.',
     save: 'Salvar equipe',
     slot: 'Slot {slot}',
+    skillOrder: 'Ordem das skills',
+    skillOrderHint: 'Quando a barra enche, as skills saem nesta ordem, que não depende dos slots.',
+    moveUp: 'Adiantar {name} na ordem das skills',
   },
   collection: {
     title: 'Coleção',
@@ -275,8 +272,8 @@ const ui = {
     title: 'Mapas da Ilha File',
     farmHere: 'Farmar aqui',
     farming: 'Farmando aqui',
-    boss: 'Enfrentar {species}',
-    cooldown: 'Chefe volta em {time}',
+    boss: '{species} aparece no farm',
+    bossDown: '{species} já derrotado',
     locked: 'Abre com o chefe de {map} e um Tamer no nível {level}',
     lockedLevel: 'Abre com um Tamer no nível {level}',
     rewardData: 'Rende Data',

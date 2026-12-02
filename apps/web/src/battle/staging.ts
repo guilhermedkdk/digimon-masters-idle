@@ -1,7 +1,12 @@
-import type { BattleLog, FighterRef } from '@dmi/game'
+import type { BattleEvent, BattleLog, FighterRef } from '@dmi/game'
 
 /** What a fighter is doing in the frame. */
 export type Pose = 'idle' | 'hit' | 'skill' | 'fall'
+
+/** An effect still running on a fighter; `conversion` is Digital Hazard's Berserk. */
+export type Mark = 'buff' | 'debuff' | 'shield' | 'control' | 'dot' | 'conversion'
+
+const MARKS: readonly Mark[] = ['buff', 'debuff', 'shield', 'control', 'dot', 'conversion']
 
 export interface StagedFighter {
   ref: FighterRef
@@ -10,13 +15,15 @@ export interface StagedFighter {
   pose: Pose
   /** Battle time the pose began, so its animation can play from the start. */
   poseStartedAt: number
+  /** Effects running on it, in the order of `Mark`. */
+  marks: Mark[]
 }
 
-/** A number floating over a fighter after a hit or a heal. */
+/** A number floating over a fighter after a hit, a heal or a shield. */
 export interface Float {
   target: FighterRef
   amount: number
-  kind: 'damage' | 'heal'
+  kind: 'damage' | 'heal' | 'shield'
   /** Milliseconds since it appeared. */
   age: number
 }
@@ -36,16 +43,29 @@ const FLOAT_MS = 900
 
 const sameRef = (a: FighterRef, b: FighterRef) => a.side === b.side && a.slot === b.slot
 
+// The effects on `ref` still running at `atMs`. A shield also ends once hits have absorbed it all.
+function marksOf(past: BattleEvent[], ref: FighterRef, atMs: number): Mark[] {
+  const active = new Set<Mark>()
+  let shield = { left: 0, untilMs: 0 }
+  for (const event of past) {
+    if (event.kind === 'hit' && sameRef(event.target, ref) && event.absorbed) {
+      shield = { ...shield, left: shield.left - event.absorbed }
+    }
+    if (!('untilMs' in event) || !sameRef(event.target, ref)) continue
+    if (event.kind === 'shield') shield = { left: event.amount, untilMs: event.untilMs }
+    else if (atMs < event.untilMs) {
+      active.add(event.kind === 'modifier' ? event.direction : event.kind)
+    }
+  }
+  if (shield.left > 0 && atMs < shield.untilMs) active.add('shield')
+  return MARKS.filter((mark) => active.has(mark))
+}
+
 /**
  * The battle as it stands at `atMs` of battle time: each fighter's HP and pose, each side's
  * energy and the numbers still floating. Pure, so the same log and instant always draw the same.
- * `skillMs` is how long a fighter's skill execution lasts.
  */
-export function frameAt(input: {
-  log: BattleLog
-  atMs: number
-  skillMs: (ref: FighterRef) => number
-}): Frame {
+export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
   const { log, atMs } = input
   const past = log.events.filter((event) => event.atMs <= atMs)
   const refs: FighterRef[] = [
@@ -66,15 +86,16 @@ export function frameAt(input: {
         hp = event.hp
       }
     }
-    const base = { ref, hp, maxHp }
-
     const defeat = past.find((event) => event.kind === 'defeat' && sameRef(event.fighter, ref))
-    if (defeat) return { ...base, pose: 'fall', poseStartedAt: defeat.atMs }
+    if (defeat) return { ref, hp, maxHp, pose: 'fall', poseStartedAt: defeat.atMs, marks: [] }
+    const base = { ref, hp, maxHp, marks: marksOf(past, ref, atMs) }
 
+    // An interruption ends the pose early; the skill's window stays reserved all the same (C15).
     const skill = past.findLast(
-      (event) => event.kind === 'skillStart' && sameRef(event.fighter, ref),
+      (event) =>
+        (event.kind === 'skillStart' || event.kind === 'interrupt') && sameRef(event.fighter, ref),
     )
-    if (skill && atMs < skill.atMs + input.skillMs(ref)) {
+    if (skill?.kind === 'skillStart' && atMs < skill.endsAtMs) {
       return { ...base, pose: 'skill', poseStartedAt: skill.atMs }
     }
 
@@ -102,8 +123,10 @@ export function frameAt(input: {
         { target: event.target, amount: event.damage, kind: 'damage', age: atMs - event.atMs },
       ]
     }
-    if (event.kind === 'heal') {
-      return [{ target: event.target, amount: event.amount, kind: 'heal', age: atMs - event.atMs }]
+    if (event.kind === 'heal' || event.kind === 'shield') {
+      return [
+        { target: event.target, amount: event.amount, kind: event.kind, age: atMs - event.atMs },
+      ]
     }
     return []
   })

@@ -3,7 +3,7 @@ import { Application, Assets, Container, Graphics, Rectangle, Sprite, Text, Text
 import { useEffect, useRef, useState } from 'react'
 import { type BattleScene, type BattleView, refKey } from './scene'
 import { createSpriteCache } from './sprites'
-import { frameAt } from './staging'
+import { frameAt, type Mark } from './staging'
 
 const MAX_FPS = 30
 const FLOATS = 12
@@ -57,6 +57,28 @@ const SPOTS: Record<'ally' | 'enemy', [number, number][]> = {
     [0.2, 0.46],
     [0.18, 0.66],
   ],
+}
+
+const FLOAT_COLOR = { damage: 0xff7a88, heal: 0x6dffa8, shield: 0x5ad1ff } as const
+
+const MARK_COLOR: Record<Mark, number> = {
+  buff: 0x4fe08a,
+  debuff: 0xff5f73,
+  shield: 0x5ad1ff,
+  control: 0xffd23f,
+  dot: 0xb98aff,
+  conversion: 0xff8a3d,
+}
+
+// A 6px glyph per running effect, so each reads by shape as well as by color.
+function drawMark(graphics: Graphics, mark: Mark, x: number, y: number) {
+  const color = MARK_COLOR[mark]
+  if (mark === 'buff' || mark === 'conversion') graphics.poly([x, y + 6, x + 3, y, x + 6, y + 6])
+  else if (mark === 'debuff') graphics.poly([x, y, x + 6, y, x + 3, y + 6])
+  else if (mark === 'shield') graphics.poly([x + 3, y, x + 6, y + 3, x + 3, y + 6, x, y + 3])
+  else if (mark === 'dot') graphics.circle(x + 3, y + 3, 3)
+  else graphics.rect(x, y, 6, 6)
+  graphics.fill({ color })
 }
 
 function drawFloor(floor: Graphics, width: number, height: number, tint: number) {
@@ -124,11 +146,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
   }
 
   const battleTime = Math.max(0, refs.callbacks.serverNow() - current.startsAt)
-  const frame = frameAt({
-    log: current.log,
-    atMs: battleTime,
-    skillMs: (ref) => current.skillMs[refKey(ref)] ?? 0,
-  })
+  const frame = frameAt({ log: current.log, atMs: battleTime })
   if (frame.over && refs.ended.current !== current.key) {
     refs.ended.current = current.key
     refs.callbacks.onEnd(current.key)
@@ -174,6 +192,9 @@ function drawFrame(app: Application, refs: FrameRefs) {
       .rect(-barWidth / 2, top, barWidth * ratio, 5)
       .fill({ color: ratio < 0.3 ? 0xff5f73 : actor.side === 'ally' ? 0x4fe08a : 0xffb627 })
     segment(actor.hp, -barWidth / 2, top, barWidth, 5)
+    staged.marks.forEach((mark, index) => {
+      drawMark(actor.hp, mark, -barWidth / 2 + index * 9, top + 8)
+    })
 
     frame.floats
       .filter(({ target }) => refKey(target) === actor.key)
@@ -182,7 +203,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
         if (!text) return
         text.visible = true
         text.text = `${float.kind === 'damage' ? '-' : '+'}${float.amount}`
-        text.style.fill = float.kind === 'damage' ? 0xff7a88 : 0x6dffa8
+        text.style.fill = FLOAT_COLOR[float.kind]
         text.alpha = 1 - float.age / 900
         text.position.set(x + index * 12, y + top - 6 - float.age / 30)
       })

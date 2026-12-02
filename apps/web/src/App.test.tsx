@@ -1,10 +1,11 @@
-import { texts } from '@dmi/content'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fill, texts, world } from '@dmi/content'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useEffect } from 'react'
 import { expect, test, vi } from 'vitest'
 import { App } from './App'
 import { type Api, ApiError } from './api'
-import type { BattleView } from './battle/scene'
-import { sampleState } from './test/state'
+import { type BattleView, farmScene } from './battle/scene'
+import { NOW, sampleState } from './test/state'
 
 function unexpected(): never {
   throw new Error('unexpected request')
@@ -31,12 +32,19 @@ function fakeApi(overrides: Partial<Api>): Api {
     evolve: unexpected,
     fuse: unexpected,
     dismiss: unexpected,
-    fightBoss: unexpected,
     ...overrides,
   }
 }
 
 const Battle: BattleView = ({ scene }) => <div data-testid="battle">{scene?.key ?? 'none'}</div>
+
+// Every battle ends as soon as it is staged.
+const Instant: BattleView = ({ scene, onEnd }) => {
+  useEffect(() => {
+    if (scene) onEnd(scene.key)
+  }, [scene, onEnd])
+  return <div data-testid="battle">{scene?.mode ?? 'none'}</div>
+}
 
 test('a visitor without a session sees the Discord sign-in', async () => {
   render(
@@ -88,6 +96,39 @@ test('the game shows the team, the resources, the farm log and the battle being 
   expect(screen.getByTestId('battle').textContent).toBe('farm-farm-1-0')
 })
 
+test('a boss that fell while away shows in the farm log', async () => {
+  const state = sampleState()
+  state.sinceLastVisit = { ...state.sinceLastVisit, victories: 0, bossVictories: 1, bits: 60 }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+
+  const log = await screen.findByRole('region', { name: texts.ui.log.title })
+  const entry = within(log).getByText(texts.ui.log.away).parentElement
+  expect(entry?.textContent).toContain(fill(texts.ui.log.boss, { count: '1' }))
+  expect(entry?.textContent).not.toContain(fill(texts.ui.log.victories, { count: '0' }))
+})
+
+test('the boss result stays on the stage after the farm moves on to the next battle', async () => {
+  const boss = sampleState()
+  boss.farm.nextBossAt = boss.farm.nextBattleAt
+  const outcome = farmScene(boss, world)?.log.outcome
+  const after = sampleState()
+  after.farm = {
+    ...after.farm,
+    battleIndex: 1,
+    nextBattleAt: NOW + 3000,
+    nextBossAt: NOW + 600_000,
+  }
+  const me = vi.fn<Api['me']>().mockResolvedValueOnce(boss).mockResolvedValue(after)
+  render(<App api={fakeApi({ me })} Battle={Instant} />)
+
+  expect(await screen.findByTestId('battle')).toHaveProperty('textContent', 'boss')
+  await waitFor(() => expect(screen.getByTestId('battle').textContent).toBe('farm'), {
+    timeout: 3000,
+  })
+  expect(outcome).toBeDefined()
+  expect(screen.getByText(texts.ui.battle[outcome ?? 'victory'])).toBeDefined()
+})
+
 test('buying potions sends the request and shows the state the server answers', async () => {
   const buyPotions = vi.fn((quantity: number) => {
     const next = sampleState()
@@ -121,6 +162,29 @@ test('going to the Hub stops the farm from the maps screen', async () => {
 
   expect(await screen.findByRole('button', { name: texts.ui.mapsScreen.inHub })).toBeDefined()
   expect(hub).toHaveBeenCalledOnce()
+})
+
+test('the team screen sets the skill order apart from the field order', async () => {
+  const setTeam = vi.fn(() => Promise.resolve(sampleState()))
+  render(
+    <App api={fakeApi({ me: () => Promise.resolve(sampleState()), setTeam })} Battle={Battle} />,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.team }))
+  const order = screen.getByRole('list', { name: texts.ui.teamScreen.skillOrder })
+  expect(
+    within(order)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent),
+  ).toEqual([expect.stringContaining('Agumon'), expect.stringContaining('Gabumon')])
+  fireEvent.click(
+    within(order).getByRole('button', {
+      name: fill(texts.ui.teamScreen.moveUp, { name: 'Gabumon' }),
+    }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.teamScreen.save }))
+
+  expect(setTeam).toHaveBeenCalledWith(['d1', 'd2'], ['d2', 'd1'])
 })
 
 test('chips and upgrade items show under the resources once the account has any', async () => {

@@ -1,11 +1,12 @@
 import { fill, texts, world } from '@dmi/content'
-import type { BossResponse, GameState } from '@dmi/protocol'
+import type { BattleLog } from '@dmi/game'
+import type { GameState } from '@dmi/protocol'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type Api, ApiError } from '../api'
 import {
   addVisit,
+  type BattleScene,
   type BattleView,
-  bossScene,
   EMPTY_SESSION,
   farmScene,
   nextAction,
@@ -26,7 +27,14 @@ import { type ScreenId, Screens } from './screens'
 const POLL_MS = 30_000
 const AFTER_BATTLE_MS = 800
 const RETRY_MS = 4000
+// Shorter than the rest before the next battle, which already shows behind it.
 const BOSS_RESULT_MS = 2500
+
+const RESULT_CLASS = {
+  victory: 'lit',
+  defeat: 'error',
+  impasse: 'muted',
+} as const satisfies Record<BattleLog['outcome'], string>
 
 /** Runs a request and hands back the new state, or the player-facing reason it was refused. */
 export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
@@ -57,7 +65,6 @@ export function Game(props: {
     addVisit(EMPTY_SESSION, props.initial, { away: true }),
   )
   const [screen, setScreen] = useState<ScreenId | null>(null)
-  const [boss, setBoss] = useState<{ response: BossResponse; map: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [, setTick] = useState(0)
 
@@ -93,16 +100,10 @@ export function Game(props: {
     [run, apply],
   )
 
-  // While a boss fight is staged the server state already holds its outcome, so nothing refreshes
-  // until the staging ends.
-  const staging = useRef(false)
-  staging.current = boss !== null
-  const refresh = useCallback(async () => {
-    if (!staging.current) await act(() => api.me())
-  }, [act, api])
+  const refresh = useCallback(() => act(() => api.me()), [act, api])
 
-  // A slow heartbeat keeps the incubator and the boss timers honest; the farm itself asks for the
-  // new state when each staged battle ends.
+  // A slow heartbeat keeps the incubator honest; the farm itself asks for the new state when each
+  // staged battle ends.
   useEffect(() => {
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh()
@@ -119,24 +120,22 @@ export function Game(props: {
     }
   }, [refresh])
 
-  const farm = useMemo(() => farmScene(state, world), [state])
-  const scene = boss ? bossScene(boss.response, boss.map, world) : farm
+  const scene = useMemo(() => farmScene(state, world), [state])
 
-  const sceneKey = useRef<string | null>(null)
-  sceneKey.current = scene?.key ?? null
+  const sceneRef = useRef<BattleScene | null>(null)
+  sceneRef.current = scene
+  const [bossResult, setBossResult] = useState<{
+    outcome: BattleLog['outcome']
+    until: number
+  } | null>(null)
   const farmTimer = useRef<number | null>(null)
-  const bossTimer = useRef<number | null>(null)
   const onEnd = useCallback(
     (key: string) => {
-      if (key.startsWith('boss-')) {
-        if (bossTimer.current !== null) return
-        bossTimer.current = window.setTimeout(() => {
-          bossTimer.current = null
-          staging.current = false
-          setBoss(null)
-          void refresh()
-        }, BOSS_RESULT_MS)
-        return
+      // The next state stages the next battle at once, so the boss outcome is kept apart.
+      const ended = sceneRef.current
+      if (ended?.key === key && ended.mode === 'boss') {
+        const until = ended.startsAt + ended.log.endMs + BOSS_RESULT_MS
+        setBossResult({ outcome: ended.log.outcome, until })
       }
       if (farmTimer.current !== null) return
       // Ask for the next battle until the farm moves past this one; a failed request or a
@@ -144,7 +143,7 @@ export function Game(props: {
       const settle = (delay: number) => {
         farmTimer.current = window.setTimeout(() => {
           farmTimer.current = null
-          if (sceneKey.current !== key) return
+          if (sceneRef.current?.key !== key) return
           void refresh()
           settle(RETRY_MS)
         }, delay)
@@ -156,21 +155,8 @@ export function Game(props: {
   useEffect(
     () => () => {
       if (farmTimer.current !== null) window.clearTimeout(farmTimer.current)
-      if (bossTimer.current !== null) window.clearTimeout(bossTimer.current)
     },
     [],
-  )
-
-  const fightBoss = useCallback(
-    async (map: string) => {
-      const response = await run(() => api.fightBoss(map))
-      if (!response) return
-      // The rewards wait for the end of the staging, when onEnd refreshes the state.
-      setOffset(response.state.now - Date.now())
-      setBoss({ response, map })
-      setScreen(null)
-    },
-    [run, api],
   )
 
   const markSeen = useCallback(() => {
@@ -182,7 +168,7 @@ export function Game(props: {
   }, [])
 
   const now = serverNow()
-  const next = nextAction(state, world, now)
+  const next = nextAction(state, now)
   const mapName = texts.maps[scene?.map ?? state.farm.map] ?? ''
   const mapDef = world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
 
@@ -230,7 +216,7 @@ export function Game(props: {
         <section className={`stage ${screen ? 'stage-compact' : ''}`} aria-label={mapName}>
           <div className="stage-tab">
             <span className="stage-map">
-              {boss ? `${texts.ui.battle.boss} · ${mapName}` : mapName}
+              {scene?.mode === 'boss' ? `${texts.ui.battle.boss} · ${mapName}` : mapName}
             </span>
             {mapDef ? (
               <span className="chip numeric">{fill(texts.ui.battle.levels, mapDef.levels)}</span>
@@ -249,10 +235,10 @@ export function Game(props: {
                 </button>
               </div>
             ) : null}
-            {boss && scene && serverNow() >= scene.startsAt + scene.log.endMs ? (
+            {bossResult && now < bossResult.until ? (
               <div className="stage-result">
-                <p className={boss.response.result.victory ? 'lit' : 'error'}>
-                  {boss.response.result.victory ? texts.ui.battle.victory : texts.ui.battle.defeat}
+                <p className={RESULT_CLASS[bossResult.outcome]}>
+                  {texts.ui.battle[bossResult.outcome]}
                 </p>
               </div>
             ) : null}
@@ -276,7 +262,6 @@ export function Game(props: {
             run={run}
             now={now}
             onClose={() => setScreen(null)}
-            onFightBoss={fightBoss}
           />
         ) : (
           <FarmLog session={session} onSeen={markSeen} />

@@ -1,15 +1,19 @@
 import { world } from '@dmi/content'
 import { expect, test } from 'vitest'
 import { NOW, sampleState } from '../test/state'
-import { addVisit, EMPTY_SESSION, nextAction } from './scene'
+import { addVisit, EMPTY_SESSION, farmScene } from './scene'
 
-test('the boss is only suggested once the team reaches its level', () => {
+test("the farm stages the map's boss once its time has come", () => {
   const state = sampleState()
-  expect(nextAction(state, world, NOW)).toEqual({ kind: 'nothing' })
+  expect(farmScene(state, world)?.mode).toBe('farm')
 
-  const strong = state.digimon[0]
-  if (strong) strong.level = 10
-  expect(nextAction(state, world, NOW)).toEqual({ kind: 'boss', map: 'forest' })
+  state.farm.nextBossAt = state.farm.nextBattleAt
+  // Gabumon has fallen: Agumon faces the forest boss alone.
+  expect(farmScene(state, world)).toMatchObject({
+    mode: 'boss',
+    allies: [{ species: 'agumon' }],
+    enemies: [{ species: 'greymon' }],
+  })
 })
 
 test('only the earnings found on opening the game count as time away', () => {

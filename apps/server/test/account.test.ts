@@ -71,13 +71,6 @@ test('a Discord user not on the allowlist cannot sign up', async () => {
   expect((await browser.request('GET', '/api/me')).json()).toEqual({ error: 'signed-out' })
 })
 
-test('the solo starter group starts higher', async () => {
-  const { state } = await newPlayer(server, 'ai_mako', { starterGroup: 'impmon', tamer: 'ai' })
-
-  expect(state.digimon).toHaveLength(1)
-  expect(state.digimon[0]).toMatchObject({ species: 'impmon', level: 15 })
-})
-
 test('signup refuses a Tamer outside the group and a nickname already taken', async () => {
   await newPlayer(server, 'taichi')
   const browser = new Browser(server.app)

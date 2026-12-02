@@ -1,5 +1,53 @@
 # Decisões e aprendizados
 
+### 2026-12-02 — Id de conteúdo que sai do jogo leva migration de dados
+
+**Armadilha:** tirar do conteúdo um id que o banco guarda. A conta do grupo Impmon com a Ai ativa
+ficava sem passiva, sem nome e sem retrato, e nunca liberava o segundo Tamer.
+**Regra:** id de espécie, grupo inicial ou Tamer que sai ou muda de nome ganha uma migration de dados
+no mesmo PR. O grupo Impmon foi para o Tamers, a Ai virou Takato e o Mako virou Henry, com os níveis
+mantidos.
+**Onde:** `apps/server/drizzle/0002_rename_magnaangemon.sql`, `0004_retire_impmon_group.sql`.
+
+### 2026-12-02 — A encenação lê a janela da skill do registro
+
+**Armadilha:** tirar a duração da pose de skill da ficha. O Ken encurta a janela em 20%, a pose
+passava do fim real, e dois aliados apareciam em skill ao mesmo tempo.
+**Regra:** o `skillStart` traz `endsAtMs`, já com o ritmo do Tamer, e o `frameAt` usa esse valor. Um
+atordoamento depois de a skill aplicar também corta a pose: o GDD interrompe o executor em animação
+(C15), e só o efeito já aplicado fica.
+**Onde:** `startNextSkill` em `packages/game/src/battle.ts`; `apps/web/src/battle/staging.ts`.
+
+### 2026-12-02 — O resultado do boss fica guardado à parte da cena
+
+**Armadilha:** mostrar o resultado enquanto a cena do boss está na tela. O `me()` que roda 800 ms
+depois do fim já encena a batalha seguinte, e o resultado sumia antes de ser lido.
+**Regra:** o `onEnd` de uma cena de boss guarda o resultado por `BOSS_RESULT_MS`, independente da cena.
+**Onde:** `apps/web/src/game/Game.tsx`.
+
+### 2026-12-02 — O boss intermitente é sorteado no farm, e o nulo também é um sorteio
+
+**Armadilha:** sortear o próximo boss na rota que manda a equipe ao mapa. O cliente refaz a batalha
+corrente com `nextFarmBattle` antes de o servidor guardar qualquer coisa, e uma conta parada no Hub não
+pode ter boss marcado.
+**Regra:** `farms.next_boss_at` nulo quer dizer "sorteie a partir da próxima batalha", com a semente
+`<farm>:boss:<índice>`; o motor resolve o nulo igual no servidor e no cliente, e o acerto grava o valor.
+Trocar de mapa e ir ao Hub zeram o campo; trocar equipe ou Tamer não. O boss ocupa um índice de
+batalha como qualquer outra.
+**Onde:** `bossTime` em `packages/game/src/farm.ts`; `apps/server/src/game/routes.ts`.
+
+### 2026-12-02 — Boss no menor nível do mapa, e a barra que nunca enche
+
+**Armadilha:** o Greymon nível 10 da fase 3 aparecendo sozinho no farm. Metade das duplas iniciais só
+vence perto do nível 10 da equipe, e cada derrota manda a equipe ao Hub e para o farm, inclusive
+offline. Mesmo no menor nível, a luta de boss dura menos que os ~10 s que a barra leva para encher, e
+nenhuma skill sai (DEV-03).
+**Regra:** o boss fica no menor nível do mapa até o game design definir as fichas; o teste do conteúdo
+garante que toda dupla inicial, com qualquer Tamer, vence o primeiro boss com HP cheio. Para ver uma
+skill na tela, desacelere o relógio da página com um `initScript` que reescreve `Date.now` e baixe o
+`ENERGY_CAPACITY` só na cópia local, sem commit.
+**Onde:** `packages/content/src/world.ts`, `packages/content/test/world.test.ts`.
+
 ### 2026-12-02 — O AGENTS.md é a fonte; o CLAUDE.md só importa
 
 **Armadilha:** apontar o `CLAUDE.md` para o `AGENTS.md` com um link em markdown. O Claude Code não
@@ -52,6 +100,8 @@ o Data aparecem nos recursos enquanto a batalha ainda está sendo encenada.
 **Regra:** o cliente só acerta o relógio com a resposta; o estado novo chega pelo `me()` que roda
 quando a encenação termina.
 **Onde:** `fightBoss` e `onEnd` em `apps/web/src/game/Game.tsx`.
+**Substituída em 2026-12-02:** o boss passou a vir no farm, encenado como as outras batalhas, e a
+rota `POST /api/boss` saiu.
 
 ### 2026-12-01 — Supressão do Biome não pega atributo JSX
 

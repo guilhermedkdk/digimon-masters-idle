@@ -6,7 +6,10 @@ import type { Grade, Stage } from './types'
 export const BASE_BUDGET = 200 // approved (GDD 11, O1)
 export const GROWTH_K = 50 // approved (P2)
 export const GROWTH_EXPONENT = 1.5 // approved (P2)
-export const FORM_MULTIPLIER = 1 // approved for every MVP form (E6)
+
+export const ELN_LINEAR_LIMIT = 1.8 // approved (H13): F(r) = r up to here
+export const ELN_SOFT_WIDTH = 0.2 // approved (H13): how fast F bends toward its asymptote of 2
+export const ELN_LEVEL_GAIN = 0.1 // approved (H13): the most level adds on top of SKI
 
 export const MITIGATION_K0 = 40 // approved (M2)
 export const MITIGATION_DEFENSE_EXPONENT = 0.9 // approved (M2, gamma)
@@ -18,7 +21,7 @@ export const FREE_ADVANTAGE = 1.1 // approved, offensive only (GDD 12.26)
 
 export const ENERGY_CAPACITY = 1000 // approved as 100 points (D13), kept in tenths
 
-export const MAX_BATTLE_MS = 120_000 // provisional: no winner by then counts as a defeat
+export const MAX_BATTLE_MS = 120_000 // provisional (DEV-05): no winner by then is an impasse
 
 export const STAGE_MULTIPLIER = {
   rookie: 1,
@@ -96,9 +99,10 @@ export function bitsPerEnemy(enemyGrowth: number): number {
   return Math.round(5 * enemyGrowth)
 }
 
-export const BOSS_COOLDOWN_MS = 3_600_000 // provisional
+export const BOSS_MEAN_INTERVAL_MS = 10 * 60_000 // provisional: mean farm time until the boss (B2)
 export const BOSS_DATA = 50 // provisional: Data of the boss's line per victory
 export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level
+export const BOSS_CHIP_CHANCE = 250 // provisional, per mille per boss victory
 
 export const POTION_PRICE = 20 // provisional, in bits
 export const EGG_LIMIT = 50 // provisional: eggs an account keeps; the exchange stops when full

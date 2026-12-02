@@ -1,6 +1,5 @@
 import { fill, texts, world } from '@dmi/content'
 import {
-  BOSS_COOLDOWN_MS,
   DATA_PER_EXCHANGE,
   dismissPrice,
   EGG_LIMIT,
@@ -12,7 +11,7 @@ import {
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { useState } from 'react'
 import type { Api } from '../api'
-import { formatDuration, formatNumber, Icon, Panel, Portrait, TamerPortrait } from '../ui'
+import { formatNumber, Icon, Panel, Portrait, TamerPortrait } from '../ui'
 import type { Run } from './Game'
 
 export type ScreenId = 'team' | 'collection' | 'eggs' | 'tamers' | 'maps' | 'credits'
@@ -25,7 +24,6 @@ interface ScreenProps {
   act: Act
   run: Run
   now: number
-  onFightBoss: (map: string) => void
 }
 
 /** The screen the player opened, under the battle display. */
@@ -56,14 +54,27 @@ export function Screens(props: ScreenProps & { screen: ScreenId; onClose: () => 
 
 function TeamScreen({ state, api, act }: ScreenProps) {
   const [chosen, setChosen] = useState<string[]>(state.farm.team)
-  const toggle = (id: string) =>
-    setChosen((current) =>
-      current.includes(id)
-        ? current.filter((each) => each !== id)
-        : current.length < 3
-          ? [...current, id]
-          : current,
-    )
+  const [order, setOrder] = useState<string[]>(state.farm.skillOrder)
+  const toggle = (id: string) => {
+    if (chosen.includes(id)) {
+      setChosen(chosen.filter((each) => each !== id))
+      setOrder(order.filter((each) => each !== id))
+    } else if (chosen.length < 3) {
+      setChosen([...chosen, id])
+      setOrder([...order, id])
+    }
+  }
+  // Swaps a Digimon with the one before it in the skill order.
+  const moveUp = (index: number) => {
+    const previous = order[index - 1]
+    const current = order[index]
+    if (previous === undefined || current === undefined) return
+    setOrder(order.with(index - 1, current).with(index, previous))
+  }
+  const nameOf = (id: string) => {
+    const species = state.digimon.find((each) => each.id === id)?.species
+    return species ? (texts.species[species] ?? species) : id
+  }
   return (
     <div className="screen-body">
       <p className="muted">{texts.ui.teamScreen.hint}</p>
@@ -94,11 +105,33 @@ function TeamScreen({ state, api, act }: ScreenProps) {
           )
         })}
       </ul>
+      <h3 className="subhead" id="skill-order">
+        {texts.ui.teamScreen.skillOrder}
+      </h3>
+      <p className="muted small">{texts.ui.teamScreen.skillOrderHint}</p>
+      <ol className="skill-order" aria-labelledby="skill-order">
+        {order.map((id, index) => (
+          <li key={id}>
+            <span className="numeric muted">{index + 1}</span>
+            <span>{nameOf(id)}</span>
+            {index > 0 ? (
+              <button
+                type="button"
+                className="button button-small"
+                aria-label={fill(texts.ui.teamScreen.moveUp, { name: nameOf(id) })}
+                onClick={() => moveUp(index)}
+              >
+                ↑
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ol>
       <button
         className="button button-primary"
         type="button"
         disabled={chosen.length === 0}
-        onClick={() => act(() => api.setTeam(chosen))}
+        onClick={() => act(() => api.setTeam(chosen, order))}
       >
         {texts.ui.teamScreen.save}
       </button>
@@ -424,7 +457,7 @@ function TamersScreen({ state, api, act }: ScreenProps) {
   )
 }
 
-function MapsScreen({ state, api, act, now, onFightBoss }: ScreenProps) {
+function MapsScreen({ state, api, act }: ScreenProps) {
   const inHub = state.farm.status === 'stopped'
   return (
     <ul className="screen-body map-list">
@@ -448,8 +481,6 @@ function MapsScreen({ state, api, act, now, onFightBoss }: ScreenProps) {
       {world.maps.map((map) => {
         const open = state.maps.includes(map.id)
         const here = state.farm.map === map.id && state.farm.status === 'farming'
-        const lastWin = state.bosses[map.id]
-        const ready = lastWin === undefined || now >= lastWin + BOSS_COOLDOWN_MS
         const after = map.unlock.afterBossOf
         return (
           <li key={map.id} className={open ? '' : 'map-locked'}>
@@ -478,21 +509,15 @@ function MapsScreen({ state, api, act, now, onFightBoss }: ScreenProps) {
                   {here ? texts.ui.mapsScreen.farming : texts.ui.mapsScreen.farmHere}
                 </button>
                 {map.boss ? (
-                  <button
-                    className="button button-small"
-                    type="button"
-                    disabled={!ready}
-                    onClick={() => onFightBoss(map.id)}
-                  >
+                  <span className="map-boss muted small">
                     <Icon name="boss" size={16} />
-                    {ready
-                      ? fill(texts.ui.mapsScreen.boss, {
-                          species: texts.species[map.boss.species] ?? '',
-                        })
-                      : fill(texts.ui.mapsScreen.cooldown, {
-                          time: formatDuration((lastWin ?? now) + BOSS_COOLDOWN_MS - now),
-                        })}
-                  </button>
+                    {fill(
+                      state.bosses[map.id] === undefined
+                        ? texts.ui.mapsScreen.boss
+                        : texts.ui.mapsScreen.bossDown,
+                      { species: texts.species[map.boss.species] ?? '' },
+                    )}
+                  </span>
                 ) : null}
               </div>
             ) : (

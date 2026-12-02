@@ -1,4 +1,4 @@
-import type { BossResponse, GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
+import type { GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
 
 /** A refusal from the server, with its error code, or `network` when it could not be reached. */
 export class ApiError extends Error {
@@ -20,7 +20,7 @@ export interface Api {
   }): Promise<GameState>
   devLogin(user: string): Promise<void>
   logout(): Promise<void>
-  setTeam(digimon: string[]): Promise<GameState>
+  setTeam(digimon: string[], skillOrder: string[]): Promise<GameState>
   setTamer(tamer: string): Promise<GameState>
   farm(map: string): Promise<GameState>
   hub(): Promise<GameState>
@@ -35,7 +35,6 @@ export interface Api {
   evolve(id: string, to: string): Promise<GameState>
   fuse(first: string, second: string): Promise<HatchResponse>
   dismiss(id: string): Promise<GameState>
-  fightBoss(map: string): Promise<BossResponse>
 }
 
 async function call<T>(method: string, url: string, body?: object): Promise<T> {
@@ -72,7 +71,7 @@ export const httpApi: Api = {
   createAccount: (input) => call('POST', '/api/account', input),
   devLogin: (user) => call('POST', '/api/auth/dev', { user }),
   logout: () => call('POST', '/api/auth/logout'),
-  setTeam: (digimon) => call('PUT', '/api/team', { digimon }),
+  setTeam: (digimon, skillOrder) => call('PUT', '/api/team', { digimon, skillOrder }),
   setTamer: (tamer) => call('PUT', '/api/tamer', { tamer }),
   farm: (map) => call('PUT', '/api/farm', { map }),
   hub: () => call('POST', '/api/hub'),
@@ -87,5 +86,4 @@ export const httpApi: Api = {
   evolve: (id, to) => call('POST', `/api/digimon/${id}/evolve`, { to }),
   fuse: (first, second) => call('POST', '/api/fusion', { first, second }),
   dismiss: (id) => call('POST', `/api/digimon/${id}/dismiss`),
-  fightBoss: (map) => call('POST', '/api/boss', { map }),
 }

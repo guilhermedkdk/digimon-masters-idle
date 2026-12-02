@@ -190,13 +190,28 @@ export function TeamPanel({ state }: { state: GameState }) {
 type Earnings = Session['total']
 
 function earningsParts(entry: Earnings): { key: string; text: string }[] {
+  // A line where only a boss fell leaves out its "0 victories".
   const parts = [
-    {
-      key: 'victories',
-      text: fill(entry.victories === 1 ? texts.ui.log.victory : texts.ui.log.victories, {
-        count: formatNumber(entry.victories),
-      }),
-    },
+    ...(entry.victories > 0 || entry.bossVictories === 0
+      ? [
+          {
+            key: 'victories',
+            text: fill(entry.victories === 1 ? texts.ui.log.victory : texts.ui.log.victories, {
+              count: formatNumber(entry.victories),
+            }),
+          },
+        ]
+      : []),
+    ...(entry.bossVictories > 0
+      ? [
+          {
+            key: 'bosses',
+            text: fill(entry.bossVictories === 1 ? texts.ui.log.boss : texts.ui.log.bosses, {
+              count: formatNumber(entry.bossVictories),
+            }),
+          },
+        ]
+      : []),
     { key: 'bits', text: `${formatNumber(entry.bits)} ${texts.ui.resources.bits.toLowerCase()}` },
     ...Object.entries(entry.data).map(([line, amount]) => ({
       key: `data-${line}`,
@@ -224,6 +239,7 @@ function blend(from: Earnings, to: Earnings, progress: number): Earnings {
     Object.fromEntries(Object.entries(b).map(([key, value]) => [key, mix(a[key] ?? 0, value)]))
   return {
     victories: mix(from.victories, to.victories),
+    bossVictories: mix(from.bossVictories, to.bossVictories),
     bits: mix(from.bits, to.bits),
     protections: mix(from.protections, to.protections),
     data: mixAll(from.data, to.data),
@@ -280,7 +296,7 @@ export function FarmLog({ session, onSeen }: { session: Session; onSeen: () => v
                 </span>
                 <span className="log-earned">
                   {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
-                  {entry.victories > 0
+                  {entry.victories > 0 || entry.bossVictories > 0
                     ? earningsParts(entry)
                         .map((part) => part.text)
                         .join(' · ')
@@ -410,8 +426,6 @@ export function NextActionPanel(props: {
         return texts.ui.next.collect
       case 'resume':
         return texts.ui.next.resume
-      case 'boss':
-        return fill(texts.ui.next.boss, { map: texts.maps[action.map] ?? '' })
       case 'exchange':
         return fill(texts.ui.next.exchange, { line: texts.species[action.line] ?? '' })
       case 'incubate':
@@ -426,7 +440,7 @@ export function NextActionPanel(props: {
   })()
   const go = () => {
     if (action.kind === 'collect') void act(async () => (await api.collectHatch()).state)
-    else if (action.kind === 'resume' || action.kind === 'boss') onGo('maps')
+    else if (action.kind === 'resume') onGo('maps')
     else if (action.kind === 'exchange' || action.kind === 'incubate') onGo('eggs')
   }
   return (

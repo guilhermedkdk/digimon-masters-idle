@@ -1,6 +1,5 @@
 import {
   type BattleLog,
-  BOSS_COOLDOWN_MS,
   DATA_PER_EXCHANGE,
   EGG_LIMIT,
   type Farm,
@@ -9,7 +8,7 @@ import {
   nextFarmBattle,
   type World,
 } from '@dmi/game'
-import type { BossResponse, GameState, SinceLastVisit } from '@dmi/protocol'
+import type { GameState, SinceLastVisit } from '@dmi/protocol'
 import type { ReactNode } from 'react'
 
 export interface SceneFighter {
@@ -27,8 +26,6 @@ export interface BattleScene {
   startsAt: number
   allies: SceneFighter[]
   enemies: SceneFighter[]
-  /** Skill execution time per fighter, as `ally-1`. */
-  skillMs: Record<string, number>
 }
 
 /** The component that draws a scene: PixiJS in the browser, a stand-in in tests. */
@@ -42,6 +39,8 @@ export type BattleView = (props: {
 export const refKey = (ref: Pick<FighterRef, 'side'> & { slot: number }) =>
   `${ref.side}-${ref.slot}`
 
+const SLOTS = [1, 2, 3] as const
+
 function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
   const [first, second, third] = members
   if (!first) return null
@@ -50,49 +49,39 @@ function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
   return [first, second, third]
 }
 
-function skillTimes(world: World, allies: SceneFighter[], enemies: SceneFighter[]) {
-  const times: Record<string, number> = {}
-  const record = (side: 'ally' | 'enemy', list: SceneFighter[]) =>
-    list.forEach(({ species }, index) => {
-      times[`${side}-${index + 1}`] = world.species[species]?.skill.executionMs ?? 0
-    })
-  record('ally', allies)
-  record('enemy', enemies)
-  return times
-}
-
 /** The farm battle running now, rebuilt from the state exactly as the server will settle it. */
 export function farmScene(state: GameState, world: World): BattleScene | null {
-  const members = state.farm.team.flatMap((id) => {
-    const digimon = state.digimon.find((each) => each.id === id)
-    return digimon
-      ? [
-          {
-            digimon: {
-              species: digimon.species,
-              level: digimon.level,
-              xp: digimon.xp,
-              size: digimon.size,
-              origin: digimon.origin,
-            },
-            hp: digimon.hp,
-          },
-        ]
-      : []
-  })
+  // Slots count only the members found, as the server numbers them.
+  const present = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
+  const members = present.map((digimon) => ({
+    digimon: {
+      species: digimon.species,
+      level: digimon.level,
+      xp: digimon.xp,
+      size: digimon.size,
+      origin: digimon.origin,
+    },
+    hp: digimon.hp,
+  }))
   const team = toFarmTeam(members)
   const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   if (!team || !tamer) return null
+  const skillOrder = state.farm.skillOrder.flatMap((id) => {
+    const slot = SLOTS[present.findIndex((each) => each.id === id)]
+    return slot ? [slot] : []
+  })
   const battle = nextFarmBattle({
     farm: {
       map: state.farm.map,
       team,
+      skillOrder,
       tamer,
       potions: state.inventory.potions,
       potionThreshold: state.account.potionThreshold / 100,
       lastSettledAt: state.now,
       nextBattleAt: state.farm.nextBattleAt,
       battleIndex: state.farm.battleIndex,
+      nextBossAt: state.farm.nextBossAt,
       status: state.farm.status,
     },
     world,
@@ -106,34 +95,12 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
   const enemies = [{ species: battle.enemy.species, size: 100 }]
   return {
     key: `farm-${state.farm.id}-${battle.index}`,
-    mode: 'farm',
+    mode: battle.mode,
     map: state.farm.map,
     log: battle.log,
     startsAt: battle.startsAt,
     allies,
     enemies,
-    skillMs: skillTimes(world, allies, enemies),
-  }
-}
-
-/** The boss battle the server just fought, staged from the moment it answered. */
-export function bossScene(response: BossResponse, map: string, world: World): BattleScene | null {
-  const boss = world.maps.find(({ id }) => id === map)?.boss
-  if (!boss) return null
-  const allies = response.state.farm.team.flatMap((id) => {
-    const digimon = response.state.digimon.find((each) => each.id === id)
-    return digimon ? [{ species: digimon.species, size: digimon.size }] : []
-  })
-  const enemies = [{ species: boss.species, size: 100 }]
-  return {
-    key: `boss-${map}-${response.state.now}`,
-    mode: 'boss',
-    map,
-    log: response.result.log,
-    startsAt: response.state.now,
-    allies,
-    enemies,
-    skillMs: skillTimes(world, allies, enemies),
   }
 }
 
@@ -141,27 +108,13 @@ export function bossScene(response: BossResponse, map: string, world: World): Ba
 export type NextAction =
   | { kind: 'collect' }
   | { kind: 'resume' }
-  | { kind: 'boss'; map: string }
   | { kind: 'exchange'; line: string }
   | { kind: 'incubate' }
   | { kind: 'nothing' }
 
-export function nextAction(state: GameState, world: World, now: number): NextAction {
+export function nextAction(state: GameState, now: number): NextAction {
   if (state.incubator && now >= state.incubator.readyAt) return { kind: 'collect' }
   if (state.farm.status === 'stopped') return { kind: 'resume' }
-  // Only a hint: a team below the boss's level would lose a 3v1 against a Champion.
-  const teamLevel = Math.max(
-    0,
-    ...state.farm.team.map((id) => state.digimon.find((each) => each.id === id)?.level ?? 0),
-  )
-  const boss = world.maps.find(
-    (map) =>
-      map.boss &&
-      teamLevel >= map.boss.level &&
-      state.maps.includes(map.id) &&
-      now >= (state.bosses[map.id] ?? Number.NEGATIVE_INFINITY) + BOSS_COOLDOWN_MS,
-  )
-  if (boss) return { kind: 'boss', map: boss.id }
   const line = Object.entries(state.data).find(([, amount]) => amount >= DATA_PER_EXCHANGE)?.[0]
   if (line && state.eggs.length < EGG_LIMIT) return { kind: 'exchange', line }
   if (!state.incubator && state.eggs.length > 0) return { kind: 'incubate' }
@@ -178,7 +131,10 @@ export interface LogEntry extends SinceLastVisit {
 
 /** What the farm earned since the page opened, and the entries that earned it. */
 export interface Session {
-  total: Pick<SinceLastVisit, 'victories' | 'bits' | 'data' | 'chips' | 'protections'>
+  total: Pick<
+    SinceLastVisit,
+    'victories' | 'bossVictories' | 'bits' | 'data' | 'chips' | 'protections'
+  >
   entries: LogEntry[]
 }
 
@@ -204,6 +160,7 @@ export function addVisit(session: Session, state: GameState, { away }: { away: b
   return {
     total: {
       victories: session.total.victories + earned.victories,
+      bossVictories: session.total.bossVictories + earned.bossVictories,
       bits: session.total.bits + earned.bits,
       data: merge(session.total.data, earned.data),
       chips: merge(session.total.chips, earned.chips),
@@ -214,6 +171,6 @@ export function addVisit(session: Session, state: GameState, { away }: { away: b
 }
 
 export const EMPTY_SESSION: Session = {
-  total: { victories: 0, bits: 0, data: {}, chips: {}, protections: 0 },
+  total: { victories: 0, bossVictories: 0, bits: 0, data: {}, chips: {}, protections: 0 },
   entries: [],
 }
