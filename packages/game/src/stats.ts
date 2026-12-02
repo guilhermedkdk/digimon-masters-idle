@@ -1,11 +1,14 @@
 import {
   BASE_BUDGET,
+  ELN_LEVEL_GAIN,
+  ELN_LINEAR_LIMIT,
+  ELN_SOFT_WIDTH,
   FORM_MULTIPLIER,
   GROWTH_EXPONENT,
   GROWTH_K,
   STAGE_MULTIPLIER,
 } from './balance'
-import type { Sheet, Stage, Stats } from './types'
+import type { Scaled, Sheet, Stage, Stats } from './types'
 
 /** The level curve G(N) that scales every natural stat (GDD 11). */
 export function growth(level: number): number {
@@ -36,4 +39,17 @@ export function naturalStats(input: {
 export function maxHp(input: { sheet: Sheet; level: number; size: number }): number {
   const stats = naturalStats({ ...input.sheet, level: input.level, size: input.size })
   return Math.max(1, Math.round(stats.hp))
+}
+
+/**
+ * A limited effect's value by the ELN (formulas 3.22, GDD H13): `reference × F(r)`, with
+ * `r = SKI / (k0 × G(N)) × [1 + 0.1 × (1 − 1/G(N))]`. F is linear up to r = 1.8 and then bends
+ * toward, never reaching, twice the reference. `ski` is the executor's effective SKI.
+ */
+export function eln(scaled: Scaled, executor: { ski: number; level: number }): number {
+  const g = growth(executor.level)
+  const r = (Math.max(0, executor.ski) / (scaled.k0 * g)) * (1 + ELN_LEVEL_GAIN * (1 - 1 / g))
+  const f =
+    r <= ELN_LINEAR_LIMIT ? r : 2 - ELN_SOFT_WIDTH / (1 + (r - ELN_LINEAR_LIMIT) / ELN_SOFT_WIDTH)
+  return scaled.reference * f
 }

@@ -78,7 +78,7 @@ const speciesList = {
     },
     state: 'approved',
   }),
-  // Approved (GDD 12.23, D14): Blue Blaster, DEF −20% for a duration scaled by SKI.
+  // Approved (GDD 12.41, D42): Blue Blaster, DEF −30% for 4 s at the reference SKI.
   gabumon: species({
     line: 'gabumon',
     stage: 'rookie',
@@ -94,8 +94,8 @@ const speciesList = {
         property: 'def',
         magnitude: {
           scales: 'duration',
-          intensity: 0.2,
-          durationMs: { min: 2000, max: 6000, k: 65, p: 0.2 },
+          intensity: 0.3,
+          durationMs: { reference: 4000, k0: 65 },
         },
       },
     },
@@ -115,7 +115,8 @@ const speciesList = {
     },
     state: 'approved',
   }),
-  // Approved (GDD 12.26): Sticky Net slows every enemy's basics by 20%.
+  // Approved (GDD 12.41, D41): Sticky Net slows every enemy's basics by 30% at the reference
+  // SKI, for 4 s.
   wormmon: species({
     line: 'wormmon',
     stage: 'rookie',
@@ -130,9 +131,9 @@ const speciesList = {
         target: 'allEnemies',
         property: 'basicRate',
         magnitude: {
-          scales: 'duration',
-          intensity: 0.2,
-          durationMs: { min: 2000, max: 6000, k: 75, p: 0.2 },
+          scales: 'intensity',
+          intensity: { reference: 0.3, k0: 75 },
+          durationMs: 4000,
         },
       },
     },
@@ -152,7 +153,7 @@ const speciesList = {
     },
     state: 'candidate',
   }),
-  // Candidate (GDD 12.26): Terrier Tornado stuns for 1.5 s at SKI 55.
+  // Approved (GDD 12.41, D43): Terrier Tornado stuns the front line for 1 s at the reference SKI.
   terriermon: species({
     line: 'terriermon',
     stage: 'rookie',
@@ -165,10 +166,10 @@ const speciesList = {
       effect: {
         kind: 'control',
         target: 'firstEnemy',
-        durationMs: { min: 500, max: 2500, k: 55, p: 0.2 },
+        durationMs: { reference: 1000, k0: 55 },
       },
     },
-    state: 'candidate',
+    state: 'approved',
   }),
   // Provisional rookies; GDD 12.19 hints at heal, protection and DoT for these three.
   patamon: species({
@@ -202,7 +203,7 @@ const speciesList = {
       target: 'firstEnemy',
       fractionOfMaxHp: 0.02,
       tickMs: 1000,
-      durationMs: { min: 2000, max: 6000, k: 66, p: 0.2 },
+      durationMs: { reference: 4000, k0: 66 },
     }),
     state: 'provisional',
   }),

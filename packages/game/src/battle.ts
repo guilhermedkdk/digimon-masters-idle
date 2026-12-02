@@ -1,13 +1,12 @@
 import { ENERGY_CAPACITY, MAX_BATTLE_MS } from './balance'
 import { affinity, mitigation } from './damage'
-import { maxHp, naturalStats } from './stats'
+import { eln, maxHp, naturalStats } from './stats'
 import type {
   AllyTarget,
   BattleEvent,
   BattleLog,
   BattleMode,
   Combatant,
-  Curve,
   Effect,
   EnemyTarget,
   FighterRef,
@@ -98,17 +97,11 @@ function isAlive(fighter: Fighter): boolean {
   return fighter.hp > 0
 }
 
-// The compressed curve of formulas 3.1.1 at a given SKI.
-function curveAt(curve: Curve, ski: number): number {
-  const x = (Math.max(0, ski) / curve.k) ** curve.p
-  return curve.min + (curve.max - curve.min) * (x / (1 + x))
-}
-
 // Intensity and duration of a buff or debuff, with SKI scaling exactly one of them.
-function magnitudeAt(magnitude: Magnitude, ski: number) {
+function magnitudeAt(magnitude: Magnitude, executor: { ski: number; level: number }) {
   return magnitude.scales === 'intensity'
-    ? { intensity: curveAt(magnitude.intensity, ski), durationMs: magnitude.durationMs }
-    : { intensity: magnitude.intensity, durationMs: curveAt(magnitude.durationMs, ski) }
+    ? { intensity: eln(magnitude.intensity, executor), durationMs: magnitude.durationMs }
+    : { intensity: magnitude.intensity, durationMs: eln(magnitude.durationMs, executor) }
 }
 
 /**
@@ -276,6 +269,7 @@ export function simulateBattle(input: {
 
   function applySkill(source: Fighter, effect: Effect) {
     const ski = effective(source, 'ski')
+    const executor = { ski, level: source.level }
     switch (effect.kind) {
       case 'damage':
         for (const target of enemyTargets(source, effect.target)) {
@@ -324,9 +318,9 @@ export function simulateBattle(input: {
           effect.kind === 'buff'
             ? allyTargets(source, effect.target)
             : enemyTargets(source, effect.target)
-        const magnitude = magnitudeAt(effect.magnitude, ski)
+        const magnitude = magnitudeAt(effect.magnitude, executor)
         const { intensity } = magnitude
-        // Matt stretches debuffs after the SKI curve (GDD 12.24).
+        // Matt stretches debuffs after the ELN (GDD 12.24).
         const stretch = effect.kind === 'debuff' ? 1 + bonus(source, 'debuffDuration') : 1
         const durationMs = Math.round(magnitude.durationMs * stretch)
         for (const target of targets) {
@@ -351,7 +345,7 @@ export function simulateBattle(input: {
       }
       case 'control': {
         const durationMs = Math.round(
-          curveAt(effect.durationMs, ski) * (1 + bonus(source, 'controlDuration')),
+          eln(effect.durationMs, executor) * (1 + bonus(source, 'controlDuration')),
         )
         for (const target of enemyTargets(source, effect.target)) {
           // Controls never add up: the longer remaining one wins (H12).
@@ -375,7 +369,7 @@ export function simulateBattle(input: {
       }
       case 'dot': {
         const durationMs = Math.round(
-          curveAt(effect.durationMs, ski) * (1 + bonus(source, 'dotDuration')),
+          eln(effect.durationMs, executor) * (1 + bonus(source, 'dotDuration')),
         )
         for (const target of enemyTargets(source, effect.target)) {
           // Each application ticks on its own clock (formulas 3.1.3).

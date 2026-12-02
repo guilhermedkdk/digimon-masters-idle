@@ -24,7 +24,7 @@ export {
 export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
 export { nextFarmBattle, settleFarm } from './farm'
 export { openMaps } from './progression'
-export { growth, maxHp, naturalStats } from './stats'
+export { eln, growth, maxHp, naturalStats } from './stats'
 export type {
   Affinity,
   AllyTarget,
@@ -33,7 +33,6 @@ export type {
   BattleLog,
   BattleMode,
   Combatant,
-  Curve,
   DesignState,
   Digimon,
   Effect,
@@ -49,6 +48,7 @@ export type {
   MapDef,
   Modifiable,
   Passive,
+  Scaled,
   Settlement,
   Sheet,
   Side,

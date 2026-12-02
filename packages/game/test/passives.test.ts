@@ -43,11 +43,11 @@ test('Matt stretches the debuffs of the team by 10%, after the SKI curve', () =>
 })
 
 test('Davis adds 5% to the damage of the team', () => {
-  // Formulas 3.9: Pepper Breath after Blue Blaster, 57.75 × 1.05 = 60.64 → 61.
+  // Pepper Breath after Blue Blaster's −30% DEF: 2.5 × 35 × 0.58 × 1.2 = 60.9, × 1.05 = 63.9 → 64.
   const log = adventure({ kind: 'damage', bonus: 0.05 })
 
   expect(log.events.find((event) => event.kind === 'hit' && event.cause === 'skill')).toMatchObject(
-    { atMs: 9700, damage: 61 },
+    { atMs: 9700, damage: 64 },
   )
 })
 
@@ -81,7 +81,7 @@ test('Takato makes the team basics 10% more frequent', () => {
 })
 
 test('Henry stretches the controls of the team by 10%', () => {
-  // Terrier Tornado lasts 1.5 s at SKI 55, so 1.65 s with Henry, from 11.5 s.
+  // Terrier Tornado lasts 1 s at SKI 55, so 1.1 s with Henry, from 11.5 s.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quiet(terriermon))],
@@ -89,7 +89,7 @@ test('Henry stretches the controls of the team by 10%', () => {
     tamer: { kind: 'controlDuration', bonus: 0.1 },
   })
 
-  expect(firstOf(log, 'control')).toMatchObject({ atMs: 11_500, untilMs: 13_150 })
+  expect(firstOf(log, 'control')).toMatchObject({ atMs: 11_500, untilMs: 12_600 })
 })
 
 test('the provisional passives of T.K., Kari and Ai scale heal, shield and DoT duration', () => {
@@ -123,7 +123,7 @@ test('the provisional passives of T.K., Kari and Ai scale heal, shield and DoT d
       target: 'firstEnemy',
       fractionOfMaxHp: 0.02,
       tickMs: 1000,
-      durationMs: { min: 2000, max: 6000, k: 35, p: 0.2 },
+      durationMs: { reference: 4000, k0: 35 },
     }),
     { kind: 'dotDuration', bonus: 0.1 },
   )
@@ -139,7 +139,7 @@ test('Mako raises ATK by 10% only against targets under a DoT', () => {
       target: 'firstEnemy',
       fractionOfMaxHp: 0,
       tickMs: 1000,
-      durationMs: { min: 2000, max: 6000, k: 35, p: 0.2 },
+      durationMs: { reference: 4000, k0: 35 },
     }),
     basic: { intervalMs: 2000, energy: 500, coefficient: 1 },
   }

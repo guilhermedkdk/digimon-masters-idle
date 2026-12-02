@@ -236,6 +236,12 @@ _Evite_: habilidade, golpe, técnica
 O que uma skill faz, numa de sete categorias: dano, cura, escudo, buff, debuff, controle ou DoT.
 _Evite_: status, condição
 
+**ELN** (`eln`, `Scaled`):
+Como o SKI escala um efeito limitado (duração ou intensidade de buff, debuff, controle e DoT): o
+valor de referência no SKI de referência (K0) da forma, linear até 1,8 vez a referência e com teto
+suave abaixo do dobro. Dano, cura e escudo não usam ELN: são lineares no SKI.
+_Evite_: curva, hipérbole
+
 **Barra de energia** (`energy`):
 A barra da equipe que enche com os básicos e, cheia, dispara a sequência de skills.
 _Evite_: mana, fúria, gauge

@@ -5,19 +5,14 @@ const id = z.string().min(1)
 const positiveMs = z.number().int().positive()
 const fraction = z.number().min(0).max(1)
 
-const curve = z.object({
-  min: z.number().min(0),
-  max: z.number().min(0),
-  k: z.number().positive(),
-  p: z.number().positive(),
-})
+const scaled = z.object({ reference: z.number().min(0), k0: z.number().positive() })
 
 const enemyTarget = z.enum(['firstEnemy', 'allEnemies'])
 const allyTarget = z.enum(['firstAlly', 'allAllies', 'self'])
 const modifiable = z.enum(['atk', 'ski', 'def', 'basicRate'])
 const magnitude = z.discriminatedUnion('scales', [
-  z.object({ scales: z.literal('intensity'), intensity: curve, durationMs: positiveMs }),
-  z.object({ scales: z.literal('duration'), intensity: fraction, durationMs: curve }),
+  z.object({ scales: z.literal('intensity'), intensity: scaled, durationMs: positiveMs }),
+  z.object({ scales: z.literal('duration'), intensity: fraction, durationMs: scaled }),
 ])
 
 const effect = z.discriminatedUnion('kind', [
@@ -31,13 +26,13 @@ const effect = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('buff'), target: allyTarget, property: modifiable, magnitude }),
   z.object({ kind: z.literal('debuff'), target: enemyTarget, property: modifiable, magnitude }),
-  z.object({ kind: z.literal('control'), target: enemyTarget, durationMs: curve }),
+  z.object({ kind: z.literal('control'), target: enemyTarget, durationMs: scaled }),
   z.object({
     kind: z.literal('dot'),
     target: enemyTarget,
     fractionOfMaxHp: fraction,
     tickMs: positiveMs,
-    durationMs: curve,
+    durationMs: scaled,
   }),
 ])
 
@@ -138,6 +133,14 @@ export const worldSchema = z
         skillEffect.magnitude.scales !== 'duration'
       ) {
         issue('a DEF debuff scales its duration', ['species', speciesId, 'skill'])
+      }
+      // H13: a scaled reduction stays under 100%, so its reference is at most half of it.
+      if (
+        skillEffect.kind === 'debuff' &&
+        skillEffect.magnitude.scales === 'intensity' &&
+        skillEffect.magnitude.intensity.reference > 0.5
+      ) {
+        issue('a scaled debuff has a reference of at most 50%', ['species', speciesId, 'skill'])
       }
     }
 

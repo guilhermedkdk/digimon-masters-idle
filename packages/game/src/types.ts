@@ -63,14 +63,12 @@ export type EnemyTarget = 'firstEnemy' | 'allEnemies'
 export type AllyTarget = 'firstAlly' | 'allAllies' | 'self'
 
 /**
- * The compressed curve of formulas 3.1.1: `min + (max − min) × x / (1 + x)`, with
- * `x = (SKI / k)^p`. It grows with SKI and never reaches `max`.
+ * A limited effect scaled by the ELN (GDD H13): `reference` at the reference SKI `k0`, the
+ * natural SKI of the form at level 1 and size 100. It never reaches twice `reference`.
  */
-export interface Curve {
-  min: number
-  max: number
-  k: number
-  p: number
+export interface Scaled {
+  reference: number
+  k0: number
 }
 
 /** What a buff raises or a debuff lowers. `basicRate` is how often basics come. */
@@ -78,8 +76,8 @@ export type Modifiable = 'atk' | 'ski' | 'def' | 'basicRate'
 
 /** SKI scales either the intensity or the duration of an effect, never both (GDD H7). */
 export type Magnitude =
-  | { scales: 'intensity'; intensity: Curve; durationMs: number }
-  | { scales: 'duration'; intensity: number; durationMs: Curve }
+  | { scales: 'intensity'; intensity: Scaled; durationMs: number }
+  | { scales: 'duration'; intensity: number; durationMs: Scaled }
 
 /** What a skill does: exactly one effect, in one of seven categories (GDD H1). */
 export type Effect =
@@ -89,14 +87,14 @@ export type Effect =
   | { kind: 'buff'; target: AllyTarget; property: Modifiable; magnitude: Magnitude }
   | { kind: 'debuff'; target: EnemyTarget; property: Modifiable; magnitude: Magnitude }
   /** Stops basics and the start of skills; fixed intensity, duration by SKI. */
-  | { kind: 'control'; target: EnemyTarget; durationMs: Curve }
+  | { kind: 'control'; target: EnemyTarget; durationMs: Scaled }
   /** Each tick deals a fraction of the target's max HP, through DEF and affinity (GDD H9). */
   | {
       kind: 'dot'
       target: EnemyTarget
       fractionOfMaxHp: number
       tickMs: number
-      durationMs: Curve
+      durationMs: Scaled
     }
 
 /**

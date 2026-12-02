@@ -113,8 +113,8 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
     { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 } },
   ])
 
-  // Formulas 3.8: Blue Blaster cuts DEF 50 → 40 for 4 s at SKI 65, so mitigation drops to 45%
-  // and Pepper Breath deals 2.5 × 35 × 0.55 × 1.2 (Vaccine on Virus) = 57.75 → 58.
+  // Blue Blaster cuts DEF 50 → 35 for 4 s at SKI 65 (D42), so mitigation drops to 42% and
+  // Pepper Breath deals 2.5 × 35 × 0.58 × 1.2 (Vaccine on Virus) = 60.9 → 61.
   const skillEffects = log.events.filter(
     (event) => (event.kind === 'hit' && event.cause === 'skill') || event.kind === 'modifier',
   )
@@ -126,7 +126,7 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
       target: { side: 'enemy', slot: 1 },
       property: 'def',
       direction: 'debuff',
-      intensity: 0.2,
+      intensity: 0.3,
       untilMs: 12_300,
     },
     {
@@ -135,8 +135,8 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
       source: { side: 'ally', slot: 2 },
       target: { side: 'enemy', slot: 1 },
       cause: 'skill',
-      damage: 58,
-      hp: 92,
+      damage: 61,
+      hp: 89,
     },
   ])
 
@@ -149,8 +149,9 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
   expect(basicTimes.filter((atMs) => atMs >= 10_200).slice(0, 2)).toEqual([10_700, 11_700])
 })
 
-test('SKI stretches a fixed-intensity debuff along the compressed curve', () => {
-  // Formulas 3.8: Blue Blaster lasts 4.325 s for a size-100 rookie at level 100.
+test('level stretches a fixed-intensity debuff by at most 10% through the ELN', () => {
+  // At level 100 SKI grew with G(100) = 2.98^1.5 = 5.1443, so r = 1 + 0.1 × (1 − 1/5.1443) and
+  // Blue Blaster lasts 4000 × 1.08056 = 4322.2 → 4322 ms.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quietGabumon, { level: 100 }), fighter(quietAgumon)],
@@ -158,7 +159,7 @@ test('SKI stretches a fixed-intensity debuff along the compressed curve', () => 
   })
 
   const debuff = log.events.find((event) => event.kind === 'modifier')
-  expect(debuff).toMatchObject({ atMs: 8300, intensity: 0.2, untilMs: 8300 + 4325 })
+  expect(debuff).toMatchObject({ atMs: 8300, intensity: 0.3, untilMs: 8300 + 4322 })
 })
 
 test('an executor that falls mid-skill loses its effect, and its window stays reserved', () => {
@@ -297,7 +298,7 @@ test('a battle with no winner after 120 s ends in an impasse, never a defeat', (
 })
 
 test('a stun landing at the instant of a due basic holds that basic until the stun ends', () => {
-  // Terrier Tornado lands at 11.5 s for 1.5 s, the very instant the enemy's first basic is due.
+  // Terrier Tornado lands at 11.5 s for 1 s, the very instant the enemy's first basic is due.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quiet(terriermon))],
@@ -307,5 +308,5 @@ test('a stun landing at the instant of a due basic holds that basic until the st
   const enemyBasic = log.events.find(
     (event) => event.kind === 'hit' && event.cause === 'basic' && event.source.side === 'enemy',
   )
-  expect(enemyBasic?.atMs).toBe(13_000)
+  expect(enemyBasic?.atMs).toBe(12_500)
 })
