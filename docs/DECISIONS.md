@@ -1,5 +1,13 @@
 # Decisões e aprendizados
 
+### 2026-12-01 — O Biome formata markdown e achata frontmatter
+
+**Armadilha:** o `pnpm format` (Biome 2.6.9) também formata `.md`. Num frontmatter YAML com chaves
+aninhadas, ele tira a indentação e as chaves caem para o nível de cima, o que estragou o `DESIGN.md`.
+**Regra:** os arquivos do Impeccable (`apps/web/DESIGN.md` e `apps/web/.impeccable/`) ficam fora do
+Biome; o resto dos docs segue formatado por ele.
+**Onde:** `files.includes` em `biome.json`.
+
 ### 2026-12-01 — A fonte pixel só a partir de 20px
 
 **Armadilha:** usar a Pixelify Sans em números, abas e botões. Abaixo de 20px ela funde 5 com S, C com
