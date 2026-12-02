@@ -87,7 +87,7 @@ export function Bar(props: {
         max={props.max}
         value={props.value}
       />
-      <span style={{ width: `${ratio * 100}%`, '--fill': fill } as CSSProperties} />
+      <span style={{ '--ratio': ratio, '--fill': fill } as CSSProperties} />
     </div>
   )
 }

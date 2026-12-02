@@ -19,8 +19,9 @@ main display. It refuses the admin dashboard of forms and a DigiIdle clone.
 
 OWN-WORLD: night-blue ground; device panels in deep navy with a faint cyan grid; chamfered corners
 from authored SVG frames with neon cyan rims; a magenta title tab per panel; gold only for primary
-actions and the logo; segmented HP and energy bars. Pixel display face for numbers and tabs, a
-squared tech face for text.
+actions and the logo; segmented HP and energy bars. Pixel display face only at 20px and up (nickname, battle result); a
+squared tech face for numbers, tabs, buttons and text. Revised in the build: below 20px the pixel
+face merged 5 with S, C with O and G with 8, and numbers are what the player reads most.
 
 STORY: one glance answers "what did I earn and what can I do now"; one tap acts; the farm never
 leaves the screen.

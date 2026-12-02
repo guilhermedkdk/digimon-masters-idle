@@ -242,6 +242,7 @@ export function Game(props: {
 
         {screen ? (
           <Screens
+            key={screen}
             screen={screen}
             state={state}
             api={api}

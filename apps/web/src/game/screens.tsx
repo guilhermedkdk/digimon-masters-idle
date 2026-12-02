@@ -307,14 +307,16 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
       </section>
       <section>
         <h3 className="subhead">{texts.ui.eggs.list}</h3>
-        <label className="protect">
-          <input
-            type="checkbox"
-            checked={protect}
-            onChange={(event) => setProtect(event.target.checked)}
-          />
-          {texts.ui.eggs.protect} ({formatNumber(state.inventory.protections)})
-        </label>
+        {state.eggs.length > 0 && state.inventory.protections > 0 ? (
+          <label className="protect">
+            <input
+              type="checkbox"
+              checked={protect}
+              onChange={(event) => setProtect(event.target.checked)}
+            />
+            {texts.ui.eggs.protect} ({formatNumber(state.inventory.protections)})
+          </label>
+        ) : null}
         {outcome ? <p className="lit">{outcome}</p> : null}
         {state.eggs.length ? (
           <ul className="egg-list">
@@ -336,7 +338,9 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
                       type="button"
                       disabled={items < 1 || egg.upgrade >= 10}
                       onClick={async () => {
-                        const response = await run(() => api.upgradeEgg(egg.id, protect))
+                        const response = await run(() =>
+                          api.upgradeEgg(egg.id, protect && state.inventory.protections > 0),
+                        )
                         if (!response) return
                         await act(async () => response.state)
                         setOutcome(texts.ui.eggs.outcome[response.result.outcome])

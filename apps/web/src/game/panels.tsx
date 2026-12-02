@@ -1,7 +1,7 @@
 import { fill, texts } from '@dmi/content'
 import { experienceToNext, POTION_PRICE } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Api } from '../api'
 import type { NextAction, Session } from '../battle/scene'
 import { Bar, formatDuration, formatNumber, Icon, Panel, Portrait, TamerPortrait } from '../ui'
@@ -120,37 +120,88 @@ export function TeamPanel({ state }: { state: GameState }) {
   )
 }
 
-function earningsText(entry: {
-  victories: number
-  bits: number
-  data: Record<string, number>
-  chips: Record<string, number>
-  protections: number
-}) {
+type Earnings = Session['total']
+
+function earningsParts(entry: Earnings): { key: string; text: string }[] {
   const parts = [
-    fill(entry.victories === 1 ? texts.ui.log.victory : texts.ui.log.victories, {
-      count: formatNumber(entry.victories),
-    }),
-    `${formatNumber(entry.bits)} ${texts.ui.resources.bits.toLowerCase()}`,
-    ...Object.entries(entry.data).map(
-      ([line, amount]) => `${formatNumber(amount)} Data ${texts.species[line]}`,
-    ),
-    ...Object.entries(entry.chips).map(([chip, count]) => `${count}× ${texts.chips[chip]}`),
+    {
+      key: 'victories',
+      text: fill(entry.victories === 1 ? texts.ui.log.victory : texts.ui.log.victories, {
+        count: formatNumber(entry.victories),
+      }),
+    },
+    { key: 'bits', text: `${formatNumber(entry.bits)} ${texts.ui.resources.bits.toLowerCase()}` },
+    ...Object.entries(entry.data).map(([line, amount]) => ({
+      key: `data-${line}`,
+      text: `${formatNumber(amount)} Data ${texts.species[line]}`,
+    })),
+    ...Object.entries(entry.chips).map(([chip, count]) => ({
+      key: `chip-${chip}`,
+      text: `${count}× ${texts.chips[chip]}`,
+    })),
   ]
-  if (entry.protections > 0) parts.push(`${entry.protections}× ${texts.ui.resources.protections}`)
+  if (entry.protections > 0) {
+    parts.push({
+      key: 'protections',
+      text: `${entry.protections}× ${texts.ui.resources.protections}`,
+    })
+  }
   return parts
+}
+
+const COUNT_MS = 700
+
+function blend(from: Earnings, to: Earnings, progress: number): Earnings {
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * progress)
+  const mixAll = (a: Record<string, number>, b: Record<string, number>) =>
+    Object.fromEntries(Object.entries(b).map(([key, value]) => [key, mix(a[key] ?? 0, value)]))
+  return {
+    victories: mix(from.victories, to.victories),
+    bits: mix(from.bits, to.bits),
+    protections: mix(from.protections, to.protections),
+    data: mixAll(from.data, to.data),
+    chips: mixAll(from.chips, to.chips),
+  }
+}
+
+// The session total ticks up to each new value instead of jumping, unless motion is reduced.
+function useCountUp(target: Earnings): Earnings {
+  const [shown, setShown] = useState(target)
+  const current = useRef(target)
+  useEffect(() => {
+    const from = current.current
+    if (from === target) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      current.current = target
+      setShown(target)
+      return
+    }
+    const started = performance.now()
+    let frame = 0
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - started) / COUNT_MS)
+      const next = blend(from, target, 1 - (1 - progress) ** 3)
+      current.current = next
+      setShown(next)
+      if (progress < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [target])
+  return shown
 }
 
 /** The farm log: what the session earned, with the newest lines lit until the player looks. */
 export function FarmLog({ session, onSeen }: { session: Session; onSeen: () => void }) {
+  const total = useCountUp(session.total)
   return (
     <Panel title={texts.ui.log.title} className="farm-log">
       <div className="log-body" role="log" onPointerEnter={onSeen} onFocus={onSeen}>
         <div className="log-total">
           <span className="subhead">{texts.ui.log.session}</span>
           <p className="log-total-line numeric">
-            {earningsText(session.total).map((part) => (
-              <span key={part}>{part}</span>
+            {earningsParts(total).map((part) => (
+              <span key={part.key}>{part.text}</span>
             ))}
           </p>
         </div>
@@ -163,7 +214,11 @@ export function FarmLog({ session, onSeen }: { session: Session; onSeen: () => v
                 </span>
                 <span className="log-earned">
                   {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
-                  {entry.victories > 0 ? earningsText(entry).join(' · ') : null}
+                  {entry.victories > 0
+                    ? earningsParts(entry)
+                        .map((part) => part.text)
+                        .join(' · ')
+                    : null}
                 </span>
               </li>
             ))}
