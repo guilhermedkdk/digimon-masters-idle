@@ -1,5 +1,16 @@
 # Decisões e aprendizados
 
+### 2026-12-02 — O AGENTS.md é a fonte; o CLAUDE.md só importa
+
+**Armadilha:** apontar o `CLAUDE.md` para o `AGENTS.md` com um link em markdown. O Claude Code não
+segue link: as regras do projeto somem da sessão. E ele só lê o `AGENTS.md` sozinho quando não existe
+`CLAUDE.md`.
+**Regra:** as regras dos dois agentes (Claude Code no desenvolvimento, Codex no game design) ficam no
+`AGENTS.md`. O `CLAUDE.md` abre com `@AGENTS.md`, que carrega o arquivo inteiro, e guarda só o que é do
+Claude. As skills de fluxo ficam em `.agents/skills/`, que o Codex descobre sozinho; o Claude Code não
+varre essa pasta e chega a elas pelos caminhos escritos no `AGENTS.md`.
+**Onde:** `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`.
+
 ### 2026-12-02 — O histórico do game design é o git
 
 **Armadilha:** guardar uma cópia inteira de cada revisão do GDD. São mais de mil linhas por revisão,
