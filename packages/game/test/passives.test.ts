@@ -18,7 +18,7 @@ function caster(effect: Effect): Sheet {
   return {
     ...quiet(agumon),
     basic: { intervalMs: 2000, energy: 1000, coefficient: 0 },
-    skill: { ...agumon.skill, effect },
+    skill: { ...agumon.skill, effects: [effect] },
   }
 }
 

@@ -53,7 +53,7 @@ function species(input: {
 }
 
 function provisionalSkill(effect: Effect): Skill {
-  return { executionMs: 1200, applicationMs: 800, effect }
+  return { executionMs: 1200, applicationMs: 800, effects: [effect] }
 }
 
 const points = (hp: number, atk: number, ski: number, def: number): Points => ({
@@ -74,7 +74,7 @@ const speciesList = {
     skill: {
       executionMs: 1500,
       applicationMs: 1000,
-      effect: { kind: 'damage', target: 'firstEnemy', coefficient: 2.5 },
+      effects: [{ kind: 'damage', target: 'firstEnemy', coefficient: 2.5 }],
     },
     state: 'approved',
   }),
@@ -88,16 +88,18 @@ const speciesList = {
     skill: {
       executionMs: 1200,
       applicationMs: 800,
-      effect: {
-        kind: 'debuff',
-        target: 'firstEnemy',
-        property: 'def',
-        magnitude: {
-          scales: 'duration',
-          intensity: 0.3,
-          durationMs: { reference: 4000, k0: 65 },
+      effects: [
+        {
+          kind: 'debuff',
+          target: 'firstEnemy',
+          property: 'def',
+          magnitude: {
+            scales: 'duration',
+            intensity: 0.3,
+            durationMs: { reference: 4000, k0: 65 },
+          },
         },
-      },
+      ],
     },
     state: 'approved',
   }),
@@ -111,7 +113,7 @@ const speciesList = {
     skill: {
       executionMs: 1400,
       applicationMs: 900,
-      effect: { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 },
+      effects: [{ kind: 'damage', target: 'firstEnemy', coefficient: 1.8 }],
     },
     state: 'approved',
   }),
@@ -126,16 +128,18 @@ const speciesList = {
     skill: {
       executionMs: 1200,
       applicationMs: 700,
-      effect: {
-        kind: 'debuff',
-        target: 'allEnemies',
-        property: 'basicRate',
-        magnitude: {
-          scales: 'intensity',
-          intensity: { reference: 0.3, k0: 75 },
-          durationMs: 4000,
+      effects: [
+        {
+          kind: 'debuff',
+          target: 'allEnemies',
+          property: 'basicRate',
+          magnitude: {
+            scales: 'intensity',
+            intensity: { reference: 0.3, k0: 75 },
+            durationMs: 4000,
+          },
         },
-      },
+      ],
     },
     state: 'approved',
   }),
@@ -149,7 +153,7 @@ const speciesList = {
     skill: {
       executionMs: 1300,
       applicationMs: 900,
-      effect: { kind: 'damage', target: 'firstEnemy', coefficient: 2 },
+      effects: [{ kind: 'damage', target: 'firstEnemy', coefficient: 2 }],
     },
     state: 'candidate',
   }),
@@ -163,11 +167,13 @@ const speciesList = {
     skill: {
       executionMs: 1200,
       applicationMs: 700,
-      effect: {
-        kind: 'control',
-        target: 'firstEnemy',
-        durationMs: { reference: 1000, k0: 55 },
-      },
+      effects: [
+        {
+          kind: 'control',
+          target: 'firstEnemy',
+          durationMs: { reference: 1000, k0: 55 },
+        },
+      ],
     },
     state: 'approved',
   }),

@@ -112,10 +112,10 @@ async function main() {
     const source = data.get(art)
     if (!source) throw new Error(`No art for ${id} (looked for ${art} in especies.json)`)
     const { acoes, skills } = source.animSkill
-    const skillSheet =
-      skills[
-        String(species.skill.effect.target === 'allEnemies' ? acoes.aoeSkill : acoes.singleSkill)
-      ]
+    const area = species.skill.effects.some(
+      (effect) => 'target' in effect && effect.target === 'allEnemies',
+    )
+    const skillSheet = skills[String(area ? acoes.aoeSkill : acoes.singleSkill)]
     const hitSheet = skills[String(acoes.hit)]
     if (!skillSheet || !hitSheet) throw new Error(`Missing skill sheets for ${id}`)
 

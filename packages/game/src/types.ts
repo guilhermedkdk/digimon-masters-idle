@@ -56,11 +56,20 @@ export interface Basic {
   coefficient: number
 }
 
-/** Who a hostile effect lands on. */
-export type EnemyTarget = 'firstEnemy' | 'allEnemies'
+/**
+ * Who a hostile effect lands on, among living enemies: the first by slot, all of them, the first
+ * of the field priority 2 → 1 → 3, the one with the lowest effective HP against this executor,
+ * or the one casting a skill not yet applied (else the first).
+ */
+export type EnemyTarget =
+  | 'firstEnemy'
+  | 'allEnemies'
+  | 'priorityEnemy'
+  | 'lowestEhp'
+  | 'castingEnemy'
 
 /** Who a friendly effect lands on; the executor counts as an ally. */
-export type AllyTarget = 'firstAlly' | 'allAllies' | 'self'
+export type AllyTarget = 'firstAlly' | 'allAllies' | 'self' | 'lowestHpAlly'
 
 /**
  * A limited effect scaled by the ELN (GDD H13): `reference` at the reference SKI `k0`, the
@@ -79,9 +88,18 @@ export type Magnitude =
   | { scales: 'intensity'; intensity: Scaled; durationMs: number }
   | { scales: 'duration'; intensity: number; durationMs: Scaled }
 
-/** What a skill does: exactly one effect, in one of seven categories (GDD H1). */
+/** One thing a skill does, in one of seven categories (GDD H1, H14). */
 export type Effect =
-  | { kind: 'damage'; target: EnemyTarget; coefficient: number }
+  | {
+      kind: 'damage'
+      target: EnemyTarget
+      coefficient: number
+      /**
+       * When set, a hit that fells its target repeats on the next one the selector picks, its
+       * damage multiplied by `chain` each time (GDD 12.44, Sting Strike).
+       */
+      chain?: number
+    }
   | { kind: 'heal'; target: AllyTarget; coefficient: number }
   | { kind: 'shield'; target: AllyTarget; coefficient: number; durationMs: number }
   | { kind: 'buff'; target: AllyTarget; property: Modifiable; magnitude: Magnitude }
@@ -96,6 +114,11 @@ export type Effect =
       tickMs: number
       durationMs: Scaled
     }
+  /**
+   * A buff on the executor that moves `fraction` of its natural DEF into ATK; renewing it never
+   * converts twice (GDD 12.28, Digital Hazard).
+   */
+  | { kind: 'conversion'; fraction: number; durationMs: Scaled }
 
 /**
  * The active Tamer's passive: one fixed effect for the whole team, never scaled by the
@@ -116,12 +139,15 @@ export type Passive = {
   bonus: number
 }
 
-/** A species' special action, used only in boss battles in the MVP. */
+/**
+ * A species' special action, used only in boss battles in the MVP. Its effects land together, in
+ * order; a Rookie has one, and from Champion on a skill may have more (GDD H14).
+ */
 export interface Skill {
   executionMs: number
-  /** When the effect lands, counted from the start of the execution. */
+  /** When the effects land, counted from the start of the execution. */
   applicationMs: number
-  effect: Effect
+  effects: readonly [Effect, ...Effect[]]
 }
 
 /** The part of a species that combat reads (the GDD's "ficha"). */
@@ -203,6 +229,7 @@ export type BattleEvent =
     }
   | { kind: 'control'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'dot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  | { kind: 'conversion'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'defeat'; atMs: number; fighter: FighterRef }
   /** A side's bar after a change, in tenths of a point. Boss battles only. */
   | { kind: 'energy'; atMs: number; side: Side; energy: number }

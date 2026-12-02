@@ -7,8 +7,14 @@ const fraction = z.number().min(0).max(1)
 
 const scaled = z.object({ reference: z.number().min(0), k0: z.number().positive() })
 
-const enemyTarget = z.enum(['firstEnemy', 'allEnemies'])
-const allyTarget = z.enum(['firstAlly', 'allAllies', 'self'])
+const enemyTarget = z.enum([
+  'firstEnemy',
+  'allEnemies',
+  'priorityEnemy',
+  'lowestEhp',
+  'castingEnemy',
+])
+const allyTarget = z.enum(['firstAlly', 'allAllies', 'self', 'lowestHpAlly'])
 const modifiable = z.enum(['atk', 'ski', 'def', 'basicRate'])
 const magnitude = z.discriminatedUnion('scales', [
   z.object({ scales: z.literal('intensity'), intensity: scaled, durationMs: positiveMs }),
@@ -16,7 +22,12 @@ const magnitude = z.discriminatedUnion('scales', [
 ])
 
 const effect = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('damage'), target: enemyTarget, coefficient: z.number().min(0) }),
+  z.object({
+    kind: z.literal('damage'),
+    target: enemyTarget,
+    coefficient: z.number().min(0),
+    chain: z.number().gt(0).max(1).exactOptional(),
+  }),
   z.object({ kind: z.literal('heal'), target: allyTarget, coefficient: z.number().min(0) }),
   z.object({
     kind: z.literal('shield'),
@@ -34,10 +45,15 @@ const effect = z.discriminatedUnion('kind', [
     tickMs: positiveMs,
     durationMs: scaled,
   }),
+  z.object({ kind: z.literal('conversion'), fraction: fraction, durationMs: scaled }),
 ])
 
 const skill = z
-  .object({ executionMs: positiveMs, applicationMs: z.number().int().min(0), effect })
+  .object({
+    executionMs: positiveMs,
+    applicationMs: z.number().int().min(0),
+    effects: z.tuple([effect], effect),
+  })
   .refine((value) => value.applicationMs <= value.executionMs, {
     message: 'a skill lands within its execution',
   })
@@ -125,22 +141,27 @@ export const worldSchema = z
       if (rookie?.stage !== 'rookie' || rookie.line !== each.line) {
         issue(`line ${each.line} is not a rookie of its own line`, ['species', speciesId, 'line'])
       }
-      const { effect: skillEffect } = each.skill
-      // GDD 12.23: a DEF debuff has a fixed intensity and scales its duration with SKI.
-      if (
-        skillEffect.kind === 'debuff' &&
-        skillEffect.property === 'def' &&
-        skillEffect.magnitude.scales !== 'duration'
-      ) {
-        issue('a DEF debuff scales its duration', ['species', speciesId, 'skill'])
+      // H14: a Rookie's skill has one effect; from Champion on it may have more.
+      if (each.stage === 'rookie' && each.skill.effects.length > 1) {
+        issue('a rookie skill has one effect', ['species', speciesId, 'skill'])
       }
-      // H13: a scaled reduction stays under 100%, so its reference is at most half of it.
-      if (
-        skillEffect.kind === 'debuff' &&
-        skillEffect.magnitude.scales === 'intensity' &&
-        skillEffect.magnitude.intensity.reference > 0.5
-      ) {
-        issue('a scaled debuff has a reference of at most 50%', ['species', speciesId, 'skill'])
+      for (const skillEffect of each.skill.effects) {
+        // GDD 12.23: a DEF debuff has a fixed intensity and scales its duration with SKI.
+        if (
+          skillEffect.kind === 'debuff' &&
+          skillEffect.property === 'def' &&
+          skillEffect.magnitude.scales !== 'duration'
+        ) {
+          issue('a DEF debuff scales its duration', ['species', speciesId, 'skill'])
+        }
+        // H13: a scaled reduction stays under 100%, so its reference is at most half of it.
+        if (
+          skillEffect.kind === 'debuff' &&
+          skillEffect.magnitude.scales === 'intensity' &&
+          skillEffect.magnitude.intensity.reference > 0.5
+        ) {
+          issue('a scaled debuff has a reference of at most 50%', ['species', speciesId, 'skill'])
+        }
       }
     }
 

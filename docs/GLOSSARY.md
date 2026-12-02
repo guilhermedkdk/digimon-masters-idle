@@ -229,12 +229,23 @@ A ação automática que cada Digimon repete no intervalo da sua ficha.
 _Evite_: auto-ataque, golpe normal
 
 **Skill** (`Skill`):
-A ação especial de uma espécie, com um efeito único. No MVP, só nas batalhas de chefe.
+A ação especial de uma espécie: um efeito no Rookie, um ou mais a partir de Champion. No MVP, só nas
+batalhas de chefe.
 _Evite_: habilidade, golpe, técnica
 
 **Efeito** (`Effect`):
 O que uma skill faz, numa de sete categorias: dano, cura, escudo, buff, debuff, controle ou DoT.
 _Evite_: status, condição
+
+**Seletor** (`target`):
+Quem um efeito atinge: o primeiro inimigo vivo, todos, a prioridade de campo, o menor EHP, o inimigo
+em cast, ou, entre aliados, o primeiro, todos, o executor e o de menor % de HP.
+_Evite_: mira, foco
+
+**EHP** (`effectiveHp`):
+O dano bruto que um executor precisa para derrubar um alvo: HP e escudo restantes, divididos pelo que
+DEF, afinidade e modificadores deixam passar.
+_Evite_: vida efetiva, HP real
 
 **ELN** (`eln`, `Scaled`):
 Como o SKI escala um efeito limitado (duração ou intensidade de buff, debuff, controle e DoT): o

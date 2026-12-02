@@ -45,6 +45,8 @@ interface Fighter {
   basicProgress: number
   modifiers: Modifier[]
   shield: { amount: number; expiresAt: number } | null
+  // Digital Hazard's share of natural DEF moved into ATK, while it lasts.
+  conversion: { fraction: number; expiresAt: number } | null
   stunnedUntil: number
   dots: Dot[]
 }
@@ -65,6 +67,9 @@ interface SideState {
 }
 
 const SLOTS = [1, 2, 3] as const
+
+// The field priority of MetalGreymon and WereGarurumon, by fixed slot (GDD 12.44).
+const PRIORITY = [2, 1, 3] as const
 
 // Absorbs float error in the basic clock, so a slowed basic is never a millisecond late.
 const EPSILON = 1e-9
@@ -88,6 +93,7 @@ function createFighter(combatant: Combatant, side: Side, index: number): Fighter
     basicProgress: 0,
     modifiers: [],
     shield: null,
+    conversion: null,
     stunnedUntil: 0,
     dots: [],
   }
@@ -165,13 +171,16 @@ export function simulateBattle(input: {
     )
   }
 
-  // The Tamer's ATK bonus comes before every other modifier (GDD T15).
-  const effective = (fighter: Fighter, stat: 'atk' | 'ski' | 'def') =>
-    modified(
-      fighter,
-      stat,
-      fighter.natural[stat] * (stat === 'atk' ? 1 + bonus(fighter, 'atk') : 1),
-    )
+  // A conversion moves natural DEF into ATK before the Tamer's ATK bonus, which comes before
+  // every other modifier (GDD T15, 12.28).
+  function effective(fighter: Fighter, stat: 'atk' | 'ski' | 'def') {
+    const { natural, conversion } = fighter
+    const moved = conversion && conversion.expiresAt > now ? conversion.fraction * natural.def : 0
+    if (stat === 'atk') {
+      return modified(fighter, stat, (natural.atk + moved) * (1 + bonus(fighter, 'atk')))
+    }
+    return modified(fighter, stat, stat === 'def' ? natural.def - moved : natural[stat])
+  }
 
   // How fast the basic interval charges: 0 while stunned, below 1 while slowed.
   const basicRate = (fighter: Fighter) =>
@@ -179,37 +188,70 @@ export function simulateBattle(input: {
 
   const hasDot = (fighter: Fighter) => fighter.dots.some((dot) => dot.expiresAt > now)
 
+  // What one raw point of damage from `source` becomes on `target`.
+  const damageFactor = (source: Fighter, target: Fighter) =>
+    (1 -
+      mitigation({
+        defense: effective(target, 'def'),
+        attackerLevel: source.level,
+        defenderLevel: target.level,
+      })) *
+    affinity({ attacker: source.sheet.affinity, target: target.sheet.affinity }) *
+    (1 + bonus(source, 'damage'))
+
+  const shieldOf = (fighter: Fighter) =>
+    fighter.shield && fighter.shield.expiresAt > now ? fighter.shield.amount : 0
+
+  // The raw damage `source` needs to fell `target` (GDD 12.44).
+  const effectiveHp = (source: Fighter, target: Fighter) =>
+    (target.hp + shieldOf(target)) / damageFactor(source, target)
+
+  // The fighter with the lowest score; a tie goes to the lower slot (provisional).
+  function lowest(fighters: Fighter[], score: (fighter: Fighter) => number): Fighter[] {
+    let best: Fighter | undefined
+    for (const fighter of fighters) if (!best || score(fighter) < score(best)) best = fighter
+    return best ? [best] : []
+  }
+
   function enemyTargets(source: Fighter, target: EnemyTarget): Fighter[] {
     const living = opponentsOf(source).fighters.filter(isAlive)
-    return target === 'allEnemies' ? living : living.slice(0, 1)
+    switch (target) {
+      case 'firstEnemy':
+        return living.slice(0, 1)
+      case 'allEnemies':
+        return living
+      case 'priorityEnemy':
+        return PRIORITY.flatMap((slot) => living.filter((each) => each.ref.slot === slot)).slice(
+          0,
+          1,
+        )
+      case 'lowestEhp':
+        return lowest(living, (each) => effectiveHp(source, each))
+      case 'castingEnemy': {
+        const casting = opponentsOf(source).current
+        return casting && !casting.applied && isAlive(casting.fighter)
+          ? [casting.fighter]
+          : living.slice(0, 1)
+      }
+      default: {
+        const unknown: never = target
+        throw new Error(`Unknown target ${String(unknown)}`)
+      }
+    }
   }
 
   function allyTargets(source: Fighter, target: AllyTarget): Fighter[] {
     if (target === 'self') return isAlive(source) ? [source] : []
     const living = sideOf(source).fighters.filter(isAlive)
-    return target === 'allAllies' ? living : living.slice(0, 1)
+    if (target === 'allAllies') return living
+    if (target === 'lowestHpAlly') return lowest(living, (each) => each.hp / each.maxHp)
+    return living.slice(0, 1)
   }
 
   function hit(source: Fighter, target: Fighter, raw: number, cause: 'basic' | 'skill' | 'dot') {
-    let damage = 0
-    if (raw > 0) {
-      const reduced =
-        raw *
-        (1 -
-          mitigation({
-            defense: effective(target, 'def'),
-            attackerLevel: source.level,
-            defenderLevel: target.level,
-          })) *
-        affinity({ attacker: source.sheet.affinity, target: target.sheet.affinity }) *
-        (1 + bonus(source, 'damage'))
-      damage = Math.max(1, Math.round(reduced))
-    }
-    let absorbed = 0
-    if (target.shield && target.shield.expiresAt > now) {
-      absorbed = Math.min(damage, target.shield.amount)
-      target.shield.amount -= absorbed
-    }
+    const damage = raw > 0 ? Math.max(1, Math.round(raw * damageFactor(source, target))) : 0
+    const absorbed = Math.min(damage, shieldOf(target))
+    if (target.shield && absorbed > 0) target.shield.amount -= absorbed
     target.hp = Math.max(0, target.hp - (damage - absorbed))
     events.push({
       kind: 'hit',
@@ -267,15 +309,29 @@ export function simulateBattle(input: {
     events.push({ kind: 'skillStart', atMs: now, fighter: fighter.ref })
   }
 
-  function applySkill(source: Fighter, effect: Effect) {
+  function applyEffect(source: Fighter, effect: Effect) {
     const ski = effective(source, 'ski')
     const executor = { ski, level: source.level }
     switch (effect.kind) {
-      case 'damage':
-        for (const target of enemyTargets(source, effect.target)) {
-          hit(source, target, ski * effect.coefficient, 'skill')
+      case 'damage': {
+        if (effect.chain === undefined) {
+          for (const target of enemyTargets(source, effect.target)) {
+            hit(source, target, ski * effect.coefficient, 'skill')
+          }
+          return
+        }
+        // The chain picks again after every kill and stops at the first hit that leaves its
+        // target standing (GDD 12.44).
+        let raw = ski * effect.coefficient
+        let target = enemyTargets(source, effect.target)[0]
+        while (target) {
+          hit(source, target, raw, 'skill')
+          if (isAlive(target)) return
+          raw *= effect.chain
+          target = enemyTargets(source, effect.target)[0]
         }
         return
+      }
       case 'heal':
         for (const target of allyTargets(source, effect.target)) {
           const amount = Math.min(
@@ -296,10 +352,8 @@ export function simulateBattle(input: {
       case 'shield':
         for (const target of allyTargets(source, effect.target)) {
           const amount = Math.round(ski * effect.coefficient * (1 + bonus(source, 'shield')))
-          const remaining =
-            target.shield && target.shield.expiresAt > now ? target.shield.amount : 0
           // Shields never add up: a new one replaces the current only when it is larger (H11).
-          if (amount <= remaining) continue
+          if (amount <= shieldOf(target)) continue
           target.shield = { amount, expiresAt: now + effect.durationMs }
           events.push({
             kind: 'shield',
@@ -390,6 +444,20 @@ export function simulateBattle(input: {
         }
         return
       }
+      case 'conversion': {
+        if (!isAlive(source)) return
+        const untilMs = now + Math.round(eln(effect.durationMs, executor))
+        // A new one renews the current, always from natural DEF, so it never converts twice.
+        source.conversion = { fraction: effect.fraction, expiresAt: untilMs }
+        events.push({
+          kind: 'conversion',
+          atMs: now,
+          source: source.ref,
+          target: source.ref,
+          untilMs,
+        })
+        return
+      }
       default: {
         const unknown: never = effect
         throw new Error(`Unknown effect ${JSON.stringify(unknown)}`)
@@ -402,7 +470,11 @@ export function simulateBattle(input: {
     if (!execution) return
     if (!execution.applied && execution.appliesAt === now) {
       execution.applied = true
-      applySkill(execution.fighter, execution.fighter.sheet.skill.effect)
+      // Effects land in order: the sheets list damage before support, which still lands after
+      // the last enemy falls (GDD 12.43, convention to ratify).
+      for (const effect of execution.fighter.sheet.skill.effects) {
+        applyEffect(execution.fighter, effect)
+      }
     }
     if (side.current === execution && execution.endsAt === now) startNextSkill(side)
   }
