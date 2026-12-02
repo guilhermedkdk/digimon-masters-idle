@@ -158,7 +158,7 @@ batalha, experiência, Data, grade ou tamanho; só escolhas.
 
 O contexto de build dos dois Dockerfiles é a raiz do repositório, porque ambos dependem dos pacotes do
 workspace. Como a saída do preparo de assets está no repositório, nenhum build precisa de `assets/`. A
-hospedagem do Alfa 1 é decidida na fase 7.
+hospedagem do Alfa 1 é decidida na fase 8.
 
 ## Comandos
 
