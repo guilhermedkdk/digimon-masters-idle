@@ -77,15 +77,13 @@ const chips: Names = {
 // What each Tamer's passive does, in the player's words.
 const passives: Names = {
   atk: '+{bonus}% de ATK da equipe',
-  debuffDuration: '+{bonus}% de duração dos debuffs',
+  damageVsDebuffed: '+{bonus}% de dano contra alvos com debuff',
   damage: '+{bonus}% de dano da equipe',
-  energy: '+{bonus}% de energia por ataque básico',
+  skillSpeed: 'Skills {bonus}% mais rápidas',
   basicRate: '+{bonus}% de frequência de ataque básico',
-  controlDuration: '+{bonus}% de duração dos controles',
-  heal: '+{bonus}% de cura',
+  basicDamageReduction: '−{bonus}% de dano recebido de ataques básicos',
+  heal: '+{bonus}% de cura das skills',
   shield: '+{bonus}% de escudo',
-  dotDuration: '+{bonus}% de duração do dano contínuo',
-  atkVsDot: '+{bonus}% de ATK contra alvos com dano contínuo',
 }
 
 // Refusals from the server, by error code.

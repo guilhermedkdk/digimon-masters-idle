@@ -431,15 +431,16 @@ const maps: MapDef[] = [
   },
 ]
 
+// The eight passives closed in GDD 12.35.
 const tamers: Record<string, TamerDef> = {
-  tai: { passive: { kind: 'atk', bonus: 0.1 }, state: 'approved' },
-  matt: { passive: { kind: 'debuffDuration', bonus: 0.1 }, state: 'approved' },
-  davis: { passive: { kind: 'damage', bonus: 0.05 }, state: 'candidate' },
-  ken: { passive: { kind: 'energy', bonus: 0.1 }, state: 'candidate' },
-  takato: { passive: { kind: 'basicRate', bonus: 0.1 }, state: 'candidate' },
-  henry: { passive: { kind: 'controlDuration', bonus: 0.1 }, state: 'candidate' },
-  tk: { passive: { kind: 'heal', bonus: 0.1 }, state: 'provisional' },
-  kari: { passive: { kind: 'shield', bonus: 0.1 }, state: 'provisional' },
+  tai: { passive: { kind: 'atk', bonus: 0.08 }, state: 'approved' },
+  matt: { passive: { kind: 'damageVsDebuffed', bonus: 0.2 }, state: 'approved' },
+  davis: { passive: { kind: 'damage', bonus: 0.05 }, state: 'approved' },
+  ken: { passive: { kind: 'skillSpeed', bonus: 0.2 }, state: 'approved' },
+  takato: { passive: { kind: 'basicRate', bonus: 0.05 }, state: 'approved' },
+  henry: { passive: { kind: 'basicDamageReduction', bonus: 0.1 }, state: 'approved' },
+  tk: { passive: { kind: 'heal', bonus: 0.2 }, state: 'approved' },
+  kari: { passive: { kind: 'shield', bonus: 0.2 }, state: 'approved' },
 }
 
 const starterGroups: StarterGroup[] = [

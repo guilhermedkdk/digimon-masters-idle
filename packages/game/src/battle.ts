@@ -186,7 +186,8 @@ export function simulateBattle(input: {
   const basicRate = (fighter: Fighter) =>
     isStunned(fighter) ? 0 : modified(fighter, 'basicRate', 1 + bonus(fighter, 'basicRate'))
 
-  const hasDot = (fighter: Fighter) => fighter.dots.some((dot) => dot.expiresAt > now)
+  const isDebuffed = (fighter: Fighter) =>
+    fighter.modifiers.some((each) => each.direction === 'debuff' && each.expiresAt > now)
 
   // What one raw point of damage from `source` becomes on `target`.
   const damageFactor = (source: Fighter, target: Fighter) =>
@@ -197,7 +198,9 @@ export function simulateBattle(input: {
         defenderLevel: target.level,
       })) *
     affinity({ attacker: source.sheet.affinity, target: target.sheet.affinity }) *
-    (1 + bonus(source, 'damage'))
+    (1 + bonus(source, 'damage')) *
+    // Matt's bonus counts once however many debuffs the target carries (GDD 12.35).
+    (isDebuffed(target) ? 1 + bonus(source, 'damageVsDebuffed') : 1)
 
   const shieldOf = (fighter: Fighter) =>
     fighter.shield && fighter.shield.expiresAt > now ? fighter.shield.amount : 0
@@ -249,7 +252,9 @@ export function simulateBattle(input: {
   }
 
   function hit(source: Fighter, target: Fighter, raw: number, cause: 'basic' | 'skill' | 'dot') {
-    const damage = raw > 0 ? Math.max(1, Math.round(raw * damageFactor(source, target))) : 0
+    // Henry softens enemy basics only, after DEF and affinity and before the shield (GDD 12.28).
+    const guard = cause === 'basic' ? 1 - bonus(target, 'basicDamageReduction') : 1
+    const damage = raw > 0 ? Math.max(1, Math.round(raw * damageFactor(source, target) * guard)) : 0
     const absorbed = Math.min(damage, shieldOf(target))
     if (target.shield && absorbed > 0) target.shield.amount -= absorbed
     target.hp = Math.max(0, target.hp - (damage - absorbed))
@@ -276,7 +281,7 @@ export function simulateBattle(input: {
 
   function gainEnergy(fighter: Fighter) {
     const side = sideOf(fighter)
-    side.energy += Math.round(fighter.sheet.basic.energy * (1 + bonus(fighter, 'energy')))
+    side.energy += fighter.sheet.basic.energy
     events.push({ kind: 'energy', atMs: now, side: fighter.ref.side, energy: side.energy })
     if (side.energy < ENERGY_CAPACITY) return
     // The whole bar is spent at once; any excess is lost (provisional).
@@ -299,11 +304,13 @@ export function simulateBattle(input: {
       startNextSkill(side)
       return
     }
+    // Ken shortens both the execution and the instant the effects land (GDD 12.35).
+    const pace = 1 - bonus(fighter, 'skillSpeed')
     const { applicationMs, executionMs } = fighter.sheet.skill
     side.current = {
       fighter,
-      appliesAt: now + applicationMs,
-      endsAt: now + executionMs,
+      appliesAt: now + Math.round(applicationMs * pace),
+      endsAt: now + Math.round(executionMs * pace),
       applied: false,
     }
     events.push({ kind: 'skillStart', atMs: now, fighter: fighter.ref })
@@ -374,9 +381,7 @@ export function simulateBattle(input: {
             : enemyTargets(source, effect.target)
         const magnitude = magnitudeAt(effect.magnitude, executor)
         const { intensity } = magnitude
-        // Matt stretches debuffs after the ELN (GDD 12.24).
-        const stretch = effect.kind === 'debuff' ? 1 + bonus(source, 'debuffDuration') : 1
-        const durationMs = Math.round(magnitude.durationMs * stretch)
+        const durationMs = Math.round(magnitude.durationMs)
         for (const target of targets) {
           target.modifiers.push({
             property: effect.property,
@@ -398,9 +403,7 @@ export function simulateBattle(input: {
         return
       }
       case 'control': {
-        const durationMs = Math.round(
-          eln(effect.durationMs, executor) * (1 + bonus(source, 'controlDuration')),
-        )
+        const durationMs = Math.round(eln(effect.durationMs, executor))
         for (const target of enemyTargets(source, effect.target)) {
           // Controls never add up: the longer remaining one wins (H12).
           if (now + durationMs <= target.stunnedUntil) continue
@@ -422,9 +425,7 @@ export function simulateBattle(input: {
         return
       }
       case 'dot': {
-        const durationMs = Math.round(
-          eln(effect.durationMs, executor) * (1 + bonus(source, 'dotDuration')),
-        )
+        const durationMs = Math.round(eln(effect.durationMs, executor))
         for (const target of enemyTargets(source, effect.target)) {
           // Each application ticks on its own clock (formulas 3.1.3).
           target.dots.push({
@@ -514,12 +515,7 @@ export function simulateBattle(input: {
       const target = enemyTargets(fighter, 'firstEnemy')[0]
       fighter.basicProgress = 0
       if (!target) continue
-      // Mako only helps against targets already under a DoT.
-      const raw =
-        effective(fighter, 'atk') *
-        fighter.sheet.basic.coefficient *
-        (hasDot(target) ? 1 + bonus(fighter, 'atkVsDot') : 1)
-      hit(fighter, target, raw, 'basic')
+      hit(fighter, target, effective(fighter, 'atk') * fighter.sheet.basic.coefficient, 'basic')
       if (input.mode === 'boss' && isAlive(fighter)) gainEnergy(fighter)
     }
   }

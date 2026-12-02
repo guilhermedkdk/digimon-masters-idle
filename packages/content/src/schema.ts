@@ -81,15 +81,13 @@ const species = z.object({
 
 const passiveKind = z.enum([
   'atk',
-  'debuffDuration',
+  'damageVsDebuffed',
   'damage',
-  'energy',
+  'skillSpeed',
   'basicRate',
-  'controlDuration',
+  'basicDamageReduction',
   'heal',
   'shield',
-  'dotDuration',
-  'atkVsDot',
 ])
 
 const map = z.object({

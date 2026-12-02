@@ -121,21 +121,21 @@ export type Effect =
   | { kind: 'conversion'; fraction: number; durationMs: Scaled }
 
 /**
- * The active Tamer's passive: one fixed effect for the whole team, never scaled by the
- * Tamer's level (GDD T5 to T18). `bonus` is a fraction: 0.1 means +10%.
+ * The active Tamer's passive: one fixed combat effect for the whole team, never scaled by the
+ * Tamer's level (GDD 12.35). `bonus` is a fraction: 0.1 means 10%. Two kinds cut instead of
+ * raising: `skillSpeed` shortens skill execution and application, and `basicDamageReduction`
+ * lowers the damage the team takes from enemy basics.
  */
 export type Passive = {
   kind:
     | 'atk'
-    | 'debuffDuration'
+    | 'damageVsDebuffed'
     | 'damage'
-    | 'energy'
+    | 'skillSpeed'
     | 'basicRate'
-    | 'controlDuration'
+    | 'basicDamageReduction'
     | 'heal'
     | 'shield'
-    | 'dotDuration'
-    | 'atkVsDot'
   bonus: number
 }
 
