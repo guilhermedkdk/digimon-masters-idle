@@ -1,5 +1,14 @@
 # Decisões e aprendizados
 
+### 2026-12-02 — Id de conteúdo que sai do jogo leva migration de dados
+
+**Armadilha:** tirar do conteúdo um id que o banco guarda. A conta do grupo Impmon com a Ai ativa
+ficava sem passiva, sem nome e sem retrato, e nunca liberava o segundo Tamer.
+**Regra:** id de espécie, grupo inicial ou Tamer que sai ou muda de nome ganha uma migration de dados
+no mesmo PR. O grupo Impmon foi para o Tamers, a Ai virou Takato e o Mako virou Henry, com os níveis
+mantidos.
+**Onde:** `apps/server/drizzle/0002_rename_magnaangemon.sql`, `0004_retire_impmon_group.sql`.
+
 ### 2026-12-02 — O boss intermitente é sorteado no farm, e o nulo também é um sorteio
 
 **Armadilha:** sortear o próximo boss na rota que manda a equipe ao mapa. O cliente refaz a batalha
