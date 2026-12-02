@@ -10,6 +10,33 @@ export const speciesArt: Readonly<Record<string, string>> = {
 }
 
 /**
+ * The painted icon behind each interface icon, as a path in assets/icones without its extension.
+ * `pnpm assets` writes each one to apps/web/public/icons/<id>.webp.
+ */
+export const iconArt = {
+  team: 'hud-equipe',
+  swap: 'hud-clone',
+  edit: 'glifos/editar',
+  eggs: 'chocadeira',
+  egg: 'ovo',
+  maps: 'menu-mapa',
+  hub: 'menu-casa',
+  boss: 'menu-boss',
+  collection: 'colecao',
+  items: 'hud-mochila',
+  tamers: 'hud-perfil',
+  credits: 'menu-criadores',
+  chat: 'hud-chat',
+  log: 'hud-sessao',
+  bits: 'moeda-bits',
+  data: 'nucleo-digital',
+  potion: 'pocao-small',
+  protection: 'protecao-ovo',
+} as const
+
+export type IconArt = keyof typeof iconArt
+
+/**
  * The sprite sheet of each Tamer in assets/img/tamer. Davis and Ken have none of their own
  * and use a generic one until the art arrives (docs/SPEC.md, Lacunas).
  */
