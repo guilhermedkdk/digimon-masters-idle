@@ -273,6 +273,9 @@ const ui = {
     lockedLevel: 'Abre com um Tamer no nível {level}',
     rewardData: 'Rende Data',
     rewardItems: 'Rende chips e proteções',
+    hubHint: 'Área inicial, sem combate. Ir ao Hub cura a equipe toda e para o farm.',
+    goHub: 'Ir ao Hub',
+    inHub: 'A equipe está no Hub',
   },
   credits: {
     title: 'Créditos',

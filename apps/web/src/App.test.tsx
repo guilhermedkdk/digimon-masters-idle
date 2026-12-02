@@ -107,3 +107,18 @@ test('buying potions sends the request and shows the state the server answers', 
   expect(within(resources).getByText('12')).toBeDefined()
   expect(buyPotions).toHaveBeenCalledWith(10)
 })
+
+test('going to the Hub stops the farm from the maps screen', async () => {
+  const hub = vi.fn(() => {
+    const next = sampleState()
+    next.farm.status = 'stopped'
+    return Promise.resolve(next)
+  })
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()), hub })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.maps }))
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.mapsScreen.goHub }))
+
+  expect(await screen.findByRole('button', { name: texts.ui.mapsScreen.inHub })).toBeDefined()
+  expect(hub).toHaveBeenCalledOnce()
+})

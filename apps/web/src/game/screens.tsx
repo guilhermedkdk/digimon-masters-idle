@@ -422,8 +422,26 @@ function TamersScreen({ state, api, act }: ScreenProps) {
 }
 
 function MapsScreen({ state, api, act, now, onFightBoss }: ScreenProps) {
+  const inHub = state.farm.status === 'stopped'
   return (
     <ul className="screen-body map-list">
+      <li className="map-hub">
+        <div className="map-head">
+          <h3>{texts.hub}</h3>
+          <span className="muted small">{texts.ui.mapsScreen.hubHint}</span>
+        </div>
+        <div className="map-actions">
+          <button
+            className="button button-small"
+            type="button"
+            disabled={inHub}
+            onClick={() => act(() => api.hub())}
+          >
+            <Icon name="hub" />
+            {inHub ? texts.ui.mapsScreen.inHub : texts.ui.mapsScreen.goHub}
+          </button>
+        </div>
+      </li>
       {world.maps.map((map) => {
         const open = state.maps.includes(map.id)
         const here = state.farm.map === map.id && state.farm.status === 'farming'
