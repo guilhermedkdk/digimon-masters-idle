@@ -1,5 +1,16 @@
 # Decisões e aprendizados
 
+### 2026-12-02 — O histórico do game design é o git
+
+**Armadilha:** guardar uma cópia inteira de cada revisão do GDD. São mais de mil linhas por revisão,
+com regras já substituídas, e uma busca no repositório devolve a regra velha junto com a vigente. O
+`DMI.rar` repetia, em binário, as mesmas revisões de `archive/`.
+**Regra:** `archive/` guarda as revisões 0.1 a 0.39, de antes do repositório, e não cresce mais; o
+`.ignore` tira a pasta da busca padrão do ripgrep, que os dois agentes usam. Da 0.40 em diante, cada
+revisão é um PR que reescreve os dois documentos vigentes, e o git e a seção 14 do GDD são o
+histórico. O `.rar` saiu.
+**Onde:** `.ignore`, `docs/game-design/`.
+
 ### 2026-12-01 — O formato real das folhas de sprite
 
 **Armadilha:** a entrada de 2026-11-30 diz que `img/parado/<nome>/0..7.png` traz uma imagem por
