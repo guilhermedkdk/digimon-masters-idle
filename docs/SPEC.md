@@ -62,7 +62,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Conteúdo da Ilha File validado contra o esquema                                                      | 3    | `world.test.ts`                                                                                                    |
 | [x] | Entrar com Discord, lista de convidados, criar conta com grupo inicial e Tamer                       | 4    | `account.test.ts` (Discord falso)                                                                                  |
 | [x] | Equipe, coleção, ovos, evolução, fusão, farm e chefe pela API, com acerto a cada requisição          | 4    | `farm.test.ts`, `collection.test.ts`, `boss.test.ts` (servidor)                                                    |
-| [ ] | Preparo dos assets: 2 direções, tamanho de tela, WebP e manifesto                                    | 5    |                                                                                                                    |
+| [x] | Preparo dos assets: 2 direções, tamanho de tela, WebP e manifesto                                    | 5    | `frames.test.ts`, `sheet.test.ts`, `sprites.test.ts`                                                               |
 | [ ] | Telas no celular: Hub, mapas, equipe, coleção, ovos, Tamers, chefe e créditos                        | 6    |                                                                                                                    |
 | [ ] | Encenação em PixiJS com carga sob demanda, poucos quadros por segundo e pausa com a aba escondida    | 6    |                                                                                                                    |
 | [ ] | Memória por Digimon na tela dentro do limite, medida no navegador                                    | 6    |                                                                                                                    |
@@ -273,8 +273,9 @@ evolução vêm de `assets/shared/especies.json`, com as exceções do game desi
   - escreve o manifesto que o cliente lê.
 - O cliente carrega o sprite quando o Digimon aparece e solta quando ele sai.
 - A batalha desenha com poucos quadros por segundo e para quando a aba fica escondida.
-- Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original, medida no
-  navegador.
+- Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original. O
+  preparo chega a 1,13 MB em média numa batalha de farm, com máximo de 2,76 MB no WarGrowlmon; a
+  skill só carrega na batalha de chefe. A medida no navegador vem na fase 6.
 - O ângulo de visão está em aberto no game design; o provisório é a diagonal.
 - Tamers sem sprite em `assets/img/tamer` usam um sprite genérico até a arte chegar (Lacunas).
 
@@ -332,7 +333,7 @@ o game design decidir.
 | Fusão                             | Custa 1.000 bits; média de tamanho e de nível arredondada para baixo                                                                                                                     |
 | Limite offline                    | 8 h                                                                                                                                                                                      |
 | Sessão                            | 30 dias                                                                                                                                                                                  |
-| Ângulo de visão                   | Diagonal                                                                                                                                                                                 |
+| Ângulo de visão                   | Diagonal: aliados de costas, virados para cima-esquerda; inimigos de frente, virados para baixo-direita                                                                                  |
 | Quadros por segundo da batalha    | 30                                                                                                                                                                                       |
 | Sprite de Tamer ausente           | Davis, Ken, Ai e Mako não têm sprite próprio em `assets/img/tamer`; usam `starter_male_1` ou `starter_female_1`                                                                          |
 

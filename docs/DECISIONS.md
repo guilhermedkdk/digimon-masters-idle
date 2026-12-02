@@ -1,5 +1,18 @@
 # Decisões e aprendizados
 
+### 2026-12-01 — O formato real das folhas de sprite
+
+**Armadilha:** a entrada de 2026-11-30 diz que `img/parado/<nome>/0..7.png` traz uma imagem por
+direção; são 8 quadros de animação, todos de frente, que a batalha diagonal não usa. As folhas
+`img/digimon` têm 8 direções em colunas (a 5 é de frente para baixo-direita, a 7 de costas para
+cima-esquerda); as de `digimon-skill` e `digimon-queda` têm só essas duas, na ordem costas e frente,
+com a linha dos pés em `pe`. Em skills de um alvo, golpe e skill usam a mesma folha.
+**Regra:** `pnpm assets` usa a folha de andar como parado, a de golpe e skill pelas `acoes` dos dados e
+a de queda, recorta cada animação pela área comum dos quadros, escala 0,7, 8 quadros por animação e
+grava a folha comum uma vez só. Com isso, a média fica em 1,13 MB por Digimon numa batalha de farm.
+O sharp roda sem cache, senão o Windows trava os arquivos gerados.
+**Onde:** `tools/assets/src/main.ts`, `tools/assets/src/sheet.ts`.
+
 ### 2026-12-01 — Ids de `especies.json` nem sempre batem com os nomes
 
 **Armadilha:** confiar no id dos dados. Em `assets/shared/especies.json`, o id `dinohumon` tem o nome
