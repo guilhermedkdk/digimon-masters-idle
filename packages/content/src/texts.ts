@@ -169,6 +169,7 @@ const ui = {
     fallen: 'Caído',
     level: 'Nv. {level}',
     size: 'Tamanho {size}%',
+    summary: 'Resumo da equipe',
   },
   battle: {
     farming: 'Farmando',
@@ -183,7 +184,7 @@ const ui = {
   },
   log: {
     title: 'Registro do farm',
-    session: 'Nesta sessão',
+    session: 'nesta sessão',
     away: 'Enquanto você esteve fora',
     victory: '{count} vitória',
     victories: '{count} vitórias',

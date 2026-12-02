@@ -84,7 +84,7 @@ function TeamScreen({ state, api, act }: ScreenProps) {
                   {digimon.size}%
                 </span>
                 {slot >= 0 ? (
-                  <span className="chip lit">
+                  <span className="chip chip-on">
                     {fill(texts.ui.teamScreen.slot, { slot: slot + 1 })}
                   </span>
                 ) : null}
@@ -403,7 +403,7 @@ function TamersScreen({ state, api, act }: ScreenProps) {
                 ) : null}
               </div>
               {active ? (
-                <span className="chip lit">{texts.ui.tamersScreen.active}</span>
+                <span className="chip chip-on">{texts.ui.tamersScreen.active}</span>
               ) : (
                 <button
                   className="button button-small"

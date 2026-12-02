@@ -72,6 +72,12 @@ function drawFloor(floor: Graphics, width: number, height: number, tint: number)
   floor.stroke({ width: 2, color: tint, alpha: 0.25 })
 }
 
+// The panels' segmented bar rhythm: 7px of fill, then a 1px gap.
+function segment(graphics: Graphics, x: number, y: number, width: number, height: number) {
+  for (let gap = x + 7; gap < x + width; gap += 8) graphics.rect(gap, y, 1, height)
+  graphics.fill({ color: 0x050a1a })
+}
+
 async function loadStrip(strip: SpriteStrip): Promise<LoadedStrip> {
   const base = await cache.acquire({ url: strip.file, bytes: strip.bytes })
   const frames = Array.from(
@@ -167,6 +173,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     actor.hp
       .rect(-barWidth / 2, top, barWidth * ratio, 5)
       .fill({ color: ratio < 0.3 ? 0xff5f73 : actor.side === 'ally' ? 0x4fe08a : 0xffb627 })
+    segment(actor.hp, -barWidth / 2, top, barWidth, 5)
 
     frame.floats
       .filter(({ target }) => refKey(target) === actor.key)
@@ -187,6 +194,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const drawBar = (x: number, value: number, color: number) => {
       energy.rect(x, 12, 160, 10).fill({ color: 0x050a1a }).stroke({ width: 1, color: 0x22407a })
       energy.rect(x + 1, 13, 158 * Math.min(1, value / 1000), 8).fill({ color })
+      segment(energy, x + 1, 13, 158, 8)
     }
     drawBar(12, frame.energy.enemy, 0xff8a3d)
     drawBar(width - 172, frame.energy.ally, 0xffd23f)

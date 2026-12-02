@@ -30,7 +30,6 @@ export function SignIn({ api, onSignedIn }: { api: Api; onSignedIn: () => void }
       <img className="entry-art" src="/brand/key-art-pixel.webp" alt="" />
       <div className="entry-card">
         <h1 className="visually-hidden">{texts.gameTitle}</h1>
-        <p className="entry-tag">{texts.ui.signIn.alpha}</p>
         {notInvited ? <p className="error">{texts.ui.signIn.notInvited}</p> : null}
         <a className="button button-primary entry-discord" href="/api/auth/discord">
           <Icon name="login" />
@@ -48,7 +47,9 @@ export function SignIn({ api, onSignedIn }: { api: Api; onSignedIn: () => void }
           </form>
         ) : null}
         {error ? <p className="error">{error}</p> : null}
-        <p className="entry-fan muted">{texts.ui.credits.fan}</p>
+        <p className="entry-fan muted">
+          {texts.ui.signIn.alpha}. {texts.ui.credits.fan}
+        </p>
       </div>
     </main>
   )

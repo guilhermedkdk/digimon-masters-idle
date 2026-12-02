@@ -15,6 +15,7 @@ import {
   FarmLog,
   IncubatorPanel,
   NextActionPanel,
+  PhoneStrip,
   PotionsPanel,
   ResourcesPanel,
   TamerPanel,
@@ -206,7 +207,7 @@ export function Game(props: {
             {mapDef ? (
               <span className="chip numeric">{fill(texts.ui.battle.levels, mapDef.levels)}</span>
             ) : null}
-            <span className={`chip ${state.farm.status === 'farming' ? '' : 'lit'}`}>
+            <span className="chip">
               {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
             </span>
           </div>
@@ -215,11 +216,7 @@ export function Game(props: {
             {!scene && state.farm.status === 'stopped' ? (
               <div className="stage-idle">
                 <p>{texts.ui.battle.stoppedHint}</p>
-                <button
-                  className="button button-primary"
-                  type="button"
-                  onClick={() => setScreen('maps')}
-                >
+                <button className="button" type="button" onClick={() => setScreen('maps')}>
                   {texts.ui.battle.resume}
                 </button>
               </div>
@@ -233,6 +230,7 @@ export function Game(props: {
             ) : null}
           </div>
         </section>
+        <PhoneStrip state={state} />
 
         {error ? (
           <p className="game-error error" role="alert">

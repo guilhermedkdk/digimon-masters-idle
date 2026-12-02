@@ -40,7 +40,7 @@
   font-size: 15px;
   line-height: 1.4;
   color-scheme: dark;
-  accent-color: var(--gold);
+  accent-color: var(--cyan);
 }
 
 * {
@@ -50,10 +50,7 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 32px 32px,
-    radial-gradient(120% 80% at 50% 0%, #10245a 0%, var(--night) 70%);
+  background: radial-gradient(120% 80% at 50% 0%, #10245a 0%, var(--night) 70%);
   background-attachment: fixed;
 }
 
@@ -83,7 +80,7 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-family: var(--display);
+  font-family: var(--text);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -218,6 +215,31 @@ p {
   background: #0a1430;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.chip-on {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 2px solid var(--cyan-dim);
+  border-radius: 3px;
+  background: #060c1f;
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--cyan);
 }
 
 .muted {

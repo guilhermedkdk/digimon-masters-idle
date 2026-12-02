@@ -20,7 +20,7 @@ export function TamerPanel({ state }: { state: GameState }) {
           <p className="tamer-nick">{state.account.nickname}</p>
           <p className="tamer-name">
             {texts.tamers[tamer.id]}{' '}
-            <span className="numeric lit">
+            <span className="numeric">
               {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
             </span>
           </p>
@@ -57,7 +57,7 @@ export function ResourcesPanel({ state }: { state: GameState }) {
           <dt>
             <Icon name="bits" /> {texts.ui.resources.bits}
           </dt>
-          <dd className="numeric lit">{formatNumber(state.account.bits)}</dd>
+          <dd className="numeric">{formatNumber(state.account.bits)}</dd>
         </div>
         <div>
           <dt>
@@ -100,6 +100,40 @@ export function ResourcesPanel({ state }: { state: GameState }) {
         </>
       ) : null}
     </Panel>
+  )
+}
+
+/** The phone's glance under the battle: team HP, bits and Data, which the side columns hold on a PC. */
+export function PhoneStrip({ state }: { state: GameState }) {
+  const team = state.farm.team.flatMap((id) => {
+    const digimon = state.digimon.find((each) => each.id === id)
+    return digimon ? [digimon] : []
+  })
+  return (
+    <section className="phone-strip" aria-label={texts.ui.team.summary}>
+      <ul className="strip-team">
+        {team.map((digimon) => (
+          <li key={digimon.id} className={digimon.hp === 0 ? 'fallen' : ''}>
+            <Portrait species={digimon.species} height={32} />
+            <Bar
+              value={digimon.hp}
+              max={digimon.maxHp}
+              label={`HP ${texts.species[digimon.species]}`}
+            />
+          </li>
+        ))}
+      </ul>
+      <p className="strip-resources numeric">
+        <span>
+          <Icon name="bits" /> {formatNumber(state.account.bits)}
+        </span>
+        {Object.entries(state.data).map(([line, amount]) => (
+          <span key={line}>
+            <Portrait species={line} height={20} /> {formatNumber(amount)}
+          </span>
+        ))}
+      </p>
+    </section>
   )
 }
 
@@ -219,17 +253,16 @@ function useCountUp(target: Earnings): Earnings {
 /** The farm log: what the session earned, with the newest lines lit until the player looks. */
 export function FarmLog({ session, onSeen }: { session: Session; onSeen: () => void }) {
   const total = useCountUp(session.total)
+  const unseen = session.entries.some((entry) => !entry.seen)
   return (
     <Panel title={texts.ui.log.title} className="farm-log">
       <div className="log-body" role="log" onPointerEnter={onSeen} onFocus={onSeen}>
-        <div className="log-total">
-          <span className="subhead">{texts.ui.log.session}</span>
-          <p className="log-total-line numeric">
-            {earningsParts(total).map((part) => (
-              <span key={part.key}>{part.text}</span>
-            ))}
-          </p>
-        </div>
+        <p className={`log-total-line numeric ${unseen ? 'log-unseen' : ''}`}>
+          {earningsParts(total).map((part) => (
+            <span key={part.key}>{part.text}</span>
+          ))}
+          <span className="log-scope muted">{texts.ui.log.session}</span>
+        </p>
         {session.entries.length ? (
           <ul className="log-entries">
             {session.entries.map((entry) => (
