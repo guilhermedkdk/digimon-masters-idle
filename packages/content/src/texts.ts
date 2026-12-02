@@ -28,7 +28,7 @@ const species: Names = {
   jewelbeemon: 'JewelBeemon',
   wargrowlmon: 'WarGrowlmon',
   rapidmon: 'Rapidmon',
-  holyangemon: 'HolyAngemon',
+  magnaangemon: 'MagnaAngemon',
   angewomon: 'Angewomon',
   ladydevimon: 'LadyDevimon',
   mephistomon: 'Mephistomon',

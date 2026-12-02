@@ -3,7 +3,6 @@ import {
   ELN_LEVEL_GAIN,
   ELN_LINEAR_LIMIT,
   ELN_SOFT_WIDTH,
-  FORM_MULTIPLIER,
   GROWTH_EXPONENT,
   GROWTH_K,
   STAGE_MULTIPLIER,
@@ -17,11 +16,12 @@ export function growth(level: number): number {
 
 /**
  * The stats a Digimon has on its own: budget `200 × G(N) × E × size/100 × F`, split by the
- * species distribution. `size` is in percent (80 to 180).
+ * species distribution. `size` is in percent (80 to 180); F is 1 unless the sheet says otherwise.
  */
 export function naturalStats(input: {
   stage: Stage
   distribution: Stats
+  form?: number
   level: number
   size: number
 }): Stats {
@@ -30,7 +30,7 @@ export function naturalStats(input: {
     growth(input.level) *
     STAGE_MULTIPLIER[input.stage] *
     (input.size / 100) *
-    FORM_MULTIPLIER
+    (input.form ?? 1)
   const { hp, atk, ski, def } = input.distribution
   return { hp: budget * hp, atk: budget * atk, ski: budget * ski, def: budget * def }
 }

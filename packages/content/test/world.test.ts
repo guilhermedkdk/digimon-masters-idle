@@ -27,6 +27,32 @@ test('the schema rejects a fusion result that a plain evolution also reaches', (
   expect(issues.map((issue) => issue.message)).toContain('paildramon only comes from fusion')
 })
 
+test('the schema rejects a rookie skill with more than one effect', () => {
+  const { agumon } = world.species
+  if (!agumon) throw new Error('no agumon')
+  const [first] = agumon.skill.effects
+  const broken: World = {
+    ...world,
+    species: {
+      ...world.species,
+      agumon: { ...agumon, skill: { ...agumon.skill, effects: [first, first] } },
+    },
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+  expect(issues.map((issue) => issue.message)).toContain('a rookie skill has one effect')
+})
+
+test('the approved cast is the eight Rookie, eight Champion and seven Ultimate of GDD 12.44', () => {
+  const approved = Object.values(world.species).filter((each) => each.state === 'approved')
+  const count = (stage: string) => approved.filter((each) => each.stage === stage).length
+
+  expect([count('rookie'), count('champion'), count('ultimate')]).toEqual([8, 8, 7])
+  expect(world.species.paildramon?.form).toBe(1.5)
+  expect(world.recipes).toEqual([
+    { parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 100 },
+  ])
+})
+
 test('every starter group, with either Tamer, beats each line of the first map at its lowest level', () => {
   const [firstMap] = world.maps
   if (!firstMap) throw new Error('the world needs a map')

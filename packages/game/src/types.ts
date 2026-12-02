@@ -156,6 +156,8 @@ export interface Sheet {
   affinity: Affinity
   /** Share of the budget per stat; the four add up to 1. */
   distribution: Stats
+  /** The form factor F of the budget: 1.5 for a Jogress (J1), 1 when omitted. */
+  form?: number
   basic: Basic
   skill: Skill
 }

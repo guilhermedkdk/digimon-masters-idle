@@ -76,7 +76,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Skills com vários efeitos a partir de Champion e os seletores das fichas aprovadas                                                                           | 7    | `skills.test.ts` (jogo)                                                                                            |
 | [x] | Passivas dos oito Tamers da 0.40                                                                                                                             | 7    | `passives.test.ts` (jogo)                                                                                          |
 | [x] | Ordem de skills independente da formação, do motor à tela de equipe                                                                                          | 7    | `battle.test.ts` (jogo), `farm.test.ts` (servidor), `App.test.tsx`                                                 |
-| [ ] | Fichas aprovadas de 8 Rookie, 8 Champion e 7 Ultimate, quatro duplas iniciais e Jogress com F = 1,5                                                          | 7    |                                                                                                                    |
+| [x] | Fichas aprovadas de 8 Rookie, 8 Champion e 7 Ultimate, quatro duplas iniciais e Jogress com F = 1,5                                                          | 7    | `world.test.ts`, `stats.test.ts`, `sprites.test.ts`                                                                |
 | [ ] | Bosses intermitentes no farm, inclusive offline, no lugar do chefe de mapa                                                                                   | 7    |                                                                                                                    |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                              | 8    |                                                                                                                    |
 
@@ -120,7 +120,8 @@ Grupos iniciais, as quatro duplas do GDD 12.30, com as passivas fechadas na 12.3
 - Nasce de um ovo, sempre Rookie, ou vem do grupo inicial.
 - Atributos (GDD 6 e 11): HP, ATK, SKI e DEF. Orçamento `B = 200 × G(N) × E × q(s) × F`, com
   `G(N) = (1 + (N − 1)/50)^1,5`, `E` = 1 / 1,5 / 2,25 para Rookie / Champion / Ultimate, `q(s) = s/100`
-  e `F = 1`. Cada atributo é `B × D_i`, pela distribuição da espécie. Sem Raridade.
+  e `F` = 1, ou 1,5 numa Jogress (J1). Cada atributo é `B × D_i`, pela distribuição da espécie. Sem
+  Raridade.
 - A afinidade (Vaccine, Data, Virus ou Free) é da espécie e só muda o dano (GDD 12.26).
 - Mesma espécie, nível e tamanho dão o mesmo Digimon, seja qual for o ovo ou o caminho de evolução.
 - O tamanho aparece na escala do sprite.
@@ -226,10 +227,12 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   Requisito: nível e um chip específico, que é gasto (GDD 9).
 - Caminhos diferentes podem levar à mesma espécie, e o caminho não dá bônus.
 - Estágios do MVP: Rookie, Champion e Ultimate.
-- **Fusão:** dois Digimon Champion de uma receita, ambos no nível da evolução para Ultimate, mais um
-  custo em bits, viram um Ultimate. Os dois são consumidos. Tamanho e nível do resultado são a média dos
-  dois, e `F = 1` (GDD E6).
-- Receita do MVP: ExVeemon + Stingmon → Paildramon. Paildramon só sai por fusão.
+- **Fusão (Jogress):** dois Digimon Champion de uma receita, ambos no nível da evolução para Ultimate,
+  mais um custo em bits, viram um Ultimate. Os dois são consumidos. Tamanho e nível do resultado são a
+  média dos dois (provisório; o GDD deixa a herança em aberto, E7), e a ficha do resultado tem `F = 1,5`
+  (J1): o Paildramon soma 675 pontos no nível 1.
+- Receita do MVP: ExVeemon + Stingmon → Paildramon, a única Jogress do elenco (GDD 12.44). Paildramon
+  só sai por fusão.
 - Fusões de três ou mais Digimon (DigiXros, como a do Shoutmon) ficam para depois do MVP.
 
 ## Mapas e chefes
@@ -256,26 +259,29 @@ Os mapas também pedem nível de Tamer (Lacunas).
 
 ## Conteúdo do MVP
 
-As nove linhas são os Rookies dos grupos iniciais do game design. Nomes, estágios, afinidades e grafo de
-evolução vêm de `assets/shared/especies.json`, com as exceções do game design e das decisões.
+O elenco aprovado do game design tem oito Rookie, oito Champion e sete Ultimate (GDD 12.41 a 12.44),
+com as fichas em `packages/content/src/world.ts`. As espécies em itálico são provisórias, vêm de
+`assets/shared/especies.json` e esperam a resposta do DEV-09. Afinidades das fichas aprovadas; nomes e
+grafo de evolução dos dados, com as exceções do game design e das decisões.
 
-| Linha      | Rookie (afinidade)   | Champion              | Ultimate                            | Ficha do Rookie       |
-| ---------- | -------------------- | --------------------- | ----------------------------------- | --------------------- |
-| Agumon     | Agumon (Vaccine)     | Greymon               | MetalGreymon                        | aprovada (GDD 12.23)  |
-| Gabumon    | Gabumon (Data)       | Garurumon             | WereGarurumon                       | aprovada (GDD 12.23)  |
-| V-mon      | V-mon (Free)         | ExVeemon, Veedramon   | AeroVeedramon; Paildramon por fusão | aprovada (GDD 12.26)  |
-| Wormmon    | Wormmon (Free)       | Stingmon              | JewelBeemon; Paildramon por fusão   | aprovada (GDD 12.26)  |
-| Guilmon    | Guilmon (Virus)      | Growlmon              | WarGrowlmon                         | candidata (GDD 12.26) |
-| Terriermon | Terriermon (Vaccine) | Gargomon              | Rapidmon                            | candidata (GDD 12.26) |
-| Patamon    | Patamon (Data)       | Angemon               | HolyAngemon                         | provisória            |
-| Salamon    | Salamon (Vaccine)    | Gatomon, BlackGatomon | Angewomon, LadyDevimon              | provisória            |
-| Impmon     | Impmon (Virus)       | IceDevimon            | Mephistomon                         | provisória            |
+| Linha      | Rookie (afinidade)   | Champion (afinidade)              | Ultimate (afinidade)                           |
+| ---------- | -------------------- | --------------------------------- | ---------------------------------------------- |
+| Agumon     | Agumon (Vaccine)     | Greymon (Vaccine)                 | MetalGreymon (Vaccine)                         |
+| Gabumon    | Gabumon (Data)       | Garurumon (Vaccine)               | WereGarurumon (Vaccine)                        |
+| V-mon      | V-mon (Free)         | ExVeemon (Free), _Veedramon_      | Paildramon (Free) por Jogress, _AeroVeedramon_ |
+| Wormmon    | Wormmon (Free)       | Stingmon (Free)                   | Paildramon (Free) por Jogress, _JewelBeemon_   |
+| Guilmon    | Guilmon (Virus)      | Growlmon (Virus)                  | WarGrowlmon (Virus)                            |
+| Terriermon | Terriermon (Vaccine) | Gargomon (Vaccine)                | Rapidmon (Vaccine)                             |
+| Patamon    | Patamon (Data)       | Angemon (Vaccine)                 | MagnaAngemon (Vaccine)                         |
+| Salamon    | Salamon (Vaccine)    | Gatomon (Vaccine), _BlackGatomon_ | Angewomon (Vaccine), _LadyDevimon_             |
+| _Impmon_   | _Impmon_             | _IceDevimon_                      | _Mephistomon_                                  |
 
 - Nos dados, V-mon e Wormmon aparecem como Vaccine e Virus; vale o Free do game design.
 - Nos dados, os ids da linha do Wormmon estão trocados: `dinohumon` tem o nome Stingmon (Champion) e
   `stingmon` tem o nome JewelBeemon (Ultimate). Pelos nomes, a linha é Wormmon → Stingmon → JewelBeemon,
   e o conteúdo usa ids pelos nomes. Paildramon só sai pela fusão.
-- Todas as fichas de Champion e Ultimate são provisórias.
+- O GDD chama de MagnaAngemon o que os dados chamam de HolyAngemon; o id do conteúdo segue o GDD e a
+  arte continua a dos dados.
 
 ## Interface
 

@@ -11,9 +11,9 @@ import type {
   World,
 } from '@dmi/game'
 
-// The MVP world: the Ilha File. Sheets marked approved or candidate come from the game design
-// (GDD 12.23 to 12.26); provisional ones derive from assets/shared/especies.json until the game
-// design writes them (docs/SPEC.md, Lacunas).
+// The MVP world: the Ilha File. Approved sheets come from the game design (Rookie in GDD 12.41,
+// Champion in 12.43, Ultimate in 12.44); provisional ones derive from assets/shared/especies.json
+// until the game design writes them (docs/SPEC.md, Lacunas; GAME-DESIGN-FEEDBACK DEV-09).
 
 interface Points {
   hp: number
@@ -22,39 +22,39 @@ interface Points {
   def: number
 }
 
-const REFERENCE_POINTS = 200
-
 function species(input: {
   line: string
   stage: Stage
   affinity: Affinity
-  // Stat points at level 1 and size 100; they add up to 200.
+  // Stat points at level 1 and size 100, as the game design lists them: 200 × E × F in all.
   points: Points
+  // F, the form factor: 1.5 for a Jogress (J1), 1 when omitted.
+  form?: number
+  // Energy in tenths of a point: the game design's 10 is 100 here.
   basic?: { intervalMs: number; energy: number }
   skill?: Skill
   state: DesignState
 }): SpeciesDef {
   const { hp, atk, ski, def } = input.points
+  const total = hp + atk + ski + def
   return {
     line: input.line,
     stage: input.stage,
     affinity: input.affinity,
-    distribution: {
-      hp: hp / REFERENCE_POINTS,
-      atk: atk / REFERENCE_POINTS,
-      ski: ski / REFERENCE_POINTS,
-      def: def / REFERENCE_POINTS,
-    },
+    distribution: { hp: hp / total, atk: atk / total, ski: ski / total, def: def / total },
+    ...(input.form === undefined ? {} : { form: input.form }),
     basic: { coefficient: 1, ...(input.basic ?? { intervalMs: 2000, energy: 100 }) },
     skill:
-      input.skill ?? provisionalSkill({ kind: 'damage', target: 'firstEnemy', coefficient: 2 }),
+      input.skill ?? skill(1200, 800, { kind: 'damage', target: 'firstEnemy', coefficient: 2 }),
     state: input.state,
   }
 }
 
-function provisionalSkill(effect: Effect): Skill {
-  return { executionMs: 1200, applicationMs: 800, effects: [effect] }
-}
+const skill = (executionMs: number, applicationMs: number, ...effects: [Effect, ...Effect[]]) => ({
+  executionMs,
+  applicationMs,
+  effects,
+})
 
 const points = (hp: number, atk: number, ski: number, def: number): Points => ({
   hp,
@@ -64,147 +64,372 @@ const points = (hp: number, atk: number, ski: number, def: number): Points => ({
 })
 
 const speciesList = {
-  // Approved (GDD 12.23): Pepper Breath, direct damage for 250% SKI.
+  // Rookie, approved (GDD 12.41).
+
+  // Pepper Breath: 250% SKI on the first enemy.
   agumon: species({
     line: 'agumon',
     stage: 'rookie',
     affinity: 'vaccine',
     points: points(65, 65, 35, 35),
     basic: { intervalMs: 2000, energy: 100 },
-    skill: {
-      executionMs: 1500,
-      applicationMs: 1000,
-      effects: [{ kind: 'damage', target: 'firstEnemy', coefficient: 2.5 }],
-    },
+    skill: skill(1500, 1000, { kind: 'damage', target: 'firstEnemy', coefficient: 2.5 }),
     state: 'approved',
   }),
-  // Approved (GDD 12.41, D42): Blue Blaster, DEF −30% for 4 s at the reference SKI.
+  // Blue Blaster (D42): DEF −30% on the first enemy for 4 s at the reference SKI.
   gabumon: species({
     line: 'gabumon',
     stage: 'rookie',
     affinity: 'data',
     points: points(60, 45, 65, 30),
     basic: { intervalMs: 1500, energy: 150 },
-    skill: {
-      executionMs: 1200,
-      applicationMs: 800,
-      effects: [
-        {
-          kind: 'debuff',
-          target: 'firstEnemy',
-          property: 'def',
-          magnitude: {
-            scales: 'duration',
-            intensity: 0.3,
-            durationMs: { reference: 4000, k0: 65 },
-          },
-        },
-      ],
-    },
+    skill: skill(1200, 800, {
+      kind: 'debuff',
+      target: 'firstEnemy',
+      property: 'def',
+      magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 4000, k0: 65 } },
+    }),
     state: 'approved',
   }),
-  // Approved (GDD 12.26): Veemon Headbutt, direct damage for 180% SKI.
+  // Veemon Headbutt: 180% SKI on the first enemy.
   veemon: species({
     line: 'veemon',
     stage: 'rookie',
     affinity: 'free',
     points: points(55, 55, 50, 40),
     basic: { intervalMs: 1800, energy: 120 },
-    skill: {
-      executionMs: 1400,
-      applicationMs: 900,
-      effects: [{ kind: 'damage', target: 'firstEnemy', coefficient: 1.8 }],
-    },
+    skill: skill(1400, 900, { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 }),
     state: 'approved',
   }),
-  // Approved (GDD 12.41, D41): Sticky Net slows every enemy's basics by 30% at the reference
-  // SKI, for 4 s.
+  // Sticky Net (D41): every enemy's basics 30% slower at the reference SKI, for 4 s.
   wormmon: species({
     line: 'wormmon',
     stage: 'rookie',
     affinity: 'free',
     points: points(50, 40, 75, 35),
     basic: { intervalMs: 1500, energy: 140 },
-    skill: {
-      executionMs: 1200,
-      applicationMs: 700,
-      effects: [
-        {
-          kind: 'debuff',
-          target: 'allEnemies',
-          property: 'basicRate',
-          magnitude: {
-            scales: 'intensity',
-            intensity: { reference: 0.3, k0: 75 },
-            durationMs: 4000,
-          },
-        },
-      ],
-    },
+    skill: skill(1200, 700, {
+      kind: 'debuff',
+      target: 'allEnemies',
+      property: 'basicRate',
+      magnitude: { scales: 'intensity', intensity: { reference: 0.3, k0: 75 }, durationMs: 4000 },
+    }),
     state: 'approved',
   }),
-  // Candidate (GDD 12.26): Fire Ball, direct damage for 200% SKI.
+  // Digital Hazard (D25, D37): half of natural DEF into ATK for 6 s at the reference SKI.
   guilmon: species({
     line: 'guilmon',
     stage: 'rookie',
     affinity: 'virus',
     points: points(55, 85, 30, 30),
-    basic: { intervalMs: 2000, energy: 80 },
-    skill: {
-      executionMs: 1300,
-      applicationMs: 900,
-      effects: [{ kind: 'damage', target: 'firstEnemy', coefficient: 2 }],
-    },
-    state: 'candidate',
+    basic: { intervalMs: 2200, energy: 80 },
+    skill: skill(1300, 900, {
+      kind: 'conversion',
+      fraction: 0.5,
+      durationMs: { reference: 6000, k0: 30 },
+    }),
+    state: 'approved',
   }),
-  // Approved (GDD 12.41, D43): Terrier Tornado stuns the front line for 1 s at the reference SKI.
+  // Terrier Tornado (D43): stuns the first enemy for 1 s at the reference SKI.
   terriermon: species({
     line: 'terriermon',
     stage: 'rookie',
     affinity: 'vaccine',
     points: points(55, 40, 55, 50),
     basic: { intervalMs: 1200, energy: 120 },
-    skill: {
-      executionMs: 1200,
-      applicationMs: 700,
-      effects: [
-        {
-          kind: 'control',
-          target: 'firstEnemy',
-          durationMs: { reference: 1000, k0: 55 },
-        },
-      ],
-    },
+    skill: skill(1200, 700, {
+      kind: 'control',
+      target: 'firstEnemy',
+      durationMs: { reference: 1000, k0: 55 },
+    }),
     state: 'approved',
   }),
-  // Provisional rookies; GDD 12.19 hints at heal, protection and DoT for these three.
+  // Hidden Power (GDD 12.28): heals 60% SKI on the ally with the lowest share of HP.
   patamon: species({
     line: 'patamon',
     stage: 'rookie',
     affinity: 'data',
-    points: points(52, 63, 40, 45),
-    skill: provisionalSkill({ kind: 'heal', target: 'firstAlly', coefficient: 1 }),
-    state: 'provisional',
+    points: points(50, 35, 80, 35),
+    basic: { intervalMs: 1400, energy: 160 },
+    skill: skill(1300, 900, { kind: 'heal', target: 'lowestHpAlly', coefficient: 0.6 }),
+    state: 'approved',
   }),
+  // Sacred Protection (GDD 12.28): a shield of 70% SKI on the first ally for 5 s.
   salamon: species({
     line: 'salamon',
     stage: 'rookie',
     affinity: 'vaccine',
-    points: points(48, 63, 40, 49),
-    skill: provisionalSkill({
+    points: points(65, 40, 50, 45),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(1200, 700, {
       kind: 'shield',
       target: 'firstAlly',
-      coefficient: 0.6,
+      coefficient: 0.7,
       durationMs: 5000,
     }),
-    state: 'provisional',
+    state: 'approved',
   }),
+
+  // Champion, approved (GDD 12.41 to 12.43): 300 points.
+
+  // Mega Flame: 180% SKI on every enemy.
+  greymon: species({
+    line: 'agumon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(100, 95, 55, 50),
+    basic: { intervalMs: 2100, energy: 100 },
+    skill: skill(1700, 1100, { kind: 'damage', target: 'allEnemies', coefficient: 1.8 }),
+    state: 'approved',
+  }),
+  // Fox Fire: DEF −25% on every enemy for 4.5 s at the reference SKI.
+  garurumon: species({
+    line: 'gabumon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(85, 70, 100, 45),
+    basic: { intervalMs: 1400, energy: 150 },
+    skill: skill(1300, 800, {
+      kind: 'debuff',
+      target: 'allEnemies',
+      property: 'def',
+      magnitude: { scales: 'duration', intensity: 0.25, durationMs: { reference: 4500, k0: 100 } },
+    }),
+    state: 'approved',
+  }),
+  // Vee Laser: 220% SKI on the first enemy.
+  exveemon: species({
+    line: 'veemon',
+    stage: 'champion',
+    affinity: 'free',
+    points: points(85, 85, 75, 55),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(1500, 1000, { kind: 'damage', target: 'firstEnemy', coefficient: 2.2 }),
+    state: 'approved',
+  }),
+  // Spiking Strike: ATK −30% on the first enemy at the reference SKI, for 5 s.
+  stingmon: species({
+    line: 'wormmon',
+    stage: 'champion',
+    affinity: 'free',
+    points: points(75, 65, 110, 50),
+    basic: { intervalMs: 1400, energy: 140 },
+    skill: skill(1200, 700, {
+      kind: 'debuff',
+      target: 'firstEnemy',
+      property: 'atk',
+      magnitude: { scales: 'intensity', intensity: { reference: 0.3, k0: 110 }, durationMs: 5000 },
+    }),
+    state: 'approved',
+  }),
+  // Crimson Roar (D46): its own ATK +20% at the reference SKI, for 6 s.
+  growlmon: species({
+    line: 'guilmon',
+    stage: 'champion',
+    affinity: 'virus',
+    points: points(95, 105, 45, 55),
+    basic: { intervalMs: 2300, energy: 80 },
+    skill: skill(1400, 900, {
+      kind: 'buff',
+      target: 'self',
+      property: 'atk',
+      magnitude: { scales: 'intensity', intensity: { reference: 0.2, k0: 45 }, durationMs: 6000 },
+    }),
+    state: 'approved',
+  }),
+  // Dumdum Uppercut: stuns the first enemy for 1.3 s at the reference SKI.
+  gargomon: species({
+    line: 'terriermon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(80, 60, 85, 75),
+    basic: { intervalMs: 1200, energy: 120 },
+    skill: skill(1300, 700, {
+      kind: 'control',
+      target: 'firstEnemy',
+      durationMs: { reference: 1300, k0: 85 },
+    }),
+    state: 'approved',
+  }),
+  // Heaven's Knuckle (D47): 100% SKI on the first enemy, then 35% SKI of healing on every ally.
+  angemon: species({
+    line: 'patamon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(75, 65, 110, 50),
+    basic: { intervalMs: 1400, energy: 160 },
+    skill: skill(
+      1500,
+      1000,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1 },
+      { kind: 'heal', target: 'allAllies', coefficient: 0.35 },
+    ),
+    state: 'approved',
+  }),
+  // Lightning Paw (D47): 120% SKI on the first enemy, then a shield of 35% SKI on every ally.
+  gatomon: species({
+    line: 'salamon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(95, 70, 65, 70),
+    basic: { intervalMs: 1600, energy: 120 },
+    skill: skill(
+      1300,
+      800,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.2 },
+      { kind: 'shield', target: 'allAllies', coefficient: 0.35, durationMs: 5000 },
+    ),
+    state: 'approved',
+  }),
+
+  // Ultimate, approved (GDD 12.44): 450 points, 675 for the Jogress.
+
+  // Giga Destroyer: 200% SKI on every enemy, then 100% more on the field priority.
+  metalgreymon: species({
+    line: 'agumon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(150, 140, 80, 80),
+    basic: { intervalMs: 2000, energy: 100 },
+    skill: skill(
+      1800,
+      1200,
+      { kind: 'damage', target: 'allEnemies', coefficient: 2 },
+      { kind: 'damage', target: 'priorityEnemy', coefficient: 1 },
+    ),
+    state: 'approved',
+  }),
+  // Kaiser Nail: DEF −20% on every enemy and −30% on the field priority, for 5.5 s at the
+  // reference SKI. The stronger debuff wins on the priority target, so it never stacks to −50%.
+  weregarurumon: species({
+    line: 'gabumon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(130, 105, 140, 75),
+    basic: { intervalMs: 1500, energy: 150 },
+    skill: skill(
+      1500,
+      900,
+      {
+        kind: 'debuff',
+        target: 'allEnemies',
+        property: 'def',
+        magnitude: { scales: 'duration', intensity: 0.2, durationMs: { reference: 5500, k0: 140 } },
+      },
+      {
+        kind: 'debuff',
+        target: 'priorityEnemy',
+        property: 'def',
+        magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 5500, k0: 140 } },
+      },
+    ),
+    state: 'approved',
+  }),
+  // Sting Strike: 180% SKI on the lowest EHP, repeating 20% weaker on each kill. The only
+  // Jogress, from ExVeemon and Stingmon (D49, J1).
+  paildramon: species({
+    line: 'veemon',
+    stage: 'ultimate',
+    affinity: 'free',
+    points: points(175, 190, 190, 120),
+    form: 1.5,
+    basic: { intervalMs: 1800, energy: 250 },
+    skill: skill(1600, 1000, {
+      kind: 'damage',
+      target: 'lowestEhp',
+      coefficient: 1.8,
+      chain: 0.8,
+    }),
+    state: 'approved',
+  }),
+  // Controlled Power: its own ATK +25% and DEF +7.5% at the reference SKI, both for 6 s.
+  wargrowlmon: species({
+    line: 'guilmon',
+    stage: 'ultimate',
+    affinity: 'virus',
+    points: points(145, 155, 65, 85),
+    basic: { intervalMs: 2400, energy: 80 },
+    skill: skill(
+      1600,
+      1000,
+      {
+        kind: 'buff',
+        target: 'self',
+        property: 'atk',
+        magnitude: {
+          scales: 'intensity',
+          intensity: { reference: 0.25, k0: 65 },
+          durationMs: 6000,
+        },
+      },
+      {
+        kind: 'buff',
+        target: 'self',
+        property: 'def',
+        magnitude: {
+          scales: 'intensity',
+          intensity: { reference: 0.075, k0: 65 },
+          durationMs: 6000,
+        },
+      },
+    ),
+    state: 'approved',
+  }),
+  // Golden Triangle: 80% SKI on every enemy, then stuns the one casting, else the first, for
+  // 1.5 s at the reference SKI.
+  rapidmon: species({
+    line: 'terriermon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(120, 90, 130, 110),
+    basic: { intervalMs: 1200, energy: 120 },
+    skill: skill(
+      1500,
+      900,
+      { kind: 'damage', target: 'allEnemies', coefficient: 0.8 },
+      { kind: 'control', target: 'castingEnemy', durationMs: { reference: 1500, k0: 130 } },
+    ),
+    state: 'approved',
+  }),
+  // Heaven's Gate: 120% SKI on the first enemy, then 40% SKI of healing on every ally.
+  magnaangemon: species({
+    line: 'patamon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(140, 95, 125, 90),
+    basic: { intervalMs: 1400, energy: 160 },
+    skill: skill(
+      1700,
+      1100,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.2 },
+      { kind: 'heal', target: 'allAllies', coefficient: 0.4 },
+    ),
+    state: 'approved',
+  }),
+  // Heaven's Charm: 140% SKI on the first enemy, then a shield of 40% SKI on every ally for 5 s.
+  angewomon: species({
+    line: 'salamon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(125, 105, 140, 80),
+    basic: { intervalMs: 1600, energy: 120 },
+    skill: skill(
+      1500,
+      1000,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.4 },
+      { kind: 'shield', target: 'allAllies', coefficient: 0.4, durationMs: 5000 },
+    ),
+    state: 'approved',
+  }),
+
+  // Provisional species outside the approved cast, from the data (DEV-09).
+
   impmon: species({
     line: 'impmon',
     stage: 'rookie',
     affinity: 'virus',
     points: points(47, 48, 66, 39),
-    skill: provisionalSkill({
+    skill: skill(1200, 800, {
       kind: 'dot',
       target: 'firstEnemy',
       fractionOfMaxHp: 0.02,
@@ -213,69 +438,11 @@ const speciesList = {
     }),
     state: 'provisional',
   }),
-
-  // Provisional champions.
-  greymon: species({
-    line: 'agumon',
-    stage: 'champion',
-    affinity: 'vaccine',
-    points: points(48, 57, 49, 46),
-    state: 'provisional',
-  }),
-  garurumon: species({
-    line: 'gabumon',
-    stage: 'champion',
-    affinity: 'vaccine',
-    points: points(54, 54, 46, 46),
-    state: 'provisional',
-  }),
-  exveemon: species({
-    line: 'veemon',
-    stage: 'champion',
-    affinity: 'free',
-    points: points(46, 55, 53, 46),
-    state: 'provisional',
-  }),
   veedramon: species({
     line: 'veemon',
     stage: 'champion',
     affinity: 'vaccine',
     points: points(46, 56, 51, 47),
-    state: 'provisional',
-  }),
-  stingmon: species({
-    line: 'wormmon',
-    stage: 'champion',
-    affinity: 'virus',
-    points: points(50, 55, 49, 46),
-    state: 'provisional',
-  }),
-  growlmon: species({
-    line: 'guilmon',
-    stage: 'champion',
-    affinity: 'virus',
-    points: points(49, 63, 47, 41),
-    state: 'provisional',
-  }),
-  gargomon: species({
-    line: 'terriermon',
-    stage: 'champion',
-    affinity: 'vaccine',
-    points: points(47, 64, 43, 46),
-    state: 'provisional',
-  }),
-  angemon: species({
-    line: 'patamon',
-    stage: 'champion',
-    affinity: 'vaccine',
-    points: points(52, 59, 41, 48),
-    state: 'provisional',
-  }),
-  gatomon: species({
-    line: 'salamon',
-    stage: 'champion',
-    affinity: 'vaccine',
-    points: points(49, 64, 42, 45),
     state: 'provisional',
   }),
   blackgatomon: species({
@@ -292,22 +459,6 @@ const speciesList = {
     points: points(45, 47, 64, 44),
     state: 'provisional',
   }),
-
-  // Provisional ultimates.
-  metalgreymon: species({
-    line: 'agumon',
-    stage: 'ultimate',
-    affinity: 'vaccine',
-    points: points(44, 62, 47, 47),
-    state: 'provisional',
-  }),
-  weregarurumon: species({
-    line: 'gabumon',
-    stage: 'ultimate',
-    affinity: 'vaccine',
-    points: points(52, 61, 41, 46),
-    state: 'provisional',
-  }),
   aeroveedramon: species({
     line: 'veemon',
     stage: 'ultimate',
@@ -315,46 +466,11 @@ const speciesList = {
     points: points(42, 62, 49, 47),
     state: 'provisional',
   }),
-  paildramon: species({
-    line: 'veemon',
-    stage: 'ultimate',
-    affinity: 'free',
-    points: points(45, 61, 48, 46),
-    state: 'provisional',
-  }),
   jewelbeemon: species({
     line: 'wormmon',
     stage: 'ultimate',
     affinity: 'vaccine',
     points: points(45, 62, 39, 54),
-    state: 'provisional',
-  }),
-  wargrowlmon: species({
-    line: 'guilmon',
-    stage: 'ultimate',
-    affinity: 'virus',
-    points: points(48, 56, 54, 42),
-    state: 'provisional',
-  }),
-  rapidmon: species({
-    line: 'terriermon',
-    stage: 'ultimate',
-    affinity: 'vaccine',
-    points: points(44, 60, 43, 53),
-    state: 'provisional',
-  }),
-  holyangemon: species({
-    line: 'patamon',
-    stage: 'ultimate',
-    affinity: 'vaccine',
-    points: points(50, 56, 45, 49),
-    state: 'provisional',
-  }),
-  angewomon: species({
-    line: 'salamon',
-    stage: 'ultimate',
-    affinity: 'vaccine',
-    points: points(50, 63, 41, 46),
     state: 'provisional',
   }),
   ladydevimon: species({
@@ -453,8 +569,8 @@ const starterGroups: StarterGroup[] = [
 /** The Ilha File: the MVP world the rules read. */
 export const world: World = {
   species: speciesList,
-  // Levels and chips from the data. Stingmon is Wormmon's champion and Paildramon comes only
-  // from fusion (docs/DECISIONS.md).
+  // Levels and chips from the data, provisional. Paildramon comes only from the Jogress of
+  // ExVeemon and Stingmon (GDD 12.44; docs/DECISIONS.md).
   evolutions: [
     { from: 'agumon', to: 'greymon', level: 40, chip: 'chip-fire' },
     { from: 'greymon', to: 'metalgreymon', level: 100, chip: 'chip-fire' },
@@ -471,7 +587,7 @@ export const world: World = {
     { from: 'terriermon', to: 'gargomon', level: 40, chip: 'chip-wind' },
     { from: 'gargomon', to: 'rapidmon', level: 100, chip: 'chip-steel' },
     { from: 'patamon', to: 'angemon', level: 40, chip: 'chip-wind' },
-    { from: 'angemon', to: 'holyangemon', level: 100, chip: 'chip-light' },
+    { from: 'angemon', to: 'magnaangemon', level: 100, chip: 'chip-light' },
     { from: 'salamon', to: 'gatomon', level: 40, chip: 'chip-light' },
     { from: 'salamon', to: 'blackgatomon', level: 40, chip: 'chip-light' },
     { from: 'gatomon', to: 'angewomon', level: 100, chip: 'chip-light' },

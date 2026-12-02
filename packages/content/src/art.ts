@@ -6,6 +6,7 @@ export const speciesArt: Readonly<Record<string, string>> = {
   stingmon: 'dinohumon',
   jewelbeemon: 'stingmon',
   gargomon: 'galgomon',
+  magnaangemon: 'holyangemon',
 }
 
 /**

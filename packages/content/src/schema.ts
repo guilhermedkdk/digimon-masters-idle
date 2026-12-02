@@ -70,6 +70,7 @@ const species = z.object({
     .refine(({ hp, atk, ski, def }) => Math.abs(hp + atk + ski + def - 1) < 1e-9, {
       message: 'the distribution adds up to 1',
     }),
+  form: z.number().positive().exactOptional(),
   basic: z.object({
     intervalMs: positiveMs,
     energy: z.number().int().min(0),

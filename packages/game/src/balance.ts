@@ -6,7 +6,6 @@ import type { Grade, Stage } from './types'
 export const BASE_BUDGET = 200 // approved (GDD 11, O1)
 export const GROWTH_K = 50 // approved (P2)
 export const GROWTH_EXPONENT = 1.5 // approved (P2)
-export const FORM_MULTIPLIER = 1 // approved for every MVP form (E6)
 
 export const ELN_LINEAR_LIMIT = 1.8 // approved (H13): F(r) = r up to here
 export const ELN_SOFT_WIDTH = 0.2 // approved (H13): how fast F bends toward its asymptote of 2
