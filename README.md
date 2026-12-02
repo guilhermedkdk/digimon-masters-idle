@@ -2,6 +2,8 @@
 
 Jogo idle de navegador no mundo de Digimon, projeto de fã. O que o jogo faz está em
 [`docs/SPEC.md`](docs/SPEC.md) e como o código se organiza em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Como o trabalho se divide entre desenvolvimento e game design, para pessoas e agentes, está no
+[`AGENTS.md`](AGENTS.md).
 
 ## Requisitos
 

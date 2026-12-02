@@ -1,0 +1,3 @@
+# Frozen game-design revisions up to 0.39: kept for history, hidden from default searches (rg, agents)
+# so an outdated rule never shows up as a match. Search them with `rg --no-ignore`.
+docs/game-design/archive/

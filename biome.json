@@ -12,7 +12,8 @@
       "!apps/server/drizzle",
       "!packages/content/src/sprites.json",
       "!apps/web/DESIGN.md",
-      "!apps/web/.impeccable"
+      "!apps/web/.impeccable",
+      "!.agents"
     ]
   },
   "formatter": {
