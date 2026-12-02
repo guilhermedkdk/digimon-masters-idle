@@ -10,7 +10,8 @@
       "**",
       "!docs/game-design",
       "!apps/server/drizzle",
-      "!packages/content/src/sprites.json"
+      "!packages/content/src/sprites.json",
+      "!.agents"
     ]
   },
   "formatter": {

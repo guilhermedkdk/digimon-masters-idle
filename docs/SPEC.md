@@ -38,7 +38,11 @@ As regras vêm de `docs/game-design/Digimon_Game_Design_Consolidado.md` (o GDD) 
 `docs/game-design/Digimon_Formulas_Universais_Transicao.md` (as fórmulas). Quando eles e este documento
 discordam, vale a revisão mais recente do game design, e este documento é corrigido. O que o game
 design não define segue as decisões do responsável registradas aqui. O que ninguém definiu é
-**provisório** e está nas Lacunas.
+**provisório** e está nas Lacunas. Furo, ambiguidade ou valor que falta vira item em
+`docs/GAME-DESIGN-FEEDBACK.md`, que o game design responde numa revisão.
+
+**Revisão seguida:** GDD e fórmulas 0.22. A 0.40 chegou em 2026-12-02 e a conformidade ainda não foi
+feita; até ela, onde a 0.40 diverge, a SPEC e o código seguem a 0.22.
 
 ## Checklist
 
