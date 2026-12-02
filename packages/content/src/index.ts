@@ -7,5 +7,5 @@ export {
   type SpriteStrip,
   sprites,
 } from './sprites'
-export { texts } from './texts'
+export { fill, texts } from './texts'
 export { world } from './world'

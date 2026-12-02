@@ -1,8 +1,11 @@
 export {
+  BOSS_COOLDOWN_MS,
+  DATA_PER_EXCHANGE,
   dismissPrice,
   EGG_LIMIT,
   eggPrice,
   experienceToNext,
+  FUSION_BITS,
   POTION_PRICE,
   SECOND_TAMER_LEVEL,
 } from './balance'
@@ -19,7 +22,7 @@ export {
   upgradeEgg,
 } from './eggs'
 export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
-export { settleFarm } from './farm'
+export { nextFarmBattle, settleFarm } from './farm'
 export { openMaps } from './progression'
 export { growth, maxHp, naturalStats } from './stats'
 export type {

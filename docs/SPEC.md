@@ -16,7 +16,7 @@ e mapas mais difíceis.
 Inspirações: Digimon Masters Online (ovos, aprimoramento, Tamers, mapas por nível), Digimon World e
 Digimon Story: Cyber Sleuth / Hacker's Memory.
 
-Acessibilidade é requisito, não acabamento: celular primeiro, no navegador, e pouca memória. O jogo
+Acessibilidade é requisito, não acabamento: PC e celular, no navegador, e pouca memória. O jogo
 tem de rodar num PC fraco e num celular com pouca RAM.
 
 Time: desenvolvimento (com Claude) e game design. O game design é dono das regras e dos números; o
@@ -67,10 +67,10 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Entrar com Discord, lista de convidados, criar conta com grupo inicial e Tamer                       | 4    | `account.test.ts` (Discord falso)                                                                                  |
 | [x] | Equipe, coleção, ovos, evolução, fusão, farm e chefe pela API, com acerto a cada requisição          | 4    | `farm.test.ts`, `collection.test.ts`, `boss.test.ts` (servidor)                                                    |
 | [x] | Preparo dos assets: 2 direções, tamanho de tela, WebP e manifesto                                    | 5    | `frames.test.ts`, `sheet.test.ts`, `sprites.test.ts`                                                               |
-| [ ] | Telas no celular: Hub, mapas, equipe, coleção, ovos, Tamers, chefe e créditos                        | 6    |                                                                                                                    |
-| [ ] | Encenação em PixiJS com carga sob demanda, poucos quadros por segundo e pausa com a aba escondida    | 6    |                                                                                                                    |
-| [ ] | Memória por Digimon na tela dentro do limite, medida no navegador                                    | 6    |                                                                                                                    |
-| [ ] | Resumo "enquanto você esteve fora" ao voltar                                                         | 6    |                                                                                                                    |
+| [x] | Telas no celular: Hub, mapas, equipe, coleção, ovos, Tamers, chefe e créditos                        | 6    | `App.test.tsx`; conferidas no navegador em 1440×900 e 390×844, sem estouro lateral                                 |
+| [x] | Encenação em PixiJS com carga sob demanda, poucos quadros por segundo e pausa com a aba escondida    | 6    | `staging.test.ts`, `sprites.test.ts`; 30 quadros por segundo, conferida no navegador                               |
+| [x] | Memória por Digimon na tela dentro do limite, medida no navegador                                    | 6    | Medida no navegador: uns 0,7 MB por Digimon no farm, 2,3 MB no chefe (Arte e leveza)                               |
+| [x] | Resumo "enquanto você esteve fora" ao voltar                                                         | 6    | `scene.test.ts`, `App.test.tsx`                                                                                    |
 | [ ] | No ar para os testers do Alfa 1                                                                      | 7    |                                                                                                                    |
 
 ## Conta e acesso
@@ -259,11 +259,15 @@ evolução vêm de `assets/shared/especies.json`, com as exceções do game desi
 ## Interface
 
 - Só pt-BR no MVP. Todo texto de interface fica centralizado no conteúdo, pronto para tradução.
-- Celular primeiro, no navegador, e confortável no desktop.
-- Telas: entrar; criar conta (grupo inicial, Tamer e apelido); Hub (loja de poções, Tamers, cura);
-  mapas, com o farm sempre visível; equipe; coleção, com a ficha do Digimon (atributos, tamanho,
-  afinidade e evoluções); ovos (Data, troca, aprimoramento e incubadora); itens; chefe; fusão; créditos;
-  e o resumo da volta.
+- No navegador, no PC e no celular. A cena principal é o jogo aberto num canto do monitor, olhado de
+  relance; no celular tudo funciona, com a batalha no topo e a navegação numa barra embaixo.
+- Telas: entrar; criar conta (grupo inicial, Tamer e apelido); e o jogo, com a batalha do farm sempre à
+  vista e os painéis de Tamer, recursos (bits, poções, proteções, Data, chips e itens), equipe com HP,
+  registro do farm, próxima ação, incubadora e poções (limite e loja).
+- Sob a batalha abrem as telas de equipe; coleção, com a ficha do Digimon (atributos, tamanho,
+  afinidade e evoluções), a dispensa e a fusão; ovos (troca de Data, aprimoramento e incubação);
+  Tamers; mapas, com o Hub, o farm e o chefe; e créditos.
+- O registro do farm abre com o resumo de enquanto você esteve fora e soma o que a sessão rendeu.
 - A tela de créditos diz que é um projeto de fã e nomeia os detentores dos direitos. O texto final é do
   responsável.
 
@@ -279,7 +283,9 @@ evolução vêm de `assets/shared/especies.json`, com as exceções do game desi
 - A batalha desenha com poucos quadros por segundo e para quando a aba fica escondida.
 - Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original. O
   preparo chega a 1,13 MB em média numa batalha de farm, com máximo de 2,76 MB no WarGrowlmon; a
-  skill só carrega na batalha de chefe. A medida no navegador vem na fase 6.
+  skill só carrega na batalha de chefe. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três
+  Digimon de uma batalha de farm (uns 0,7 MB cada) e 2,3 MB na de chefe, com a skill; com a equipe no
+  Hub, o cache fica vazio.
 - O ângulo de visão está em aberto no game design; o provisório é a diagonal.
 - Tamers sem sprite em `assets/img/tamer` usam um sprite genérico até a arte chegar (Lacunas).
 
@@ -354,7 +360,7 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
    recursos e o conteúdo da Ilha File com esquema validado.
 4. **Servidor:** banco, Discord, lista de convidados, conta com grupo inicial e todas as rotas do jogo.
 5. **Assets:** o script de preparo, o manifesto e a medição de memória.
-6. **Cliente:** telas em React no celular, encenação em PixiJS, resumo da volta e créditos.
+6. **Cliente:** telas em React no PC e no celular, encenação em PixiJS, resumo da volta e créditos.
 7. **Alfa 1:** hospedagem e os testers jogando.
 
 ## Roteiro depois do MVP

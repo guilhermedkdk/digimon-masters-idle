@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { settleFarm } from '../src'
+import { nextFarmBattle, settleFarm } from '../src'
 import { digimon, farm, testWorld } from './world'
 
 // A level-30 Agumon (129 HP) fells a level-1 Gabumon with its first basic, at 2 s, after taking
@@ -130,4 +130,24 @@ test('the resource map drops chips and protections instead of Data', () => {
   expect(chipCount).toBeLessThan(55)
   expect(protections).toBeGreaterThan(8)
   expect(protections).toBeLessThan(38)
+})
+
+test('the next farm battle is the one the settlement will apply', () => {
+  const start = farm()
+  const next = nextFarmBattle({ farm: start, world: testWorld, seed: 'farm-1' })
+
+  expect(next).toMatchObject({
+    startsAt: 0,
+    index: 0,
+    enemy: { species: 'gabumon', level: 1 },
+    log: { outcome: 'victory', endMs: 2000 },
+  })
+  const settled = settleFarm({ farm: start, now: 2000, world: testWorld, seed: 'farm-1' })
+  expect(settled.farm.team[0]?.hp).toBe(next?.log.end.allies[0])
+})
+
+test('a stopped farm has no next battle', () => {
+  expect(
+    nextFarmBattle({ farm: farm({ status: 'stopped' }), world: testWorld, seed: 'farm-1' }),
+  ).toBeNull()
 })
