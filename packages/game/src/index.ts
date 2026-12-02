@@ -1,8 +1,10 @@
 export {
+  BOSS_COOLDOWN_MS,
   dismissPrice,
   EGG_LIMIT,
   eggPrice,
   experienceToNext,
+  FUSION_BITS,
   POTION_PRICE,
   SECOND_TAMER_LEVEL,
 } from './balance'
