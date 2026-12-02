@@ -68,6 +68,11 @@ Cada item segue este formato:
 - **O que acontece:** B1 a B5 aprovam bosses que aparecem ao acaso pelo tempo de farm, lutam com
   skills e dão drops extras; a vitória volta ao farm, e a derrota, só por desistência ou equipe toda
   caída, volta à área inicial. Sem os números e a transição, o jogo não consegue implementá-los.
+  Na fase 7, com o Champion do mapa como boss, a luta dura de 2 a 7 s e a barra de energia, que leva
+  uns 10 s de básicos para encher, nunca enche: nenhuma skill sai, em nenhuma dupla inicial com
+  nenhum Tamer, nem contra um Ultimate como boss. As fixtures da 0.27 usavam boss com HP 400, umas 6
+  vezes o HP de um inimigo comum. E uma dupla que chega ferida do farm (Patamon com 13 de 50) perde
+  para o Greymon nível 1 e volta ao Hub.
 - **O que o GDD diz:** 12.30 (B1 a B3) e 12.32 (B4 e B5). A 12.30 lista como pendentes a frequência,
   o relógio (tempo ativo e pausas), a transição, HP e efeitos na entrada, poções, offline, drops e as
   fichas dos bosses.
@@ -81,9 +86,9 @@ Cada item segue este formato:
   vitória rende 50 de Data da linha, 10 vezes a experiência e os bits de um inimigo do mesmo nível, 25%
   de chance de um chip, e a primeira abre o mapa seguinte. Poções valem no intervalo seguinte, como no
   farm.
-- **Pergunta:** frequência e relógio do encontro; espécies, níveis e fichas por mapa; drops; o que
-  acontece com HP, efeitos e poções na entrada e na saída. A vitória sobre o boss intermitente pode
-  continuar abrindo o mapa seguinte?
+- **Pergunta:** frequência e relógio do encontro; espécies, níveis e fichas por mapa, com HP e dano
+  que deixem a barra encher e as skills saírem; drops; o que acontece com HP, efeitos e poções na
+  entrada e na saída. A vitória sobre o boss intermitente pode continuar abrindo o mapa seguinte?
 - **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
   não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
 
@@ -97,7 +102,7 @@ Cada item segue este formato:
   aquisição/fusão".
 - **O que o jogo faz hoje:** ExVeemon + Stingmon, ambos no nível da evolução para Ultimate, mais
   1.000 bits, viram Paildramon; os dois são consumidos; tamanho e nível são a média, arredondada para
-  baixo; `F = 1`.
+  baixo. Desde a fase 7, a ficha do Paildramon tem `F = 1,5` (J1).
 - **Pergunta:** as regras de aquisição da Jogress. Até elas chegarem, o alfa mantém a fusão provisória
   (com F = 1,5) ou a desliga?
 
@@ -109,8 +114,9 @@ Cada item segue este formato:
   sempre.
 - **O que o GDD diz:** 12.30: um limite computacional de simulação registra censura ou impasse, nunca
   derrota automática no jogo. Não diz o que o jogo faz com o impasse.
-- **O que o jogo faz hoje:** 120 s sem vencedor contam como derrota (Lacunas, Duração máxima da
-  batalha).
+- **O que o jogo faz hoje (fase 7):** a sugestão abaixo, como provisório. Em 120 s sem vencedor a
+  batalha termina em impasse, não rende nada e o farm segue para a seguinte; vale também para o boss
+  (Lacunas, Duração máxima da batalha).
 - **Pergunta:** o que acontece num impasse: a batalha termina sem vencedor e sem recompensa e a
   seguinte começa, a equipe volta à área inicial, ou outra coisa? E depois de quanto tempo?
 - **Sugestão do desenvolvimento:** impasse em 120 s, sem vencedor e sem recompensa, e o farm segue para
@@ -123,9 +129,10 @@ Cada item segue este formato:
 - **O que o GDD diz:** 12.32 (C15): ao interromper a skill, cancela o efeito pendente e a janela do
   slot fica reservada até o término original. 12.43: resolver dano antes do suporte e aplicar o suporte
   mesmo depois que o último inimigo cai é convenção experimental, não aprovada.
-- **O que o jogo faz hoje:** se o executor cai, a skill seguinte começa na hora; quem está controlado
-  tem a skill pulada; uma skill já iniciada continua sob controle (Lacunas, Executor que cai e
-  Controle).
+- **O que o jogo faz hoje (fase 7):** se o executor cai, o efeito pendente é cancelado e a janela
+  fica reservada, como numa interrupção; quem ainda está controlado na sua vez tem a skill pulada; as
+  híbridas seguem a convenção da 12.43 (Lacunas, Executor que cai, Controle e Skill com vários
+  efeitos).
 - **Pergunta:** a janela reservada de C15 vale também quando o executor é derrotado, e não só
   interrompido? Um aliado ainda atordoado na vez dele é pulado ou a sequência espera? A convenção das
   híbridas (dano antes do suporte, suporte mesmo sem inimigo vivo) vira regra?
@@ -139,8 +146,10 @@ Cada item segue este formato:
   morra no mesmo impacto; dentro da equipe, ordenar por frequência efetiva e depois por slot é
   critério candidato. A prioridade entre tipos de evento (skill, expiração, básico) e a energia de um
   básico sem alvo válido seguem pendentes; o excedente da barra está em aberto na 4.1.
-- **O que o jogo faz hoje:** aliados antes de inimigos; num lado, a sequência antes dos básicos;
-  depois o slot. O excedente ao encher a barra é descartado (Lacunas, Empate e Energia).
+- **O que o jogo faz hoje (fase 7):** cada lado resolve a sequência e o DoT, aliados primeiro; depois
+  todos os básicos prontos, aliados primeiro e, na mesma equipe, maior frequência efetiva e depois menor
+  slot, como no critério candidato. Se a barra enche, os básicos restantes do lado naquele instante
+  ficam suspensos, e o excedente é descartado (Lacunas, Empate no mesmo milissegundo e Energia).
 - **Pergunta:** a ordem entre tipos de evento no mesmo instante; se o critério candidato dentro da
   equipe vira regra; se o básico sem alvo gera energia; o que fazer com o excedente da barra.
 
@@ -150,7 +159,11 @@ Cada item segue este formato:
 - **O que acontece:** as fichas aprovadas trazem efeitos que se cruzam de jeitos que o GDD não fecha.
 - **O que o GDD diz:** 12.44: o empate de EHP na cadeia do Paildramon e o desempate entre vários casts
   elegíveis do Rapidmon estão pendentes; os modificadores dependentes de estado também.
-- **O que o jogo faz hoje:** nada; esses efeitos ainda não existem no motor.
+- **O que o jogo faz hoje (fase 7):** empate de EHP ou de % de HP fica com o menor slot, também na
+  cadeia do Paildramon; o Rapidmon mira o inimigo com skill ainda não aplicada, e como cada lado
+  executa uma skill por vez nunca há dois candidatos (sem nenhum, mira o primeiro inimigo vivo); a
+  conversão do Digital Hazard entra antes dos +8% do Tai, e o debuff de DEF multiplica a DEF já
+  convertida (Lacunas, Alvos e Combinação de buff e debuff).
 - **Pergunta:** como desempatar o EHP na cadeia do Paildramon e os casts do Rapidmon; como o Digital
   Hazard (50% da DEF natural vira ATK) se combina com debuff de DEF e com os +8% de ATK do Tai.
 
@@ -167,6 +180,16 @@ Cada item segue este formato:
   inimigos do mapa 4.
 - **Pergunta:** essas espécies ficam no MVP como conteúdo provisório (inimigos, ramos extras) ou
   saem?
+
+### DEV-10 · Bônus de Matt no DoT
+
+- **Origem:** fase 7, 2026-12-02.
+- **O que acontece:** Matt dá +20% de dano contra alvos com debuff (12.35). O DoT é dano periódico
+  que pode cair num alvo debuffado, e o GDD não diz se o bônus vale para ele.
+- **O que o GDD diz:** 12.35 aprova a passiva sem separar básico, skill e DoT.
+- **O que o jogo faz hoje (provisório):** o bônus vale para todo dano da equipe contra alvo com
+  debuff, inclusive DoT (Lacunas, Matt e o DoT).
+- **Pergunta:** o bônus de Matt vale para o DoT?
 
 ## Encerrados
 

@@ -1,5 +1,28 @@
 # Decisões e aprendizados
 
+### 2026-12-02 — O boss intermitente é sorteado no farm, e o nulo também é um sorteio
+
+**Armadilha:** sortear o próximo boss na rota que manda a equipe ao mapa. O cliente refaz a batalha
+corrente com `nextFarmBattle` antes de o servidor guardar qualquer coisa, e uma conta parada no Hub não
+pode ter boss marcado.
+**Regra:** `farms.next_boss_at` nulo quer dizer "sorteie a partir da próxima batalha", com a semente
+`<farm>:boss:<índice>`; o motor resolve o nulo igual no servidor e no cliente, e o acerto grava o valor.
+Trocar de mapa e ir ao Hub zeram o campo; trocar equipe ou Tamer não. O boss ocupa um índice de
+batalha como qualquer outra.
+**Onde:** `bossTime` em `packages/game/src/farm.ts`; `apps/server/src/game/routes.ts`.
+
+### 2026-12-02 — Boss no menor nível do mapa, e a barra que nunca enche
+
+**Armadilha:** o Greymon nível 10 da fase 3 aparecendo sozinho no farm. Metade das duplas iniciais só
+vence perto do nível 10 da equipe, e cada derrota manda a equipe ao Hub e para o farm, inclusive
+offline. Mesmo no menor nível, a luta de boss dura menos que os ~10 s que a barra leva para encher, e
+nenhuma skill sai (DEV-03).
+**Regra:** o boss fica no menor nível do mapa até o game design definir as fichas; o teste do conteúdo
+garante que toda dupla inicial, com qualquer Tamer, vence o primeiro boss com HP cheio. Para ver uma
+skill na tela, desacelere o relógio da página com um `initScript` que reescreve `Date.now` e baixe o
+`ENERGY_CAPACITY` só na cópia local, sem commit.
+**Onde:** `packages/content/src/world.ts`, `packages/content/test/world.test.ts`.
+
 ### 2026-12-02 — O AGENTS.md é a fonte; o CLAUDE.md só importa
 
 **Armadilha:** apontar o `CLAUDE.md` para o `AGENTS.md` com um link em markdown. O Claude Code não
@@ -52,6 +75,8 @@ o Data aparecem nos recursos enquanto a batalha ainda está sendo encenada.
 **Regra:** o cliente só acerta o relógio com a resposta; o estado novo chega pelo `me()` que roda
 quando a encenação termina.
 **Onde:** `fightBoss` e `onEnd` em `apps/web/src/game/Game.tsx`.
+**Substituída em 2026-12-02:** o boss passou a vir no farm, encenado como as outras batalhas, e a
+rota `POST /api/boss` saiu.
 
 ### 2026-12-01 — Supressão do Biome não pega atributo JSX
 

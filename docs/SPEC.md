@@ -41,8 +41,7 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 **provisório** e está nas Lacunas. Furo, ambiguidade ou valor que falta vira item em
 `docs/GAME-DESIGN-FEEDBACK.md`, que o game design responde numa revisão.
 
-**Revisão seguida:** GDD e fórmulas 0.22. A 0.40 chegou em 2026-12-02 e a conformidade ainda não foi
-feita; até ela, onde a 0.40 diverge, a SPEC e o código seguem a 0.22.
+**Revisão seguida:** GDD e fórmulas 0.40, conferidas na fase 7 (2026-12-02).
 
 ## Checklist
 
