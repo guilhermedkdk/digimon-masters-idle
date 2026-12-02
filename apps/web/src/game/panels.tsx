@@ -110,7 +110,7 @@ export function PhoneStrip({ state }: { state: GameState }) {
     return digimon ? [digimon] : []
   })
   return (
-    <section className="phone-strip" aria-label={texts.ui.team.summary}>
+    <section className="panel phone-strip" aria-label={texts.ui.team.summary}>
       <ul className="strip-team">
         {team.map((digimon) => (
           <li key={digimon.id} className={digimon.hp === 0 ? 'fallen' : ''}>
@@ -125,11 +125,15 @@ export function PhoneStrip({ state }: { state: GameState }) {
       </ul>
       <p className="strip-resources numeric">
         <span>
-          <Icon name="bits" /> {formatNumber(state.account.bits)}
+          <Icon name="bits" />
+          <span className="visually-hidden">{texts.ui.resources.bits}</span>{' '}
+          {formatNumber(state.account.bits)}
         </span>
         {Object.entries(state.data).map(([line, amount]) => (
           <span key={line}>
-            <Portrait species={line} height={20} /> {formatNumber(amount)}
+            <Portrait species={line} height={20} />
+            <span className="visually-hidden">Data {texts.species[line]}</span>{' '}
+            {formatNumber(amount)}
           </span>
         ))}
       </p>

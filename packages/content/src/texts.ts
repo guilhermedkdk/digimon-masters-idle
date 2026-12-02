@@ -252,6 +252,7 @@ const ui = {
     incubate: 'Chocar',
     sell: 'Vender por {bits}',
     range: 'Tamanho {min}–{max}%',
+    item: '{count} item',
     items: '{count} itens',
     outcome: {
       success: 'Subiu um nível!',

@@ -331,7 +331,9 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
                     <span className="numeric muted">+{egg.upgrade}</span>
                   </div>
                   <span className="numeric muted">{fill(texts.ui.eggs.range, range)}</span>
-                  <span className="muted small">{fill(texts.ui.eggs.items, { count: items })}</span>
+                  <span className="muted small">
+                    {fill(items === 1 ? texts.ui.eggs.item : texts.ui.eggs.items, { count: items })}
+                  </span>
                   <div className="egg-actions">
                     <button
                       className="button button-small"
