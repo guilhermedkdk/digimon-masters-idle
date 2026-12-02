@@ -127,7 +127,8 @@ batalha, experiência, Data, grade ou tamanho; só escolhas.
 - A batalha é um componente injetado no `App` (`Battle`): `PixiBattle` no navegador, um substituto nos
   testes, porque o jsdom não desenha. A cena vem de `battle/scene.ts`: `nextFarmBattle` refaz com a
   mesma semente a batalha que o servidor vai acertar, de farm ou de chefe. A cada quadro, o `PixiBattle` pede a `frameAt` (lógica pura e testada) a pose, o HP, a
-  energia e os efeitos de cada lutador no instante do servidor.
+  energia e os efeitos de cada lutador no instante do servidor. Todo tempo vem do registro, como o
+  fim da janela de cada skill, e o cliente não recalcula nada pela ficha.
 - Leveza:
   - o carregador de sprites conta referências, carrega a textura quando um Digimon aparece e a destrói
     quando ninguém mais usa;

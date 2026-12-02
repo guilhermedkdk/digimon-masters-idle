@@ -18,10 +18,9 @@ const duel = simulateBattle({
 })
 const ally = { side: 'ally', slot: 1 } as const
 const enemy = { side: 'enemy', slot: 1 } as const
-const noSkill = () => 0
 
 test('before anything happens every fighter idles at full HP', () => {
-  const frame = frameAt({ log: duel, atMs: 500, skillMs: noSkill })
+  const frame = frameAt({ log: duel, atMs: 500 })
 
   expect(frame.fighters).toEqual([
     { ref: ally, hp: 65, maxHp: 65, pose: 'idle', poseStartedAt: 0, marks: [] },
@@ -33,21 +32,21 @@ test('before anything happens every fighter idles at full HP', () => {
 })
 
 test('an attacker winds up just before its hit lands, and the damage floats for a moment', () => {
-  const winding = frameAt({ log: duel, atMs: 1400, skillMs: noSkill })
+  const winding = frameAt({ log: duel, atMs: 1400 })
   expect(winding.fighters[1]).toMatchObject({ pose: 'hit', poseStartedAt: 1250, hp: 60 })
   expect(winding.fighters[0]).toMatchObject({ hp: 65 })
 
-  const landed = frameAt({ log: duel, atMs: 1600, skillMs: noSkill })
+  const landed = frameAt({ log: duel, atMs: 1600 })
   expect(landed.fighters[0]).toMatchObject({ hp: 34, pose: 'idle' })
   expect(landed.floats).toEqual([{ target: ally, amount: 31, kind: 'damage', age: 100 }])
 
-  expect(frameAt({ log: duel, atMs: 2600, skillMs: noSkill }).floats).toEqual([
+  expect(frameAt({ log: duel, atMs: 2600 }).floats).toEqual([
     { target: enemy, amount: 33, kind: 'damage', age: 600 },
   ])
 })
 
 test('a fallen fighter plays its fall from the moment of defeat, and the battle is over', () => {
-  const frame = frameAt({ log: duel, atMs: 4300, skillMs: noSkill })
+  const frame = frameAt({ log: duel, atMs: 4300 })
 
   expect(frame.fighters[1]).toMatchObject({ hp: 0, pose: 'fall', poseStartedAt: 4000 })
   expect(frame.over).toBe(true)
@@ -77,11 +76,9 @@ test('in a boss battle the bar fills and a skill holds its pose for its executio
     throw new Error('no skill')
   const { side, slot } = skillStart.fighter
   const index = side === 'ally' ? slot - 1 : boss.start.allies.length + slot - 1
-  const skillMs = () => 1500
-
-  const before = frameAt({ log: boss, atMs: skillStart.atMs - 1, skillMs })
+  const before = frameAt({ log: boss, atMs: skillStart.atMs - 1 })
   expect(before.energy[side]).toBe(lastEnergy.energy)
-  const during = frameAt({ log: boss, atMs: skillStart.atMs + 1000, skillMs })
+  const during = frameAt({ log: boss, atMs: skillStart.atMs + 1000 })
   expect(during.fighters[index]).toMatchObject({ pose: 'skill', poseStartedAt: skillStart.atMs })
   expect(during.energy[side]).toBe(0)
 })
@@ -99,10 +96,10 @@ function logOf(events: BattleLog['events']): BattleLog {
 
 test('an interrupted skill drops its pose at the interruption', () => {
   const log = logOf([
-    { kind: 'skillStart', atMs: 1000, fighter: ally },
+    { kind: 'skillStart', atMs: 1000, fighter: ally, endsAtMs: 2500 },
     { kind: 'interrupt', atMs: 1300, fighter: ally },
   ])
-  const at = (atMs: number) => frameAt({ log, atMs, skillMs: () => 1500 }).fighters[0]?.pose
+  const at = (atMs: number) => frameAt({ log, atMs }).fighters[0]?.pose
 
   expect(at(1200)).toBe('skill')
   expect(at(1400)).toBe('idle')
@@ -145,8 +142,7 @@ test('each effect marks its fighter while it lasts, and a shield until it is spe
       hp: 95,
     },
   ])
-  const marks = (atMs: number) =>
-    frameAt({ log, atMs, skillMs: noSkill }).fighters.map((fighter) => fighter.marks)
+  const marks = (atMs: number) => frameAt({ log, atMs }).fighters.map((fighter) => fighter.marks)
 
   expect(marks(800)).toEqual([
     ['buff', 'shield', 'conversion'],
@@ -157,7 +153,7 @@ test('each effect marks its fighter while it lasts, and a shield until it is spe
     ['debuff', 'dot'],
   ])
   expect(marks(2500)).toEqual([['buff', 'conversion'], []])
-  expect(frameAt({ log, atMs: 800, skillMs: noSkill }).floats).toEqual([
+  expect(frameAt({ log, atMs: 800 }).floats).toEqual([
     { target: ally, amount: 20, kind: 'shield', age: 100 },
   ])
 })

@@ -68,12 +68,20 @@ test('Ken cuts 20% from the execution and the application of the team skills', (
       enemies: [fighter(virusTarget)],
       ...(tamer ? { tamer } : {}),
     })
-  const starts = (log: BattleLog) =>
-    log.events.flatMap((event) => (event.kind === 'skillStart' ? [event.atMs] : [])).slice(0, 2)
+  const windows = (log: BattleLog) =>
+    log.events
+      .flatMap((event) => (event.kind === 'skillStart' ? [[event.atMs, event.endsAtMs]] : []))
+      .slice(0, 2)
 
-  expect(starts(run())).toEqual([7200, 8600])
+  expect(windows(run())).toEqual([
+    [7200, 8600],
+    [8600, 9800],
+  ])
   const ken = run({ kind: 'skillSpeed', bonus: 0.2 })
-  expect(starts(ken)).toEqual([7200, 8320])
+  expect(windows(ken)).toEqual([
+    [7200, 8320],
+    [8320, 9280],
+  ])
   expect(skillHit(ken)).toMatchObject({ atMs: 7920 })
 })
 

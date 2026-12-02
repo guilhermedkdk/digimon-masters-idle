@@ -146,11 +146,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
   }
 
   const battleTime = Math.max(0, refs.callbacks.serverNow() - current.startsAt)
-  const frame = frameAt({
-    log: current.log,
-    atMs: battleTime,
-    skillMs: (ref) => current.skillMs[refKey(ref)] ?? 0,
-  })
+  const frame = frameAt({ log: current.log, atMs: battleTime })
   if (frame.over && refs.ended.current !== current.key) {
     refs.ended.current = current.key
     refs.callbacks.onEnd(current.key)

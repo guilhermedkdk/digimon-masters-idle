@@ -315,13 +315,14 @@ export function simulateBattle(input: {
     // Ken shortens both the execution and the instant the effects land (GDD 12.35).
     const pace = 1 - bonus(fighter, 'skillSpeed')
     const { applicationMs, executionMs } = fighter.sheet.skill
+    const endsAt = now + Math.round(executionMs * pace)
     side.current = {
       fighter,
       appliesAt: now + Math.round(applicationMs * pace),
-      endsAt: now + Math.round(executionMs * pace),
+      endsAt,
       applied: false,
     }
-    events.push({ kind: 'skillStart', atMs: now, fighter: fighter.ref })
+    events.push({ kind: 'skillStart', atMs: now, fighter: fighter.ref, endsAtMs: endsAt })
   }
 
   function applyEffect(source: Fighter, effect: Effect) {

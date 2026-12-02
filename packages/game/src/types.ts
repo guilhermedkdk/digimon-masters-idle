@@ -235,7 +235,8 @@ export type BattleEvent =
   | { kind: 'defeat'; atMs: number; fighter: FighterRef }
   /** A side's bar after a change, in tenths of a point. Boss battles only. */
   | { kind: 'energy'; atMs: number; side: Side; energy: number }
-  | { kind: 'skillStart'; atMs: number; fighter: FighterRef }
+  /** A skill begins; its window, already paced by the Tamer, ends at `endsAtMs`. */
+  | { kind: 'skillStart'; atMs: number; fighter: FighterRef; endsAtMs: number }
   /** A stun cut the running skill: what it had not applied yet is lost, its window stays (C15). */
   | { kind: 'interrupt'; atMs: number; fighter: FighterRef }
 

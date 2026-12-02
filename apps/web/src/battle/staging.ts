@@ -64,13 +64,8 @@ function marksOf(past: BattleEvent[], ref: FighterRef, atMs: number): Mark[] {
 /**
  * The battle as it stands at `atMs` of battle time: each fighter's HP and pose, each side's
  * energy and the numbers still floating. Pure, so the same log and instant always draw the same.
- * `skillMs` is how long a fighter's skill execution lasts.
  */
-export function frameAt(input: {
-  log: BattleLog
-  atMs: number
-  skillMs: (ref: FighterRef) => number
-}): Frame {
+export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
   const { log, atMs } = input
   const past = log.events.filter((event) => event.atMs <= atMs)
   const refs: FighterRef[] = [
@@ -100,7 +95,7 @@ export function frameAt(input: {
       (event) =>
         (event.kind === 'skillStart' || event.kind === 'interrupt') && sameRef(event.fighter, ref),
     )
-    if (skill?.kind === 'skillStart' && atMs < skill.atMs + input.skillMs(ref)) {
+    if (skill?.kind === 'skillStart' && atMs < skill.endsAtMs) {
       return { ...base, pose: 'skill', poseStartedAt: skill.atMs }
     }
 

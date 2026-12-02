@@ -109,8 +109,8 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
     (event) => event.kind === 'skillStart' && event.fighter.side === 'ally',
   )
   expect(alliedSkillStarts.slice(0, 2)).toEqual([
-    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 } },
-    { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 } },
+    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 }, endsAtMs: 8700 },
+    { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 }, endsAtMs: 10_200 },
   ])
 
   // Blue Blaster cuts DEF 50 → 35 for 4 s at SKI 65 (D42), so mitigation drops to 42% and
@@ -184,7 +184,7 @@ test('an executor that falls mid-skill loses its effect, and its window stays re
       !(event.kind === 'hit' && event.atMs === 7500),
   )
   expect(duringSequence).toEqual([
-    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 } },
+    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 }, endsAtMs: 8700 },
     expect.objectContaining({
       kind: 'hit',
       atMs: 8000,
@@ -195,7 +195,7 @@ test('an executor that falls mid-skill loses its effect, and its window stays re
     { kind: 'defeat', atMs: 8000, fighter: { side: 'ally', slot: 1 } },
     // Provisional (DEV-06): a fall reserves the window like an interruption (C15), so the next
     // skill starts at 8.7 s, when Gabumon's 1.2 s execution would have ended.
-    { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 } },
+    { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 }, endsAtMs: 10_200 },
   ])
   expect(log.events).toContainEqual(expect.objectContaining({ atMs: 9700, cause: 'skill' }))
 })
@@ -223,6 +223,7 @@ test('a stun on the executor cancels its pending effect and keeps its window res
     kind: 'skillStart',
     atMs: 8700,
     fighter: { side: 'ally', slot: 2 },
+    endsAtMs: 10_200,
   })
 })
 

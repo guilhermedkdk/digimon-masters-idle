@@ -9,6 +9,15 @@ no mesmo PR. O grupo Impmon foi para o Tamers, a Ai virou Takato e o Mako virou 
 mantidos.
 **Onde:** `apps/server/drizzle/0002_rename_magnaangemon.sql`, `0004_retire_impmon_group.sql`.
 
+### 2026-12-02 — A encenação lê a janela da skill do registro
+
+**Armadilha:** tirar a duração da pose de skill da ficha. O Ken encurta a janela em 20%, a pose
+passava do fim real, e dois aliados apareciam em skill ao mesmo tempo.
+**Regra:** o `skillStart` traz `endsAtMs`, já com o ritmo do Tamer, e o `frameAt` usa esse valor. Um
+atordoamento depois de a skill aplicar também corta a pose: o GDD interrompe o executor em animação
+(C15), e só o efeito já aplicado fica.
+**Onde:** `startNextSkill` em `packages/game/src/battle.ts`; `apps/web/src/battle/staging.ts`.
+
 ### 2026-12-02 — O boss intermitente é sorteado no farm, e o nulo também é um sorteio
 
 **Armadilha:** sortear o próximo boss na rota que manda a equipe ao mapa. O cliente refaz a batalha

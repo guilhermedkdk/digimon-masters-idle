@@ -26,8 +26,6 @@ export interface BattleScene {
   startsAt: number
   allies: SceneFighter[]
   enemies: SceneFighter[]
-  /** Skill execution time per fighter, as `ally-1`. */
-  skillMs: Record<string, number>
 }
 
 /** The component that draws a scene: PixiJS in the browser, a stand-in in tests. */
@@ -51,41 +49,25 @@ function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
   return [first, second, third]
 }
 
-function skillTimes(world: World, allies: SceneFighter[], enemies: SceneFighter[]) {
-  const times: Record<string, number> = {}
-  const record = (side: 'ally' | 'enemy', list: SceneFighter[]) =>
-    list.forEach(({ species }, index) => {
-      times[`${side}-${index + 1}`] = world.species[species]?.skill.executionMs ?? 0
-    })
-  record('ally', allies)
-  record('enemy', enemies)
-  return times
-}
-
 /** The farm battle running now, rebuilt from the state exactly as the server will settle it. */
 export function farmScene(state: GameState, world: World): BattleScene | null {
-  const members = state.farm.team.flatMap((id) => {
-    const digimon = state.digimon.find((each) => each.id === id)
-    return digimon
-      ? [
-          {
-            digimon: {
-              species: digimon.species,
-              level: digimon.level,
-              xp: digimon.xp,
-              size: digimon.size,
-              origin: digimon.origin,
-            },
-            hp: digimon.hp,
-          },
-        ]
-      : []
-  })
+  // Slots count only the members found, as the server numbers them.
+  const present = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
+  const members = present.map((digimon) => ({
+    digimon: {
+      species: digimon.species,
+      level: digimon.level,
+      xp: digimon.xp,
+      size: digimon.size,
+      origin: digimon.origin,
+    },
+    hp: digimon.hp,
+  }))
   const team = toFarmTeam(members)
   const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   if (!team || !tamer) return null
   const skillOrder = state.farm.skillOrder.flatMap((id) => {
-    const slot = SLOTS[state.farm.team.indexOf(id)]
+    const slot = SLOTS[present.findIndex((each) => each.id === id)]
     return slot ? [slot] : []
   })
   const battle = nextFarmBattle({
@@ -119,7 +101,6 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
     startsAt: battle.startsAt,
     allies,
     enemies,
-    skillMs: skillTimes(world, allies, enemies),
   }
 }
 
