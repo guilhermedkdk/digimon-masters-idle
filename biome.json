@@ -6,7 +6,12 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!docs/game-design", "!apps/server/drizzle"]
+    "includes": [
+      "**",
+      "!docs/game-design",
+      "!apps/server/drizzle",
+      "!packages/content/src/sprites.json"
+    ]
   },
   "formatter": {
     "enabled": true,
