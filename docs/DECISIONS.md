@@ -1,5 +1,44 @@
 # Decisões e aprendizados
 
+### 2026-12-01 — O Biome formata markdown e achata frontmatter
+
+**Armadilha:** o `pnpm format` (Biome 2.6.9) também formata `.md`. Num frontmatter YAML com chaves
+aninhadas, ele tira a indentação e as chaves caem para o nível de cima, o que estragou o `DESIGN.md`.
+**Regra:** os arquivos do Impeccable (`apps/web/DESIGN.md` e `apps/web/.impeccable/`) ficam fora do
+Biome; o resto dos docs segue formatado por ele.
+**Onde:** `files.includes` em `biome.json`.
+
+### 2026-12-01 — A fonte pixel só a partir de 20px
+
+**Armadilha:** usar a Pixelify Sans em números, abas e botões. Abaixo de 20px ela funde 5 com S, C com
+O e G com 8: "15 bits" vira "1S bits" e "Coleção", "Ooleção".
+**Regra:** a Pixelify fica no apelido, no resultado da batalha e em títulos grandes; números, abas,
+botões, títulos de painel e os números flutuantes do PixiJS usam a Chakra Petch.
+**Onde:** `apps/web/src/index.css`, `apps/web/src/layout.css`, `apps/web/src/battle/PixiBattle.tsx`.
+
+### 2026-12-01 — O canvas do PixiJS não acompanha o palco sozinho
+
+**Armadilha:** confiar no `resizeTo`. Ele só escuta o resize da janela; quando uma tela abre e o palco
+encolhe, o canvas fica no tamanho antigo e vaza da moldura.
+**Regra:** um `ResizeObserver` no elemento chama `app.queueResize()`, e o palco corta o que sobrar.
+**Onde:** `apps/web/src/battle/PixiBattle.tsx`, `.stage-view` em `layout.css`.
+
+### 2026-12-01 — A recompensa do chefe espera o fim da encenação
+
+**Armadilha:** aplicar o estado que `POST /api/boss` devolve. O servidor já decidiu a luta, e os bits e
+o Data aparecem nos recursos enquanto a batalha ainda está sendo encenada.
+**Regra:** o cliente só acerta o relógio com a resposta; o estado novo chega pelo `me()` que roda
+quando a encenação termina.
+**Onde:** `fightBoss` e `onEnd` em `apps/web/src/game/Game.tsx`.
+
+### 2026-12-01 — Supressão do Biome não pega atributo JSX
+
+**Armadilha:** pôr `// biome-ignore` antes de um atributo ou do `return` para manter `role="meter"`
+num `div`; o Biome acusa a supressão como sem uso.
+**Regra:** a barra segmentada é um `div` decorativo com um `<meter>` nativo escondido dentro, que é o
+que o leitor de tela lê.
+**Onde:** `Bar` em `apps/web/src/ui.tsx`.
+
 ### 2026-12-01 — O formato real das folhas de sprite
 
 **Armadilha:** a entrada de 2026-11-30 diz que `img/parado/<nome>/0..7.png` traz uma imagem por

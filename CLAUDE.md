@@ -1,7 +1,7 @@
 # digimon-masters-idle
 
-Digimon Masters Idle (DMI): jogo idle de navegador no mundo de Digimon, projeto de fã, celular primeiro
-e leve em memória. Uma equipe de até três Digimon farma sozinha, online ou offline; as vitórias rendem
+Digimon Masters Idle (DMI): jogo idle de navegador no mundo de Digimon, projeto de fã, para PC e
+celular e leve em memória. Uma equipe de até três Digimon farma sozinha, online ou offline; as vitórias rendem
 Data, o Data vira ovos, e os ovos chocam Digimon que evoluem e se fundem. Monorepo pnpm em TypeScript:
 `apps/web` (React, Vite, PixiJS), `apps/server` (Fastify, PostgreSQL, Drizzle), `packages/game`
 (regras), `packages/content` (o mundo de Digimon), `packages/protocol` (contrato HTTP) e `tools/assets`
@@ -29,7 +29,8 @@ Os motivos estão em `docs/DECISIONS.md`.
 ## Pronto quer dizer
 
 - `pnpm check` verde na raiz: Biome, `tsc` em cada pacote e Vitest. `pnpm format` corrige a formatação.
-- Mudança de tela ou de encenação: conferir também no navegador, na largura de um celular.
+- Mudança de tela ou de encenação: conferir também no navegador, no PC (1440×900) e na largura de um
+  celular (390).
 
 ## Código
 

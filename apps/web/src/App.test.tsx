@@ -1,10 +1,169 @@
-import { render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { texts } from '@dmi/content'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
 import { App } from './App'
+import { type Api, ApiError } from './api'
+import type { BattleView } from './battle/scene'
+import { sampleState } from './test/state'
 
-test('home shows the game title and the fan project notice', () => {
-  render(<App />)
+function unexpected(): never {
+  throw new Error('unexpected request')
+}
 
-  expect(screen.getByRole('heading', { name: 'Digimon Masters Idle' })).toBeDefined()
-  expect(screen.getByText('Projeto de fã')).toBeDefined()
+function fakeApi(overrides: Partial<Api>): Api {
+  return {
+    me: unexpected,
+    createAccount: unexpected,
+    devLogin: unexpected,
+    logout: unexpected,
+    setTeam: unexpected,
+    setTamer: unexpected,
+    farm: unexpected,
+    hub: unexpected,
+    setPotionThreshold: unexpected,
+    buyPotions: unexpected,
+    exchange: unexpected,
+    upgradeEgg: unexpected,
+    sellEgg: unexpected,
+    incubate: unexpected,
+    cancelIncubation: unexpected,
+    collectHatch: unexpected,
+    evolve: unexpected,
+    fuse: unexpected,
+    dismiss: unexpected,
+    fightBoss: unexpected,
+    ...overrides,
+  }
+}
+
+const Battle: BattleView = ({ scene }) => <div data-testid="battle">{scene?.key ?? 'none'}</div>
+
+test('a visitor without a session sees the Discord sign-in', async () => {
+  render(
+    <App
+      api={fakeApi({ me: () => Promise.reject(new ApiError(401, 'signed-out')) })}
+      Battle={Battle}
+    />,
+  )
+
+  const link = await screen.findByRole('link', { name: texts.ui.signIn.discord })
+  expect(link.getAttribute('href')).toBe('/api/auth/discord')
+})
+
+test('a new player picks a starter and a nickname, then lands in the game', async () => {
+  const createAccount = vi.fn(() => Promise.resolve(sampleState()))
+  render(
+    <App
+      api={fakeApi({
+        me: () => Promise.reject(new ApiError(403, 'signup-pending')),
+        createAccount,
+      })}
+      Battle={Battle}
+    />,
+  )
+
+  fireEvent.change(await screen.findByRole('textbox', { name: texts.ui.createAccount.nickname }), {
+    target: { value: 'Taichi' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.createAccount.start }))
+
+  expect(await screen.findByText('Taichi')).toBeDefined()
+  expect(createAccount).toHaveBeenCalledWith({
+    nickname: 'Taichi',
+    starterGroup: 'adventure',
+    tamer: 'tai',
+  })
+})
+
+test('the game shows the team, the resources, the farm log and the battle being farmed', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+
+  const team = await screen.findByRole('region', { name: texts.ui.team.title })
+  expect(within(team).getByText('Agumon')).toBeDefined()
+  expect(within(team).getByText(texts.ui.team.fallen)).toBeDefined()
+  const resources = screen.getByRole('region', { name: texts.ui.resources.title })
+  expect(within(resources).getByText('500')).toBeDefined()
+  const log = screen.getByRole('region', { name: texts.ui.log.title })
+  expect(within(log).getByText(texts.ui.log.away)).toBeDefined()
+  expect(screen.getByTestId('battle').textContent).toBe('farm-farm-1-0')
+})
+
+test('buying potions sends the request and shows the state the server answers', async () => {
+  const buyPotions = vi.fn((quantity: number) => {
+    const next = sampleState()
+    next.account.bits = 300
+    next.inventory.potions += quantity
+    next.sinceLastVisit = { ...next.sinceLastVisit, victories: 0, bits: 0, data: {} }
+    return Promise.resolve(next)
+  })
+  render(
+    <App api={fakeApi({ me: () => Promise.resolve(sampleState()), buyPotions })} Battle={Battle} />,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.potions.buy }))
+
+  const resources = screen.getByRole('region', { name: texts.ui.resources.title })
+  expect(await within(resources).findByText('300')).toBeDefined()
+  expect(within(resources).getByText('12')).toBeDefined()
+  expect(buyPotions).toHaveBeenCalledWith(10)
+})
+
+test('going to the Hub stops the farm from the maps screen', async () => {
+  const hub = vi.fn(() => {
+    const next = sampleState()
+    next.farm.status = 'stopped'
+    return Promise.resolve(next)
+  })
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()), hub })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.maps }))
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.mapsScreen.goHub }))
+
+  expect(await screen.findByRole('button', { name: texts.ui.mapsScreen.inHub })).toBeDefined()
+  expect(hub).toHaveBeenCalledOnce()
+})
+
+test('chips and upgrade items show under the resources once the account has any', async () => {
+  const state = sampleState()
+  state.inventory.chips = { 'chip-fire': 2 }
+  state.inventory.upgradeItems = { agumon: 1, gabumon: 0 }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+
+  const resources = await screen.findByRole('region', { name: texts.ui.resources.title })
+  expect(within(resources).getByText('Chip de Fogo')).toBeDefined()
+  expect(within(resources).getByText('Aprimoramento Agumon')).toBeDefined()
+  expect(within(resources).queryByText('Aprimoramento Gabumon')).toBeNull()
+})
+
+test('an unreachable server shows the reason and a retry instead of the sign-in', async () => {
+  const me = vi
+    .fn<Api['me']>()
+    .mockRejectedValueOnce(new ApiError(0, 'network'))
+    .mockResolvedValueOnce(sampleState())
+  render(<App api={fakeApi({ me })} Battle={Battle} />)
+
+  expect(await screen.findByText(texts.errors.network ?? '')).toBeDefined()
+  expect(screen.queryByRole('link', { name: texts.ui.signIn.discord })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.signIn.retry }))
+  expect(await screen.findByText('Taichi')).toBeDefined()
+})
+
+test('a signup whose session expired goes back to the sign-in', async () => {
+  render(
+    <App
+      api={fakeApi({
+        me: () => Promise.reject(new ApiError(403, 'signup-pending')),
+        createAccount: () => Promise.reject(new ApiError(401, 'signed-out')),
+      })}
+      Battle={Battle}
+    />,
+  )
+
+  fireEvent.change(await screen.findByRole('textbox', { name: texts.ui.createAccount.nickname }), {
+    target: { value: 'Taichi' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.createAccount.start }))
+
+  expect(await screen.findByRole('link', { name: texts.ui.signIn.discord })).toBeDefined()
 })

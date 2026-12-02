@@ -13,10 +13,12 @@ import { gainExperience } from './progression'
 import { createRandom } from './random'
 import { growth, maxHp } from './stats'
 import type {
+  BattleLog,
   Combatant,
   Farm,
   FarmMember,
   MapDef,
+  Passive,
   Settlement,
   SpeciesDef,
   Team,
@@ -61,6 +63,63 @@ function add(counts: Record<string, number>, key: string, amount: number) {
   counts[key] = (counts[key] ?? 0) + amount
 }
 
+// One farm battle: the living members against an enemy drawn from the seed and the battle index.
+// The generator comes back positioned after the enemy draws, for the drops of a victory.
+function farmBattle(input: {
+  world: World
+  map: MapDef
+  team: readonly FarmMember[]
+  passive: Passive | undefined
+  seed: string
+  index: number
+}) {
+  const fighters = input.team.filter((member) => member.hp > 0)
+  const allies = toTeam(
+    fighters.map(({ digimon, hp }) => ({
+      sheet: speciesOf(input.world, digimon.species),
+      level: digimon.level,
+      size: digimon.size,
+      hp,
+    })),
+  )
+  if (!allies) return null
+  const random = createRandom(`${input.seed}:${input.index}`)
+  const species = input.map.enemies[random.integer(0, input.map.enemies.length - 1)] ?? ''
+  const level = random.integer(input.map.levels.min, input.map.levels.max)
+  const log = simulateBattle({
+    mode: 'farm',
+    allies,
+    enemies: [{ sheet: speciesOf(input.world, species), level, size: 100 }],
+    ...(input.passive ? { tamer: input.passive } : {}),
+  })
+  return { fighters, random, enemy: { species, level }, log }
+}
+
+/** The battle the farm is fighting now, as the next settlement will apply it; null when stopped. */
+export function nextFarmBattle(input: { farm: Farm; world: World; seed: string }): {
+  startsAt: number
+  index: number
+  enemy: { species: string; level: number }
+  log: BattleLog
+} | null {
+  if (input.farm.status !== 'farming') return null
+  const battle = farmBattle({
+    world: input.world,
+    map: mapOf(input.world, input.farm.map),
+    team: input.farm.team,
+    passive: input.world.tamers[input.farm.tamer.id]?.passive,
+    seed: input.seed,
+    index: input.farm.battleIndex,
+  })
+  if (!battle) return null
+  return {
+    startsAt: input.farm.nextBattleAt,
+    index: input.farm.battleIndex,
+    enemy: battle.enemy,
+    log: battle.log,
+  }
+}
+
 /**
  * Computes everything the farm earned since the last settlement: the battles that ended by
  * `now`, counting at most the offline cap. A battle still running at `now` is left out and
@@ -97,29 +156,14 @@ export function settleFarm(input: {
   }
 
   while (status === 'farming' && nextBattleAt < cutoff) {
-    const fighters = team.filter((member) => member.hp > 0)
-    const allies = toTeam(
-      fighters.map(({ digimon, hp }) => ({
-        sheet: speciesOf(world, digimon.species),
-        level: digimon.level,
-        size: digimon.size,
-        hp,
-      })),
-    )
-    if (!allies) {
+    const battle = farmBattle({ world, map, team, passive, seed: input.seed, index: battleIndex })
+    if (!battle) {
       backToHub()
       break
     }
-
-    const random = createRandom(`${input.seed}:${battleIndex}`)
-    const enemyId = map.enemies[random.integer(0, map.enemies.length - 1)] ?? ''
-    const enemyLevel = random.integer(map.levels.min, map.levels.max)
-    const log = simulateBattle({
-      mode: 'farm',
-      allies,
-      enemies: [{ sheet: speciesOf(world, enemyId), level: enemyLevel, size: 100 }],
-      ...(passive ? { tamer: passive } : {}),
-    })
+    const { fighters, random, log } = battle
+    const enemyId = battle.enemy.species
+    const enemyLevel = battle.enemy.level
     const endsAt = nextBattleAt + log.endMs
     if (endsAt > cutoff) break
 

@@ -1,0 +1,712 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T02:18:53.608Z",
+  "title": "Design System: Digimon Masters Idle",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Noite",
+        "canonical": "oklch(16.7% 0.045 268.6)",
+        "tonalRamp": [
+          "#05091e",
+          "#1c243b",
+          "#38415a",
+          "#56617b",
+          "#77829e",
+          "#99a5c2",
+          "#bdc9e7",
+          "#e8eeff"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Painel",
+        "canonical": "oklch(23.0% 0.069 266.7)",
+        "tonalRamp": [
+          "#020728",
+          "#162346",
+          "#314067",
+          "#4f6089",
+          "#6f81ad",
+          "#91a4d1",
+          "#b5c9f7",
+          "#e7efff"
+        ]
+      },
+      "panel-raised": {
+        "role": "neutral",
+        "displayName": "Painel Elevado",
+        "canonical": "oklch(29.1% 0.095 266.0)",
+        "tonalRamp": [
+          "#010232",
+          "#0f2052",
+          "#2a3f74",
+          "#485f97",
+          "#6881bc",
+          "#89a4e1",
+          "#b0c9ff",
+          "#e7efff"
+        ]
+      },
+      "panel-raised-hover": {
+        "role": "neutral",
+        "displayName": "Hover Elevado",
+        "canonical": "oklch(33.8% 0.111 265.4)",
+        "tonalRamp": [
+          "#010134",
+          "#0a1d5a",
+          "#253d7c",
+          "#425ea0",
+          "#6280c5",
+          "#83a3eb",
+          "#b1c9fd",
+          "#e7efff"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "oklch(20.6% 0.061 266.0)",
+        "tonalRamp": [
+          "#020824",
+          "#172343",
+          "#334163",
+          "#516185",
+          "#7182a8",
+          "#93a5cc",
+          "#b6c9f2",
+          "#e7efff"
+        ]
+      },
+      "card-selected": {
+        "role": "neutral",
+        "displayName": "Card Selecionado",
+        "canonical": "oklch(29.4% 0.098 264.0)",
+        "tonalRamp": [
+          "#000233",
+          "#0b2053",
+          "#273f75",
+          "#455f99",
+          "#6481bd",
+          "#86a4e3",
+          "#afc9fe",
+          "#e7efff"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Poço",
+        "canonical": "oklch(16.1% 0.041 267.2)",
+        "tonalRamp": [
+          "#050a1c",
+          "#1c2439",
+          "#384158",
+          "#576179",
+          "#77829c",
+          "#99a5c0",
+          "#bdc9e5",
+          "#e7eeff"
+        ]
+      },
+      "track": {
+        "role": "neutral",
+        "displayName": "Trilho",
+        "canonical": "oklch(14.9% 0.036 266.6)",
+        "tonalRamp": [
+          "#050a1a",
+          "#1d2537",
+          "#394256",
+          "#586176",
+          "#788299",
+          "#9ba5bc",
+          "#bec9e1",
+          "#e7efff"
+        ]
+      },
+      "rim-quiet": {
+        "role": "neutral",
+        "displayName": "Aro Discreto",
+        "canonical": "oklch(38.2% 0.105 262.1)",
+        "tonalRamp": [
+          "#000728",
+          "#052057",
+          "#213f79",
+          "#3f609d",
+          "#5f82c1",
+          "#81a5e7",
+          "#adcaff",
+          "#e6efff"
+        ]
+      },
+      "chip-rim": {
+        "role": "neutral",
+        "displayName": "Borda do Chip",
+        "canonical": "oklch(43.0% 0.117 261.8)",
+        "tonalRamp": [
+          "#000728",
+          "#011e5c",
+          "#1c3e7f",
+          "#3b5fa3",
+          "#5b81c8",
+          "#7ca5ee",
+          "#accaff",
+          "#e6efff"
+        ]
+      },
+      "chip-fill": {
+        "role": "neutral",
+        "displayName": "Fundo do Chip",
+        "canonical": "oklch(20.1% 0.058 266.5)",
+        "tonalRamp": [
+          "#030823",
+          "#182341",
+          "#344161",
+          "#526183",
+          "#7282a6",
+          "#94a5ca",
+          "#b8c9f0",
+          "#e7efff"
+        ]
+      },
+      "cyan": {
+        "role": "primary",
+        "displayName": "Ciano Neon",
+        "canonical": "oklch(81.3% 0.132 222.6)",
+        "tonalRamp": [
+          "#000e14",
+          "#022a36",
+          "#064a5c",
+          "#106c85",
+          "#1a90b1",
+          "#12b6e0",
+          "#6bd9fe",
+          "#d8f4ff"
+        ]
+      },
+      "cyan-dim": {
+        "role": "primary",
+        "displayName": "Ciano Apagado",
+        "canonical": "oklch(57.5% 0.115 241.2)",
+        "tonalRamp": [
+          "#000d19",
+          "#002840",
+          "#07466a",
+          "#01679c",
+          "#378ac1",
+          "#5caee6",
+          "#94d1fe",
+          "#e0f1ff"
+        ]
+      },
+      "frame-rim": {
+        "role": "primary",
+        "displayName": "Aro da Moldura",
+        "canonical": "oklch(77.3% 0.129 224.4)",
+        "tonalRamp": [
+          "#000d14",
+          "#012a37",
+          "#04495d",
+          "#0c6b87",
+          "#1590b3",
+          "#25b5e1",
+          "#70d9ff",
+          "#d9f4ff"
+        ]
+      },
+      "magenta": {
+        "role": "secondary",
+        "displayName": "Magenta Aba",
+        "canonical": "oklch(64.5% 0.229 332.3)",
+        "tonalRamp": [
+          "#1a0017",
+          "#43013d",
+          "#700268",
+          "#a10895",
+          "#cb38bd",
+          "#f361e3",
+          "#fea7f0",
+          "#ffe6fa"
+        ]
+      },
+      "gold": {
+        "role": "tertiary",
+        "displayName": "Dourado Ação",
+        "canonical": "oklch(82.4% 0.163 77.8)",
+        "tonalRamp": [
+          "#120900",
+          "#332102",
+          "#583c05",
+          "#815800",
+          "#ab7701",
+          "#d79711",
+          "#febc49",
+          "#ffeccf"
+        ]
+      },
+      "gold-hover": {
+        "role": "tertiary",
+        "displayName": "Dourado Claro",
+        "canonical": "oklch(85.5% 0.145 81.5)",
+        "tonalRamp": [
+          "#120a00",
+          "#322200",
+          "#573d00",
+          "#7e5a02",
+          "#a77905",
+          "#d29a15",
+          "#f8bf4b",
+          "#ffeccc"
+        ]
+      },
+      "gold-deep": {
+        "role": "tertiary",
+        "displayName": "Dourado Fundo",
+        "canonical": "oklch(60.4% 0.136 64.6)",
+        "tonalRamp": [
+          "#150800",
+          "#381e02",
+          "#5f3706",
+          "#8b5100",
+          "#b96e02",
+          "#df913c",
+          "#feb975",
+          "#ffebd9"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "oklch(95.9% 0.020 250.4)",
+        "tonalRamp": [
+          "#050c13",
+          "#1e262f",
+          "#3a434c",
+          "#59626c",
+          "#7a848e",
+          "#9ca6b1",
+          "#c0cad6",
+          "#e5f0fc"
+        ]
+      },
+      "ink-dim": {
+        "role": "neutral",
+        "displayName": "Tinta Apagada",
+        "canonical": "oklch(79.8% 0.053 257.4)",
+        "tonalRamp": [
+          "#000a21",
+          "#13253f",
+          "#30435e",
+          "#4e6280",
+          "#6e84a3",
+          "#90a7c7",
+          "#b4cbec",
+          "#e5efff"
+        ]
+      },
+      "ink-on-gold": {
+        "role": "neutral",
+        "displayName": "Tinta no Dourado",
+        "canonical": "oklch(22.3% 0.049 67.6)",
+        "tonalRamp": [
+          "#140800",
+          "#352007",
+          "#533d25",
+          "#745c43",
+          "#977d63",
+          "#baa085",
+          "#dfc4a8",
+          "#ffebd7"
+        ]
+      },
+      "hp": {
+        "role": "state",
+        "displayName": "HP",
+        "canonical": "oklch(80.8% 0.174 153.5)",
+        "tonalRamp": [
+          "#000f05",
+          "#012e15",
+          "#045029",
+          "#0c743f",
+          "#159b56",
+          "#26c36f",
+          "#5ae993",
+          "#c5ffd6"
+        ]
+      },
+      "hp-low": {
+        "role": "state",
+        "displayName": "HP Baixo",
+        "canonical": "oklch(69.9% 0.194 16.3)",
+        "tonalRamp": [
+          "#1e0004",
+          "#4c0112",
+          "#7f0224",
+          "#b50739",
+          "#de3f58",
+          "#ff6f7e",
+          "#feb2b5",
+          "#ffe8e9"
+        ]
+      },
+      "energy": {
+        "role": "state",
+        "displayName": "Energia",
+        "canonical": "oklch(87.9% 0.162 90.9)",
+        "tonalRamp": [
+          "#100a00",
+          "#2f2401",
+          "#514004",
+          "#765e0b",
+          "#9d7f14",
+          "#c7a009",
+          "#f1c429",
+          "#ffeebe"
+        ]
+      },
+      "enemy-energy": {
+        "role": "battle",
+        "displayName": "Energia Inimiga",
+        "canonical": "oklch(75.0% 0.167 50.5)",
+        "tonalRamp": [
+          "#180600",
+          "#3f1900",
+          "#683006",
+          "#994601",
+          "#ca6003",
+          "#f58132",
+          "#feb68e",
+          "#ffeade"
+        ]
+      },
+      "float-damage": {
+        "role": "battle",
+        "displayName": "Número de Dano",
+        "canonical": "oklch(73.8% 0.162 15.4)",
+        "tonalRamp": [
+          "#1f0004",
+          "#4b0214",
+          "#7d0727",
+          "#a92b42",
+          "#d15162",
+          "#f97583",
+          "#fdb2b6",
+          "#ffe8e9"
+        ]
+      },
+      "float-heal": {
+        "role": "battle",
+        "displayName": "Número de Cura",
+        "canonical": "oklch(89.9% 0.175 154.4)",
+        "tonalRamp": [
+          "#001005",
+          "#002e16",
+          "#00502a",
+          "#037540",
+          "#079b57",
+          "#1ac471",
+          "#55ea94",
+          "#c7ffd8"
+        ]
+      },
+      "floor-forest": {
+        "role": "battle",
+        "displayName": "Piso Floresta",
+        "canonical": "oklch(78.6% 0.172 156.4)",
+        "tonalRamp": [
+          "#000f05",
+          "#022e18",
+          "#054f2e",
+          "#0d7445",
+          "#179a5e",
+          "#09c476",
+          "#50ea9a",
+          "#c6ffda"
+        ]
+      },
+      "floor-wind": {
+        "role": "battle",
+        "displayName": "Piso Vento",
+        "canonical": "oklch(81.1% 0.124 226.9)",
+        "tonalRamp": [
+          "#000d15",
+          "#022937",
+          "#06495f",
+          "#0f6b89",
+          "#188fb6",
+          "#37b4e1",
+          "#77d7ff",
+          "#daf3ff"
+        ]
+      },
+      "floor-earth": {
+        "role": "battle",
+        "displayName": "Piso Terra",
+        "canonical": "oklch(82.8% 0.137 70.1)",
+        "tonalRamp": [
+          "#140800",
+          "#361f00",
+          "#5d3900",
+          "#875502",
+          "#b37205",
+          "#db9434",
+          "#ffba64",
+          "#ffebd5"
+        ]
+      },
+      "floor-cave": {
+        "role": "battle",
+        "displayName": "Piso Caverna",
+        "canonical": "oklch(72.6% 0.169 300.8)",
+        "tonalRamp": [
+          "#120026",
+          "#32025b",
+          "#531c8b",
+          "#7342b0",
+          "#9465d6",
+          "#b788fd",
+          "#d3bbff",
+          "#f1ebff"
+        ]
+      },
+      "grid-line": {
+        "role": "neutral",
+        "displayName": "Grade",
+        "canonical": "rgb(71 212 255 / 0.07)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Resultado da batalha sobre o display (Pixelify, 40px)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Apelido do Tamer (Pixelify, 20px, o menor tamanho permitido à fonte pixel)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Títulos, nomes e texto de botão."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido."
+      },
+      "numeric": {
+        "displayName": "Numeric",
+        "purpose": "Valores de recurso, tabulares."
+      },
+      "earnings": {
+        "displayName": "Earnings",
+        "purpose": "Total da sessão, estatísticas e grade."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Aba de título e subtítulo de seção, em maiúsculas."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Chips, HP da equipe, rótulos de estatística."
+      }
+    },
+    "shadows": [
+      {
+        "name": "primary-bevel",
+        "value": "inset 0 -3px 0 #b86d00",
+        "purpose": "Chanfro inferior do botão principal."
+      },
+      {
+        "name": "unseen-ring",
+        "value": "inset 0 0 0 1px rgb(255 182 39 / 0.75)",
+        "purpose": "Linha do registro ainda não vista."
+      },
+      {
+        "name": "lit-glow",
+        "value": "0 1px 6px rgb(255 182 39 / 0.45)",
+        "purpose": "text-shadow do texto aceso (vitória, desfecho de ovo)."
+      },
+      {
+        "name": "next-pulse",
+        "value": "drop-shadow(0 0 10px rgb(255 182 39 / 0.55))",
+        "purpose": "filter no pico do pulso da próxima ação, duas vezes em 2,4s."
+      }
+    ],
+    "motion": [
+      {
+        "name": "hover",
+        "value": "120ms ease-out",
+        "purpose": "Borda e fundo de botão, aba de navegação e card."
+      },
+      {
+        "name": "bar-fill",
+        "value": "240ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Preenchimento das barras segmentadas."
+      },
+      {
+        "name": "screen-in",
+        "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Deslize lateral de 28px com fade ao abrir uma tela."
+      },
+      {
+        "name": "seen-fade",
+        "value": "600ms ease-out",
+        "purpose": "Ganho aceso voltando a ink depois de visto."
+      },
+      {
+        "name": "next-pulse",
+        "value": "2.4s ease-in-out x2",
+        "purpose": "Brilho da próxima ação nova."
+      },
+      {
+        "name": "float-fade",
+        "value": "900ms",
+        "purpose": "Números flutuantes do canvas somem em 900ms."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0ms",
+        "purpose": "Todas as transições e animações sob prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "1080px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Ação comum: navy elevado, borda ciano apagada que acende no hover.",
+      "html": "<button class=\"ds-btn\">Comprar 1</button>",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:6px 14px;border:2px solid var(--cyan-dim);border-radius:4px;background:var(--panel-raised);color:var(--ink);font-family:var(--text);font-weight:600;letter-spacing:0.03em;cursor:pointer;transition:border-color 120ms ease-out,background 120ms ease-out;} .ds-btn:hover{border-color:var(--cyan);background:#1b3270;} .ds-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;} .ds-btn:disabled{opacity:0.45;cursor:not-allowed;}"
+    },
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A ação que faz o jogo avançar; no máximo um por painel ou linha.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Ir</button>",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:6px 14px;border:2px solid var(--cyan-dim);border-radius:4px;background:var(--panel-raised);color:var(--ink);font-family:var(--text);font-weight:600;letter-spacing:0.03em;cursor:pointer;transition:border-color 120ms ease-out,background 120ms ease-out;} .ds-btn:hover{border-color:var(--cyan);background:#1b3270;} .ds-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;} .ds-btn:disabled{opacity:0.45;cursor:not-allowed;} .ds-btn-primary{border-color:var(--gold-deep);background:var(--gold);color:var(--ink-on-gold);box-shadow:inset 0 -3px 0 var(--gold-deep);} .ds-btn-primary:hover{border-color:var(--gold-deep);background:#ffc552;}"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo em poço escuro com borda ciano apagada.",
+      "html": "<input class=\"ds-input\" placeholder=\"Apelido\">",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-input{min-height:36px;padding:6px 10px;border:2px solid var(--cyan-dim);border-radius:4px;background:#060c1f;color:var(--ink);font-family:var(--text);font-size:15px;} .ds-input:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Faixa de nível e estado do farm; a variante ativa acende borda e texto em ciano.",
+      "html": "<span class=\"ds-chip\">Nv. 1–5</span> <span class=\"ds-chip\">Farmando</span> <span class=\"ds-chip ds-chip-on\">Ativo</span>",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid #2a4d8f;border-radius:3px;background:#0a1430;color:var(--ink);font-family:var(--text);font-size:12px;white-space:nowrap;} .ds-chip-on{border-color:var(--cyan);color:var(--cyan);}"
+    },
+    {
+      "name": "Aba de navegação",
+      "kind": "nav",
+      "refersTo": "nav-tile",
+      "description": "Ícone pixel sobre rótulo; a tela aberta fica ciano.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-tile\" aria-pressed=\"true\"><span class=\"ds-icon\"></span>Equipe</button><button class=\"ds-nav-tile\" aria-pressed=\"false\"><span class=\"ds-icon\"></span>Tamers</button></nav>",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-nav{display:flex;gap:8px;} .ds-nav-tile{display:grid;justify-items:center;gap:2px;min-width:76px;padding:6px 8px 5px;border:2px solid #22407a;border-radius:4px;background:linear-gradient(#142a63,#0b1738);color:var(--ink);font-family:var(--text);font-size:13px;cursor:pointer;transition:border-color 120ms ease-out;} .ds-nav-tile:hover{border-color:var(--cyan);} .ds-nav-tile[aria-pressed=\"true\"]{border-color:var(--cyan);color:var(--cyan);} .ds-nav-tile:focus-visible{outline:2px solid var(--gold);outline-offset:2px;} .ds-icon{width:20px;height:20px;background:currentColor;-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 4h8v2H8zm-2 2h2v6H6zm10 0h2v6h-2zM8 12h8v2H8zm-4 4h16v4H4z'/%3E%3C/svg%3E\") center/contain no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 4h8v2H8zm-2 2h2v6H6zm10 0h2v6h-2zM8 12h8v2H8zm-4 4h16v4H4z'/%3E%3C/svg%3E\") center/contain no-repeat;}"
+    },
+    {
+      "name": "Painel (tela do aparelho)",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A moldura SVG chanfrada com grade ciano e aba magenta de título.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-panel-title\">Recursos</h2><p>Bits <strong class=\"ds-num\">68</strong></p></section>",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-panel{position:relative;margin-top:24px;border:12px solid transparent;border-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M11 1.5 H37 L46.5 11 V37 L37 46.5 H11 L1.5 37 V11 Z' fill='%230e1a3d' stroke='%233fc6f2' stroke-width='2'/%3E%3Cpath d='M11.5 4.5 H36.5 L43.5 11.5' fill='none' stroke='%239be7ff' stroke-opacity='0.45' stroke-width='1'/%3E%3C/svg%3E\") 12 fill / 12px stretch;background:linear-gradient(var(--grid-line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--grid-line) 1px,transparent 1px) 0 0/16px 16px;background-clip:padding-box;padding:12px 8px 8px;color:var(--ink);font-family:var(--text);font-size:15px;} .ds-panel p{margin:0;display:flex;justify-content:space-between;} .ds-panel-title{position:absolute;top:-20px;left:6px;margin:0;padding:2px 14px 2px 10px;background:var(--magenta);color:#fff;font-family:var(--text);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 100%,0 100%);} .ds-num{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;}"
+    },
+    {
+      "name": "Barra segmentada",
+      "kind": "custom",
+      "refersTo": "bar",
+      "description": "HP, energia, XP e progresso em células de 7px; HP fica vermelho abaixo de 30%.",
+      "html": "<div class=\"ds-bar\"><span style=\"--ratio:0.72\"></span></div><div class=\"ds-bar\"><span style=\"--ratio:0.2;--fill:#ff5f73\"></span></div><div class=\"ds-bar\"><span style=\"--ratio:0.5;--fill:#ffd23f\"></span></div>",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-bar{position:relative;width:200px;height:10px;margin:6px 0;background:#050a1a;border:1px solid #22407a;border-radius:2px;overflow:hidden;} .ds-bar>span{position:absolute;inset:0;background:var(--fill,var(--hp));transform:scaleX(var(--ratio,0));transform-origin:left;transition:transform 240ms cubic-bezier(0.16,1,0.3,1);} .ds-bar::after{content:\"\";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 7px,#050a1a 7px 8px);}"
+    },
+    {
+      "name": "Card selecionável",
+      "kind": "card",
+      "refersTo": "card-select",
+      "description": "Grupo, Tamer ou Digimon; a seleção acende a borda ciano.",
+      "html": "<button class=\"ds-card\" aria-pressed=\"false\">Agumon</button> <button class=\"ds-card\" aria-pressed=\"true\">Gabumon</button>",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-card{display:inline-grid;justify-items:center;gap:4px;min-width:118px;padding:12px 8px;border:2px solid #22407a;border-radius:6px;background:#0a1533;color:var(--ink);font-family:var(--text);font-weight:600;cursor:pointer;transition:border-color 120ms ease-out;} .ds-card:hover{border-color:var(--cyan-dim);} .ds-card[aria-pressed=\"true\"]{border-color:var(--cyan);background:#12285c;} .ds-card:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}"
+    },
+    {
+      "name": "Linha do registro",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Linha nova do registro do farm: anel e ganho dourados até o jogador olhar.",
+      "html": "<ul class=\"ds-log\"><li class=\"ds-log-new\"><span class=\"ds-log-label\">23:04:56</span><span class=\"ds-log-earned\">1 vitória · 5 bits</span></li><li><span class=\"ds-log-label\">23:04:51</span><span>1 vitória · 6 bits</span></li></ul>",
+      "css": ":host{--night:#070d22;--panel:#0e1a3d;--panel-raised:#15275a;--grid-line:rgb(71 212 255 / 0.07);--cyan:#47d4ff;--cyan-dim:#2b80b6;--magenta:#d846c9;--gold:#ffb627;--gold-deep:#b86d00;--ink:#e8f3ff;--ink-dim:#a8bfe0;--ink-on-gold:#2a1600;--hp:#4fe08a;--hp-low:#ff5f73;--energy:#ffd23f;--text:\"Chakra Petch\",system-ui,sans-serif;--display:\"Pixelify Sans\",\"Chakra Petch\",system-ui,sans-serif;} .ds-log{list-style:none;margin:0;padding:0;display:grid;gap:2px;color:var(--ink);font-family:var(--text);} .ds-log li{display:grid;grid-template-columns:9em 1fr;gap:8px;padding:4px 6px;border-radius:3px;transition:background 600ms ease-out;} .ds-log-new{box-shadow:inset 0 0 0 1px rgb(255 182 39 / 0.75);} .ds-log-new .ds-log-earned{color:var(--gold);} .ds-log-label{color:var(--ink-dim);font-size:13px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Digivice na mesa",
+    "overview": "O jogo é um Digivice: cada painel é uma tela do aparelho, e a batalha do farm é o display principal, sempre ao vivo. O chão é azul-noite; as telas são navy profundo com uma grade ciano quase invisível, molduradas por um aro de neon com cantos chanfrados, desenhado num SVG próprio (`/ui/frame.svg`). Cada tela se identifica por uma aba magenta. O dourado aparece onde há algo para fazer ou algo novo para ver.\n\nA densidade é de painel de jogo, não de formulário: três colunas no monitor (perfil e equipe, batalha, automação), números grandes e tabulares, rótulos curtos. O jogo foi pensado para ficar aberto num canto da tela e ser lido de relance, então o contraste vem da luz (neon, dourado aceso) e não de sombra. No celular, a batalha ocupa o topo, os painéis vêm em seguida pela frequência de uso e a navegação vira uma barra fixa embaixo.\n\nO sistema recusa o painel administrativo de formulários e o clone do DigiIdle: as referências do time (key art, painel estilo DigiIdle, menu do Digimon DS) dão o espírito, não a forma.",
+    "keyCharacteristics": [
+      "Telas do aparelho com moldura SVG chanfrada e aro ciano; cards internos com cantos levemente arredondados.",
+      "Aba magenta com corte diagonal como título de toda tela e do mapa.",
+      "Dourado reservado para ação principal, ganho novo e grade de ovo.",
+      "Barras segmentadas para HP, energia, XP e progresso, na interface e no canvas.",
+      "Fonte pixel só em 20px ou mais; uma fonte técnica quadrada para todo o resto.",
+      "Sem sombra projetada: profundidade por degraus tonais e brilho."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Is Earned Rule",
+        "body": "O dourado marca só o que pede ação ou o que acabou de ser ganho: botão principal, foco, ganho não visto, grade e vitória. Um botão secundário nunca é dourado, e cada painel, ou cada linha de lista, tem no máximo um botão dourado: o que faz o jogo avançar.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Tab Rule",
+        "body": "O magenta só existe como aba de título com corte diagonal (e na seleção de texto). Uma tela, uma aba.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lit Until Seen Rule",
+        "body": "Um valor novo fica aceso em dourado (texto ou anel interno de 1px a 75%) até o jogador olhar, e depois volta a `ink` em 600ms.",
+        "section": "colors"
+      },
+      {
+        "name": "The Pixel Threshold Rule",
+        "body": "A Pixelify Sans só entra em 20px ou mais. Abaixo disso ela confunde 5 com S, C com O e G com 8; número, aba, botão e texto vão sempre em Chakra Petch.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Todo número que muda (recursos, HP, totais, estatísticas) usa algarismos tabulares, para não pular enquanto conta.",
+        "section": "typography"
+      },
+      {
+        "name": "The Light Not Shadow Rule",
+        "body": "Nada flutua sobre a tela. Para destacar, acenda (anel, brilho, aro ciano); nunca projete sombra.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** emoldurar toda tela do aparelho com `/ui/frame.svg` (12px) e dar a ela uma aba magenta de título.",
+      "**Do** usar Chakra Petch com algarismos tabulares para todo número, e Pixelify Sans só de 20px para cima.",
+      "**Do** manter o dourado para a ação principal, o foco e o que é novo; deixar o ganho aceso até o jogador olhar.",
+      "**Do** desenhar HP, energia, XP e progresso como barra segmentada, com o tom do papel.",
+      "**Do** marcar seleção acendendo a borda em `cyan`, não trocando a forma.",
+      "**Do** zerar transições e animações sob `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "**Don't** usar a fonte pixel abaixo de 20px, nem em número, aba ou botão.",
+      "**Don't** pintar botão secundário de dourado, nem pôr dois botões dourados na mesma linha ou no mesmo painel.",
+      "**Don't** usar magenta fora da aba de título.",
+      "**Don't** arredondar as telas do aparelho: o chanfro vem da moldura SVG; os cantos arredondados (2 a 6px) ficam para o que vive dentro delas.",
+      "**Don't** projetar sombra sob painel, card ou botão; destaque com luz.",
+      "**Don't** montar a tela como painel administrativo de formulários."
+    ]
+  }
+}
