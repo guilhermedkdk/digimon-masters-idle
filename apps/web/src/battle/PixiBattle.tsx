@@ -66,12 +66,12 @@ const SPOTS: Record<'ally' | 'enemy', [number, number][]> = {
 const FLOAT_STROKE = { damage: 0xd7262e, heal: 0x2e9e4f, shield: 0x1e6fd9 } as const
 
 const MARK_COLOR: Record<Mark, number> = {
-  buff: 0x4fe08a,
-  debuff: 0xff5f73,
-  shield: 0x5ad1ff,
-  control: 0xffd23f,
-  dot: 0xb98aff,
-  conversion: 0xff8a3d,
+  buff: 0x4fd98a,
+  debuff: 0xff5f6d,
+  shield: 0x3d8bfd,
+  control: 0xf2c230,
+  dot: 0x9a6ad6,
+  conversion: 0xf0883e,
 }
 
 // A 6px glyph per running effect, so each reads by shape as well as by color.
@@ -223,7 +223,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
       energy.rect(x + 1, 13, 158 * Math.min(1, value / 1000), 8).fill({ color })
       segment(energy, x + 1, 13, 158, 8)
     }
-    drawBar(12, frame.energy.enemy, 0xff8a3d)
+    drawBar(12, frame.energy.enemy, 0xf0883e)
     drawBar(width - 172, frame.energy.ally, 0xf2c230)
   }
 }
