@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { nextFarmBattle, settleFarm } from '../src'
+import { nextFarmBattle, settleFarm, type World } from '../src'
+import { agumon } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 
 // A level-30 Agumon (129 HP) fells a level-1 Gabumon with its first basic, at 2 s, after taking
@@ -54,6 +55,34 @@ test('a potion is used between battles once HP falls under the threshold', () =>
   expect(potionsUsed).toBe(1)
   expect(after.potions).toBe(4)
   expect(after.team[0]?.hp).toBe(102)
+})
+
+test('an impasse earns nothing and the farm goes on to the next battle', () => {
+  // Two walls with no ATK never finish each other: the battle stops at the 120 s cap.
+  const wall = { ...agumon, distribution: { hp: 0.5, atk: 0, ski: 0, def: 0.5 } }
+  const world: World = {
+    ...testWorld,
+    species: { ...testWorld.species, wall: { ...wall, line: 'wall', state: 'approved' } },
+    maps: [
+      {
+        id: 'stalemate',
+        enemies: ['wall'],
+        levels: { min: 1, max: 1 },
+        reward: 'data',
+        boss: null,
+        unlock: { afterBossOf: null, tamerLevel: 1 },
+      },
+    ],
+  }
+  const { farm: after, ...report } = settleFarm({
+    farm: farm({ map: 'stalemate', team: [{ digimon: digimon('wall', 1), hp: 100 }] }),
+    now: 130_000,
+    world,
+    seed: 'farm-1',
+  })
+
+  expect(report).toMatchObject({ victories: 0, defeated: false, bits: 0, data: {} })
+  expect(after).toMatchObject({ status: 'farming', battleIndex: 1, nextBattleAt: 123_000 })
 })
 
 test('a fallen Digimon stays out and earns nothing until the Hub', () => {

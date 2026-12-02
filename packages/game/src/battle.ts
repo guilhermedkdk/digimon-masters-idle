@@ -113,8 +113,9 @@ function magnitudeAt(magnitude: Magnitude, ski: number) {
 
 /**
  * Runs one battle to the end, deterministically: same input, same log. Time is in whole
- * milliseconds and nobody acts at instant zero. At the same instant allies act before enemies;
- * within a side the skill sequence comes first, then damage over time, then basics by slot.
+ * milliseconds and nobody acts at instant zero. At the same instant each side resolves its skill
+ * sequence and then its damage over time, allies first; then every basic ready at that instant
+ * lands (C14), allies first and, within a side, the faster one first.
  */
 export function simulateBattle(input: {
   mode: BattleMode
@@ -232,9 +233,10 @@ export function simulateBattle(input: {
 
   function defeat(fighter: Fighter) {
     events.push({ kind: 'defeat', atMs: now, fighter: fighter.ref })
-    // A skill not yet applied is cancelled when its executor falls (GDD H5).
-    const side = sideOf(fighter)
-    if (side.current?.fighter === fighter) startNextSkill(side)
+    // A fallen executor loses what it had not applied (H5) and keeps its window, as an
+    // interruption does (C15; provisional for a fall, DEV-06).
+    const execution = sideOf(fighter).current
+    if (execution?.fighter === fighter) execution.applied = true
   }
 
   function gainEnergy(fighter: Fighter) {
@@ -254,10 +256,10 @@ export function simulateBattle(input: {
     const fighter = side.queue?.shift()
     if (!fighter) {
       side.queue = null
-      for (const each of side.fighters) each.basicProgress = 0
       return
     }
-    // A fallen or stunned Digimon cannot start its skill, so the sequence moves on.
+    // A fallen or stunned Digimon cannot start its skill, so the sequence moves on (the skip of
+    // a stunned one is provisional, DEV-06).
     if (!isAlive(fighter) || isStunned(fighter)) {
       startNextSkill(side)
       return
@@ -362,6 +364,12 @@ export function simulateBattle(input: {
             target: target.ref,
             untilMs: target.stunnedUntil,
           })
+          // Only the executor in its animation is interrupted, never the rest of its queue (C15).
+          const execution = sideOf(target).current
+          if (execution?.fighter === target) {
+            execution.applied = true
+            events.push({ kind: 'interrupt', atMs: now, fighter: target.ref })
+          }
         }
         return
       }
@@ -420,10 +428,23 @@ export function simulateBattle(input: {
     }
   }
 
-  function fireBasics(side: SideState) {
-    for (const fighter of side.fighters) {
-      if (isOver() || side.queue) return
-      if (!isAlive(fighter) || isStunned(fighter) || !isBasicDue(fighter)) continue
+  // Effective basics per millisecond, modifiers included.
+  const frequency = (fighter: Fighter) => basicRate(fighter) / fighter.sheet.basic.intervalMs
+
+  // Every basic ready now lands, even when its executor falls to a simultaneous hit from the
+  // other side (C14). Within a side the faster basic goes first, then the lower slot (C14
+  // candidate, provisional).
+  function fireBasics() {
+    const ready = sides.flatMap((side) =>
+      side.queue
+        ? []
+        : side.fighters
+            .filter((fighter) => isAlive(fighter) && !isStunned(fighter) && isBasicDue(fighter))
+            .sort((a, b) => frequency(b) - frequency(a) || a.ref.slot - b.ref.slot),
+    )
+    for (const fighter of ready) {
+      // A bar that filled earlier this instant suspends the rest of its side's basics.
+      if (sideOf(fighter).queue) continue
       const target = enemyTargets(fighter, 'firstEnemy')[0]
       fighter.basicProgress = 0
       if (!target) continue
@@ -468,6 +489,7 @@ export function simulateBattle(input: {
       break
     }
     for (const side of sides) {
+      // Basics pause during their side's sequence and resume where they stopped (C13).
       if (side.queue) continue
       for (const fighter of side.fighters.filter(isAlive)) {
         fighter.basicProgress += (next - now) * basicRate(fighter)
@@ -482,12 +504,12 @@ export function simulateBattle(input: {
       if (isOver()) break
       resolveSequence(side)
       tickDots(side)
-      fireBasics(side)
     }
+    if (!isOver()) fireBasics()
   }
 
   return {
-    outcome: isDown(enemies) ? 'victory' : 'defeat',
+    outcome: isDown(allies) ? 'defeat' : isDown(enemies) ? 'victory' : 'impasse',
     endMs: now,
     start,
     events,

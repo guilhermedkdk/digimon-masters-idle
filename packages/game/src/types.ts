@@ -209,6 +209,8 @@ export type BattleEvent =
   /** A side's bar after a change, in tenths of a point. Boss battles only. */
   | { kind: 'energy'; atMs: number; side: Side; energy: number }
   | { kind: 'skillStart'; atMs: number; fighter: FighterRef }
+  /** A stun cut the running skill: what it had not applied yet is lost, its window stays (C15). */
+  | { kind: 'interrupt'; atMs: number; fighter: FighterRef }
 
 /** HP of each fighter, in slot order. */
 export interface SideHp {
@@ -216,9 +218,12 @@ export interface SideHp {
   enemies: number[]
 }
 
-/** Everything a battle did, from the allies' point of view. */
+/**
+ * Everything a battle did, from the allies' point of view. Allies down is a defeat even when the
+ * enemies fell at the same instant (C14); no winner by the time cap is an impasse (B3).
+ */
 export interface BattleLog {
-  outcome: 'victory' | 'defeat'
+  outcome: 'victory' | 'defeat' | 'impasse'
   endMs: number
   start: {
     allies: { maxHp: number; hp: number }[]

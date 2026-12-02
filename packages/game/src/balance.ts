@@ -18,7 +18,7 @@ export const FREE_ADVANTAGE = 1.1 // approved, offensive only (GDD 12.26)
 
 export const ENERGY_CAPACITY = 1000 // approved as 100 points (D13), kept in tenths
 
-export const MAX_BATTLE_MS = 120_000 // provisional: no winner by then counts as a defeat
+export const MAX_BATTLE_MS = 120_000 // provisional (DEV-05): no winner by then is an impasse
 
 export const STAGE_MULTIPLIER = {
   rookie: 1,

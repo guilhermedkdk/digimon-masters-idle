@@ -177,22 +177,25 @@ export function settleFarm(input: {
       break
     }
 
-    report.victories += 1
-    const enemyGrowth = growth(enemyLevel)
-    const experience = experiencePerEnemy(enemyGrowth)
-    for (const member of fighters) {
-      if (member.hp > 0) member.digimon = gainExperience(member.digimon, experience)
-    }
-    tamer = gainExperience(tamer, experience)
-    report.bits += bitsPerEnemy(enemyGrowth)
-    if (map.reward === 'data') {
-      add(report.data, speciesOf(world, enemyId).line, DATA_PER_VICTORY)
-    } else {
-      if (random.integer(1, 1000) <= CHIP_CHANCE) {
-        const chip = world.chips[random.integer(0, world.chips.length - 1)]
-        if (chip) add(report.chips, chip, 1)
+    // An impasse earns nothing (provisional, DEV-05) and the farm moves on to the next battle.
+    if (log.outcome === 'victory') {
+      report.victories += 1
+      const enemyGrowth = growth(enemyLevel)
+      const experience = experiencePerEnemy(enemyGrowth)
+      for (const member of fighters) {
+        if (member.hp > 0) member.digimon = gainExperience(member.digimon, experience)
       }
-      if (random.integer(1, 1000) <= PROTECTION_CHANCE) report.protections += 1
+      tamer = gainExperience(tamer, experience)
+      report.bits += bitsPerEnemy(enemyGrowth)
+      if (map.reward === 'data') {
+        add(report.data, speciesOf(world, enemyId).line, DATA_PER_VICTORY)
+      } else {
+        if (random.integer(1, 1000) <= CHIP_CHANCE) {
+          const chip = world.chips[random.integer(0, world.chips.length - 1)]
+          if (chip) add(report.chips, chip, 1)
+        }
+        if (random.integer(1, 1000) <= PROTECTION_CHANCE) report.protections += 1
+      }
     }
 
     // Between battles, each member under the threshold drinks one potion.
