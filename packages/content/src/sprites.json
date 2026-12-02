@@ -3566,30 +3566,6 @@
         "y": 73
       },
       "bytes": 107456
-    },
-    "ai": {
-      "file": "/sprites/tamers/ai.webp",
-      "frameWidth": 47,
-      "frameHeight": 83,
-      "frames": 8,
-      "fps": 8,
-      "anchor": {
-        "x": 20,
-        "y": 83
-      },
-      "bytes": 124832
-    },
-    "mako": {
-      "file": "/sprites/tamers/mako.webp",
-      "frameWidth": 51,
-      "frameHeight": 76,
-      "frames": 8,
-      "fps": 8,
-      "anchor": {
-        "x": 20,
-        "y": 76
-      },
-      "bytes": 124032
     }
   }
 }

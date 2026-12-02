@@ -53,16 +53,13 @@ const tamers: Names = {
   henry: 'Henry',
   tk: 'T.K.',
   kari: 'Kari',
-  ai: 'Ai',
-  mako: 'Mako',
 }
 
 const starterGroups: Names = {
   adventure: 'Adventure',
   adventure02: 'Adventure 02',
   tamers: 'Tamers',
-  light: 'Luz',
-  impmon: 'Impmon',
+  light: 'Esperança e Luz',
 }
 
 const chips: Names = {

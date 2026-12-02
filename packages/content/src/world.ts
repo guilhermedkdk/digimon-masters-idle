@@ -433,17 +433,13 @@ const tamers: Record<string, TamerDef> = {
   henry: { passive: { kind: 'controlDuration', bonus: 0.1 }, state: 'candidate' },
   tk: { passive: { kind: 'heal', bonus: 0.1 }, state: 'provisional' },
   kari: { passive: { kind: 'shield', bonus: 0.1 }, state: 'provisional' },
-  ai: { passive: { kind: 'dotDuration', bonus: 0.1 }, state: 'provisional' },
-  mako: { passive: { kind: 'atkVsDot', bonus: 0.1 }, state: 'provisional' },
 }
 
-// A group with one Digimon starts higher, as a provisional answer to GDD T4.
 const starterGroups: StarterGroup[] = [
   { id: 'adventure', level: 1, digimon: ['agumon', 'gabumon'], tamers: ['tai', 'matt'] },
   { id: 'adventure02', level: 1, digimon: ['veemon', 'wormmon'], tamers: ['davis', 'ken'] },
   { id: 'tamers', level: 1, digimon: ['guilmon', 'terriermon'], tamers: ['takato', 'henry'] },
   { id: 'light', level: 1, digimon: ['patamon', 'salamon'], tamers: ['tk', 'kari'] },
-  { id: 'impmon', level: 15, digimon: ['impmon'], tamers: ['ai', 'mako'] },
 ]
 
 /** The Ilha File: the MVP world the rules read. */
