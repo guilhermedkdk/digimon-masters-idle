@@ -147,9 +147,15 @@ export type NextAction =
 export function nextAction(state: GameState, world: World, now: number): NextAction {
   if (state.incubator && now >= state.incubator.readyAt) return { kind: 'collect' }
   if (state.farm.status === 'stopped') return { kind: 'resume' }
+  // Only a hint: a team below the boss's level would lose a 3v1 against a Champion.
+  const teamLevel = Math.max(
+    0,
+    ...state.farm.team.map((id) => state.digimon.find((each) => each.id === id)?.level ?? 0),
+  )
   const boss = world.maps.find(
     (map) =>
       map.boss &&
+      teamLevel >= map.boss.level &&
       state.maps.includes(map.id) &&
       now >= (state.bosses[map.id] ?? Number.NEGATIVE_INFINITY) + BOSS_COOLDOWN_MS,
   )
@@ -182,15 +188,15 @@ function merge(a: Record<string, number>, b: Record<string, number>) {
   return merged
 }
 
-/** Adds one response's earnings to the session; the first one is the time away. */
-export function addVisit(session: Session, state: GameState): Session {
+/** Adds one response's earnings to the session; `away` marks those found on opening the game. */
+export function addVisit(session: Session, state: GameState, { away }: { away: boolean }): Session {
   const earned = state.sinceLastVisit
   if (earned.victories === 0 && !earned.defeated && earned.bits === 0) return session
   const entry: LogEntry = {
     ...earned,
     id: (session.entries[0]?.id ?? 0) + 1,
     at: state.now,
-    away: session.entries.length === 0 && session.total.victories === 0,
+    away,
     seen: false,
   }
   return {

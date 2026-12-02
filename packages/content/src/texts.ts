@@ -183,6 +183,7 @@ const ui = {
     title: 'Registro do farm',
     session: 'Nesta sessão',
     away: 'Enquanto você esteve fora',
+    victory: '{count} vitória',
     victories: '{count} vitórias',
     defeated: 'A equipe caiu e voltou ao Hub',
     empty: 'As vitórias aparecem aqui.',
@@ -198,6 +199,7 @@ const ui = {
   potions: {
     title: 'Poções',
     threshold: 'Usar abaixo de {value}% de HP',
+    buyOne: 'Comprar 1',
     buy: 'Comprar 10',
     price: '{price} bits cada',
   },

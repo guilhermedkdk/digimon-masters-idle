@@ -128,7 +128,9 @@ function earningsText(entry: {
   protections: number
 }) {
   const parts = [
-    fill(texts.ui.log.victories, { count: formatNumber(entry.victories) }),
+    fill(entry.victories === 1 ? texts.ui.log.victory : texts.ui.log.victories, {
+      count: formatNumber(entry.victories),
+    }),
     `${formatNumber(entry.bits)} ${texts.ui.resources.bits.toLowerCase()}`,
     ...Object.entries(entry.data).map(
       ([line, amount]) => `${formatNumber(amount)} Data ${texts.species[line]}`,
@@ -161,7 +163,7 @@ export function FarmLog({ session, onSeen }: { session: Session; onSeen: () => v
                 </span>
                 <span className="log-earned">
                   {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
-                  {earningsText(entry).join(' · ')}
+                  {entry.victories > 0 ? earningsText(entry).join(' · ') : null}
                 </span>
               </li>
             ))}
@@ -246,14 +248,24 @@ export function PotionsPanel(props: { state: GameState; act: Act; api: Api }) {
       </label>
       <div className="incubator-row">
         <span className="muted">{fill(texts.ui.potions.price, { price: POTION_PRICE })}</span>
-        <button
-          className="button button-small"
-          type="button"
-          disabled={state.account.bits < POTION_PRICE * 10}
-          onClick={() => act(() => api.buyPotions(10))}
-        >
-          {texts.ui.potions.buy}
-        </button>
+        <span className="potion-buy">
+          {(
+            [
+              [1, texts.ui.potions.buyOne],
+              [10, texts.ui.potions.buy],
+            ] as const
+          ).map(([quantity, label]) => (
+            <button
+              key={quantity}
+              className="button button-small"
+              type="button"
+              disabled={state.account.bits < POTION_PRICE * quantity}
+              onClick={() => act(() => api.buyPotions(quantity))}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
       </div>
     </Panel>
   )

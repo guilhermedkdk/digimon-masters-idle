@@ -50,7 +50,9 @@ export function Game(props: {
   const { api, Battle, onSignedOut } = props
   const [state, setState] = useState(props.initial)
   const [offset, setOffset] = useState(props.initial.now - Date.now())
-  const [session, setSession] = useState(() => addVisit(EMPTY_SESSION, props.initial))
+  const [session, setSession] = useState(() =>
+    addVisit(EMPTY_SESSION, props.initial, { away: true }),
+  )
   const [screen, setScreen] = useState<ScreenId | null>(null)
   const [boss, setBoss] = useState<{ response: BossResponse; map: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +63,7 @@ export function Game(props: {
   const apply = useCallback((next: GameState) => {
     setState(next)
     setOffset(next.now - Date.now())
-    setSession((current) => addVisit(current, next))
+    setSession((current) => addVisit(current, next, { away: false }))
   }, [])
 
   const run: Run = useCallback(
@@ -137,11 +139,12 @@ export function Game(props: {
     async (map: string) => {
       const response = await run(() => api.fightBoss(map))
       if (!response) return
-      apply(response.state)
+      // The rewards wait for the end of the staging, when onEnd refreshes the state.
+      setOffset(response.state.now - Date.now())
       setBoss({ response, map })
       setScreen(null)
     },
-    [run, api, apply],
+    [run, api],
   )
 
   const markSeen = useCallback(() => {
