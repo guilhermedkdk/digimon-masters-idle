@@ -1,19 +1,18 @@
-import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { buildApp } from '../src/app'
+import { startServer, type TestServer } from './harness'
 
-let app: FastifyInstance
+let server: TestServer
 
-beforeEach(() => {
-  app = buildApp({ logger: false })
+beforeEach(async () => {
+  server = await startServer()
 })
 
 afterEach(async () => {
-  await app.close()
+  await server.close()
 })
 
 test('health answers ok', async () => {
-  const response = await app.inject({ method: 'GET', url: '/api/health' })
+  const response = await server.app.inject({ method: 'GET', url: '/api/health' })
 
   expect(response.statusCode).toBe(200)
   expect(response.json()).toEqual({ status: 'ok' })

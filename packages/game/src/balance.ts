@@ -99,3 +99,20 @@ export function bitsPerEnemy(enemyGrowth: number): number {
 export const BOSS_COOLDOWN_MS = 3_600_000 // provisional
 export const BOSS_DATA = 50 // provisional: Data of the boss's line per victory
 export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level
+
+export const POTION_PRICE = 20 // provisional, in bits
+export const EGG_LIMIT = 50 // provisional: eggs an account keeps; the exchange stops when full
+export const SECOND_TAMER_LEVEL = 10 // provisional: the other Tamer of the starter group opens here
+
+const GRADE_ORDER = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const satisfies readonly Grade[]
+
+/** Bits an egg sells for (provisional): 10 × (grade position + 1). */
+export function eggPrice(grade: Grade): number {
+  return 10 * (GRADE_ORDER.indexOf(grade) + 1)
+}
+
+/** Bits a dismissed Digimon gives (provisional): round(20 × G(N) × E). */
+export function dismissPrice(input: { level: number; stage: Stage }): number {
+  const growth = (1 + (input.level - 1) / GROWTH_K) ** GROWTH_EXPONENT
+  return Math.round(20 * growth * STAGE_MULTIPLIER[input.stage])
+}

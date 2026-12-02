@@ -1,0 +1,172 @@
+import {
+  bigint,
+  integer,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
+
+// Game instants (settlements, battles, hatching) are epoch milliseconds, the unit packages/game
+// works in.
+const epochMs = (name: string) => bigint(name, { mode: 'number' })
+
+const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const
+
+export const accounts = pgTable('accounts', {
+  id: uuid().primaryKey().defaultRandom(),
+  nickname: text().notNull().unique(),
+  starterGroup: text().notNull(),
+  activeTamer: text().notNull(),
+  bits: bigint({ mode: 'number' }).notNull().default(0),
+  // Percent of max HP under which a farm member drinks a potion between battles.
+  potionThreshold: smallint().notNull().default(50),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+})
+
+/** A way to sign in to an account; an account can have several. */
+export const identities = pgTable(
+  'identities',
+  {
+    provider: text().notNull(),
+    providerUserId: text().notNull(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.providerUserId] })],
+)
+
+/** Discord users invited to the alpha; only they can create an account. */
+export const allowlist = pgTable('allowlist', {
+  discordId: text().primaryKey(),
+  note: text(),
+})
+
+/** A signed-in identity with no account yet, waiting for the nickname and the starter group. */
+export const pendingSignups = pgTable('pending_signups', {
+  id: text().primaryKey(),
+  provider: text().notNull(),
+  providerUserId: text().notNull(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+})
+
+export const sessions = pgTable('sessions', {
+  id: text().primaryKey(),
+  accountId: uuid()
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+})
+
+/** The Tamers an account owns, each with its own level. */
+export const tamers = pgTable(
+  'tamers',
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    tamer: text().notNull(),
+    level: integer().notNull().default(1),
+    xp: bigint({ mode: 'number' }).notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.tamer] })],
+)
+
+export const digimon = pgTable('digimon', {
+  id: uuid().primaryKey().defaultRandom(),
+  // Insertion order, stable even for rows created in the same transaction.
+  seq: integer().generatedAlwaysAsIdentity(),
+  accountId: uuid()
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  species: text().notNull(),
+  level: integer().notNull(),
+  xp: bigint({ mode: 'number' }).notNull().default(0),
+  size: smallint().notNull(),
+  originGrade: text({ enum: GRADES }),
+  originUpgrade: smallint(),
+  // Current HP between farm battles; null means full.
+  hp: integer(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+})
+
+export const eggs = pgTable('eggs', {
+  id: uuid().primaryKey().defaultRandom(),
+  seq: integer().generatedAlwaysAsIdentity(),
+  accountId: uuid()
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  line: text().notNull(),
+  grade: text({ enum: GRADES }).notNull(),
+  upgrade: smallint().notNull().default(0),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+})
+
+/** The one incubator of the MVP and the egg in it, if any. */
+export const incubations = pgTable('incubations', {
+  accountId: uuid()
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  line: text().notNull(),
+  grade: text({ enum: GRADES }).notNull(),
+  upgrade: smallint().notNull(),
+  startedAt: epochMs('started_at').notNull(),
+  readyAt: epochMs('ready_at').notNull(),
+})
+
+/** Countable items: `potion`, `protection`, `chip:<id>` and `upgrade:<line>`. */
+export const inventory = pgTable(
+  'inventory',
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    item: text().notNull(),
+    quantity: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.item] })],
+)
+
+/** Data points per line, earned in the farm and the boss battles. */
+export const lineData = pgTable(
+  'line_data',
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    line: text().notNull(),
+    amount: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.line] })],
+)
+
+export const farms = pgTable('farms', {
+  accountId: uuid()
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  // Seeds the farm draws; it never changes, the battle index moves on instead.
+  id: uuid().notNull().defaultRandom(),
+  map: text().notNull(),
+  // Digimon ids in slot order.
+  team: uuid().array().notNull(),
+  status: text({ enum: ['farming', 'stopped'] }).notNull(),
+  settledAt: epochMs('settled_at').notNull(),
+  nextBattleAt: epochMs('next_battle_at').notNull(),
+  battleIndex: integer().notNull().default(0),
+})
+
+/** A boss the account beat at least once, and when it last fell. */
+export const bossWins = pgTable(
+  'boss_wins',
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    map: text().notNull(),
+    lastWinAt: epochMs('last_win_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.map] })],
+)
