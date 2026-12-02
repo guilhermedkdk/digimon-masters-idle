@@ -294,6 +294,11 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .from(incubations)
         .where(eq(incubations.accountId, accountId))
       if (!incubation) throw new HttpError(404, 'incubator-empty')
+      const [eggCount] = await tx
+        .select({ value: count() })
+        .from(eggs)
+        .where(eq(eggs.accountId, accountId))
+      if ((eggCount?.value ?? 0) >= EGG_LIMIT) throw new HttpError(409, 'egg-limit')
       await tx.delete(incubations).where(eq(incubations.accountId, accountId))
       const { line, grade, upgrade } = incubation
       await tx.insert(eggs).values({ accountId, line, grade, upgrade })

@@ -178,3 +178,17 @@ test('a team member cannot be fused or dismissed; anyone else can be dismissed f
   // Provisional: round(20 × G(1) × 1) = 20 bits.
   expect(dismissed.account.bits).toBe(20)
 })
+
+test('cancelling the incubator never takes the eggs past the limit', async () => {
+  const [hatching] = await server.db
+    .insert(eggs)
+    .values({ accountId, line: 'agumon', grade: 'D' })
+    .returning({ id: eggs.id })
+  await state('POST', '/api/incubator', { egg: hatching?.id })
+  await server.db
+    .insert(eggs)
+    .values(Array.from({ length: 50 }, () => ({ accountId, line: 'agumon', grade: 'D' as const })))
+
+  const cancel = await browser.request('DELETE', '/api/incubator')
+  expect(cancel.json()).toEqual({ error: 'egg-limit' })
+})
