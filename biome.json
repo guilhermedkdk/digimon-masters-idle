@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!docs/game-design"]
+    "includes": ["**", "!docs/game-design", "!apps/server/drizzle"]
   },
   "formatter": {
     "enabled": true,

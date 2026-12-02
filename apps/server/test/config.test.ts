@@ -1,18 +1,56 @@
 import { expect, test } from 'vitest'
 import { readConfig } from '../src/config'
 
-test('defaults bind to localhost and distrust proxy headers', () => {
-  expect(readConfig({})).toEqual({ HOST: '127.0.0.1', PORT: 3000, TRUST_PROXY: false })
-})
+const database = { DATABASE_URL: 'postgres://dmi@localhost:5432/dmi' }
 
-test('reads the container settings', () => {
-  expect(readConfig({ HOST: '0.0.0.0', PORT: '3000', TRUST_PROXY: 'true' })).toEqual({
-    HOST: '0.0.0.0',
+test('defaults bind to localhost, plain cookies, no proxy trust, no dev login and no Discord', () => {
+  expect(readConfig(database)).toEqual({
+    HOST: '127.0.0.1',
     PORT: 3000,
-    TRUST_PROXY: true,
+    TRUST_PROXY: false,
+    SECURE_COOKIES: false,
+    DEV_LOGIN: false,
+    DATABASE_URL: database.DATABASE_URL,
+    discord: null,
   })
 })
 
-test('rejects a port that is not a number', () => {
-  expect(() => readConfig({ PORT: 'abc' })).toThrow()
+test('reads the container settings and the Discord app', () => {
+  const config = readConfig({
+    ...database,
+    HOST: '0.0.0.0',
+    TRUST_PROXY: 'true',
+    SECURE_COOKIES: 'true',
+    DISCORD_CLIENT_ID: 'id',
+    DISCORD_CLIENT_SECRET: 'secret',
+    DISCORD_REDIRECT_URI: 'https://dmi.test/api/auth/discord/callback',
+  })
+
+  expect(config).toMatchObject({ HOST: '0.0.0.0', TRUST_PROXY: true, SECURE_COOKIES: true })
+  expect(config.discord).toEqual({
+    clientId: 'id',
+    clientSecret: 'secret',
+    redirectUri: 'https://dmi.test/api/auth/discord/callback',
+  })
+})
+
+test('empty Discord lines of a .env leave Discord off', () => {
+  const config = readConfig({
+    ...database,
+    DISCORD_CLIENT_ID: '',
+    DISCORD_CLIENT_SECRET: '',
+    DISCORD_REDIRECT_URI: '',
+  })
+
+  expect(config.discord).toBeNull()
+})
+
+test('refuses the dev login in production', () => {
+  expect(() => readConfig({ ...database, DEV_LOGIN: 'true', NODE_ENV: 'production' })).toThrow(
+    /DEV_LOGIN/,
+  )
+})
+
+test('needs a database', () => {
+  expect(() => readConfig({})).toThrow()
 })

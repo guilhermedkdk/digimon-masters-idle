@@ -3,22 +3,30 @@
   "private": true,
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "drizzle"
   ],
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "build": "tsdown",
     "start": "node dist/main.mjs",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@dmi/content": "workspace:*",
     "@dmi/game": "workspace:*",
     "@dmi/protocol": "workspace:*",
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15"
   }
