@@ -39,3 +39,15 @@ test('a sprite leaves memory when the last fighter showing it leaves', async () 
   await cache.acquire({ url: '/a.webp', bytes: 100 })
   expect(loader.load).toHaveBeenCalledTimes(3)
 })
+
+test('a failed load is forgotten, so the next fighter tries again', async () => {
+  const loader = fakeLoader()
+  loader.load.mockRejectedValueOnce(new Error('offline'))
+  const cache = createSpriteCache(loader)
+
+  await expect(cache.acquire({ url: '/a.webp', bytes: 100 })).rejects.toThrow('offline')
+  expect(cache.bytes()).toBe(0)
+
+  await expect(cache.acquire({ url: '/a.webp', bytes: 100 })).resolves.toEqual({ url: '/a.webp' })
+  expect(loader.load).toHaveBeenCalledTimes(2)
+})

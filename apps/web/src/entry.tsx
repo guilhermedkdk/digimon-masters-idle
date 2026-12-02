@@ -59,9 +59,11 @@ export function SignIn({ api, onSignedIn }: { api: Api; onSignedIn: () => void }
 export function CreateAccount({
   api,
   onCreated,
+  onSignedOut,
 }: {
   api: Api
   onCreated: (state: GameState) => void
+  onSignedOut: () => void
 }) {
   const [groupId, setGroupId] = useState(world.starterGroups[0]?.id ?? '')
   const group = world.starterGroups.find(({ id }) => id === groupId)
@@ -82,6 +84,11 @@ export function CreateAccount({
     try {
       onCreated(await api.createAccount({ nickname, starterGroup: groupId, tamer }))
     } catch (caught) {
+      // The pending signup expired: only a new sign-in brings it back.
+      if (caught instanceof ApiError && caught.code === 'signed-out') {
+        onSignedOut()
+        return
+      }
       setError(errorText(caught))
       setBusy(false)
     }

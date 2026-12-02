@@ -1,6 +1,6 @@
 import { type Animation, type Direction, type SpriteStrip, sprites } from '@dmi/content'
 import { Application, Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type BattleScene, type BattleView, refKey } from './scene'
 import { createSpriteCache } from './sprites'
 import { frameAt } from './staging'
@@ -209,6 +209,8 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
   const sceneRef = useRef<BattleScene | null>(scene)
   const actorsRef = useRef<Actor[]>([])
   const ended = useRef<string | null>(null)
+  // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
+  const [ready, setReady] = useState(false)
   const callbacks = useRef({ serverNow, onEnd })
   callbacks.current = { serverNow, onEnd }
   sceneRef.current = scene
@@ -267,6 +269,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
         app.stage.addChild(floor, actors, overlay)
         layers.current = { floor, actors, floats, energy }
         appRef.current = app
+        setReady(true)
         app.ticker.add(() =>
           drawFrame(app, {
             layers: layers.current,
@@ -290,6 +293,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
       if (appRef.current) appRef.current.destroy(true, { children: true })
       appRef.current = null
       layers.current = null
+      setReady(false)
     }
   }, [])
 
@@ -302,9 +306,8 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
     ended.current = null
 
     async function build() {
-      const ready = layers.current
       const scene = sceneRef.current
-      if (!scene || !ready || scene.key !== sceneKey) return
+      if (!ready || !layers.current || !scene || scene.key !== sceneKey) return
       const fighters = [
         ...scene.allies.map((each, index) => ({ ...each, side: 'ally' as const, slot: index + 1 })),
         ...scene.enemies.map((each, index) => ({
@@ -321,7 +324,13 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
           const set = sprites.species[fighter.species]?.[direction]
           if (!set) return null
           const strips: Partial<Record<Animation, LoadedStrip>> = {}
-          for (const animation of animations) strips[animation] = await loadStrip(set[animation])
+          try {
+            for (const animation of animations) strips[animation] = await loadStrip(set[animation])
+          } catch {
+            // One strip failed: free the ones this fighter holds and stage the battle without it.
+            for (const loaded of Object.values(strips)) freeStrip(loaded)
+            return null
+          }
           const root = new Container()
           const shadow = new Graphics()
           const body = new Sprite(strips.idle?.frames[0] ?? Texture.EMPTY)
@@ -359,7 +368,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
     return () => {
       cancelled = true
     }
-  }, [sceneKey])
+  }, [sceneKey, ready])
 
   return <div className={`battle-canvas ${compact ? 'battle-compact' : ''}`} ref={host} />
 }

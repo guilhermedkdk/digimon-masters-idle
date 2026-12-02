@@ -10,7 +10,15 @@ type Phase =
   | { kind: 'loading' }
   | { kind: 'signed-out' }
   | { kind: 'signup' }
+  | { kind: 'unreachable'; message: string }
   | { kind: 'game'; state: GameState }
+
+function phaseFor(error: unknown): Phase {
+  const code = error instanceof ApiError ? error.code : 'unknown'
+  if (code === 'signup-pending') return { kind: 'signup' }
+  if (code === 'signed-out') return { kind: 'signed-out' }
+  return { kind: 'unreachable', message: texts.errors[code] ?? texts.errors.unknown ?? '' }
+}
 
 /** The site root: the server's answer to /api/me decides between sign-in, signup and the game. */
 export function App({ api, Battle }: { api: Api; Battle: BattleView }) {
@@ -20,17 +28,15 @@ export function App({ api, Battle }: { api: Api; Battle: BattleView }) {
     try {
       setPhase({ kind: 'game', state: await api.me() })
     } catch (error) {
-      setPhase(
-        error instanceof ApiError && error.code === 'signup-pending'
-          ? { kind: 'signup' }
-          : { kind: 'signed-out' },
-      )
+      setPhase(phaseFor(error))
     }
   }, [api])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  const signedOut = useCallback(() => setPhase({ kind: 'signed-out' }), [])
 
   switch (phase.kind) {
     case 'loading':
@@ -39,19 +45,32 @@ export function App({ api, Battle }: { api: Api; Battle: BattleView }) {
           <h1 className="entry-title">{texts.gameTitle}</h1>
         </main>
       )
+    case 'unreachable':
+      return (
+        <main className="entry">
+          <div className="entry-card">
+            <h1 className="entry-title">{texts.gameTitle}</h1>
+            <p className="error" role="alert">
+              {phase.message}
+            </p>
+            <button className="button button-primary" type="button" onClick={() => void load()}>
+              {texts.ui.signIn.retry}
+            </button>
+          </div>
+        </main>
+      )
     case 'signed-out':
       return <SignIn api={api} onSignedIn={load} />
     case 'signup':
-      return <CreateAccount api={api} onCreated={(state) => setPhase({ kind: 'game', state })} />
-    case 'game':
       return (
-        <Game
+        <CreateAccount
           api={api}
-          initial={phase.state}
-          Battle={Battle}
-          onSignedOut={() => setPhase({ kind: 'signed-out' })}
+          onCreated={(state) => setPhase({ kind: 'game', state })}
+          onSignedOut={signedOut}
         />
       )
+    case 'game':
+      return <Game api={api} initial={phase.state} Battle={Battle} onSignedOut={signedOut} />
     default: {
       const unknown: never = phase
       throw new Error(`Unknown phase ${JSON.stringify(unknown)}`)

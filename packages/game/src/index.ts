@@ -1,5 +1,6 @@
 export {
   BOSS_COOLDOWN_MS,
+  DATA_PER_EXCHANGE,
   dismissPrice,
   EGG_LIMIT,
   eggPrice,

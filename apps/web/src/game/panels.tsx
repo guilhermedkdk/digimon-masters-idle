@@ -1,5 +1,5 @@
 import { fill, texts } from '@dmi/content'
-import { experienceToNext, POTION_PRICE } from '@dmi/game'
+import { DATA_PER_EXCHANGE, experienceToNext, POTION_PRICE } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
 import { useEffect, useRef, useState } from 'react'
 import type { Api } from '../api'
@@ -76,7 +76,7 @@ export function ResourcesPanel({ state }: { state: GameState }) {
       {lines.length ? (
         <ul className="data-lines">
           {lines.map(([line, amount]) => (
-            <li key={line} className={amount >= 100 ? 'data-ready' : ''}>
+            <li key={line} className={amount >= DATA_PER_EXCHANGE ? 'data-ready' : ''}>
               <Portrait species={line} height={28} />
               <span>{texts.species[line]}</span>
               <span className="numeric">{formatNumber(amount)}</span>
@@ -118,7 +118,7 @@ export function PhoneStrip({ state }: { state: GameState }) {
             <Bar
               value={digimon.hp}
               max={digimon.maxHp}
-              label={`HP ${texts.species[digimon.species]}`}
+              label={fill(texts.ui.team.hp, { species: texts.species[digimon.species] ?? '' })}
             />
           </li>
         ))}
@@ -132,7 +132,9 @@ export function PhoneStrip({ state }: { state: GameState }) {
         {Object.entries(state.data).map(([line, amount]) => (
           <span key={line}>
             <Portrait species={line} height={20} />
-            <span className="visually-hidden">Data {texts.species[line]}</span>{' '}
+            <span className="visually-hidden">
+              {fill(texts.ui.resources.lineData, { species: texts.species[line] ?? '' })}
+            </span>{' '}
             {formatNumber(amount)}
           </span>
         ))}
@@ -164,7 +166,9 @@ export function TeamPanel({ state }: { state: GameState }) {
                   <Bar
                     value={digimon.hp}
                     max={digimon.maxHp}
-                    label={`HP ${texts.species[digimon.species]}`}
+                    label={fill(texts.ui.team.hp, {
+                      species: texts.species[digimon.species] ?? '',
+                    })}
                   />
                   <p className="numeric team-hp">
                     {digimon.hp === 0
@@ -196,7 +200,7 @@ function earningsParts(entry: Earnings): { key: string; text: string }[] {
     { key: 'bits', text: `${formatNumber(entry.bits)} ${texts.ui.resources.bits.toLowerCase()}` },
     ...Object.entries(entry.data).map(([line, amount]) => ({
       key: `data-${line}`,
-      text: `${formatNumber(amount)} Data ${texts.species[line]}`,
+      text: `${formatNumber(amount)} ${fill(texts.ui.resources.lineData, { species: texts.species[line] ?? '' })}`,
     })),
     ...Object.entries(entry.chips).map(([chip, count]) => ({
       key: `chip-${chip}`,
@@ -348,6 +352,10 @@ export function PotionsPanel(props: { state: GameState; act: Act; api: Api }) {
   const { state, act, api } = props
   const [threshold, setThreshold] = useState(state.account.potionThreshold)
   useEffect(() => setThreshold(state.account.potionThreshold), [state.account.potionThreshold])
+  const save = () => {
+    if (threshold !== state.account.potionThreshold)
+      void act(() => api.setPotionThreshold(threshold))
+  }
   return (
     <Panel title={texts.ui.potions.title} className="potions-panel">
       <label className="potion-threshold">
@@ -359,8 +367,8 @@ export function PotionsPanel(props: { state: GameState; act: Act; api: Api }) {
           step={5}
           value={threshold}
           onChange={(event) => setThreshold(Number(event.target.value))}
-          onPointerUp={() => act(() => api.setPotionThreshold(threshold))}
-          onKeyUp={() => act(() => api.setPotionThreshold(threshold))}
+          onPointerUp={save}
+          onKeyUp={save}
         />
       </label>
       <div className="incubator-row">

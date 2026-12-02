@@ -26,7 +26,12 @@ export function createSpriteCache<T>(loader: SpriteLoader<T>): SpriteCache<T> {
         return entry.texture
       }
       const texture = loader.load(url)
-      entries.set(url, { count: 1, bytes, texture })
+      const created = { count: 1, bytes, texture }
+      entries.set(url, created)
+      // A failed load leaves no entry behind, so the next acquire tries the network again.
+      texture.catch(() => {
+        if (entries.get(url) === created) entries.delete(url)
+      })
       return texture
     },
     release(url) {

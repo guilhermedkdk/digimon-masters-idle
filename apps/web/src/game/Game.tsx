@@ -25,6 +25,8 @@ import { type ScreenId, Screens } from './screens'
 
 const POLL_MS = 30_000
 const AFTER_BATTLE_MS = 800
+const RETRY_MS = 4000
+const BOSS_RESULT_MS = 2500
 
 /** Runs a request and hands back the new state, or the player-facing reason it was refused. */
 export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
@@ -91,7 +93,13 @@ export function Game(props: {
     [run, apply],
   )
 
-  const refresh = useCallback(() => act(() => api.me()), [act, api])
+  // While a boss fight is staged the server state already holds its outcome, so nothing refreshes
+  // until the staging ends.
+  const staging = useRef(false)
+  staging.current = boss !== null
+  const refresh = useCallback(async () => {
+    if (!staging.current) await act(() => api.me())
+  }, [act, api])
 
   // A slow heartbeat keeps the incubator and the boss timers honest; the farm itself asks for the
   // new state when each staged battle ends.
@@ -114,24 +122,41 @@ export function Game(props: {
   const farm = useMemo(() => farmScene(state, world), [state])
   const scene = boss ? bossScene(boss.response, boss.map, world) : farm
 
-  const pending = useRef<number | null>(null)
+  const sceneKey = useRef<string | null>(null)
+  sceneKey.current = scene?.key ?? null
+  const farmTimer = useRef<number | null>(null)
+  const bossTimer = useRef<number | null>(null)
   const onEnd = useCallback(
     (key: string) => {
-      if (pending.current !== null) return
-      pending.current = window.setTimeout(
-        () => {
-          pending.current = null
-          if (key.startsWith('boss-')) setBoss(null)
+      if (key.startsWith('boss-')) {
+        if (bossTimer.current !== null) return
+        bossTimer.current = window.setTimeout(() => {
+          bossTimer.current = null
+          staging.current = false
+          setBoss(null)
           void refresh()
-        },
-        key.startsWith('boss-') ? 2500 : AFTER_BATTLE_MS,
-      )
+        }, BOSS_RESULT_MS)
+        return
+      }
+      if (farmTimer.current !== null) return
+      // Ask for the next battle until the farm moves past this one; a failed request or a
+      // response from just before the battle's end would otherwise freeze the stage.
+      const settle = (delay: number) => {
+        farmTimer.current = window.setTimeout(() => {
+          farmTimer.current = null
+          if (sceneKey.current !== key) return
+          void refresh()
+          settle(RETRY_MS)
+        }, delay)
+      }
+      settle(AFTER_BATTLE_MS)
     },
     [refresh],
   )
   useEffect(
     () => () => {
-      if (pending.current !== null) window.clearTimeout(pending.current)
+      if (farmTimer.current !== null) window.clearTimeout(farmTimer.current)
+      if (bossTimer.current !== null) window.clearTimeout(bossTimer.current)
     },
     [],
   )
@@ -182,8 +207,11 @@ export function Game(props: {
             type="button"
             className="nav-tile"
             onClick={async () => {
-              await run(() => api.logout())
-              onSignedOut()
+              const done = await run(async () => {
+                await api.logout()
+                return true
+              })
+              if (done) onSignedOut()
             }}
           >
             <Icon name="logout" size={22} />

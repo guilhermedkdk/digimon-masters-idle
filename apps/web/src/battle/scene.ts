@@ -1,6 +1,8 @@
 import {
   type BattleLog,
   BOSS_COOLDOWN_MS,
+  DATA_PER_EXCHANGE,
+  EGG_LIMIT,
   type Farm,
   type FarmMember,
   type FighterRef,
@@ -160,8 +162,8 @@ export function nextAction(state: GameState, world: World, now: number): NextAct
       now >= (state.bosses[map.id] ?? Number.NEGATIVE_INFINITY) + BOSS_COOLDOWN_MS,
   )
   if (boss) return { kind: 'boss', map: boss.id }
-  const line = Object.entries(state.data).find(([, amount]) => amount >= 100)?.[0]
-  if (line && state.eggs.length < 50) return { kind: 'exchange', line }
+  const line = Object.entries(state.data).find(([, amount]) => amount >= DATA_PER_EXCHANGE)?.[0]
+  if (line && state.eggs.length < EGG_LIMIT) return { kind: 'exchange', line }
   if (!state.incubator && state.eggs.length > 0) return { kind: 'incubate' }
   return { kind: 'nothing' }
 }

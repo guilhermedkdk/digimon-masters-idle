@@ -132,6 +132,7 @@ const ui = {
     alpha: 'Alfa fechado para convidados',
     devLogin: 'Entrar sem Discord (desenvolvimento)',
     devUser: 'Usuário de teste',
+    retry: 'Tentar de novo',
   },
   createAccount: {
     title: 'Seu começo',
@@ -159,12 +160,14 @@ const ui = {
     protections: 'Proteções',
     data: 'Data',
     noData: 'Nenhum Data ainda. Vença Digimon nos mapas.',
+    lineData: 'Data {species}',
     items: 'Itens',
     upgradeItem: 'Aprimoramento {line}',
   },
   tamer: { level: 'Nv. {level}', xp: 'XP' },
   team: {
     title: 'Em campo',
+    hp: 'HP de {species}',
     empty: 'Vago',
     fallen: 'Caído',
     level: 'Nv. {level}',
@@ -225,6 +228,7 @@ const ui = {
   collection: {
     title: 'Coleção',
     stats: 'Atributos',
+    statNames: { hp: 'HP', atk: 'ATK', ski: 'SKI', def: 'DEF' },
     size: 'Tamanho',
     origin: 'Ovo de origem',
     starter: 'Inicial',

@@ -134,3 +134,36 @@ test('chips and upgrade items show under the resources once the account has any'
   expect(within(resources).getByText('Aprimoramento Agumon')).toBeDefined()
   expect(within(resources).queryByText('Aprimoramento Gabumon')).toBeNull()
 })
+
+test('an unreachable server shows the reason and a retry instead of the sign-in', async () => {
+  const me = vi
+    .fn<Api['me']>()
+    .mockRejectedValueOnce(new ApiError(0, 'network'))
+    .mockResolvedValueOnce(sampleState())
+  render(<App api={fakeApi({ me })} Battle={Battle} />)
+
+  expect(await screen.findByText(texts.errors.network ?? '')).toBeDefined()
+  expect(screen.queryByRole('link', { name: texts.ui.signIn.discord })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.signIn.retry }))
+  expect(await screen.findByText('Taichi')).toBeDefined()
+})
+
+test('a signup whose session expired goes back to the sign-in', async () => {
+  render(
+    <App
+      api={fakeApi({
+        me: () => Promise.reject(new ApiError(403, 'signup-pending')),
+        createAccount: () => Promise.reject(new ApiError(401, 'signed-out')),
+      })}
+      Battle={Battle}
+    />,
+  )
+
+  fireEvent.change(await screen.findByRole('textbox', { name: texts.ui.createAccount.nickname }), {
+    target: { value: 'Taichi' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.createAccount.start }))
+
+  expect(await screen.findByRole('link', { name: texts.ui.signIn.discord })).toBeDefined()
+})

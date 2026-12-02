@@ -1,6 +1,7 @@
 import { fill, texts, world } from '@dmi/content'
 import {
   BOSS_COOLDOWN_MS,
+  DATA_PER_EXCHANGE,
   dismissPrice,
   EGG_LIMIT,
   eggPrice,
@@ -136,7 +137,7 @@ function DigimonSheet({ digimon, state, api, act }: ScreenProps & { digimon: Dig
       <dl className="stats">
         {(['hp', 'atk', 'ski', 'def'] as const).map((stat) => (
           <div key={stat}>
-            <dt>{stat.toUpperCase()}</dt>
+            <dt>{texts.ui.collection.statNames[stat]}</dt>
             <dd className="numeric">{formatNumber(stats[stat])}</dd>
           </div>
         ))}
@@ -287,7 +288,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
               <button
                 className="button button-small button-primary"
                 type="button"
-                disabled={amount < 100 || state.eggs.length >= EGG_LIMIT}
+                disabled={amount < DATA_PER_EXCHANGE || state.eggs.length >= EGG_LIMIT}
                 onClick={() => act(() => api.exchange(line, 'egg'))}
               >
                 <Icon name="egg" size={16} />
@@ -296,7 +297,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
               <button
                 className="button button-small"
                 type="button"
-                disabled={amount < 100}
+                disabled={amount < DATA_PER_EXCHANGE}
                 onClick={() => act(() => api.exchange(line, 'upgradeItem'))}
               >
                 {texts.ui.eggs.buyItem}

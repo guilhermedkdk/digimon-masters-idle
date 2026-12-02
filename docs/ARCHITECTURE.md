@@ -145,7 +145,7 @@ batalha, experiência, Data, grade ou tamanho; só escolhas.
 | `game`    | Vitest pela interface pública, em TDD. Batalhas com registro esperado; sorteios com semente fixa; fórmulas contra os exemplos numéricos do game design (Agumon, Gabumon, Blue Blaster etc.) |
 | `content` | Um teste valida o mundo inteiro contra o esquema e confere referências (todo mapa aponta para espécies existentes, toda receita e evolução para espécies do MVP, todo sprite no manifesto)  |
 | `server`  | Vitest com Fastify `inject` e um PGlite novo por teste, com as migrations reais. O Discord é trocado por um adaptador falso na seam do `auth`                                               |
-| `web`     | Vitest com Testing Library pelas telas, com uma `Api` falsa; `frameAt` com registros reais; o PixiJS e a memória são conferidos no navegador                                                    |
+| `web`     | Vitest com Testing Library pelas telas, com uma `Api` falsa; `frameAt` com registros reais; o PixiJS e a memória são conferidos no navegador                                                |
 | `tools`   | O preparo roda num punhado de sprites de exemplo e confere direções, tamanho e manifesto                                                                                                    |
 
 ## Docker
