@@ -4,8 +4,10 @@ import {
   dismissPrice,
   EGG_LIMIT,
   eggPrice,
+  experienceToNext,
   FUSION_BITS,
   naturalStats,
+  SIZE_RANGES,
   sizeRange,
 } from '@dmi/game'
 import type { DigimonView, GameState } from '@dmi/protocol'
@@ -14,7 +16,7 @@ import type { Api } from '../api'
 import type { Session } from '../battle/scene'
 import { ArtIcon, formatNumber, Icon, Portrait, TamerPortrait } from '../ui'
 import type { Run } from './Game'
-import { FarmLogBody, PotionsControl } from './panels'
+import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
 
 export type ScreenId =
   | 'team'
@@ -252,44 +254,178 @@ function OrderScreen({ state, api, act }: ScreenProps) {
   )
 }
 
+const SIZE_MIN = Math.min(...Object.values(SIZE_RANGES).map(({ min }) => min))
+const SIZE_MAX = Math.max(...Object.values(SIZE_RANGES).map(({ max }) => max))
+const STATS = ['hp', 'atk', 'ski', 'def'] as const
+type Stat = (typeof STATS)[number]
+// The diamond walks its corners in order around the centre.
+const AROUND = ['hp', 'atk', 'def', 'ski'] as const satisfies readonly Stat[]
+
+// Each axis of the diamond reaches the rim at the largest share of that attribute in the world.
+const PEAK_SHARE = Object.fromEntries(
+  STATS.map((stat) => [
+    stat,
+    Math.max(...Object.values(world.species).map(({ distribution }) => distribution[stat])),
+  ]),
+) as Record<Stat, number>
+
+function sizeAt(size: number) {
+  return `${((size - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)) * 100}%`
+}
+
+// The size on the scale of every grade, with the band the origin egg allowed.
+function SizeGauge({ digimon }: { digimon: DigimonView }) {
+  const band = digimon.origin ? sizeRange(digimon.origin) : null
+  return (
+    <section className="size-gauge" aria-label={texts.ui.sheet.size}>
+      <h4 className="subhead">{texts.ui.sheet.size}</h4>
+      <div className="size-row">
+        <span className="size-grade" title={texts.ui.sheet.grade}>
+          {digimon.origin?.grade ?? texts.ui.sheet.noGrade}
+        </span>
+        <span className="size-track">
+          <meter
+            className="visually-hidden"
+            aria-label={texts.ui.sheet.size}
+            min={SIZE_MIN}
+            max={SIZE_MAX}
+            value={digimon.size}
+          />
+          {band ? (
+            <span
+              className="size-band"
+              style={{ '--from': sizeAt(band.min), '--to': sizeAt(band.max) } as CSSProperties}
+            />
+          ) : null}
+          <span className="size-mark" style={{ '--at': sizeAt(digimon.size) } as CSSProperties} />
+        </span>
+        <span className="size-value numeric">{digimon.size}%</span>
+      </div>
+      <p className="size-scale numeric" aria-hidden="true">
+        <span>{SIZE_MIN}%</span>
+        <span>{SIZE_MAX}%</span>
+      </p>
+    </section>
+  )
+}
+
+// HP up, ATK right, DEF down, SKI left: the shape of the species, apart from level and size.
+function StatDiamond({ distribution }: { distribution: Record<Stat, number> }) {
+  const ratio = (stat: Stat) => Math.min(1, distribution[stat] / PEAK_SHARE[stat])
+  const center = 70
+  const radius = 54
+  const point = (stat: Stat, scale: number) => {
+    const r = radius * scale
+    if (stat === 'hp') return `${center},${center - r}`
+    if (stat === 'atk') return `${center + r},${center}`
+    if (stat === 'def') return `${center},${center + r}`
+    return `${center - r},${center}`
+  }
+  const ring = (scale: number) => AROUND.map((stat) => point(stat, scale)).join(' ')
+  const label = fill(texts.ui.sheet.profile, {
+    hp: Math.round(ratio('hp') * 100),
+    atk: Math.round(ratio('atk') * 100),
+    ski: Math.round(ratio('ski') * 100),
+    def: Math.round(ratio('def') * 100),
+  })
+  return (
+    <svg className="stat-diamond" viewBox="0 0 140 140" role="img" aria-label={label}>
+      {[1, 2 / 3, 1 / 3].map((scale) => (
+        <polygon key={scale} className="diamond-ring" points={ring(scale)} />
+      ))}
+      <line
+        className="diamond-axis"
+        x1={center}
+        y1={center - radius}
+        x2={center}
+        y2={center + radius}
+      />
+      <line
+        className="diamond-axis"
+        x1={center - radius}
+        y1={center}
+        x2={center + radius}
+        y2={center}
+      />
+      <polygon
+        className="diamond-shape"
+        points={AROUND.map((stat) => point(stat, Math.max(0.08, ratio(stat)))).join(' ')}
+      />
+      <text className="diamond-label" x={center} y={10} textAnchor="middle">
+        {texts.ui.collection.statNames.hp}
+      </text>
+      <text className="diamond-label" x={138} y={center + 4} textAnchor="end">
+        {texts.ui.collection.statNames.atk}
+      </text>
+      <text className="diamond-label" x={center} y={138} textAnchor="middle">
+        {texts.ui.collection.statNames.def}
+      </text>
+      <text className="diamond-label" x={2} y={center + 4}>
+        {texts.ui.collection.statNames.ski}
+      </text>
+    </svg>
+  )
+}
+
 function DigimonSheet({ digimon, state, api, act }: ScreenProps & { digimon: DigimonView }) {
   const species = world.species[digimon.species]
   if (!species) return null
   const stats = naturalStats({ ...species, level: digimon.level, size: digimon.size })
   const inTeam = state.farm.team.includes(digimon.id)
   const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
+  const name = texts.species[digimon.species] ?? digimon.species
+  const facts = [
+    { key: 'level', label: texts.ui.sheet.level, value: formatNumber(digimon.level) },
+    { key: 'stage', label: texts.ui.sheet.stage, value: texts.ui.collection.stage[species.stage] },
+    { key: 'line', label: texts.ui.sheet.line, value: texts.species[species.line] ?? species.line },
+    {
+      key: 'affinity',
+      label: texts.ui.sheet.affinity,
+      value: texts.ui.collection.affinity[species.affinity],
+    },
+    {
+      key: 'origin',
+      label: texts.ui.collection.origin,
+      value: digimon.origin
+        ? `${digimon.origin.grade} +${digimon.origin.upgrade}`
+        : texts.ui.collection.starter,
+    },
+    {
+      key: 'xp',
+      label: texts.ui.sheet.xp,
+      value: `${formatNumber(digimon.xp)} / ${formatNumber(experienceToNext(digimon.level))}`,
+    },
+  ]
   return (
     <div className="sheet" data-affinity={species.affinity}>
-      <div className="sheet-head">
-        <span className="sheet-art">
-          <Portrait species={digimon.species} height={104} animate />
-        </span>
-        <div>
-          <h3>{texts.species[digimon.species]}</h3>
-          <p className="muted">
-            {texts.ui.collection.stage[species.stage]} ·{' '}
-            {texts.ui.collection.affinity[species.affinity]} ·{' '}
-            <span className="numeric">
-              {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
-            </span>
-          </p>
-          <p className="muted">
-            {texts.ui.collection.size} <span className="numeric">{digimon.size}%</span> ·{' '}
-            {texts.ui.collection.origin}:{' '}
-            {digimon.origin
-              ? `${digimon.origin.grade} +${digimon.origin.upgrade}`
-              : texts.ui.collection.starter}
-          </p>
-        </div>
+      <div
+        className={`member sheet-card ${digimon.hp === 0 ? 'member-fallen' : ''}`}
+        data-affinity={species.affinity}
+      >
+        <DigimonFace digimon={digimon} artHeight={112} />
       </div>
-      <dl className="stats">
-        {(['hp', 'atk', 'ski', 'def'] as const).map((stat) => (
-          <div key={stat}>
-            <dt>{texts.ui.collection.statNames[stat]}</dt>
-            <dd className="numeric">{formatNumber(stats[stat])}</dd>
+      <dl className="sheet-facts" aria-label={fill(texts.ui.sheet.facts, { species: name })}>
+        {facts.map(({ key, label, value }) => (
+          <div key={key}>
+            <dt>{label}</dt>
+            <dd className="numeric">{value}</dd>
           </div>
         ))}
       </dl>
+      <div className="sheet-numbers">
+        <SizeGauge digimon={digimon} />
+        <section className="sheet-stats" aria-label={texts.ui.sheet.stats}>
+          <dl className="stats">
+            {STATS.map((stat) => (
+              <div key={stat}>
+                <dt>{texts.ui.collection.statNames[stat]}</dt>
+                <dd className="numeric">{formatNumber(stats[stat])}</dd>
+              </div>
+            ))}
+          </dl>
+          <StatDiamond distribution={species.distribution} />
+        </section>
+      </div>
       <div className="sheet-actions">
         {evolutions.map((evolution) => (
           <span key={evolution.to} className="evolve">

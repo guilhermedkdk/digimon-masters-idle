@@ -262,9 +262,9 @@ Cores de estado, sempre num papel fixo.
 
 ### Hierarchy
 - **Display** (Condensed 800, 56px, 1.1, 0.06em, maiúsculas): o carimbo de resultado sobre o campo; 28px no carimbo de desfecho do ovo.
-- **Headline** (Condensed 800, 28px, 1, maiúsculas): título do painel que sobe e nome do mapa sobre o campo (este com sombra de texto de 6px a 40%); 30px no nome da ficha; 22px no chat, nos mapas e no celular.
+- **Headline** (Condensed 800, 28px, 1, maiúsculas): título do painel que sobe e nome do mapa sobre o campo (este com sombra de texto de 6px a 40%); 22px no chat, nos mapas e no celular.
 - **Title** (Condensed 800, 18px, 1, 0.02em, maiúsculas): nome de Digimon, de grupo e de Tamer em lista; 19px no retângulo da mão, 16px em abas e na coleção.
-- **Numeric** (Condensed 800, 24px, 1.05, tabular): valor de recurso, apelido do Tamer; 22px no ganho da sessão e na quantidade de item; 26px nos atributos da ficha; 17px nos atributos do retângulo.
+- **Numeric** (Condensed 800, 24px, 1.05, tabular): valor de recurso, apelido do Tamer; 22px no ganho da sessão e na quantidade de item; 26px nos atributos da ficha (que perdeu o título próprio: o nome está no retângulo); 17px nos atributos do retângulo.
 - **Button** (Condensed 700, 17px, 0.05em, maiúsculas): texto de botão; 15px no pequeno, 20px nas ações Editar e Trocar e na entrada com Discord; 16px nos botões do menu.
 - **Label** (Condensed 700, 13px, 0.16em, maiúsculas): título de painel e subtítulo de seção, em `ink-dim`; 11px com 0.08 a 0.12em nos rótulos de medidor, afinidade, recurso e selo.
 - **Body** (Saira 400, 15px, 1.4): texto corrido; até 36ch na entrada, 62ch nos créditos, 24ch no aviso do chat.
@@ -308,7 +308,7 @@ Híbrido, pela regra da mesa: o que é parte do tampo é plano, o que está pous
 
 ## Shapes
 
-Cantos generosos e macios em toda parte, crescendo com o tamanho: 4px nas barras, 5 a 6px em selos e checkbox, 10px em botão pequeno, campo e link do topo, 12px em botão e linha de lista, 14px nos retângulos de Digimon e nos objetos da criação de conta, 16px em painel, campo e botão do menu, 22px nos cantos de cima do painel que sobe (18px no celular), e pílula para chips e recursos. Bordas são de 1px, exceto nos objetos de papel: moldura de 6px nos retângulos da mão (4px no celular e na coleção, 5px no retrato da ficha). Espaço vago é desenhado com borda tracejada de 2px em `rim-strong`, no leque e na incubadora. O leque gira os retângulos a partir da base (−7°, 0°, +7°; ±5° no celular), e o carimbo de resultado é inclinado em −6°.
+Cantos generosos e macios em toda parte, crescendo com o tamanho: 4px nas barras, 5 a 6px em selos e checkbox, 10px em botão pequeno, campo e link do topo, 12px em botão e linha de lista, 14px nos retângulos de Digimon e nos objetos da criação de conta, 16px em painel, campo e botão do menu, 22px nos cantos de cima do painel que sobe (18px no celular), e pílula para chips e recursos. Bordas são de 1px, exceto nos objetos de papel: moldura de 6px nos retângulos da mão e da ficha (4px no celular e na coleção). Espaço vago é desenhado com borda tracejada de 2px em `rim-strong`, no leque e na incubadora. Os retângulos do leque ficam retos; só o carimbo de resultado é inclinado, em −6°.
 
 ## Components
 
@@ -328,7 +328,7 @@ Peças elevadas e macias, em caixa alta condensada.
 ### Cards / Containers
 - **Painel (poço):** fundo `well`, aro `rim`, cantos de 16px, 14px de preenchimento, título opcional em Label `ink-dim`.
 - **Linha de lista:** placa com aro `rim`, cantos de 12px e branco a 4%; aro dourado para o Tamer ativo e aro dourado a 60% para a troca de Data pronta.
-- **Atributos da ficha:** quatro caixas com aro `rim` e cantos de 10px, rótulo de 12px e valor de 26px (duas colunas no celular).
+- **Ficha:** quatro blocos lado a lado. O retângulo do Digimon, o mesmo da mão (196px, retrato de 112px). Os dados em linhas de rótulo e valor com régua `rim`: nível, estágio, linha, afinidade, ovo de origem e experiência. O tamanho como régua de 80 a 180%: a grade do ovo de origem num quadrado à esquerda ("—" no inicial), a faixa que a grade permitia na cor da afinidade, um marcador de papel com aro da afinidade e o valor à direita. Os atributos em quatro caixas 2 × 2 (aro `rim`, cantos de 10px, valor de 26px) ao lado do losango: HP em cima, ATK à direita, DEF embaixo e SKI à esquerda, cada eixo cheio na maior fatia daquele atributo no jogo, preenchido na afinidade. No celular, retângulo e dados lado a lado, e tamanho, atributos e losango embaixo.
 - **Objetos de papel:** `stock` com moldura grossa (afinidade nos Digimon, `stock-rule` na criação de conta) e texto `stock-ink`.
 
 ### Inputs / Fields
@@ -344,7 +344,7 @@ Peças elevadas e macias, em caixa alta condensada.
 - **Celular:** o menu vira a fileira de seis botões de 58px no rodapé, rótulos de 11px, ícones de 32px, sem sombra.
 
 ### A mão (leque da equipe)
-A assinatura do mundo. Três retratos de 190 × 262px, em leque a partir da base: −7°, 0° e +7°, 132px de passo, o do meio 10px acima e por cima. Com o ponteiro ou o foco no leque, os laterais se afastam 24px e o retrato sob o ponteiro sobe 22px e vem para a frente (180ms, `ease-out` da casa). Cada retrato: moldura de 6px na cor da afinidade, papel `stock`, selo de nível na cor da afinidade, nome em Title, etiqueta de afinidade, retrato de 92px sobre fundo radial do branco para a afinidade, tamanho no canto, medidores de HP e XP (barras de 7px sobre trilho de papel) e, sob uma régua tracejada, ATK, SKI e DEF. Digimon caído fica cinza a 60%. Espaço vazio é um retângulo tracejado com "Vago". No celular: 128 × 190px, ±5°, 100px de passo, sem etiqueta de afinidade nem tamanho.
+A assinatura do mundo. Três retratos retos de 190 × 262px, centralizados na faixa e sobrepostos com 132px de passo, o do meio por cima. Com o ponteiro ou o foco no leque, os laterais se afastam 24px e o retrato sob o ponteiro sobe 22px e vem para a frente (180ms, `ease-out` da casa). Cada retrato: moldura de 6px na cor da afinidade, papel `stock`, selo de nível na cor da afinidade, nome em Title, etiqueta de afinidade, retrato de 92px sobre fundo radial do branco para a afinidade, tamanho no canto, medidores de HP e XP (barras de 7px sobre trilho de papel) e, sob uma régua tracejada, ATK, SKI e DEF. Digimon caído fica cinza a 60%. Espaço vazio é um retângulo tracejado com "Vago". No celular: 128 × 190px, 100px de passo, sem etiqueta de afinidade nem tamanho.
 
 ### Barras
 Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`); o preenchimento cresce da esquerda em 240ms. O tom diz o que é: HP (`hp`, `hp-low` abaixo de 30%), XP (`xp`), energia e progresso (`energy`). No canvas, o HP flutua sobre cada Digimon em 56px com trilho `canvas-track`; no boss, as barras de energia das equipes são segmentadas, 7px de preenchimento para 1px de vão.

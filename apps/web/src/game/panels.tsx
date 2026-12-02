@@ -382,12 +382,17 @@ export function NextCallout(props: { action: NextAction; onOpen: Open; act: Act;
   )
 }
 
-// The frame of a Digimon tells its affinity at a glance.
-function affinityOf(digimon: DigimonView) {
-  return world.species[digimon.species]?.affinity ?? 'free'
-}
-
-function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open }) {
+/**
+ * A Digimon on its light rectangle, framed by its affinity: level, name, portrait, HP, XP and
+ * attributes. The fan wraps it in a button; the sheet shows it as is.
+ */
+export function DigimonFace({
+  digimon,
+  artHeight = 92,
+}: {
+  digimon: DigimonView
+  artHeight?: number
+}) {
   const species = world.species[digimon.species]
   const stats = species
     ? naturalStats({ ...species, level: digimon.level, size: digimon.size })
@@ -396,13 +401,7 @@ function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open })
   const fallen = digimon.hp === 0
   const toNext = experienceToNext(digimon.level)
   return (
-    <button
-      type="button"
-      className={`member ${fallen ? 'member-fallen' : ''}`}
-      data-affinity={affinityOf(digimon)}
-      aria-label={fill(texts.ui.dock.open, { species: name })}
-      onClick={() => onOpen('team', digimon.id)}
-    >
+    <>
       <span className="member-head">
         <span className="member-level numeric">
           {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
@@ -414,7 +413,7 @@ function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open })
       </span>
       <span className="member-art">
         <span className="member-size numeric">{digimon.size}%</span>
-        <Portrait species={digimon.species} height={92} animate={!fallen} />
+        <Portrait species={digimon.species} height={artHeight} animate={!fallen} />
       </span>
       <span className="member-meter">
         <span className="member-meter-label">HP</span>
@@ -444,6 +443,26 @@ function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open })
           ))}
         </span>
       ) : null}
+    </>
+  )
+}
+
+// The frame of a Digimon tells its affinity at a glance.
+function affinityOf(digimon: Pick<DigimonView, 'species'>) {
+  return world.species[digimon.species]?.affinity ?? 'free'
+}
+
+function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open }) {
+  const name = texts.species[digimon.species] ?? digimon.species
+  return (
+    <button
+      type="button"
+      className={`member ${digimon.hp === 0 ? 'member-fallen' : ''}`}
+      data-affinity={affinityOf(digimon)}
+      aria-label={fill(texts.ui.dock.open, { species: name })}
+      onClick={() => onOpen('team', digimon.id)}
+    >
+      <DigimonFace digimon={digimon} />
     </button>
   )
 }
