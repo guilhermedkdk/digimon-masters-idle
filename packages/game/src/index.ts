@@ -1,13 +1,14 @@
 export {
+  DATA_PER_EXCHANGE,
   dismissPrice,
   EGG_LIMIT,
   eggPrice,
   experienceToNext,
+  FUSION_BITS,
   POTION_PRICE,
   SECOND_TAMER_LEVEL,
 } from './balance'
 export { simulateBattle } from './battle'
-export { type BossResult, fightBoss } from './boss'
 export { affinity, mitigation } from './damage'
 export {
   type ExchangeResult,
@@ -19,9 +20,9 @@ export {
   upgradeEgg,
 } from './eggs'
 export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
-export { settleFarm } from './farm'
+export { nextFarmBattle, settleFarm } from './farm'
 export { openMaps } from './progression'
-export { growth, maxHp, naturalStats } from './stats'
+export { eln, growth, maxHp, naturalStats } from './stats'
 export type {
   Affinity,
   AllyTarget,
@@ -30,7 +31,6 @@ export type {
   BattleLog,
   BattleMode,
   Combatant,
-  Curve,
   DesignState,
   Digimon,
   Effect,
@@ -46,6 +46,7 @@ export type {
   MapDef,
   Modifiable,
   Passive,
+  Scaled,
   Settlement,
   Sheet,
   Side,

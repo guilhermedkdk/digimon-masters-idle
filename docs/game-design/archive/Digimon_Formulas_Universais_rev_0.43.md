@@ -1,0 +1,799 @@
+# Projeto Digimon — Fórmulas Universais: inventário de transição
+
+**Revisão 0.43 | 02/12/2026**  
+Referência vigente: 3.33 (ECO27–ECO31, condições iniciais e armazenamento), 3.32 (ECO18–ECO26, recursos e bosses duplos de desafio), 3.31 (ECO1–ECO17, complemento de economia), 3.30 (XP acumulada, DNA/energia, grades e aprimoramento), 3.29 (curva XP e marcos evolutivos, equivalência corrigida em 3.30), 3.28 (Ultimate aprovados, Paildramon Jogress, F=1,5; detalhes de fusão em aberto). As seções anteriores preservam experiências históricas, e a decisão mais recente prevalece. Inventário de transição: regras confirmadas são distinguidas de fórmulas candidatas. Níveis ilimitados na escala de centenas de milhares foram reconfirmados; HP, ATK, SKI e DEF única confirmados para MVP, sem SPD; curva de poder, orçamento e multiplicadores evolutivos iniciais aprovados; curva de XP aprovada; crédito agregado de XP conta/Tamer descrito em 3.30; elegibilidade e calibração de recompensas continuam em aberto; mitigação aprovada (M2). Escaladores exclusivos de básicos e skills, farm sem skills, energia por ação e pausa/retomada dos temporizadores (C13, substitui reinício) foram confirmados. O arquivo `Idle_Piece_Formulas_Universais.md` contém integralmente as fórmulas históricas anteriores.
+
+## 1. Arquitetura de atributos e mitigação aprovadas; funções de efeitos aprovadas como base inicial
+
+### Crescimento de nível
+
+$$G(N)=\left(1+\frac{N-1}{K_G}\right)^P$$
+
+Aprovado (P2–P3): $K_G=50$, $P=1{,}5$. Nível ilimitado, evolução preserva nível, ganhos automáticos sem distribuição manual. Fórmula de XP aprovada na 0.41: $XP(N)=10(N+9)^2$ (3.29), distinta de G(N).
+
+### Orçamento natural sem Raridade
+
+$$B=B_0\,G(N)\,E\,Q\,F_f$$
+
+$$C_{i,\mathrm{nat}}=B D_i,\qquad \sum_{i=1}^{m}D_i=1,\quad D_i\geq0$$
+
+$m=4$ (HP, ATK, SKI e DEF); $E$ representa evolução e $Q=q(s)=s/100$ o multiplicador de tamanho confirmado. Aprovado como base inicial (O1–O3, E3): $B_0=200$, pesos iguais, $E=1/1{,}5/2{,}25$ para Rookie/Champion/Ultimate. Não usar multiplicador direto da letra. Ver seção 1.1. Multiplicador de Forma F_f=1 para todas as formas regulares do MVP (E6); F_f=1,5 para Jogress de dois Digimon como referência inicial aprovada (3.28); outros bônus excepcionais indefinidos. Não há multiplicador de Raridade. Aplicação de equipamentos/buffs/debuffs permanece em aberto. Não transferir automaticamente para E ou Q a diferença de poder que antes vinha de R.
+
+### Escalonamento universal de efeitos
+
+$$X_{\mathrm{bruto}}=\sum_{i=1}^{m}C_{i,\mathrm{efetiva}}S_i$$
+
+Estrutura genérica preservada para expansão futura. No MVP, um único escalador por categoria: ATK para dano de básicos e SKI para todos os efeitos de skills. Modelos candidatos para efeitos quantitativos:
+
+$$D_{\mathrm{bruto,basico}}=ATK\,c_b,\qquad X_{\mathrm{skill}}=SKI\,c_s$$
+
+Coeficiente individual por básico aprovado (M1); seus valores e coeficientes por efeito de skill ainda não definidos. Um efeito de debuff em porcentagem ou tempo pode precisar de função limitada $f(SKI)$ em vez de multiplicação direta ilimitada; ELN aprovado (H13, seção 3.23), substitui a hipérbole H8; parâmetros individuais em aberto. A regra de escalador único e eixo único (H7) estão confirmadas. Skills podem futuramente usar escaladores adicionais.
+
+### Mitigação
+
+$$r=m_{\max}\frac{D}{K_D+D},\qquad X_{\mathrm{final}}=X_{\mathrm{bruto}}(1-r)$$
+
+$D=DEF$ efetiva é a defesa única confirmada para ambos os tipos de dano no MVP. Distinção de básicos e skills confirmada; não confundir tipo de dano com escalador. Modelo aprovado como base inicial (M2):
+
+$$K_D=K_{D0}G(N_{def})^\gamma\left(\frac{G(N_{atk})}{G(N_{def})}\right)^\delta$$
+
+Parâmetros aprovados para balanceamento inicial: $K_{D0}=40$, $\gamma=0{,}90$, $\delta=1$, $m_{\max}=0{,}90$. Aprovados para Digimon (M2). K não depende de tamanho nem evolução. Com dois Digimon iguais de 50 HP, ATK, SKI e DEF de referência, básico de 100% ATK e intervalo de 2s, mitigação 50% e TTK contínuo 4s no nível 1; 71,67% e 7,06s no nível 100.000. Sem habilidades, cura ou escudos; não representa desempenho real. A estrutura não contém Raridade, Qualidade ou nível do conteúdo. O FRC global continua descartado como modelo herdado, sem reintrodução proposta.
+
+### Intervalo de básicos (MVP)
+
+SPD não integra o conjunto de atributos. $T_i>0$ é intervalo individual listado na ficha; energia por ação é parâmetro separado. Não aplicar normalização antiga de AGI nem fórmula de cooldown. Variação por forma/instância e efeitos temporários a detalhar. Básicos aliados suspensos durante skills, temporizadores retomados ao fim preservando q (C13). Tempos individuais de execução ainda pendentes; relógio de efeitos em tempo real e cancelamento de efeitos pendentes por derrota aprovados (H5).
+
+### 1.1. Qualidade, tamanho e aprimoramento de ovos
+
+**Confirmado:** grades D, C, B, A, S, SS e SSS imutáveis (MVP D–S; SS/SSS futuros), faixas sobrepostas, aprimoramento até +10 garante tamanho máximo da classe se alcançado; chance de falha e destruição desejada no MVP. Escala global de tamanho 80–180%, preservada na evolução e representada visualmente; imutabilidade pós-eclosão aprovada em 3.30. Separar nível do ovo de nível de combate.
+
+**Conversão confirmada:** para tamanho $s$ expresso em pontos percentuais (80 a 180):
+
+$$q(s)=\frac{s}{100},\qquad C_{i,\mathrm{nat}}(s)=C_{i,\mathrm{nat}}(100)q(s)$$
+
+Aplicar uniformemente a HP, ATK, SKI e DEF naturais. Ex.: 80/130/180 = 0,80/1,30/1,80; razão extrema 1,80/0,80=2,25. Sem lambda ou pesos específicos. Não aplicar tamanho duas vezes. Mesma forma, nível, tamanho e demais variáveis iguais produzem mesmo resultado independentemente da grade, upgrade ou caminho evolutivo. Proposta: não alterar automaticamente intervalo, energia, coeficientes ou hitbox. Efeitos de equipamentos/buffs ainda pendentes.
+
+Integração aprovada como base inicial:
+
+$$B=B_0G(N)E q(s)F_f,\qquad C_{i,\mathrm{nat}}=BD_i$$
+
+**Faixas e aprimoramento:** para grade $g$, faixa inicial $[L_g,U_g]$, largura $W_g=U_g-L_g$ e $u\in\{0,\ldots,10\}$:
+
+$$d_g=W_g/10,\qquad L(g,u)=L_g+u d_g,\qquad U(g,u)=U_g,\qquad A(g,u)=W_g(1-u/10)$$
+
+D–S: largura 30 pp, passo 3 pp e teto S 160% confirmados. SS e SSS devem ter menor largura; 20/10 pp e passo 2/1 pp aprovados (Q15), respectivamente. Faixas aprovadas: D 80–110, C 92–122, B 105–135, A 118–148, S 130–160, SS 150–170, SSS 170–180. Substituem as faixas de 40/50 pp. Limites exatos aprovados (Q15). Distribuição uniforme confirmada, precisão em aberto. Se tamanhos inteiros inclusivos:
+
+$$s\sim\mathrm{UniformeDiscreto}(L,U),\quad \mathbb E[s]=(L+U)/2,\quad P(s=U)=1/(U-L+1)$$
+
+Em +10, resultado determinístico. Cada aprimoramento eleva a média em $d_g/2$ (1,5 pp em D–S, 1 pp em SS e 0,5 pp em SSS nas faixas aprovadas). Em uma implementação uniforme contínua, a chance de ponto exato é zero quando L<U; a chance de teto depende da precisão.
+
+**Risco e proteção — transições confirmadas:** por tentativa de u para u+1, $p_{s,u}+p_{f,u}+p_{d,u}=1$. Sucesso: $u\to u+1$; falha comum: $u\to u$; destruição sem proteção: ovo perdido; destruição com proteção: $u\to\max(0,u-1)$. Proteção altera a consequência, não as probabilidades. Primeiras cinco etapas têm $p_{d,u}=0$; quebra a partir da tentativa para +6. Custos e taxas aprovados em 3.30; proteção no quarto mapa, consumo exclusivamente ao impedir quebra aprovado em 3.32.
+
+Sem proteção, se tentativas independentes e $p_{s,u}+p_{d,u}>0$:
+
+$$P(\text{avançar antes de destruir}\mid u)=\frac{p_{s,u}}{p_{s,u}+p_{d,u}}$$
+
+$$P(\text{chegar a +10 com o mesmo ovo}\mid +0)=\prod_{u=0}^{9}\frac{p_{s,u}}{p_{s,u}+p_{d,u}}$$
+
+Com custo fixo por tentativa $c_u$, custo esperado na etapa até sucesso ou destruição é $c_u/(p_{s,u}+p_{d,u})$. Exemplo histórico ilustrativo de taxas constantes (não proposta de tabela real): 80% sucesso, 15% falha, 5% destruição em todas as 10 etapas; chance de +10 sem proteção ≈ 54,54%. A garantia de tamanho máximo é condicional a atingir +10.
+
+**Modelo candidato com proteção:** para política fixa de proteção por etapa, $a_u\in\{0,1\}$ (1=proteger), probabilidades fixas e tentativas independentes, probabilidade $h_u$ de chegar a +10 com o mesmo ovo:
+
+$$h_{10}=1,\qquad h_u=p_{s,u}h_{u+1}+p_{f,u}h_u+p_{d,u}a_u h_{\max(0,u-1)}$$
+
+Destruição desprotegida contribui zero. Se há proteção em todas as etapas de risco, estoque ilimitado e chance de sucesso positiva em cada etapa, $h_u=1$; não há garantia de número máximo de tentativas. Para custo esperado até +10 ou destruição, usar recorrência análoga com custo esperado por tentativa somado; com estoque finito incluir o estoque no estado. Consumo somente ao impedir destruição aprovado (ECO24, 3.32); custo esperado da proteção na tentativa é $a_u p_{d,u} c_{prot}$. A hipótese de consumir a cada tentativa protegida está descartada. Probabilidades e custos de energia aprovados em 3.30; custo de aquisição em tempo depende da produtividade, não há preço em Bits aprovado.
+
+### 1.2. Orçamento e progressão — base inicial aprovada
+
+$B_0=200$, $K_G=50$, $P=1{,}5$; $E_{Rookie}=1$, $E_{Champion}=1{,}5$, $E_{Ultimate}=2{,}25$. Orçamento igual por estágio, nível e tamanho, distribuição dos quatro atributos com pesos iguais; identidade adicional por ações, balanceadas conjuntamente. Para formas de mesmo nível, $B_{Ultimate,80}=B_{Rookie,180}$, dado $2{,}25\times0{,}8=1{,}8$; igualdade de orçamento não implica igualdade de combate. Sobreposição entre estágios aceita (E4). Curva de XP e marcos evolutivos aprovados na 0.41 (3.29); aquisição e custos de ovos aprovados em 3.30; requisitos específicos de evolução e drops pendentes.
+
+Arquitetura de extensão aprovada (E6): multiplicador de forma $F_f=1$ por padrão, permitindo exceções para fusões e BM após validação, sem reintroduzir raridade. Jogress inicial F_f=1,5 aprovado (3.28); não ativar outros bônus especiais no MVP sem decisão. Com essa extensão, $B=B_0G(N)E q(s)F_f$. A redistribuição da forma após evolução pode reduzir atributos individuais mesmo quando o total sobe (E5); apresentar o resultado antes da evolução é recomendação de interface.
+
+## 2. Energia compartilhada — modelo analítico candidato
+
+### Regra confirmada (capacidade inicial aprovada em D13)
+
+Nos combates com skills há uma barra coletiva. Cada ação básica gera energia (não multiplicar por hits/alvos no MVP); ao completar a barra consome-se toda a energia acumulada e executam-se as skills em ordem própria configurada, independente dos slots de campo (C16, 3.26). Não recarregar entre skills. Voltar a acumular energia após a conclusão da sequência. Energia por ataque pode variar; básicos automáticos e independentes com temporizador próprio. Todos os básicos aliados param na sequência; inimigos continuam agindo, salvo efeitos impeditivos. Digimon derrotados não geram energia e suas skills são ignoradas. Farm MVP só básicos, sem geração de energia. Combates com skills começam com barra vazia (E_0=0). Capacidade inicial de prototipação $E_{max}=100$ aprovada (D13); fontes de variação, simultaneidade e tratamento operacional do excesso em aberto.
+
+### Taxa aproximada de geração durante a fase de básicos
+
+Os Digimon vivos atacam independentemente na fase de carga. Os derrotados contribuem zero. Se a energia por ataque é $e_i$ e o intervalo de básico é $T_i>0$, sem interrupções:
+
+$$EPS_i=\frac{e_i}{T_i},\qquad \dot{E}\approx\sum_{i\in V}EPS_i$$
+
+$V$ é o conjunto de Digimon vivos e aptos a atacar, assumido constante para a aproximação.
+
+EPS é um indicador derivado durante a fase de básicos, não atributo aprovado. Intervalo e energia por ação são parâmetros independentes.
+
+$$T_{\mathrm{carga}}\approx\frac{E_{\max}-E_0}{\dot{E}}$$
+
+Para $\dot E>0$, com $E_0$ a energia inicial e $0\leq E_0<E_{\max}$ (no início de combate com skills, $E_0=0$). Esta é uma aproximação de taxa contínua; o tempo real depende dos instantes discretos de ataques, simultaneidade, acertos, interrupções e regras de excedente. Não implica SPD existente.
+
+Se a sequência for estritamente serial, sem pausas adicionais, e cada skill durar $s_i$, então:
+
+$$T_{\mathrm{seq}}=\sum_{i=1}^{3}s_i,\qquad T_{\mathrm{ciclo}}\approx T_{\mathrm{carga}}+T_{\mathrm{seq}}$$
+
+Durante a sequência, a geração por básicos é zero. Os temporizadores dos básicos são pausados durante a sequência e retomados ao final com o progresso preservado (C13). A soma das durações inclui apenas skills executadas; se todos sobreviverem são três. A aproximação não resolve derrotas durante execução, fim de ondas ou simultaneidade. Para uma fase sem interrupções, iniciada com temporizadores zerados e primeiros básicos após um intervalo completo, o total potencial de energia em tempo t é $\sum_{i\in V}e_i\lfloor t/T_i\rfloor$; o primeiro instante em que atinge a capacidade determina o gatilho, sujeito à política de resolução simultânea. Modelo discreto candidato, não especificação de desempate.
+
+Exemplo discreto ilustrativo (temporizadores começam do zero e primeiro acerto ocorre após um intervalo): capacidade 120, energia 10 por ataque, três intervalos 2 s => carga em 8 s (12 ataques). Intervalos 1, 2, 2 s => carga em 6 s (12 ataques). Com sequência de 3 s e reinício dos temporizadores a cada ciclo, ciclos de 11 s e 9 s. Não são parâmetros aprovados.
+
+Exemplo adicional ilustrativo: três intervalos de 2 s, energia por ação 10/10/10 versus 10/20/30, barra de 120, primeiros ataques após 2 s, sem interrupções. Carga em 8 s versus 4 s. Com sequência de 3 s, ciclos de 11 s versus 7 s. Sem parâmetros aprovados.
+
+## 3. Indicadores derivados
+
+Para uma ação básica de dano positivo constante, sem interrupções: $DPS_{\mathrm{básico}}=D_{\mathrm{final}}/T$. No farm MVP, sob alvos disponíveis e sem interrupções, DPS da equipe pode ser aproximado por soma dos DPS básicos dos vivos; em combates com skills, o DPS depende da sequência, do tempo ocupado por skills, dos efeitos e dos alvos. Não usar a fórmula isolada como previsão de desempenho real. Uma simulação discreta será necessária.
+
+## 3.1. Arquitetura de efeitos de skills — v1.0 (H1–H10)
+
+Uma skill por forma; H14 permite múltiplos efeitos no MVP a partir de Champion (3.27), substituindo H1. Cada efeito tem um eixo escalável próprio. Sete categorias: dano direto, cura, escudo, buff, debuff, controle e DoT. SKI é o único atributo escalador do executor para skills; Scaling Mode aprovado (H7): escalar somente intensidade OU duração por efeito (H14), com nível atuando via SKI nas lineares e normalização ELN nas limitadas (H13). Alvos por efeito, instantes de aplicação, duração em tempo real e cancelamento do efeito ainda não aplicado se executor derrotado aprovados. ELN e política geral de empilhamento aprovadas; parâmetros e detalhes operacionais pendentes. SKI = Skill Power, nova sigla oficial.
+
+Efeitos absolutos (candidatos):
+
+$$D_{\mathrm{bruto,skill}}=SKI_{\mathrm{ef}}c_d,\quad H=SKI_{\mathrm{ef}}c_h,\quad S=SKI_{\mathrm{ef}}c_s$$
+
+Dano passa pela mitigação aprovada. Cura efetiva limitada ao HP ausente; escudo absorve dano após mitigação (propostas). Coeficientes e duração do escudo por skill.
+
+### 3.1.1. Efeitos percentuais/temporais — histórico H8, substituído por ELN (H13, 3.23)
+
+A normalização integral $SKI/G(N)$ proposta na revisão 0.8 foi descartada, porque cancela o crescimento do efeito por nível quando apenas SKI natural aumenta. Conversão limitada aprovada diretamente do SKI efetivo, sem nível como entrada independente:
+
+$$x=\left(\frac{SKI_{\mathrm{ef}}}{k_e}\right)^{p_e},\quad f(x)=\frac{x}{1+x},\quad k_e>0,\quad p_e>0$$
+
+**Escolher uma única saída escalável por skill:** redução de DEF usa obrigatoriamente duração e intensidade fixa por habilidade (12.23 do GDD / 3.8 deste inventário); outras categorias mantêm as regras anteriores.
+
+$$r=r_{min}+(r_{max}-r_{min})f(x)\quad\text{(intensidade; duração fixa)}$$
+
+$$t=t_{min}+(t_{max}-t_{min})f(x)\quad\text{(duração; intensidade fixa)}$$
+
+$SKI_{ef}\geq0$, limites ordenados. $k_e$ é referência de meia amplitude, $p_e$ controla a compressão. Para $p_e=1$, hipérbole usual. $0<p_e<1$ desacelera saturação em alto SKI, mas não elimina a convergência ao teto; pode elevar sensibilidade próximo de zero. Ilustração, não parâmetros aprovados: teto 50%, piso 0, k_e=50, p_e=0,20, Rookie tamanho 100 e SKI base 50. Níveis 1/100/1000/10000/100000: intensidade 25,00/29,06/35,68/41,54/45,36%. Para p_e=1: 25,00/41,86/49,49/49,98/49,9994%. Mesmo SKI efetivo produz mesma intensidade/duração da mesma skill, independentemente do nível. Parâmetros a validar; efeitos podem ter duração fixa, e controle contínuo exige testes de uptime.
+
+### 3.1.2. DoT — modelo aprovado (H9), detalhes pendentes
+
+DoT cumulativo com duração escalável: aplicações independentes com temporizadores próprios (proposta). Intensidade fixa por aplicação e intervalo de tick $\tau>0$ fixo. Se primeiro tick ocorre após um intervalo completo e o tick final no instante de expiração é incluído (convenção candidata):
+
+$$n_{tick}=\lfloor t/\tau\rfloor,\qquad D_{\mathrm{bruto,total}}=n_{tick}\,d_{tick}$$
+
+Para um alvo que permanece vivo, sem mudança nas condições. Modelo aprovado como base inicial para DoT de duração escalável:
+
+$$d_{\mathrm{bruto,tick}}=a\,HP_{\max,alvo},\qquad d_{\mathrm{final,tick}}=d_{\mathrm{bruto,tick}}(1-M)$$
+
+$a$ é fração fixa por skill; $M$ é a mitigação universal de DEF (M2), calculada com níveis do aplicador e alvo. SKI altera apenas duração pela função da seção 3.1.1. Não é um segundo atributo do executor. Exemplo: $a=0,02$, tick a cada 1 s, duração 4/6 s => 8/12% do HP máximo bruto antes de DEF, se todos os ticks acontecerem. Testar bosses, stacking e limites. DoT de intensidade escalável por SKI com duração fixa permanece possibilidade futura, não regra aprovada. Snapshot versus leitura dinâmica de HP/DEF/níveis, persistência após morte do aplicador, instante do primeiro/último tick e limite de stacks ainda pendentes.
+
+### 3.1.3. Empilhamento — base aprovada (H10–H12)
+
+- DoT cumulativo; aplicações independentes com relógios próprios são proposta operacional, limite a testar.
+- Buff/debuff na mesma propriedade e direção: maior intensidade ativa, $r_{ef}=\max_j r_j$. Efeitos distintos coexistem. Manter temporizadores dos menores é proposta; regra mantida por interpretação de H10, sem objeção explícita.
+- Escudos não cumulativos: maior valor tem prioridade, ainda que menor duração. Aprovado (H11): se novo escudo $S_n$ excede absorção restante $S_r$ do vigente, substituir integralmente; se menor, ignorar; sem reativação de escudos antigos. Empate mantém vigente como proposta. Absorção pós-mitigação proposta: $D_{HP}=\max(0,D_{final}-S_r)$ e $S_r'=\max(0,S_r-D_{final})$. Não somar capacidades. Comparar valor restante versus original é decisão operacional ratificada (H11).
+- Controle não cumulativo, sobreposição pelo maior efeito. Aprovado (H12): prioridade de intensidade; duração desempata. Comparação lexicográfica candidata: $(I_n,t_n)>(I_a,t_{rest})$; se maior, novo prevalece. Não somar durações. Empate exato mantém vigente como proposta. Hierarquia de intensidades, descarte/retomada e prevenção de bloqueio contínuo pendentes. Duração de efeito não é duração de execução.
+- Regras anteriores de escudos somáveis e consumo por ordem de expiração descartadas.
+
+PvP M3: com formas iguais, básicos apenas e sem interrupções, TTK contínuo=HP × T / [ATK × c_b × (1−r)]. Para o exemplo equilibrado aprovado como teste, 4 s no nível 1 e 7,059 s no nível 100.000. Não garante duração real com cura, escudos, controle ou energia. A mitigação por níveis é universal; não reintroduzir FRC. Testar separadamente PvE e PvP, inclusive sustentação e composição livre.
+
+### 3.2. Afinidades — matriz vigente (AF1–AF8 e correção 0.22, substitui AF9 recíproco)
+
+Vaccine > Virus > Data > Vaccine. Mesmo tipo convencional neutro. Sem afinidades elementais nem bônus de composição no MVP. Aplicar exclusivamente ao dano de básicos, skills ofensivas e DoT; não alterar K_D, atributos naturais, cura, escudo, buff/debuff, controle ou energia diretamente.
+
+$$D_{\mathrm{final}}=D_{\mathrm{bruto}}(1-M)A(t_{atk},t_{def})$$
+
+Aprovado para o triângulo convencional:
+
+$$a=1{,}20,\qquad A_{\mathrm{vantagem}}=a,\quad A_{\mathrm{desvantagem}}=1/a,\quad A_{\mathrm{neutro}}=1$$
+
+Free: vantagem exclusivamente ofensiva $b=1{,}10$ contra tipos convencionais. Correção expressa 0.22: $A(Free,t)=b$, $A(t,Free)=1$ para $t$ convencional; $A(Free,Free)=1$. Substitui AF9 recíproco. Um único fator por par.
+
+| Atacante / defensor | Vaccine | Data | Virus | Free |
+| --- | --- | --- | --- | --- |
+| Vaccine | 1 | 1/a | a | 1 |
+| Data | a | 1 | 1/a | 1 |
+| Virus | 1/a | a | 1 | 1 |
+| Free | b | b | b | 1 |
+
+Usar inverso exato 1/a, sem arredondamento interno. Não usar 1/b. Aplicar por alvo, antes da absorção por escudo (ordem proposta). DoT usa dano bruto por tick de 3.1.2 sem duplicar A. Duelo simétrico convencional: razão de DPS $a^2=1{,}44$; Free versus convencional: $b=1{,}10$ (não $b^2$). TTK contínuo neutro T0: convencional em vantagem T0/a, desvantagem aT0; Free atacando convencional T0/b, convencional atacando Free T0. Contra mistura equiprovável dos três convencionais, fator ofensivo médio convencional (1+a+1/a)/3=1,01111; Free=1,10 (+8,79% relativo ao índice), sem redução de dano recebido. Não representa TTK ou farm real. Monitorar versatilidade sem alterar orçamento ou obtenção preventivamente.
+
+Benchmark (01/12/2026): DigiIdle.net sem multiplicadores verificáveis; Digi World Idle 2/0,5; Evolution Idle World 1,5/0,8; AFK Arena 1,25/1; AFK Journey 1,15/0,85; Mobile Legends: Adventure 1,30/1. Fontes e ressalvas no GDD, seção 12.15. Valores de terceiros não são parâmetros do projeto.
+
+### 3.5. Tamers e grupos iniciais (revisão 0.17; passivas individuais vigentes em 3.19)
+
+Confirmado: escolha inicial de um, dois ou três Digimon e Tamer associado. T1: Tamer inicial entra em roster e pode ser trocado posteriormente. T2: benefícios gerais, intencionalmente sinérgicos com parceiros canônicos; não exclusivos de espécie/linha. T3: nível individual de Tamer, sem árvore de talentos no MVP. T4: direção preliminar de benefício temporário de conta para compensar grupos menores; acesso rápido ao segundo Digimon de qualidade baixa esperado. Quatro duplas de trabalho vigentes (GDD 12.30); Impmon solo e auxílio por tamanho de grupo suspensos na 0.26; demais dependem de assets.
+
+T5–T10 aprovados: um Tamer ativo por equipe; uma passiva única por Tamer, sem crescimento com seu nível; efeitos podem atingir atributos, outras propriedades de combate, economia e progressão; XP somente para Tamer ativo; nível ilimitado usado exclusivamente para demarcar progressão; obtenção por missões e progressão da conta. T11–T14 aprovados: troca apenas fora de combate; XP das mesmas fontes dos Digimon; marcos únicos, resgate único; apenas a passiva do ativo concede benefícios. Opções cosméticas ou mecânicas no Cash Shop em discussão. Nenhum coeficiente definitivo, quantidade/curva de XP ou marco concreto definido.
+
+Modelo matemático candidato para bônus de ATK percentual fixo:
+
+$$ATK_{ef}=ATK_{nat}(1+b_T)$$
+
+$b_T$ é parâmetro fixo da passiva do Tamer, independente de $L_T$. Portanto $b_T(L_T)=b_T$ para todo nível válido. A hipótese anterior de crescimento da passiva por nível está descartada (T7). A passiva pode depender de condições de aplicação e produzir valores absolutos diferentes conforme os atributos efetivos; isso não é escalonamento de nível de Tamer. Um bônus de SKI pode atuar antes da conversão de efeitos, preservando eixo único de escalonamento e tetos. Não modificar orçamento natural, tamanho ou multiplicador de forma. Troca fora de combate aprovada (T11); empilhamento com buffs e ordem de modificadores externos são propostas. Não presumir que todo Tamer modifica atributos; efeitos em ações/economia são possibilidades. Não aplicar $G(N)$ à passiva.
+
+Progressão de Tamer: XP acumulada individual $X_T$, nível $L_T$ determinado por limiares de XP a definir, sem teto de nível. Se Tamer não está ativo, incremento de XP = 0 (T8). Trilha de recompensa com marcos únicos aprovada (T13); modelo de elegibilidade: liberar marco $m$ se $L_T\ge m$ e o marco ainda não foi resgatado por esse Tamer na conta; resgate único por Tamer/conta/marco aprovado. Exemplo do responsável: Tai nível 1.000 → ovo A de Agumon, não valor aprovado. Fontes de XP iguais às dos Digimon (T12); nenhuma quantidade/curva de experiência ou marco concreto definido. Não presumir igualdade de quantidades. Recompensas recorrentes fora do MVP. Recompensas podem alterar poder da conta indiretamente; não alteram a potência da passiva. Não há fórmula de monetização ou vantagem paga aprovada.
+
+Orçamento de referência inicial (Rookie, nível 1, tamanho 100%, F=1): 200/400/600 para um/dois/três Digimon. Champion = 300 por forma. Não representam poder efetivo. Para grupos incompletos, soma de geração de energia apenas sobre slots vivos ocupados; regras de combate de vagas e transições devem ser testadas. Auxílio temporário de conta recomendado como acesso acelerado a ovos/recursos, sem alteração permanente dos atributos naturais; limite de progresso ou primeiro recrutamento adicional, não reativável, é proposta. Não há multiplicador, janela de tempo ou recompensa aprovados. Medir tempo até preencher slots e eficiência do farm, evitando incentivo a atrasar recrutamento. DigiXros/fusão fora da matemática vigente do MVP.
+
+### 3.6. Protótipo Adventure v0.1 — parâmetros candidatos (revisão 0.17; histórico, ver 3.8)
+
+Ver fichas e referências no GDD 12.21. Não são constantes universais nem aprovação de balanceamento. Nível 1, Rookie, tamanho 100%, F=1. Vetores HP/ATK/SKI/DEF: Agumon (65,65,35,35), Gabumon (50,35,85,30). Ambos somam 200. Básicos c_b=1; T_A=2 s, T_G=1,5 s; e_A=10, e_G=15 apenas nos combates avançados. DPS bruto contínuo 32,5 e 23,333...; EPS durante carga 5 e 10.
+
+Pepper Breath: dano bruto 2,5 × SKI_A = 87,5, execução 1,5 s, aplicação em 1 s. Blue Blaster: debuff de DEF, execução 1,2 s, aplicação 0,8 s, duração fixa 6 s; intensidade r=0,40 x/(1+x), x=(SKI_G/50)^0,20. Para SKI_G=85, r=0,2106026158. DEF efetiva candidata sem outros modificadores = DEF × (1−r). Alvos: primeiro inimigo vivo. Cada skill tem um efeito único; Blue Blaster não causa dano neste protótipo.
+
+Tai candidato: ATK_ef=1,10 × ATK_nat antes de outros modificadores (não definidos); Matt candidato: duração efetiva do debuff fixo=1,25 × duração base=7,5 s. Ambos efeitos fixos independentes de nível de Tamer e gerais. Matt não altera SKI, intensidade ou DPS de farm. Eixo único de escalonamento via SKI preservado; modificador externo de duração, interação com tetos de efeitos variáveis ainda pendente. Alternativa +15% SKI: r=0,213387754 em SKI=97,75, apenas +0,2785 pp sobre o caso base. Não introduzir a alternativa como segunda passiva.
+
+Barra hipotética de 100, primeiros básicos após intervalo completo, nenhum morto/interrompido, acerto garantido: E(6)=90, E(7,5)=105, primeira carga em 7,5 s; execução 2,7 s; ciclo 10,2 s. Com Gabumon primeiro, debuff aplicado em 8,3 s, dano em 9,7 s, término da sequência em 10,2 s. Expiração do debuff 14,3 s sem modificador ou 15,8 s com Matt. Reiniciar timers ao fim. Sem predição de batalha completa.
+
+Exemplo alvo Virus nível 1, DEF=50, sem escudo: K_D=40, M=0,5, A=1,20 para Agumon, dano Pepper Breath=52,5. Após debuff, DEF≈39,4699, M≈0,446998, dano≈58,0652. Farm: DPS bruto contínuo total 55,833... sem Tamer/Matt e 61,416... com Tai, antes de DEF/afinidades. Não extrapolar para inimigos reais, tempo de combate ou economia. Os coeficientes e tempos são candidatos; limites da barra, timing discreto e ordem de modificadores precisam de validação.
+
+### 3.7. Revisão Adventure — D8–D10, T15–T16 (revisão 0.18; histórico, ver 3.8)
+
+D9 aprova dano direto de Pepper Breath e debuff de DEF de Blue Blaster. D10 aceita intervalos T_A=2 s, T_G=1,5 s e energias e_A=10, e_G=15 como base de teste. Outros parâmetros numéricos individuais continuam candidatos. D8 questiona SKI_G=85; nenhuma redistribuição aprovada. Referência: Rookie, nível 1, tamanho 100%, F=1, sem modificadores.
+
+Blue Blaster, parâmetros candidatos mantidos: r=0,40 x/(1+x), x=(SKI/50)^0,20. Para q=r/0,40, com 0<q<1, a inversa é:
+
+$$SKI=50\left(\frac{q}{1-q}\right)^5$$
+
+q=1 não é atingido para SKI finito. Valores: q=0,75 → 12.150; 0,80 → 51.200; 0,90 → 2.952.450; 0,95 → 123.804.950; 0,99 → 475.495.024.950. r(85)=0,2106026158; r(80)=0,2093931570; diferença=0,0012094588 (=0,12094588 pp). r(75)=0,2081048611; r(70)=0,2067269063; r(65)=0,2052460816. Redução de SKI de 85 para 80 diminui intensidade relativa cerca de 0,574%. A proposta de vetor Gabumon (60,45,65,30) em vez de (50,35,85,30) tem DPS bruto 30 vs 23,333... (+28,57%) e reduz intensidade em 0,5356534 pp. Alternativa mínima (50,40,80,30) tem DPS 26,666...; ambos candidatos. Não mudar curva geral ou atributos vigentes sem aprovação. Ver GDD 12.22.
+
+T15 aprovado: Tai, ATK_ef=ATK_nat×1,10 (antes de outros modificadores); Matt, duração efetiva do debuff fixo=1,10×duração base, portanto 6,6 s para Blue Blaster candidato. Substitui a proposta 1,25×. Com Gabumon primeiro, t_aplicação=8,3 s, t_expiração=14,9 s com Matt (14,3 sem). T16 interpretado como aceitar que Matt não beneficie o farm. Nenhuma mudança de SKI, intensidade de debuff ou energia pela passiva de Matt. Ordem de modificadores e tetos de duração variáveis em aberto. Números de dano e farm da seção histórica dependem da distribuição final; não são simulações de batalha completas.
+
+### 3.8. Adventure v0.2 — D11–D13 e redução de DEF horizontal (revisão 0.19; vigente)
+
+D11/D12: aprovados os vetores de atributos de referência (HP, ATK, SKI, DEF): Agumon (65,65,35,35); Gabumon (60,45,65,30). D13: capacidade de energia 100 pontos para prototipação. Intervalos 2/1,5 s e energia 10/15 por ação (D10); DPS bruto 32,5/30 com coeficientes candidatos de básico 100%; EPS de carga 5/10. No farm, EPS=0 na prática (geração desativada). T15: Tai +10% ATK; Matt +10% duração de debuffs; fixos, externos e independentes de nível de Tamer.
+
+**Regra confirmada:** para qualquer skill de redução de DEF, intensidade r fixa por habilidade, SKI altera só a duração. Para Blue Blaster, r=0,20; duração indicada 4 s, duração natural na referência SKI=65 (D14 aprovado, 3.9). A fórmula de intensidade variável das seções 3.6–3.7 é histórica e não deve ser implementada. Para uma única redução sem outros modificadores:
+
+$$DEF_{ef}=DEF_{anterior}(1-r),\quad r=0{,}20\ \text{(Blue Blaster)}$$
+
+A regra de maior intensidade ativa na mesma propriedade/direção mantém-se. Combinação com outros modificadores segue pendente; não confundir 20% da DEF com 20 pp de mitigação.
+
+**Calibração aprovada em D14 (3.9):** $K_e=65$, $p_e=0{,}20$, $t_{min}=2$ s, $t_{max}=6$ s.
+
+$$x=(SKI_{ef}/65)^{0{,}20},\qquad t_{nat}=2+4\frac{x}{1+x}$$
+
+$$t_{ef}=t_{nat}\,(1+b_T),\quad b_T=0{,}10\ \text{com Matt; 0 sem Matt}$$
+
+Aplicação de Matt após curva natural é proposta operacional; limites externos/globais não aprovados. SKI=65 → 4 s; Matt → 4,4 s. Para Rookie 100% com SKI_ref=65, níveis 1/100/1000/10000/100000: duração natural 4,000/4,325/4,855/5,323/5,629 s; com Matt 4,400/4,757/5,340/5,855/6,192 s. Teto natural é assintótico, 6 s; com Matt 6,6 s se não houver cap externo. Mesma entrada SKI efetivo dá mesma duração para a mesma habilidade; intensidade fixa.
+
+**Verificação analítica:** E(6)=90; E(7,5)=105, carga 7,5 s, execução candidata total 2,7 s, ciclo 10,2 s, ambos vivos e sem interrupções. Com Gabumon primeiro: t_aplicação=8,3, t_dano Agumon=9,7, t_fim=10,2, t_expiração=12,3/12,7 (sem/com Matt), básicos seguintes em 11,7/12,2, ambos cobertos nos dois casos. Uptime teórico 39,22/43,14%; não implica ganho discreto de dano. Com Agumon primeiro, t_dano=8,5, t_aplicação=9,8 e t_expiração=13,8/14,2; acerto de Agumon em 14,2 depende de desempate ainda aberto. Farm bruto 62,5 DPS sem Tamer ou com Matt, 68,75 com Tai. Exemplo alvo Virus nv.1 DEF=50, Agumon nv.1 SKI=35: dano bruto 87,5 com c_s=2,5 candidato, afinidade 1,20, M=50% antes e 45% depois de DEF=40. Dano pré-escudo 52,5 → 57,75 (+10%). Valores analíticos, não simulação real. Tempos de aplicação/execução e coeficientes não aprovados; sprites pendentes.
+
+### 3.9. D14 e Adventure 02 v0.1 (revisão 0.20; atualização em 3.10)
+
+**D14 aprovado:** Blue Blaster: $r=0,20$ fixo, $K_e=65$, $p_e=0,20$, $t_{min}=2$ s, $t_{max}=6$ s, referência $t(65)=4$ s. Matt mantém multiplicador 1,10 de duração; aplicação pós-conversão é proposta operacional, sem aprovação de teto global. Nenhuma constante universal alterada. Ver 3.8 e GDD 12.24.
+
+**Protótipo Adventure 02 — parâmetros candidatos (não aprovados):** vetores HP/ATK/SKI/DEF de V-mon (55,55,50,40), Wormmon (50,40,75,35), ambos Rookie Free, nível 1, tamanho 100%, F=1. Básicos c_b=1, intervalos 1,8/1,5 s e energias por ação 12/14. DPS bruto contínuo 55/1,8+40/1,5=57,2222; EPS de carga 12/1,8+14/1,5=16. No farm EPS=0. V-mon skill Veemon Headbutt: $D_{bruto}=1,8 SKI_{ef}$, 90 na referência; primeiro inimigo vivo; execução 1,4 s, aplicação 0,9 s. Wormmon Sticky Net adaptada: escudo $S=0,6 SKI_{ef}$, 45 na referência, duração fixa 5 s, execução 1,2 s, aplicação 0,7 s; primeiro aliado vivo, incluindo executor (seletor candidato). Escudo não recebe multiplicador de afinidade; comparação por absorção restante, conforme H11; ordem pós-mitigação/afinidade candidata. Sem dano adicional pela skill de escudo.
+
+Davis: multiplicador candidato $m_D=1,05$ sobre dano de básicos, skills diretas e DoT, não sobre cura/escudos e não sobre atributos naturais. $D_{pre-escudo}=D_{bruto}(1-M)A m_D$. Ken: $e_{ef}=1,10e$ para ações básicas nos combates com energia, 13,2 e 15,4 por ação na referência; precisão em décimos proposta. Sem efeito no farm. Passivas fixas por Tamer ativo, sem dependência do nível. Nenhuma passiva aprovada nesta rodada.
+
+Cálculo discreto candidato: $E(t)=12\lfloor t/1,8\rfloor+14\lfloor t/1,5\rfloor$ durante carga, primeiro básico após intervalo completo. Sem Ken, E(6)=92, E(7,2)=104 → carga 7,2 s. Com Ken, E(5,4)=85,8, E(6)=101,2 → carga 6 s. Execução total 2,6 s, ciclos 9,8 e 8,6 s, frequência relativa 9,8/8,6=1,139535. EPS médio durante carga 16/17,6; não equivale a frequência real de skills. Hipóteses: ambos vivos, sem interrupções, descarte de excedente apenas para este cálculo, reinício dos timers. Empates e excedente operacionais seguem pendentes.
+
+DPS bruto contínuo 57,2222 e 60,0833 com Davis; contra tipos convencionais, após afinidade e antes de DEF, 62,9444 e 66,0917. Contra Free, 57,2222 e 60,0833. Adventure sem Tamer contra Vaccine/Data/Virus/Free: 68,5 / 57,0833 / 64 / 56,8182; Tai: 75,35 / 62,7917 / 70,4 / 62,5. Valores isolados, sem skills e sem simulação de batalhas. A referência para escudo e dano considera SKI natural sem modificadores. Ver GDD 12.24 para os alinhamentos pendentes D15–D17 e T17.
+
+### 3.10. D15/D17, Sticky Net (lentidão candidata) e comparação de Davis — revisão 0.21 (histórico: substituições em 3.11)
+
+D15/D17 aprovados: Rookie V-mon (55,55,50,40), Wormmon (50,40,75,35), intervalos 1,8/1,5 s, energia por básico 12/14. C_b=1 e Veemon Headbutt 1,8 SKI seguem candidatos. D16: explorar redução da velocidade dos inimigos, substituindo proposta de escudo de 3.9; T17 em avaliação (Davis e Ken não ratificados). Ver GDD 12.25.
+
+**Afinidade por par:** $DPS_{equipe} = \sum_i (ATK_i c_{b,i}/T_i) A(i,alvo)$ antes de DEF e sem skills. Adventure vs Data: $32,5/1,2+30=57,083333$; vs Free: $62,5/1,1=56,818182$. Diferença relativa 0,4667%, sem alteração de AF9.
+
+**Lentidão candidata:** $r=0,20$ fixo, $0\le r<1$. Multiplica frequência de básicos por $1-r$, não introduz SPD, e não altera energia por básico ou tempo de execução de skill.
+
+$$T_{ef}=\frac{T_{base}}{1-r},\qquad DPS_{bas,ef}=DPS_{bas,base}(1-r),\qquad EPS_{carga,ef}=EPS_{carga,base}(1-r)$$
+
+DPS/EPS são médias durante básicos sob efeito constante, não dano/energia discretos da janela. Sticky Net: todos os inimigos vivos, debuff de velocidade sem dano, duração natural candidata $x=(SKI_{ef}/75)^{0,20}$, $t_{nat}=2+4x/(1+x)$ s. Referência 4 s; mínimo 2 s e assíntota 6 s. Matt, se ativo: $t_{ef}=1,10t_{nat}$ como candidato operacional. Maior lentidão ativa na mesma propriedade, não cumulativa; coexistência com redução DEF e controle incapacitante. Execução 1,2 s, aplicação 0,7 s candidatos.
+
+**Relógio candidato:** progresso normalizado $q\in[0,1]$, $dq/dt=(1-r)/T_{base}$ durante básicos habilitados; ataque em q=1 segundo resolução de eventos ainda pendente. Ao aplicar/remover modificador, preservar q e alterar apenas taxa. Restante se r constante: $(1-q)T_{base}/(1-r)$. Ex.: T=2 s, q=0,5, r=0,2 → 1,25 s. Pausa e reset após sequência própria conforme regra confirmada. Expiração em tempo real. Não definir combinações de modificadores, simultaneidade ou imunidades por inferência.
+
+**Teste Davis/Tai:** se B e S são dano efetivo de básicos e skills/DoTs em janela idêntica e agenda invariável:
+
+$$D_{Tai}=1,10B+S,\quad D_{Davis}=1,05(B+S)$$
+
+$$D_{Davis}>D_{Tai}\iff S>B$$
+
+Para fração skill $q_s=S/(B+S)$, ganho Tai $0,10(1-q_s)$, Davis 0,05. No farm bruto sem DEF/afinidade: Tai 68,75; Davis 65,625; Matt/Ken/sem Tamer 62,5. Em alvo Free nv.1 DEF50, Gabumon slot1, Agumon slot2, ciclo repetido 10,2 s sem mortes/interrupções: 3 básicos A+5 G, dano bruto B=420, 110 dos quais sob DEF reduzida de 50 para 40; mitigação 0,50/0,45. $B=(420\times0,50+110\times0,05)/1,10=195,90909$, $S=87,5\times0,55/1,10=43,75$. Sem Tamer/Matt/Ken 23,49599 DPS; Tai 25,41667; Davis 24,67079. Ken E(6)=99 e E(7,5)=115,5, não antecipa carga nesse teste. Matt 4,4 vs 4 s não inclui básico adicional. Skill share 18,2551%, Tai +8,1745%, Davis +5%. Tai ~3,0233% acima de Davis. Primeiro ciclo sem debuff residual usa B=420×0,50/1,10. Não é simulação completa nem conclusão geral sobre BIS. Monitorar Davis em todos os grupos, incluindo DPS por fonte, TTK, frequência de skills, sobrevivência e economia; ver GDD 12.25. Sem alterar constantes universais ou aprovar passivas candidatas.
+
+### 3.11. Revisão 0.22 — Free unilateral, D18–D20, T18 e Tamers candidato
+
+Matriz vigente em 3.2 substitui qualquer penalidade 1/1,10 contra Free registrada nas seções históricas. Adventure vs Free: 62,5 DPS básicos pré-DEF (68,75 Tai); Adventure 02 vs Free: 57,2222. D18/D19 ratificam Sticky Net e relógio normalizado de 3.10: $r=0,20$, $T_{ef}=T_{base}/(1-r)$, $dq/dt=(1-r)/T_{base}$, preservando q quando modificador muda. Curva $t=2+4x/(1+x)$, $x=(SKI_{ef}/75)^{0,20}$, 4 s referência, debuff em área, sem dano. D20 ratifica dano bruto Veemon Headbutt $1,80 SKI_{ef}$. T18 aprova experimentalmente Davis +5% dano geral e Ken +10% energia por básico. Tempos de animação e demais parâmetros operacionais pendentes conforme GDD.
+
+Tamers candidato: Guilmon vetor HP/ATK/SKI/DEF=(55,85,30,30), Terriermon=(55,40,55,50), ambos Rookie nível 1/100%, coeficiente básico 1, intervalos 2/1,2 s e energia 8/12. Guilmon Fire Ball: $D=2 SKI_{ef}$ bruto, execução 1,3 s, aplicação 0,9 s. Terriermon Terrier Tornado: controle incapacitante de intensidade fixa, $t=0,5+2x/(1+x)$ s, $x=(SKI_{ef}/55)^{0,20}$, referência 1,5 s, assíntota 2,5 s; execução 1,2 s, aplicação 0,7 s. Ambos primeiro inimigo vivo. Controle pausa relógio de básicos e impede início de skill como proposta; skill já iniciada, imunidade e desempates ainda abertos. Takato candidato frequência básica ×1,10, $T_{ef}=T/1,10$, Henry candidato duração de controle ×1,10, não lentidão (debuff). Ordem/composição de modificadores em aberto.
+
+Auditoria com alvo Free nv.1 DEF50, sem ações inimigas, ambos vivos, agenda discreta, excedente descartado para teste, c_b=1. Adventure: B=215,5 S=48,125/ciclo 10,2 s. Adventure 02: B=190 S=45/ciclo 9,8 s, Ken B=162,5 S=45/ciclo 8,6 s. Tamers candidato: B=290 S=30/ciclo 10,5 s, Ken B=247,5 S=30/ciclo 9,7 s, Takato B=290 S=30/ciclo 8/1,10+2,5 s. DPS por cenário (base/Tai/Davis/Ken): Adventure 25,8456/27,9583/27,1379/25,8456; Adventure 02 23,9796/25,9184/25,1786/24,1279; Tamers 30,4762/33,2381/32/28,6082, Takato 32,7442. Matt não altera DPS nesses cenários; Henry não altera DPS sem ação inimiga. Ken pode reduzir DPS em equipe que prioriza básicos, apesar de aumentar frequência de skills. Comparar sobrevivência e utilidade separadamente, sem conclusão de BIS universal. Ver GDD 12.26.
+
+### 3.12. Revisão 0.23 — Temporizadores, Berserk e sensibilidade do controle (histórico; ver 3.13)
+
+**Teste controlado de temporizadores (não é decisão):** A = reset vigente após sequência; B = pausa e retomada de q, sem avanço durante toda sequência; energia consumida, excedente descartado apenas para teste. 10.000 sequências completas por cenário, resolução conjunta de básicos simultâneos, primeiro básico após intervalo completo, expiração exclusiva (t < fim), sem ataques inimigos, morte, troca de alvo ou arredondamento de dano. Alvo Free nv.1 DEF50, HP ilimitado para teste; Digimon Rookie nv.1 tamanho 100%. Ordem Gabu→Agu, V-mon→Wormmon, Guilmon→Terriermon. Fire Ball rejeitado mantido exclusivamente como contrafactual para isolar temporizadores. Tempos candidatos 2,7/2,6/2,5 s, c_b=1; 6 Tamers e referência sem Tamer. DPS efetivo pré-escudo:
+
+| Tamer | Adventure A/B | Adventure 02 A/B | Tamers A/B |
+|---|---:|---:|---:|
+| Sem Tamer | 25.8455 / 28.1183 | 23.9796 / 25.4679 | 30.4762 / 31.4375 |
+| Tai | 27.9583 / 30.4340 | 25.9184 / 27.5334 | 33.2381 / 34.2812 |
+| Matt | 25.8455 / 28.1183 | 23.9796 / 25.4679 | 30.4762 / 31.4375 |
+| Davis | 27.1378 / 29.5242 | 25.1786 / 26.7413 | 32.0000 / 33.0094 |
+| Ken | 25.8455 / 28.1183 | 24.1279 / 25.1937 | 28.6082 / 30.9920 |
+| Takato | 27.6969 / 30.0925 | 25.6958 / 27.2568 | 32.7442 / 33.7378 |
+| Henry | 25.8455 / 28.1183 | 23.9796 / 25.4679 | 30.4762 / 31.4375 |
+
+Frequências sem Tamer A/B: Adventure 5,882/6,186; Adventure 02 6,122/6,417; Tamers 5,714/6,000 seq/min. Ken A/B: 5,882/6,186; 6,977/6,977; 6,186/6,412. Ken em Tamers vs sem Tamer: -6,13% A; -1,42% B. B melhora DPS das 21 combinações neste teste; Tai supera Davis nos três grupos em ambos os modelos. A utilidade defensiva e efeitos sobre TTK real não foram medidos. Recomenda-se B, sem substituir regra confirmada até aprovação. Código reproduzível: Simulador_Temporizadores_rev_0.23.py. Não é simulador completo de batalha.
+
+**D21/D22 aprovados:** Guilmon (55,85,30,30), Terriermon (55,40,55,50); HP/ATK/SKI/DEF, Rookie 100% nv.1. Intervalos 2/1,2 s; energia 8/12. **D23 rejeitado:** Fire Ball não é a skill vigente. Candidato Berserk/Digital Hazard: postura própria ativada na sequência (não passiva permanente), conversão temporária de 50% DEF natural disponível para ATK, antes de multiplicadores externos, sem ganho total de pontos; SKI escala somente duração; t=2+8x/(1+x), x=(SKIef/30)^0,5, referência 6 s, assíntota 10 s, mínimo 2 s. Referência 85→100 ATK e 30→15 DEF; sem dano imediato; não acumula, nova aplicação renova, sem converter novamente DEF já reduzida; execução/aplicação 1,3/0,9 s candidatas. Fonte oficial https://digimon.net/reference_en/detail.php?directory_name=guilmon descreve ferocidade, potencial de luta, Digital Hazard e Rock Breaker (golpe de garras); conversão de atributos não é técnica oficial, nome Digital Hazard/Berserk é adaptação. https://digimon.net/reference_en/detail.php?directory_name=growmon reforça ferocidade evolutiva. Modelo de conversão precisa detalhar interação com outros modificadores/DEF reduzida e snapshot antes de implementação. Caso teste Berserk 6 s, conversão 15 pontos fixa neste cenário, DPS A/B sem Tamer 29,0475/29,9373; Tai 31,9522/32,9311; Davis 30,4998/31,4342; Ken 27,0617/29,3888; Takato 31,2091/32,3291; Matt/Henry igual ao sem Tamer. Não mede penalidade defensiva. 
+
+**D24 em revisão:** Terrier Tornado t=0,5+2x/(1+x), x=(SKIef/55)^p. Com p=0,20, SKI 10/55/100 dá 1,3312/1,5/1,5597 s, diferença 0,2286 s. p=0,50 dá 1,0979/1,5/1,6484, diferença 0,5505 s; p=0,75 dá 0,9356/1,5/1,7205, diferença 0,7849 s; p=1 dá 0,8077/1,5/1,7903, diferença 0,9826 s. Recomenda-se p=0,50 como candidato intermediário, preservar 0,5/1,5/2,5 s e K=55; maior p acelera saturação no endgame; não alterar curva universal ou demais skills. Atordoamento, pausa e retomada do alvo e interrupção de skill ainda sujeitos a validação específica. T19: Takato +10% frequência de básicos aprovado experimentalmente (Tbase/1,10); Henry +10% duração controle permanece não aprovado, mecanicamente mesma estrutura de Matt (debuffs). Alternativa Henry: -10% dano de básicos inimigos recebido pela equipe, multiplicador após DEF/afinidade, antes de escudo (candidato); sinergia com suporte defensivo, atua no farm; comparar com futuros Tamers. Nenhuma decisão de mudança de timer, Berserk, curva de controle ou Henry aprovada nesta rodada. Monitorar Davis, Tai, Takato, Ken e utilidade defensiva em futuras fichas.
+
+### 3.13. Revisão 0.24 — Regras vigentes e benchmark
+
+**Decisões da revisão 0.24 (vigentes):** C13 substitui Digi-C8: todos os básicos da equipe pausam durante sua sequência de skills e retomam o progresso normalizado q preservado; não acumulam progresso durante a pausa. Efeitos temporários expiram em tempo real. D25 ratifica Digital Hazard (skill de buff próprio, não passiva permanente): conversão de 50% da DEF natural em ATK, duração natural t=2+8x/(1+x), x=(SKIef/30)^0,50; referência 6 s e assíntota 10 s. Referência ATK85/DEF30 → ATK100/DEF15. Sem dano direto. Conversão antes de Tai no teste; interação com debuffs e demais modificadores ainda pendente. Fire Ball rejeitada, apenas histórica. D26 ratifica p=0,50 para Terrier Tornado; D27 aprova interrupção de básicos e skills e referência de 1 s em SKI55. Proposta de calibração: t=2x/(1+x), x=(SKIef/55)^0,50, mínimo matemático 0, assíntota natural 2 s, preserva diferença de 0,5505 s entre 10 e 100 SKI. Limites da curva revisada não foram explicitamente ratificados. Dano/efeito ainda não aplicado é cancelado na interrupção; não reverter efeitos já aplicados (proposta operacional). Progresso de básico ainda não iniciado, reset de básico cancelado, destino dos próximos slots em sequência interrompida, energia e desempates continuam por definir. T20 aprova Henry: multiplicador 0,90 no dano recebido pela equipe de básicos inimigos, após DEF/afinidade e antes do escudo (ordem operacional proposta); não reduz dano direto de skills ou DoT. Substitui o candidato de duração de controle. Passiva fixa e geral. Takato permanece +10% frequência de básicos.
+
+**Protocolo de balanceamento aprovado:** manter comparações transversais de todos os Tamers e grupos iniciais a cada ficha; adiar ajuste global de números até completar todos os grupos de trabalho. Avaliar DPS por fonte, frequência de skills, sobrevivência, cura efetiva, absorção, ações interrompidas, TTK, farm e consumo de poções; incluir níveis/tamanhos/afinidades, ordens de slots e equipes completas. Não confundir DPS isolado com BIS universal. Tai, Takato, Davis e Ken continuam em monitoramento, assim como todos os demais.
+
+**Relógio:** dq/dt=0 durante sequência própria; ao término, q_pos=q_pre para ataques ainda não executados. Se a fase começa com q_i preservado, número potencial de básicos até t de tempo ativo é floor(q_i+t/T_i), sem outros efeitos, e energia potencial é a soma ponderada pelos e_i. Usar relógio real para expiração de efeitos.
+
+**Esperança e Luz — proposta inicial (não aprovada):** Patamon healer e Salamon tanque de escudo. Referência Rookie, nível 1, tamanho 100%, orçamento 200. Patamon Data, Salamon Vaccine, confirmados pelo Reference Book: https://digimon.net/reference_en/detail.php?directory_name=patamon e https://digimon.net/reference_en/detail.php?directory_name=plotmon. Patamon possui Air Shot/Wing Slap e poder oculto; Salamon possui Puppy Howl paralisante e natureza sagrada. As skills de cura/proteção abaixo são adaptações temáticas, não técnicas oficiais com esses efeitos.
+
+| Campo | Patamon | Salamon |
+| --- | --- | --- |
+| HP / ATK / SKI / DEF | 50 / 35 / 80 / 35 | 65 / 40 / 50 / 45 |
+| Intervalo / energia | 1,4 s / 16 | 1,8 s / 12 |
+| Básico | 100% ATK, primeiro inimigo vivo | 100% ATK, primeiro inimigo vivo |
+| Skill candidata | Hidden Power | Sacred Protection |
+| Efeito | Cura instantânea 60% SKI = 48 | Escudo 70% SKI = 35, 5 s fixos |
+| Alvo | Aliado vivo de menor % HP, inclui executor | Primeiro aliado vivo, inclui executor |
+| Execução / aplicação | 1,3 / 0,9 s | 1,2 / 0,7 s |
+| DPS bruto / EPS | 25 / 11,4286 | 22,2222 / 6,6667 |
+
+Cura limitada ao HP faltante, sem ressuscitar; escudo não cumulativo, compara absorção restante e descarta menor. Absorção após DEF/afinidade e modificadores de dano é proposta operacional. T.K. +10% cura aplicada pela equipe (48→52,8); Kari +10% capacidade de absorção de escudos aplicados pela equipe (35→38,5); ambos candidatos fixos, sem efeito no farm básico. Patamon/Salamon terá menor DPS e maior sustentação potencial, não concluir viabilidade sem simulação de inimigos.
+
+**Benchmark reproduzível atualizado:** `Simulador_Tamers_rev_0.24.py`, 10.000 sequências por combinação, temporizadores preservados, alvo Free nv1 DEF50 sem ações e HP ilimitado, todos Rookie nv1 tamanho100%, primeiro básico após intervalo completo, eventos simultâneos em lote, excedente de energia descartado para teste, expiração exclusiva; ordem Gabumon/Agumon, V-mon/Wormmon, Guilmon/Terriermon, Salamon/Patamon. Coeficientes e tempos candidatos permanecem como nas fichas. Sem dano inimigo, não avalia interrupção, cura efetiva, escudo absorvido, morte ou TTK. DPS efetivo:
+
+| Tamer | Adventure | Adventure 02 | Tamers (Berserk) | Esperança e Luz |
+| --- | ---: | ---: | ---: | ---: |
+| Sem Tamer | 28.1183 | 25.4679 | 29.9373 | 16.3237 |
+| Tai | 30.4340 | 27.5334 | 32.9311 | 17.9561 |
+| Matt | 28.1183 | 25.4679 | 29.9373 | 16.3237 |
+| Davis | 29.5242 | 26.7413 | 31.4342 | 17.1399 |
+| Ken | 28.1183 | 25.1937 | 29.3888 | 16.3237 |
+| Takato | 30.0925 | 27.2568 | 32.3291 | 17.4185 |
+| Henry | 28.1183 | 25.4679 | 29.9373 | 16.3237 |
+| T.K. | 28.1183 | 25.4679 | 29.9373 | 16.3237 |
+| Kari | 28.1183 | 25.4679 | 29.9373 | 16.3237 |
+
+Farm bruto contra Free, sem Tamer: 62,5 / 57,2222 / 75,8333 / 47,2222; Tai e Takato +10% DPS contínuo, Davis +5%, outros neutros. Esperança e Luz: 7,4074 seq/min sem Tamer e com Ken, 7,9042 Takato; cura potencial/min 355,5556 base, 391,1111 T.K., 379,4012 Takato; escudo potencial/min 259,2593 base, 285,1852 Kari, 276,6467 Takato. Não são cura/absorção efetivas. Henry reduz básicos recebidos e não altera DPS no alvo inerte. O código 0.23 foi executado e seus resultados reproduzidos; as tabelas históricas com Fire Ball não são mais o benchmark vigente de Tamers. A disponibilidade de sprites segue pendente.
+
+### 3.14. Revisão 0.25 — Aprovações, bosses e benchmark DoT
+
+**Nota 0.26:** D28–D32/T21 vigentes; regras de bosses substituídas por 3.15; Impmon solo, Ai/Mako e parâmetros individuais de DoT abaixo são históricos, não aprovados.
+
+**Aprovações:** D28 ratifica Terrier Tornado t=2x/(1+x), x=(SKIef/55)^0,50, referência 1 s, mínimo matemático 0 e assíntota 2 s. D29: atordoamento interrompe básicos e skills; progresso acumulado do temporizador básico é preservado e retomado após o efeito, assim como em outras pausas. Dano ainda não aplicado é cancelado (regra operacional proposta); momento de reinício de animação, ação já pronta, energia e sequência interrompida continuam pendentes. D30–D32 aceitos provisoriamente: Patamon (50,35,80,35), Salamon (65,40,50,45), intervalos 1,4/1,8, energia 16/12; cura 60% SKI e escudo 70% SKI por 5 s. T21: T.K. +10% cura, Kari +10% absorção de escudos, experimentais. Sem ajustes de números até análise global.
+
+**Bosses intermitentes confirmados no farm:** encontros aleatórios, com drops adicionais de itens. Farm comum continua somente básicos, sem energia. Proposta: boss usa combate avançado completo com barra inicialmente vazia, retorno ao farm ao terminar; gatilho aleatório por tempo ativo de farm, não por abate, para evitar benefício duplo às equipes rápidas. Não aprovados ainda: gatilho exato, frequência, participação automática, efeitos/HP entre encontros, poções, derrota, recompensa, offline e stats dos bosses. Medir itens/hora, vitórias, TTK, sobrevivência e custos de poções. Esperança e Luz tem DPS bruto 47,2222 versus Tamers 75,8333 (37,73% inferior); precisa compensar no combate avançado e/ou nas evoluções Champion/Ultimate. Não assumir que cura/escudo já garantem essa compensação.
+
+**Impmon — proposta de inicial solo:** Rookie Virus, DPS DoT, atributos HP/ATK/SKI/DEF 55/50/65/30 = 200; básico 100% ATK, intervalo 1,5 s, energia 20, DPS bruto 33,3333, EPS 13,3333. Night of Fire (nome e chamas negras confirmados em https://digimon.net/reference_en/detail.php?directory_name=impmon), queimadura cumulativa é adaptação. Primeiro inimigo vivo; intensidade fixa 2% HP máximo por tick, DEF e afinidade aplicáveis; tick 1 s, duração t=2+8x/(1+x), x=(SKIef/65)^0,50, referência 6 s, limite 10 s, mínimo 2 s; execução 1,2 s, aplicação 0,8 s. Sem dano inicial; primeiro tick após 1 s, incluir tick exato de expiração (candidatos), instâncias independentes, sem cap no benchmark apenas, cap e persistência após derrota pendentes. Ai: +10% XP de Digimon da equipe (candidato econômico); Mako: +10% dano de DoT (candidato, após DEF/afinidade); substituem ideias anteriores em discussão. Matt não afeta DoT neste teste (categoria separada). Não alterar regra de qualidade/tamanho nem compensação temporária de conta; detalhes de aquisição de segundo parceiro pendentes.
+
+**Benchmark 0.25**: código Simulador_Tamers_rev_0.25.py, 10.000 sequências, mesmas condições do 0.24 para quatro duplas (alvo Free nv1 DEF50 inerte sem morte); Impmon com HP máximo de referência 500 e 2000, mantido vivo artificialmente, nível 1/tamanho100%, efeitos por tempo real, tick final inclusive; sem compensação solo. Não representa TTK nem sobrevivência. Os resultados anteriores foram reproduzidos, não recalibrados. No solo, 5 básicos por carga (inclusive Ken), 7,5 s carga + 1,2 s skill, 6,89655 seq/min; Takato acelera ciclo, Tai multiplica básicos, Davis todo dano, Mako só DoT. Para alvo HP H, sem Tamer, em regime permanente B=125 e S=0,06H por ciclo; Tai e Mako empatam com Davis quando H=2083,33 (mesma frequência). Acima, Mako supera Davis e Davis supera Tai; Takato também monitorado. Não introduzir cap universal antes dos testes, mas avaliar risco de DoT desproporcional contra bosses de HP muito alto, níveis diferentes e múltiplas aplicações.
+
+| Tamer | Adventure | Adventure 02 | Tamers | Esperança e Luz | Impmon HP500 | Impmon HP2000 |
+|---|---:|---:|---:|---:|---:|---:|
+| Sem Tamer | 28.1183 | 25.4679 | 29.9373 | 16.3237 | 17.8157 | 28.1595 |
+| Tai | 30.4340 | 27.5334 | 32.9311 | 17.9561 | 19.2525 | 29.5963 |
+| Matt | 28.1183 | 25.4679 | 29.9373 | 16.3237 | 17.8157 | 28.1595 |
+| Davis | 29.5242 | 26.7413 | 31.4342 | 17.1399 | 18.7065 | 29.5675 |
+| Ken | 28.1183 | 25.1937 | 29.3888 | 16.3237 | 17.8157 | 28.1595 |
+| Takato | 30.0925 | 27.2568 | 32.3291 | 17.4185 | 19.3307 | 30.5541 |
+| Henry | 28.1183 | 25.4679 | 29.9373 | 16.3237 | 17.8157 | 28.1595 |
+| T.K. | 28.1183 | 25.4679 | 29.9373 | 16.3237 | 17.8157 | 28.1595 |
+| Kari | 28.1183 | 25.4679 | 29.9373 | 16.3237 | 17.8157 | 28.1595 |
+| Ai | 28.1183 | 25.4679 | 29.9373 | 16.3237 | 17.8157 | 28.1595 |
+| Mako | 28.1183 | 25.4679 | 29.9373 | 16.3237 | 18.1605 | 29.5387 |
+
+
+### 3.15. Revisão 0.26 — Bosses, escopo vigente e plano de avaliação
+
+B1–B3 aprovados: boss intermitente com energia/skills (barra inicia vazia), aparecimento aleatório pelo tempo de farm, derrota somente por desistência ou equipe inteira desmaiada e retorno à área inicial. Sem timeout de derrota. Frequência/distribuição, retorno após vitória, duração de transição, HP/efeitos/poções/offline e recompensas específicas em aberto. Farm comum sem energia/skills. Nenhuma constante universal alterada.
+
+D33–D36/T22: proposta de Impmon solo retirada por ora; Ai/Mako fora do roster inicial de trabalho. Não aprovar seus coeficientes individuais por inferência. DoT H9 permanece aprovado, inclusive mitigação e afinidade; regras de ticks/stack cap e persistência pendentes. Auxílio temporário para grupos menores suspenso, não revoga arquitetura geral. Oito Rookie e oito Tamers em quatro duplas. Orçamento natural de referência por dupla = 400 (nível 1, tamanho 100%).
+
+Benchmark unilateral de 0.25 reexecutado em 0.26 com resultados reproduzidos, selecionar quatro duplas × oito Tamers + controles, excluindo solo e Ai/Mako. Código histórico `Simulador_Tamers_rev_0.25.py` permanece intacto; alvo Free, DEF 50, nível 1, inerte, sem derrotas; 10.000 sequências. Não usar DPS unilateral para declarar BIS universal. Próximo benchmark bilateral deve usar os mesmos parâmetros iniciais e variar ordem de slots, afinidade, dano/skills inimigos e fases do combate. Medir retorno por tempo total (farm comum + boss + transição + recuperação, se aplicável), vitórias, TTK, HP restante, cura efetiva, absorção efetiva, ações canceladas, poções. Se usar limite de execução do simulador, resultado censurado/impasse não equivale a derrota no jogo. Não fixar taxa de encontros, recompensa ou curva econômica ainda. Esperança e Luz continua provisória, com farm 37,73% inferior a Tamers no cenário bruto; validar compensação por boss/evolução. Manter passivas e fichas atuais até avaliação global.
+
+### 3.16. Revisão 0.27 — motor bilateral e indicadores experimentais
+
+Sem alteração em parâmetros universais ou fichas. Ver GDD 12.31 e `Simulador_Bilateral_rev_0.27.py` para fixtures, desempates, validação, 2.592 batalhas e 288 sessões. Para cada unidade viva fora da sequência própria e do atordoamento, $dq/dt=(1+0,10 I_{Takato})(1-0,20 I_{StickyNet})/T_{base}$; durante pausas, $dq/dt=0$. q=1 produz impacto básico e reinicia q; pausa e retomada preservam q. Preparação nos últimos 20% de q é proxy de interrupção de animação, não regra de jogo. Excedente de energia descartado; simultaneidade e efeitos no instante de expiração conforme convenções provisórias do GDD. Bosses independentes com barra de 100. Cura limitada ao HP ausente, escudo absorve pós-mitigação/afinidade/Henry, HP e escudo removidos sem overkill. DPS de batalha = dano efetivamente aplicado a HP/escudo dividido pela duração. TTK médio apenas nas vitórias; TTS médio nas derrotas. Limite de 180s censura, não derrota. Taxas de vitória refletem proporção da grade de teste, não probabilidade de produção.
+
+Modelo econômico experimental: $RPH=3600(C+r_B W_B-c_P P)/H$, H=1800s, C=abates comuns, W_B=bosses vencidos, P=poções. Parâmetros fictícios $r_B=20$, $c_P=0,25$. Encontro exponencial médio 90s de combate comum, diferido à fronteira; pausa fora de combate 1s, retorno/recuperação 15s. Poções recuperam 25% HP máximo se vivo e <=50% (uma por luta). Hipóteses não aprovadas. Reprecificação sem alterar comportamento: para Salamon frente vs Terriermon frente, ambos sem Tamer, valores médios por hora sem recompensas de boss 720,375 e 825, respectivamente, vitórias boss/h 20 e 12,5; equilíbrio $r_B=(825-720,375)/(20-12,5)=13,95$. Não fixar economia com este resultado; variar parâmetros e sementes.
+
+### 3.17. Revisão 0.28 — concorrência de básicos, interrupção e continuidade do farm
+
+C14: congelar conjunto de executores elegíveis de ambos os lados no instante t antes de impactos básicos. Um executor pronto não perde esse impacto por morte causada por básico adversário simultâneo. Dentro de cada lado, ordenar ataques concorrentes e recalcular alvo vivo após cada impacto. Chave candidata de teste: $(-f_{ef},slot)$, com $f_{ef}=dq/dt$ quando apto a agir. Se todos os alvos morrerem, não aplicar ataques restantes (energia dessa situação pendente). Desempates entre tipos de evento e adjudicação de morte mútua em PvP pendentes; derrota PvE se toda equipe do jogador desmaia. C15: se skill é interrompida, cancelar efeito pendente, preservar $t_{fim}=t_{início}+T_{exec}$, sem antecipar o próximo slot. Stun em área não cancela automaticamente fila de skills; somente o executor atualmente em animação pode ter a skill interrompida. Se outro slot ainda estiver sob stun ao iniciar sua vez, regra pendente (protótipo pula). D29: preservar q de básicos. Terrier Tornado permanece alvo primeiro inimigo vivo; $T=2x/(1+x)$, $x=(SKI_{ef}/55)^{0,50}$, referência 1 s. B4: vitória em boss retoma farm anterior; B5: desmaiados indisponíveis até área inicial ou recurso de ressurreição. Sem fórmula nova de recuperação/ressurreição.
+
+`Simulador_Bilateral_rev_0.28.py` reexecutado com os mesmos parâmetros/fixtures da 0.27: 2.592 batalhas, 288 sessões, nenhuma mudança de desfecho, DPS ou duração material (tolerância 1e-6), economia idêntica. Testes específicos de simultaneidade oposta, redirecionamento para alvo vivo, e reserva temporal de skill interrompida aprovados. As convenções de implementação e limitações restantes constam no GDD 12.32. Nenhuma constante ou coeficiente alterado.
+
+### 3.18. Revisão 0.30 — Histórico de passivas e T23 em teste (substituído por 3.19 quando divergente)
+
+Substitui modificadores históricos de Matt, Ken, T.K. e Kari nas seções anteriores; ver GDD 12.34. Tai (+10% ATK), Davis (+5% dano geral) e Henry (−10% dano básico recebido) mantidos provisoriamente. Takato permanece +10% frequência de básicos sem redução de energia até decisão explícita de T23.
+
+- Matt: $D_{ef}=1,20D$ se alvo sob ao menos um debuff de propriedade (DEF ou lentidão nos protótipos); caso contrário $D_{ef}=D$. Aplicar antes do escudo, não multiplicar por quantidade de debuffs, não qualificar somente por stun. Duração de debuffs não recebe mais bônus. Avaliar DoT posteriormente.
+- Ken: $T_{exec,ef}=0,80T_{exec}$ e $t_{app,ef}=0,80t_{app}$ (deslocamento relativo ao início). Efeito permanece com duração natural; C15 preserva a janela efetiva reservada mesmo após interrupção. Sem bônus de energia.
+- T.K.: $H_{ef}=\min(HP_{max}-HP_{atual},1,20H_{bruta})$ para cura de skills e poções em alvo vivo da equipe. Poção hipotética 25% passa a 30% HP máximo. Não ressuscita. Cura Patamon 48→57,6 na referência.
+- Kari: $S_{bruta,ef}=1,20S_{bruta}$ antes da comparação com absorção restante do escudo existente; não altera duração/empilhamento. Salamon 35→42 na referência.
+
+Variante T23 (não aprovada): $f_{ef}=f_{base}(1+b)$ e $E_{ef}=E_{base}/(1+b)$, logo $EPS_{carga}=f_{base}E_{base}$ sem outros modificadores. Valores $b=0,05$ e $0,10$; multiplicadores energia 0,95238095 e 0,90909091. Não arredondar por ação; precisão fracionária é convenção experimental. Subtrair literalmente b de energia produziria $EPS=(1-b^2)EPS_{base}$ (0,9975 e 0,99), não neutralidade exata. Limite 100, descarte de excedente e fase de skills congelando básicos fazem a frequência real de sequências depender de eventos discretos; EPS constante em carga não garante igual número de skills no combate completo. Farm continua sem geração de energia, portanto compensação não altera uma batalha comum isolada.
+
+Bateria 0.30: intervalo comum 2/1,8s, bosses inalterados, controles e 4 variantes Takato; 1152 batalhas distintas de boss + 384 sessões; validação passivas aprovadas +768 batalhas e 256 sessões. RPH controle 967,53/878,14; Tai 1010,13/931,83; Takato +5% 1070,91/1028,45; +5% compensado 1060,31/1011,00; +10% 1111,61/1058,98; +10% compensado 1115,09/1061,14. T23 pendente. Comparativos em `Takato_Comparativo_0.30.csv` e `Passivas_Aprovadas_0.30.csv`, motor `Simulador_Bilateral_rev_0.30.py`. Nenhuma fórmula natural/skill alterada. Hipóteses econômicas, nível/tamanho e limitações do motor permanecem experimentais.
+
+### 3.19. Revisão 0.31 — Passivas fechadas e sensibilidade de Rookie
+
+T23 aprovado: $f_{ef}=1,05 f_{base}$, $T_{ef}=T_{base}/1,05$, $E_{ef}=E_{base}$, sem compensação. Tai: multiplicador ATK 1,08 (inclusive ATK resultante de Berserk no motor), não 1,10. T.K.: cura de skills multiplicada por 1,20 antes de limitar ao HP faltante, sem qualquer multiplicador de poção. Kari: escudo ×1,20; Matt: dano ×1,20 sob debuff de propriedade, não acumulativo; Davis: dano ×1,05; Ken: execução e instante relativo de aplicação ×0,80; Henry: dano básico recebido ×0,90. Diretriz: passivas exclusivamente de combate, não bônus diretos de economia/progressão/poções. Nenhuma alteração de fórmula universal, orçamento, afinidade ou efeito individual de skill. Ver GDD 12.35.
+
+Variantes de Rookie não aprovadas: Guilmon 2,2 s → DPS bruto 85/2,2 = 38,6364 (Berserk 100/2,2 = 45,4545), EPS 8/2,2 = 3,6364. Terriermon 1,4 s testado isolado e em conjunto, não recomendado por ora. Wormmon 55/40/65/40, curva K=75 preservada, duração de referência experimental passa a $2+4(65/75)^{0,2}/(1+(65/75)^{0,2})$ ≈ 3,9714 s. Patamon 50/40/75/35 → cura 45 (54 com T.K.); Salamon 65/45/45/45 → escudo 31,5 (37,8 com Kari). Mantém coeficientes, tempos e orçamento; valores não aprovados. Teste de Guilmon 60/75/30/35 preserva orçamento, não recomendado. 4.320 batalhas, 1.440 sessões, resultados em `Rookies_Resumo_0.31.csv`; ver GDD 12.35 para hipóteses e resultados.
+
+### 3.20. Revisão 0.32 — D37/D40 e comparação experimental de p
+
+Guilmon 2,2 s aprovado; DPS bruto 85/2,2=38,6364; Berserk 100/2,2=45,4545; EPS 8/2,2=3,6364. Agumon, Gabumon, V-mon, Terriermon mantidos. D38/D39 aguardam decisão, não redistribuir Wormmon/Patamon/Salamon. Nenhuma alteração nas passivas dos Tamers.
+
+Para $x=(SKI/K)^p$, $V=V_{min}+(V_{max}-V_{min})x/(1+x)$, a derivada logarítmica é $dV/d\ln SKI=(V_{max}-V_{min})p x/(1+x)^2$. Em $SKI=K$, é $(V_{max}-V_{min})p/4$. Logo p de 0,20 para 0,50 multiplica por 2,5 a sensibilidade local nesse ponto, mas também acelera saturação. K mantém o ponto médio e, sozinho, não supera esse limite de sensibilidade. Para Sticky Net (K=75, 2–6 s, intensidade 20%), SKI 75→60 reduz 4 s para 3,9554 (p=.2) ou 3,8885 (p=.5). p=.5 não garante retorno proporcional. Skills lineares mantêm conversões existentes, não têm expoente. p=.50 universal continua candidato; p=.20 vigente em Gabumon/Wormmon e .50 em Guilmon/Terriermon.
+
+93.312 lutas de boss em três políticas, 10.368 lutas de farm e 1.728 sessões econômicas; ver 12.36 do GDD e arquivos Expoente. 11.570→11.571 vitórias /31.104 no modelo misto→.5 universal. .2 universal 11.525. Boss x2 multiplica HP, ATK, SKI, DEF, não intervalos/energia; em tamanho 180%/nível 1, vitórias 128/43/187/416 de 432 por grupo. Farm sem skills idêntico em 5.184 pares. Motor corrige cálculo de HP máximo para sessões em níveis/tamanhos diferentes, sem alterar poções %. Nenhum expoente novo aprovado.
+
+### 3.21. Revisão 0.33 — Sensibilidade de SKI: alternativas candidatas
+
+**Status:** investigação analítica; nenhuma nova regra ou constante aprovada. H13, D38/D39 seguem em aberto. Preservar as fichas atuais e os oito Tamers conforme revisão vigente. O usuário solicita que perder 20% de SKI tenha impacto relevante nos efeitos comprimidos, sem exigir proporcionalidade linear. Meta experimental: cerca de 10–20% de perda de contribuição da skill na referência, não de DPS total ou win rate.
+
+**Alternativa A — calibrar sensibilidade local:** manter hipérbole, K e limites; testar p=1,5 e p=2,0. Para S=K e S'=0,8K, f=0,8^p/(1+0,8^p). Com p=2, Gabumon/Wormmon (2–6s) 4→3,561s (-10,98%); Guilmon (2–10s) 6→5,122s (-14,63%); Terriermon (0–2s) 1→0,7805s (-21,95%). p=1,5 produz respectivamente -8,29%, -11,05%, -16,58%. Risco: saturação muito precoce se K fixo, e duração relevante matematicamente não garante impacto discreto em combate. p=0,50 não ratificado universalmente.
+
+**Alternativa B — trocar o eixo de Sticky Net:** proposta isolada, duração fixa 4s, intensidade comprimida com limite 70%, K=75, p=2, mínimo zero. Referência 35% de lentidão; 60 SKI gera 27,317%. Atraso equivalente no relógio de básicos continuamente elegíveis: r*T, 1,4→1,093s por alvo (-21,95%). Também considerar controle de potência via teste com referência original de 20% (limite 40%). Redução de DEF permanece intensidade fixa por decisão anterior; não aplicar a troca de eixo indiscriminadamente. Não altera energia por ação nem duração de animação. Risco de excesso de lentidão coletiva; parâmetros ilustrativos.
+
+**Alternativa C — normalização parcial da curva:** reabrir explicitamente a restrição de escalonar exclusivamente via SKI sem normalização por nível, apenas se necessário. Definir K_eff=K0*G(N)^q, q=0,95 ilustrativo, p=2; manter limites. A proporção de SKI da ficha e tamanho continuam plenamente presentes; crescimento líquido de nível no argumento é G^(1-q). Para habilidade 2–6s, referência K0 igual a SKI base, tamanho 100%, perda de 20% SKI (demais attrs fixos): nível 1: 4→3,561s; nível 100: 4,163→3,719; nível 1000: 4,449→4,010; nível 100000: 5,031→4,667. Perdas de 10,98%, 10,67%, 9,86%, 7,23%. Sem normalização, p=2 e nível 1000 já virtualmente saturado. q=1 eliminaria a progressão de nível isolada; q<1 preserva crescimento e ainda satura no infinito. Não confundir com reescalonamento de todo o atributo ou com defesa do alvo. Nenhuma normalização aplicada a dano, cura e escudo lineares.
+
+**Validação futura:** comparar SKI original e -20% mantendo demais atributos fixos primeiro (teste causal); depois redistribuir o orçamento para ATK/HP/DEF em cenários separados. Medir tempo efetivo de debuff, ataques atrasados/cancelados, dano adicional/evitado, TTK, taxa de vitória, RPH, por nível e tamanho; testar bosses e PvP, incluindo limiares de duração e resistência excessiva. Não houve nova simulação bilateral nesta revisão. Priorizar C em conjunto com A como candidato estrutural se for aceitável revisar a restrição anterior; B é candidato específico de Wormmon.
+
+### 3.22. Revisão 0.34 — Proposta única de escalonamento linear normalizado com teto suave
+
+**Status:** proposta única recomendada, sujeita à aprovação; não substituir as regras vigentes antes dela. D37/D40 preservados; D38/D39 continuam pendentes, sem redistribuições. Objetivo: tornar uma perda de 20% de SKI significativa para efeitos limitados em qualquer nível e manter a identidade das fichas. Não se pretende garantir 20% de perda de DPS total ou vitória.
+
+**Escalonamento linear normalizado com teto suave (ELN):** K0 é o SKI de referência da habilidade na forma considerada, nível 1/tamanho 100%, fixo mesmo se a distribuição da ficha for alterada. G(N) é a curva de nível vigente. r = SKI_ef/[K0 G(N)] * [1 + 0,10(1 - 1/G(N))]. Para estágio futuro, definir K0 da forma (incluindo seu orçamento evolutivo de referência, nunca incluindo tamanho ou buffs). Não normalizar pelo oponente. F(r)=r se 0<=r<=1,8; caso r>1,8, F(r)=2-0,2/[1+(r-1,8)/0,2]. Efeito escalável V=V_ref F(r), sempre menor que 2 V_ref para r finito. Derivada contínua na transição. Para SKI=0, V=0. A escolha de V_ref deve respeitar o limite de segurança de cada efeito (por exemplo, redução percentual nunca acima de 100%; referência <= metade do teto seguro). Não utilizar piso positivo artificial. Dano direto, cura e escudos continuam lineares em SKI absoluto. A duração ou intensidade continua o único eixo escalado por efeito (H14, 3.27).
+
+**Garantia matemática:** para a distribuição de referência e tamanhos naturais 80–180%, r pertence a [0,8;1,98), em todo nível >=1, inclusive o limite N→infinito. Uma perda isolada de 20% de SKI multiplica r por 0,8; a perda relativa de V está entre 16,4% e 20% nesse intervalo. Na região linear é exatamente 20%. Para 1,8<r<=1,98, 0,8r<1,8 e a perda relativa 1-0,8r/F(r) decresce até 16,4%. A garantia vale no domínio natural das fichas de referência, não em r arbitrariamente grande causado por buffs ou futuros tamanhos; qualquer função crescente limitada tem sensibilidade decrescente perto do teto. A progressão de nível do eixo limitado preserva um ganho gradual de até 10% no argumento; a normalização integral evita saturação por nível sozinho. Não altera o orçamento nem SKI bruto. Isso reabre a antiga regra de nível exclusivamente via SKI e troca a hipérbole de p por uma função universal, além de remover pisos de 2 s e elevar os tetos de duração de Blue Blaster (6→8 s), Sticky Net se mantida por duração (6→8 s) e Digital Hazard (10→12 s). Terrier Tornado continua com teto 2 s. Aprovação necessária.
+
+**Referências para testar:** Blue Blaster 20% DEF fixa, duração 4 s (perda de 20% SKI: 3,2 s); Digital Hazard 50% conversão fixa, duração 6→4,8 s; Terrier Tornado alvo único, duração 1→0,8 s. Sticky Net: candidato de intensidade, 35→28% de redução de frequência ao perder 20% SKI, duração fixa 4 s, teto 70%; referência 20% e eixo duração continuam vigentes até aprovação. No exemplo continuamente elegível, relógio de básicos atrasado 1,4→1,12 s por alvo. Não altera alvos ou atributos naturais.
+
+**Validação reproduzível:** 103.680 batalhas de boss (níveis 1/1.000/1.000.000.000, tamanhos 80/100/180, atributos inimigos x1/1,25/1,5/2; duas ordens, dois Tamers por grupo, quatro afinidades, dois perfis e três tiers; original, perda isolada, redistribuição igual para HP/DEF; variantes legada, duração ELN e, para Wormmon, intensidade 35%/40%); 20.736 batalhas adicionais com trios contra dois ou três inimigos; zero censuras nas duas baterias. Perda isolada torna efeito mais sensível e em geral diminui vitórias, mas ganho de HP/DEF continua produzindo mais vitórias agregadas em todos os quatro personagens nas grades testadas. Não alegar custo de oportunidade resolvido, nem tomar win rate agregado como medida única. É necessário calibrar a força de cada efeito em relação a atributos defensivos, sem modificar a fórmula universal; testar mais cenários posteriormente. 2.304 pares de batalhas de farm convencional rigorosamente idênticos. 768 sessões de 15 minutos (192 h), bosses x1/x2, tamanhos 100/180, níveis 1/1.000/1 bilhão, duas sementes, dois Tamers por grupo e duas ordens; sem censura técnica após ajustar limite à sessão. RPH médio (legado→ELN com Sticky Net intensidade 35%): Adventure 890,25→888,52; Adventure 02 959,36→971,19; Tamers 982,89→982,46; Luz 955,82→955,82. Parâmetros de inimigos e economia são experimentais. Não representa validação de PvP completo, nem resultados para todo nível possível (a garantia da fórmula é analítica). Regressões do motor anteriores mantidas; duração/ordem de animações e regras de empilhamento ainda aproximadas.
+
+Arquivos: `Simulador_Bilateral_rev_0.34.py` (modo legado por padrão; candidato ativado por SKILL_POLICY), `Teste_SKI_rev_0.34.py`, `Teste_SKI_Multialvo_rev_0.34.py`, `Teste_SKI_Economia_rev_0.34.py`, `SKI_Bosses_Resumo_0.34.csv`, `SKI_Multialvo_Resumo_0.34.csv`, `SKI_Economia_0.34.csv`.
+
+### 3.23. Revisão 0.35 — Aprovação do ELN e comparação histórica
+
+**H13 aprovado.** ELN substitui a hipérbole H8 para todos os efeitos limitados; a restrição anterior de nível exclusivamente via SKI é revista somente para estes efeitos. Fórmula, parâmetros universais e garantias de domínio em 3.22 das Fórmulas / 12.38 do GDD. A normalização histórica de AGI do Idle Piece está confirmada em `Idle_Piece_Formulas_Universais.md`, seções 11–12 (P3/Q4.1): AGI_temporal=AGI/G(N)^0,90, com crescimento residual G(N)^0,10 e hipérbole temporal. O ELN limita também o crescimento residual de nível, sem reintroduzir AGI/SPD ou cooldowns. A demonstração de validade para N ilimitado é analítica, não extrapolação de 124.416 batalhas de 0.34. A garantia de perda de 16,4–20% de eficácia por -20% SKI refere-se à faixa natural da distribuição de referência, não à vitória nem a buffs arbitrários.
+
+**Parâmetros ativos de referência para o protótipo:** Blue Blaster K0=65, duração ref 4 s, teto 8 s, DEF -20% fixa; Sticky Net K0=75, duração ref 4 s, teto 8 s, lentidão -20% fixa em área (eixo vigente preservado enquanto a alternativa de intensidade é discutida); Digital Hazard K0=30, duração ref 6 s, teto 12 s, conversão fixa de 50% DEF natural; Terrier Tornado K0=55, duração ref 1 s, teto 2 s, front line única. Todos sem piso positivo. Dano, cura e escudo absolutos permanecem lineares em SKI bruto. Fichas naturais mantidas, D38/D39 não aprovados. D37/D40 vigentes. A proposta Sticky Net intensidade 35% ou 40%, duração fixa 4 s, continua individualmente candidata; H13 não é interpretado como aprovação de sua potência. Próxima etapa: calibrar efeitos individuais e custo de oportunidade do SKI, sem reabrir fórmula ou Tamers. Dados existentes de 0.34: Wormmon original, 3456 cenários por modelo, duração ELN 1172 vitórias; intensidade 35% 1204; 40% 1214. Redistribuição para HP/DEF ainda supera todas as variantes em vitórias agregadas. Não declarar equilíbrio definitivo.
+
+Motor `Simulador_Bilateral_rev_0.35.py`: ELN ativo por padrão, Sticky Net duração; modelos históricos disponíveis apenas para regressão. Proteção de stun de duração zero (não cancela ação).
+
+### 3.24. Revisão 0.36 — Calibração individual das skills com ELN
+
+**Status:** calibração individual exploratória após H13. ELN, Tamers, atributos naturais e parâmetros ativos mantidos. D37/D40 aprovados; D38/D39 sem redistribuição aplicada. Não tratar resultados como aprovação de coeficientes.
+
+**Experimento:** motor v0.36 preserva defaults v0.35; parametriza referências de Blue Blaster, Sticky Net, Digital Hazard e Terrier Tornado e registra básicos inimigos. Regressão `selftest()` aprovada. 27.648 batalhas (12 variantes, 768 cenários por variante e por distribuição: original, -20% SKI isolado, -20% SKI redistribuído igualmente a HP/DEF). Níveis 1 e 100.000, tamanhos 100/180, inimigos x1/1,5/2 nos quatro atributos, um ou dois oponentes (para dois, HP/ATK/SKI/energia por unidade divididos por dois, DEF e intervalos mantidos), dois perfis, tiers extremos, afinidades Free e Virus, duas ordens, sem Tamer e Matt para Gabumon/Wormmon, Tai para Guilmon, Henry para Terriermon. Zero censuras. As grades de Guilmon e Terriermon não são diretamente comparáveis entre si devido ao Tamer. 192 sessões de 10 minutos, 32 horas simuladas, dois intervalos de inimigo comum (1,8/2 s), duas sementes, mesmas ordens e opções de Tamer; nível 1, 100%, boss original. Economia experimental, não inferir significância estatística. Nenhum novo teste de farm puro necessário, pois alterações restritas a skills não afetam básicos.
+
+| Digimon / variante | Vitórias original / 768 | -20% SKI isolado | Redistribuição HP/DEF | RPH 2 s original |
+|---|---:|---:|---:|---:|
+| Gabumon atual | 420 | 419 | 440 | 895,88 |
+| Gabumon DEF fixa -30% | 426 | 421 | 442 | 895,88 |
+| Gabumon duração ref 5 s | 423 | 420 | 443 | 895,88 |
+| Wormmon atual | 392 | 392 | 424 | 1011,00 |
+| Wormmon intensidade ref 20% | 392 | 391 | 423 | 1011,00 |
+| Wormmon intensidade ref 30% | 401 | 394 | 428 | 1027,12 |
+| Wormmon intensidade ref 35% | 401 | 401 | 431 | 1027,12 |
+| Wormmon intensidade ref 40% | 403 | 401 | 434 | 1027,12 |
+| Guilmon atual | 478 | 477 | 484 | 1064,06 |
+| Guilmon duração ref 7 s | 479 | 478 | 487 | 1064,06 |
+| Terriermon atual | 474 | 472 | 493 | 1046,62 |
+| Terriermon duração ref 1,25 s | 482 | 475 | 495 | 1046,62 |
+
+**Recomendação candidata D41:** Sticky Net em área, reduzir frequência de básicos, intensidade ELN com V_ref=0,30, K0=75, duração fixa 4 s; teto assintótico 60%, zero piso, sem efeito sobre velocidade de animação ou energia por ataque. Em nível 1 e tamanho 100%, 75→60 SKI gera lentidão 30→24%, atraso equivalente 1,2→0,96 s por alvo continuamente elegível; a referência anterior era 0,8 s. Variante 30% iguala vitórias de 35% e RPH de 35/40% a 2 s, menor teto e perda isolada de sete vitórias. RPH 1,8 s atual=948,75, ref30%=948,75; ref35/40%=947,25. Contra um inimigo, 168→177 vitórias em 384; contra dois, 224→224. Não alegar vantagem multialvo empiricamente validada; grade específica não revelou novas vitórias multialvo. Preservar SKI 75 e distribuição 50/40/75/35.
+
+**Recomendação candidata D42:** Blue Blaster, redução de DEF fixa 30% (antes 20%), duração ELN ref 4 s, K0=65, teto 8 s. Preserva eixo duração e natureza do debuff. No alvo neutro nível 1 DEF50, multiplicador após mitigação sem debuff 0,5, debuff 20% 0,55 e 30% 0,58; esta última melhora dano em 16% versus ausência. Efeito 4→3,2 s por -20% SKI de referência. Ganho de 6 vitórias em 768 e RPH inalterado; recomendação moderada, não garantia de equilíbrio.
+
+**Recomendação candidata D43:** manter Digital Hazard (50% conversão, 6 s ref, K0=30) e Terrier Tornado (alvo único, 1 s ref, K0=55); aumento de duração trouxe ganhos pequenos, grupo ofensivo já eficiente. Manter dano, cura e escudo lineares; preservar Patamon 50/35/80/35 e Salamon 65/40/50/45 nesta rodada. Não adotar D38/D39 automaticamente. A redistribuição defensiva ainda ganha mais vitórias em todas as variantes; o ELN garante sensibilidade do efeito, não superioridade universal da especialização. Não perseguir win rate agregado igual em fixtures orientados à sobrevivência. PvP, múltiplos aliados, progressão de formas, custo de oportunidade e economia real continuam pendentes. Após confirmar D41–D43, avançar às evoluções, sem reabrir fórmula universal.
+
+Arquivos reproduzíveis: `Simulador_Bilateral_rev_0.36.py`, `Teste_Calibracao_Skills_rev_0.36.py`, `Calibracao_Skills_Bosses_0.36.csv`, `Calibracao_Skills_Economia_0.36.csv`.
+
+### 3.25. Revisão 0.37 — D41–D43 e referências Champion candidatas
+
+**D41–D43 aprovados:** Sticky Net intensidade ELN ref. 30%, K0=75, teto assintótico 60%, duração fixa 4s, todos inimigos vivos; Blue Blaster redução de DEF fixa 30%, K0=65, duração ELN ref. 4s/teto 8s, primeiro inimigo vivo. Distribuições naturais originais dos oito Rookie e demais skills preservadas; Guilmon 2,2s (D37). D38/D39 encerrados sem redistribuição. Nenhuma alteração dos Tamers, ELN ou fórmulas universais. Motor 0.37 ativa WORM_MODE=intensity, WORM_REF=.30, GABU_STRENGTH=.30, regressão e 2.592 batalhas executadas. Empilhamento no protótipo preserva maior lentidão ativa; retomada de efeitos mais fracos ainda não implementada.
+
+**Diretriz Champion:** linhas principais do anime, manter papel funcional da pré-evolução sem exigir mesma skill. Orçamento 300 em nível 1/tamanho 100%, F=1 (E3); valores absolutos já incluem multiplicador de estágio 1,5, não multiplicar novamente. Afinidade por forma oficial, proposta: Garurumon e Angemon Vaccine (pré-evoluções Data). Oito fichas abaixo candidatas, não implementadas no motor ativo. Uma skill/efeito/eixo; ELN K0 fixado ao SKI natural da forma de referência; coeficiente básico 1 para comparação; energia por ação mantida igual à pré-evolução; tempos candidatos. Skills e efeitos de cura, proteção, debuff e buff são adaptações mecânicas, não atribuições canônicas. Nenhuma exigência de evolução, animação ou sprite confirmada.
+
+| Rookie → Champion | Afinidade | HP/ATK/SKI/DEF | Intervalo/energia | Skill | Efeito | Scaling / K0 | Execução/aplicação |
+|---|---|---|---|---|---|---|---|
+| Agumon → Greymon | Vaccine | 100/95/55/50 | 2.1 s / 10 | Mega Flame | Dano em área, 180% SKI por inimigo vivo | Linear / — | 1.7 / 1.1 s |
+| Gabumon → Garurumon | Vaccine | 85/70/100/45 | 1.4 s / 15 | Fox Fire | DEF -25% fixa, todos os inimigos vivos, duração ref. 4,5 s, teto 9 s | ELN duração / 100 | 1.3 / 0.8 s |
+| V-mon → ExVeemon | Free | 85/85/75/55 | 1.8 s / 12 | Vee Laser | Dano 220% SKI, primeiro inimigo vivo | Linear / — | 1.5 / 1 s |
+| Wormmon → Stingmon | Free | 75/65/110/50 | 1.4 s / 14 | Spiking Strike | ATK -30% ref., primeiro inimigo vivo, 5 s fixos, teto 60% | ELN intensidade / 110 | 1.2 / 0.7 s |
+| Guilmon → Growlmon | Virus | 85/125/45/45 | 2.3 s / 8 | Crimson Roar | ATK próprio +20% ref., 6 s fixos, teto +40%; sem conversão DEF | ELN intensidade / 45 | 1.4 / 0.9 s |
+| Terriermon → Gargomon | Vaccine | 80/60/85/75 | 1.2 s / 12 | Dumdum Uppercut | Stun primeiro inimigo vivo, ref. 1,3 s, teto 2,6 s | ELN duração / 85 | 1.3 / 0.7 s |
+| Patamon → Angemon | Vaccine | 75/55/120/50 | 1.4 s / 16 | Heaven’s Blessing | Cura 50% SKI por aliado vivo, inclui executor | Linear / — | 1.5 / 1 s |
+| Salamon → Gatomon | Vaccine | 95/60/75/70 | 1.6 s / 12 | Holy Ring | Escudo 60% SKI por aliado vivo, inclui executor, 5 s fixos | Linear / — | 1.3 / 0.8 s |
+
+**Design:** Mega Flame amplia alcance sem dano por alvo excessivo (99 bruto por alvo); Fox Fire amplia cobertura com menor redução por alvo que Gabumon (25% vs 30%); Vee Laser concentra 165 dano bruto em um alvo; Spiking Strike reduz ATK (apenas básicos, não SKI), não causa dano, debuff único; Crimson Roar é nome adaptado do rugido oficial de Growlmon, buff ATK próprio, referência 125→150 sem penalidade DEF; Dumdum Uppercut mantém stun de front line, interrupção C15; Heaven’s Blessing é nome/efeito adaptado, cura 60 HP por aliado vivo; Holy Ring é elemento canônico, escudo adaptado de 45 por aliado, não cumulativo conforme H11. Risco: AoE de cura e escudos em trio e composições mistas; testá-las depois de aprovação. Não confundir o ataque Heaven’s Knuckle oficial com cura. Nenhuma skill nova causa efeito secundário adicional.
+
+**Fontes oficiais (formas e movimentos, consultadas 01/12/2026):**
+- Greymon: https://digimon.net/reference_en/detail.php?directory_name=greymon-first
+- Garurumon: https://digimon.net/reference_en/detail.php?directory_name=garurumon
+- ExVeemon: https://digimon.net/reference_en/detail.php?directory_name=xv-mon
+- Stingmon: https://digimon.net/reference_en/detail.php?directory_name=stingmon
+- Growlmon: https://digimon.net/reference_en/detail.php?directory_name=growmon
+- Gargomon: https://digimon.net/reference_en/detail.php?directory_name=galgomon
+- Angemon: https://digimon.net/reference_en/detail.php?directory_name=angemon
+- Gatomon: https://digimon.net/reference_en/detail.php?directory_name=tailmon
+
+**Pendências D44–D47:** aprovação das fichas por dupla e das afinidades por forma; validar candidatos com motor bilateral adaptado (incluindo novos seletores e ATK buff/debuff), bosses equivalentes ao estágio, equipes mistas e trios. Não foram simuladas batalhas Champion nesta rodada; cálculo de DPS/EPS bruto apenas. Arquivos: `Champions_Candidatos_0.37.csv`, `Simulador_Bilateral_rev_0.37.py`, `Balanceamento_Bilateral_0.37.csv`, `Resumo_Bilateral_0.37.csv`.
+
+### 3.26. Revisão 0.38 — Ordens independentes e habilidades híbridas candidatas
+
+**Vigente — C16 (correção do responsável):** formação de campo e ordem de execução de skills são duas permutações independentes dos mesmos Digimon; primeira posição de campo define front line, não a primeira skill. Vale para todos os estágios e ambos os lados. Energia compartilhada, suspensão de básicos, interrupção e reserva de janela C15 permanecem. A sequência usa a ordem de skills configurada, ignora derrotados; default no protótipo = ordem de campo apenas quando nenhuma ordem explícita é fornecida. Dupla: 2! × 2! = 4 configurações; trio: 3! × 3! = 36. Exemplos históricos que vinculam slot de campo a ordem de skill são substituídos; suas métricas valem apenas para as configurações testadas. UI/persistência e edição fora de combate como proposta operacional.
+
+**D44/D45 aprovados; D46 revisado:** Greymon, Garurumon, ExVeemon e Stingmon com fichas de 0.37 ratificadas. Growlmon perde 20 ATK, realocação proposta +10 HP/+10 DEF (95/105/45/55), conforme direção aprovada. Crimson Roar e Gargomon inalterados. DPS bruto Tamers Champion 104,3478 → 95,6522; Growlmon ATK buff ref. 126, DEF 55 sem conversão.
+
+**D47 — candidatos híbridos (não ratificados):** Angemon 75/65/110/50, intervalo 1,4 s, energia 16; Heaven’s Knuckle (adaptação) dano direto 100% SKI ao primeiro inimigo vivo + cura de 35% SKI por aliado vivo incluindo executor, execução/aplicação 1,5/1 s. Gatomon 95/70/65/70, intervalo 1,6 s, energia 12; Lightning Paw (adaptação) dano direto 120% SKI ao primeiro inimigo vivo + escudo de 35% SKI por aliado vivo incluindo executor, duração fixa 5 s, execução/aplicação 1,3/0,8 s. Afinidade Vaccine em ambos; orçamento 300, escala linear absoluta dos dois efeitos em magnitude; uma skill por forma. Exceção candidata a H1 (efeito único), restrita a essas fichas nesta rodada; não implica aprovação de efeitos múltiplos irrestritos. Dano usa DEF/afinidade/Davis/Matt; cura usa T.K.; escudo usa Kari; nenhum segundo efeito depende do dano efetivo. Aplicação no mesmo instante, dano primeiro, suporte aos aliados vivos mesmo se último inimigo cair (convenção de teste a ratificar); cancelamento pré-aplicação cancela ambos. Não há energia extra, farm comum continua sem skills. Escudos não cumulativos. Dano e suporte são adaptações para o jogo, não descrição oficial de técnica.
+
+**Validação exploratória:** motor 0.38 implementa ordens independentes, dano/debuff coletivos, redução/aumento ATK e skills híbridas. Regressão e testes de ordem/área passaram. 20.736 batalhas determinísticas, nível 1/100%, todos os Tamers e controle, quatro combinações de formação/ordem para as duplas; bosses 1x/1,5x/2x nos quatro atributos, dois perfis, três tiers, quatro afinidades. 864 cenários por variante/tamanho de equipe/força. Trio: ExVeemon fixado na terceira posição de campo e terceira skill, não todas as 36 configurações. Sem censura. Vitórias boss 2x: Adventure 11/864, Adventure 02 0/864, Tamers anterior 102/864, revisado 85/864; Luz pura 477/864 vs híbrida 292/864 em dupla; trio 753/864 vs 756/864; TTK médio das vitórias trio 22,03 vs 17,35 s. Boss 1,5x Luz pura/híbrida dupla 816/783; trio ambos 864. Boss 1x todas as variantes 864/864. DPS bruto Luz 76,7857 → 90,1786 (+17,44%); não simulado RPH nem farm persistente. A variante modifica ATK e SKI e habilidades simultaneamente: não isola contribuição causal de cada ajuste. Bosses testados são de alvo único, não AoE; não inferir superioridade em PvP, níveis superiores, equipes mistas ou todos os trios. Empilhamento de efeitos mais fracos que voltam após expiração ainda não implementado; tempo de básicos interrompidos e prioridades de eventos permanecem aproximações. Arquivos: Champions_Bosses_0.38.csv, Champions_Resumo_0.38.csv, Simulador_Bilateral_rev_0.38.py, Teste_Champions_rev_0.38.py, Champions_Fichas_0.38.csv.
+
+### 3.27. Revisão 0.39 — Champions aprovados, H14 e Ultimate candidatos (histórico; Ultimate substituídos por 3.28)
+
+**C16/D46/D47/H14 ratificados:** oito Champions da ficha 0.38 aprovados, incluindo Growlmon 95/105/45/55 e Angemon/Gatomon híbridos. A partir da fase Champion, múltiplos efeitos por skill são permitidos no MVP; uma skill por forma continua obrigatória. Rookie permanece com fichas aprovadas de efeito único. H14 substitui a restrição H1 e permite aplicar H7 por efeito: intensidade OU duração por efeito, SKI como único escalador do executor; ELN nos efeitos limitados, linear nos absolutos. Seletores, aplicação e empilhamento próprios de cada efeito. Cancelamento de aplicação pendente por interrupção/derrota permanece. Não implica que todas as skills precisem ser híbridas. Ordem de skills independente da formação. Sem alterações dos Tamers, atributos universais, energia coletiva ou farm básico. Convenção experimental de resolver dano antes do suporte no mesmo instante e aplicar suporte mesmo após último inimigo cair permanece a ratificar. Fichas aprovadas em Champions_Fichas_0.39.csv; motor 0.38 já possui estes valores e efeitos, sem nova simulação nesta revisão.
+
+**Ultimate — candidatos, não aprovados (D48–D51):** orçamento 450 (E=2,25), nível 1/tamanho 100%, coeficiente básico 1. Mantém identidade das linhas anime. Paildramon é evolução DNA de ExVeemon + Stingmon no anime e Reference Book; Dinobeemon é outra fusão oficial dos mesmos, não Ultimate individual canônico de Stingmon no anime. Fichas separadas são propostas condicionais a uma regra de aquisição/evolução por DNA ainda não decidida (E7); não presumir consumo, fusão de instâncias, nível, tamanho, perda de parceiro ou desbloqueio individual. Não alterar evolução permanente ordinária. Afinidades oficiais das formas de referência. Rapidmon verde Ultimate, MetalGreymon Vaccine.
+
+| Champion → Ultimate | Afinidade | HP/ATK/SKI/DEF | Intervalo / energia | Skill | Efeitos | Scaling / K0 | Execução / aplicação |
+|---|---|---|---|---|---|---|---|
+| Greymon → MetalGreymon | Vaccine | 150/140/80/80 | 2.2 s / 10 | Giga Destroyer | Dano 200% SKI a todos os inimigos vivos + escudo próprio 50% SKI, 5 s | Linear (ambos) / — | 1.8/1.2 s |
+| Garurumon → WereGarurumon | Vaccine | 130/105/140/75 | 1.5 s / 15 | Kaiser Nail | Dano 100% SKI ao primeiro inimigo vivo + DEF -25% fixa em todos os inimigos vivos, duração ref. 5,5 s, teto 11 s | Linear dano; ELN duração debuff / 140 | 1.5/0.9 s |
+| ExVeemon → Paildramon | Free | 125/125/115/85 | 1.8 s / 12 | Death Parade Blaster | Dano 240% SKI ao primeiro inimigo vivo | Linear / — | 1.6/1.0 s |
+| Stingmon → Dinobeemon | Free | 115/95/160/80 | 1.4 s / 14 | Hell Masquerade | Dano 80% SKI ao primeiro inimigo vivo + ATK -25% ref. a todos os inimigos vivos, 5 s fixos, teto 50% | Linear dano; ELN intensidade debuff / 160 | 1.4/0.8 s |
+| Growlmon → WarGrowlmon | Virus | 145/155/65/85 | 2.4 s / 8 | Double Edge | Dano 150% SKI ao primeiro inimigo vivo + ATK próprio +25% ref., 6 s fixos, teto 50% | Linear dano; ELN intensidade buff / 65 | 1.6/1.0 s |
+| Gargomon → Rapidmon | Vaccine | 120/90/130/110 | 1.2 s / 12 | Golden Triangle | Dano 80% SKI a todos os inimigos vivos + stun no primeiro inimigo vivo, 1,5 s ref., teto 3 s | Linear dano; ELN duração stun / 130 | 1.5/0.9 s |
+| Angemon → MagnaAngemon | Vaccine | 110/100/165/75 | 1.4 s / 16 | Heaven’s Gate | Dano 120% SKI ao primeiro inimigo vivo + cura 40% SKI por aliado vivo, inclui executor | Linear (ambos) / — | 1.7/1.1 s |
+| Gatomon → Angewomon | Vaccine | 140/100/105/105 | 1.6 s / 12 | Heaven’s Charm | Dano 140% SKI ao primeiro inimigo vivo + escudo 40% SKI por aliado vivo, inclui executor, 5 s | Linear (ambos) / — | 1.5/1.0 s |
+
+**Fontes oficiais (nomes, afinidades e inspiração; efeitos e números são adaptação):** [MetalGreymon](https://digimon.net/reference_en/detail.php?directory_name=metalgreymon-v), [WereGarurumon](https://digimon.net/reference_en/detail.php?directory_name=weregarrumon), [Paildramon](https://digimon.net/reference_en/detail.php?directory_name=paildramon), [Dinobeemon](https://digimon.net/reference_en/detail.php?directory_name=dinobeemon), [WarGrowlmon](https://digimon.net/reference_en/detail.php?directory_name=megalogrowmon), [Rapidmon](https://digimon.net/reference_en/detail.php?directory_name=rapidmon), [MagnaAngemon](https://digimon.net/reference_en/detail.php?directory_name=holyangemon), [Angewomon](https://digimon.net/reference_en/detail.php?directory_name=angewomon).
+
+**Comparação analítica sem Tamer, DEF ou afinidades:** DPS bruto de duplas Champion → Ultimate: Adventure 95.2381 → 133.6364; Adventure 02 (condicional) 93.6508 → 137.3016; Tamers 95.6522 → 139.5833; Esperança e Luz 90.1786 → 133.9286. Não representa TTK, sobrevivência nem retorno econômico. Nenhuma batalha Ultimate executada; motor ainda precisa suportar as combinações de efeitos candidatas, e assets e DNA pendentes. Próximo passo: ratificar fichas, definir DNA, implementar candidatos e validar equipes de três, mistas e diferentes níveis/tamanhos.
+
+### 3.28. Revisão 0.40 — Ultimate consolidados e Jogress inicial
+
+**Estado:** decisões vigentes de referência do game design, não certificação de balanceamento final. D48, D50 e D51 aprovados explicitamente pelo responsável. D49: Dinobeemon excluído do elenco inicial por solicitação explícita; Paildramon é a única Jogress prevista inicialmente, resultante de ExVeemon + Stingmon. F=1,5 aprovado como parâmetro inicial de Jogress (J1); a ficha final de Paildramon foi aceita após revisão de dano, cadeia e remoção de debuff. A seção anterior, 0.39, é mantida somente como histórico de candidatos. Não reabrir Rookie, Champion, Tamers ou ELN sem pedido explícito.
+
+**Fichas vigentes de referência:** nível 1, tamanho 100%, coeficiente de básico 1 como referência de protótipo; atributos na ordem HP/ATK/SKI/DEF. Um único slot de skill por forma, efeitos múltiplos permitidos a partir de Champion (H14). Tempos de execução e aplicação em segundos.
+
+| Forma / origem | Afinidade | HP/ATK/SKI/DEF | Intervalo / energia | Skill | Efeitos | Escalonamento / K0 | Execução / aplicação |
+|---|---|---|---|---|---|---|---|
+| MetalGreymon / Greymon | Vaccine | 150/140/80/80 | 2,0 s / 10 | Giga Destroyer | Dano 200% SKI a todos os inimigos vivos, depois 100% SKI adicional em um alvo vivo, prioridade de campo 2→1→3. Sem escudo. | Linear | 1,8 / 1,2 |
+| WereGarurumon / Garurumon | Vaccine | 130/105/140/75 | 1,5 s / 15 | Kaiser Nail | DEF −20% fixa em todos os inimigos vivos; alvo prioritário 2→1→3 recebe −30% total (10 pontos percentuais adicionais). Duração ref. 5,5 s, teto assintótico 11 s; sem dano direto. | ELN duração / 140 | 1,5 / 0,9 |
+| Paildramon / ExVeemon + Stingmon | Free | 175/190/190/120 | 1,8 s / 25 | Sting Strike | Dano inicial 180% SKI no menor EHP restante; se o golpe eliminar o alvo, repete contra o sobrevivente de menor EHP, com 20% de perda multiplicativa por repetição. Sem debuff. | Linear | 1,6 / 1,0 |
+| WarGrowlmon / Growlmon | Virus | 145/155/65/85 | 2,4 s / 8 | Controlled Power (nome de trabalho) | Buff próprio ATK +25% ref. e DEF +7,5% ref., ambos por 6 s fixos; tetos assintóticos +50% e +15%, respectivamente. Sem dano direto. | ELN intensidade (cada efeito) / 65 | 1,6 / 1,0 |
+| Rapidmon (verde) / Gargomon | Vaccine | 120/90/130/110 | 1,2 s / 12 | Golden Triangle | Dano 80% SKI a todos os inimigos vivos, stun único em inimigo vivo com skill em cast cujo efeito ainda não foi aplicado no instante da aplicação; se nenhum, primeiro inimigo vivo. Duração ref. 1,5 s, teto 3 s. | Linear dano; ELN duração stun / 130 | 1,5 / 0,9 |
+| MagnaAngemon / Angemon | Vaccine | 140/95/125/90 | 1,4 s / 16 | Heaven’s Gate | Dano 120% SKI ao primeiro inimigo vivo + cura 40% SKI por aliado vivo, inclusive executor. | Linear ambos | 1,7 / 1,1 |
+| Angewomon / Gatomon | Vaccine | 125/105/140/80 | 1,6 s / 12 | Heaven’s Charm | Dano 140% SKI ao primeiro inimigo vivo + escudo 40% SKI por aliado vivo, inclusive executor, 5 s fixos. | Linear ambos | 1,5 / 1,0 |
+
+**Semântica de alvos e efeitos:** C16 permanece: formação em campo e sequência de skills independentes. A prioridade 2→1→3 usa slots fixos; nunca renumerar após derrota. MetalGreymon resolve dano em área antes de selecionar sobrevivente para o adicional; WereGarurumon aplica um único debuff por alvo (−20% ou −30%), respeitando não cumulatividade. Rapidmon seleciona o stun na aplicação, após o dano coletivo, sem aguardar cast futuro; desempate entre vários casts elegíveis e prioridade de eventos simultâneos ainda precisam de decisão operacional. Para Paildramon, reavaliar alvos vivos a cada aplicação, encerrar cadeia no primeiro golpe não letal ou na ausência de sobreviventes. Não tratar cada repetição como nova skill independente; sem recarga ou energia adicional. Resolver a cadeia na mesma aplicação, sem ampliar o cast reservado, como convenção de implementação proposta coerente com a ficha final; sincronização visual e casos de efeitos simultâneos permanecem a validar. Não restaurar o debuff de ATK descartado. Empate de EHP e detalhes de modificadores dependentes de estado permanecem pendentes.
+
+**Jogress:** usa o fator de forma F já existente. F=1 convencional; F=1,5 Jogress de dois componentes como referência inicial aprovada. B=200 G(N) E (s/100) F. Em nível 1, tamanho 100%: Rookie 200→300, Champion 300→450, Ultimate 450→675. A única forma Jogress inicial é Paildramon; os demais valores ilustram a fórmula, não anunciam novas formas. Mega/Gallantmon continuam fora do escopo MVP definido. Paildramon soma 675 pontos, +12,5% sobre os dois Champion de referência (600), +50% sobre um Ultimate convencional (450). Não inferir poder efetivo diretamente do orçamento. A vantagem de espaço, quando houver um slot por fusão, precisa ser avaliada na composição completa; por exemplo, um Jogress + dois Ultimate regulares somariam 1575, contra 1350 de três regulares (+16,67%). Não impor restrição de número de Jogress sem decisão. O responsável explicitamente adiou aprofundamento e não solicitou mudanças em F. Herança de nível, XP, tamanho, grade/qualidade, permanência/reversão, consumo ou preservação dos componentes, requisitos/custos, disponibilidade e ocupação de slots da fusão ainda não estão formalmente fechados; não inventar regras, nem aplicar a evolução ordinária automaticamente à DNA. E7 detalhamento pendente, sem bloquear o design conceitual.
+
+**Paildramon — seletor e dano:** para cada inimigo elegível, calcular o EHP restante em unidades de dano bruto da skill, considerando HP atual, escudo restante válido e os fatores de dano aplicáveis naquele instante (mitigação, afinidade e outros modificadores do atacante/alvo). No caso multiplicativo simples, EHP=(HP_atual+escudo_restante)/[(1−M) A], incluindo demais multiplicadores quando aplicáveis. Caso haja modificadores não lineares, o seletor deve refletir o dano bruto necessário à eliminação pela skill, não uma aproximação que ignore esses modificadores. Menor EHP maximiza a possibilidade de uma eliminação imediata sob dano determinístico; não promete maior taxa de vitória ou DPS. D_n=1,8 SKI × 0,8^(n−1), n começando em 1. Com SKI=190, três golpes potenciais são 342, 273,60 e 218,88; totais cumulativos 342, 615,60 e 834,48. Máximo de três golpes em equipe inimiga de três, condicionado à eliminação nos golpes anteriores; valor bruto gerado não é HP efetivamente removido. Não escalar o dano por F adicionalmente: F já integra o SKI natural. Contra MetalGreymon (SKI=80) com 1/2/3 alvos sobrevivendo ao dano inicial, potencial 240/400/560 versus 342/615,60/834,48 (+42,50%/+53,90%/+49,01% para Paildramon com cadeia completa). Se o primeiro golpe não eliminar ninguém, Paildramon causa apenas 342 brutos, −38,93% frente ao potencial de 560 em três alvos. MetalGreymon pode perder o adicional se não restar sobrevivente. Nenhum dos valores considera DEF, afinidade, sobre-dano, tempo de execução ou vantagem de geração de energia.
+
+**Diretriz de balanceamento vigente:** a partir de Ultimate, avaliar composições completas, com parceiros de livre escolha, e não exigir igualdade isolada de DPS entre as duplas iniciais nem Paildramon solo. Farm comum continua exclusivamente com básicos, sem energia nem skills. Paildramon preserva os básicos originais de 1,8 s/25 energia: DPS bruto 190/1,8=105,5556, carga solo ideal de quatro ações em 7,2 s. A alternativa 1,5 s/20 energia foi rejeitada em favor dos valores originais; 15 energia seriam sete ações para barra 100, não cinco. A velocidade de farm efetiva depende de TTK discreto, afinidade, DEF, sobrevivência e composição. DPS bruto convencional de referência (duplas, apenas diagnóstico): Adventure 140; Tamers 139,5833; Esperança e Luz 133,4821. Não são metas de igualdade de composição.
+
+**Histórico substituído:** v0.39 MetalGreymon com escudo próprio; WereGarurumon com dano direto e DEF −25% em área; Paildramon convencional de 450 pontos com Death Parade Blaster; Dinobeemon como alternativa individual; WarGrowlmon Double Edge com dano + buff ATK; Rapidmon stun fixo na front line; distribuição defensiva anterior de MagnaAngemon/Angewomon. Durante a discussão de Jogress, também foram descartados Sting Strike de 150% SKI com debuff de ATK, seus seletores de maior dano evitado e a alteração do intervalo/energia de Paildramon. Não implementar esses candidatos históricos. Fontes canônicas de inspiração preservadas na seção anterior; os efeitos e os números são design original do jogo, não poderes oficiais.
+
+**Validação:** esta revisão consolida decisões e recalcula as comparações analíticas; não contém nova simulação bilateral, nem altera o motor versionado. A conversa relatou uma bateria exploratória independente de 960 batalhas Ultimate (modelo simplificado, resolução 0,1 s, sem Tamer, nível 1/tamanho 100%, bosses únicos) antes da ficha final de Paildramon; código e dados dessa bateria não estão disponíveis entre os arquivos identificados para esta revisão, portanto não tratá-la como validação reproduzida ou integrada. O teste de 100.000 seleções sintéticas de EHP relatado anteriormente também não é uma bateria de batalhas nem foi reproduzido aqui. Validar motor com as fichas vigentes, prioridades, interrupções, cadeias, múltiplos alvos, equipes mistas e completas, Tamers, níveis e tamanhos variados. Não declarar balanceamento final ou novas regras de economia aprovadas.
+
+### 3.29. Revisão 0.41 — Curva universal de XP e progressões distintas (vigente salvo correções de 3.30)
+
+**XP4 aprovado:** nível inteiro $N\ge1$; custo do nível N ao N+1:
+
+$$X(N)=1000\left(1+\frac{N-1}{10}\right)^2=10(N+9)^2.$$
+
+XP base 1.000, constante de progressão 10, expoente 2. Custo inteiro exato para níveis inteiros, sem arredondamento necessário. Não é a curva de poder $G(N)=(1+(N-1)/50)^{1,5}$, que permanece inalterada. Níveis ilimitados; level up automático. A curva é a mesma régua para conta, Tamer individual e Digimon individual, mas regras de crédito da XP são independentes. A expressão acumulada derivada, tomando zero XP acumulada no nível 1, é:
+
+$$C(L)=\sum_{n=1}^{L-1}10(n+9)^2=\frac{10}{6}[(L+8)(L+9)(2L+17)-9\cdot10\cdot19].$$
+
+$C(1)=0$, $C(L+1)-C(L)=X(L)$. Custo acumulado para passar de nível $a$ para $b\ge a$ é $C(b)-C(a)$, sem descontar progresso parcial. É identidade matemática, não definição de como inicializar XP de starters. Níveis 5 dos starters confirmados; tratamento contábil do nível inicial e XP parcial pendente. Não usar ponto flutuante de precisão insuficiente para cálculos exatos em níveis muito altos; representação de inteiros grandes e algoritmo de múltiplos level ups são decisões técnicas a definir. Preservação de excedentes de XP recomendada anteriormente (XP5), detalhes operacionais pendentes.
+
+| Nível N | XP(N) |
+| ---: | ---: |
+| 1 | 1.000 |
+| 5 | 1.960 |
+| 20 | 8.410 |
+| 75 | 70.560 |
+| 100 | 118.810 |
+| 200 | 436.810 |
+| 1.000 | 10.180.810 |
+| 10.000 | 1.001.800.810 |
+
+**XP1/XP8/XP9/XP10 aprovados:** fontes MVP farm comum e Hunt. Seja $x_e$ a recompensa base de XP definida pelo inimigo/conteúdo e $n_e$ o número de Digimons elegíveis. Cada um recebe $x_e$ integral, sem divisor; soma de XP dos Digimons por recompensa $=n_e x_e$. Nenhum bônus de nível ou multiplicador de XP aprovado. A elegibilidade de derrotados permanece pendente (XP7). A regra anterior de divisão $x_e/n_e$ foi substituída. T8: apenas Tamer ativo recebe XP; T12 mesmas fontes. Crédito agregado conta/Tamer conforme 3.30, que substitui a pendência anterior.
+
+**Ritmo de referência:** média de três níveis/hora solo sem modificadores no mapa ideal, equivalendo localmente a $3X(N)$ XP/h ou $X(N)/1200$ XP/s para um nível de custo aproximadamente constante. Exatamente, para avançar de N a N+3 em uma hora partindo de XP parcial zero, são necessários $C(N+3)-C(N)$ pontos de XP no intervalo. XP/h depende de recompensas, abates, tempo de luta/Hunt e transições. Os valores de recompensa são definidos por inimigo/conteúdo, não pelo nível atual do jogador. A curva de recompensas e frequência de Hunt continuam pendentes; não fixar valor de XP por abate ou garantia de três níveis/h para toda situação.
+
+**Interpretação histórica substituída pela equivalência de XP acumulada em 3.30:** nível da conta ≈ soma dos níveis dos Tamers da conta ≈ soma dos níveis dos Digimons da conta, admitindo pequenas discrepâncias (ex.: iniciais nível 5). Os níveis são variáveis distintas. Isso não se segue automaticamente da adoção de X(N), pois C é não linear. Exemplo puramente matemático: dois personagens partindo do nível 1 que chegam ao nível 20 acumularam $2C(20)$; um personagem que recebe essa mesma XP acumulada total não chega ao nível 40. Creditar uma XP base única por abate também não acompanha a XP agregada de vários Digimons elegíveis. Portanto, não impor igualdade exata, não somar XP e converter presumindo igualdade de níveis, nem inventar multiplicador/redistribuição conta-Tamer. Definir contabilização, inicialização, novas aquisições, Jogress e eventuais diferenças de nível antes da implementação. T13 e passivas fixas permanecem vigentes.
+
+**E8–E11:** evolução ordinária exige nível mínimo e materiais; chips genéricos inicialmente como direção, específicos de elemento/outros materiais e condições não materiais suportados; valores e condições por linha pendentes. Rookie mínimo 1, starters nível 5, Champion 20, Ultimate 75; Mega 200 provisório, fora do MVP. A 3 níveis/h a partir do nível 5: 5h até 20; 23h20 até 75; 65h até 200. Não são tempos garantidos de evolução. Jogress F=1,5 permanece aprovado, requisitos específicos de fusão ainda em aberto. Nenhuma alteração nas curvas de poder, combate ou ELN.
+
+**Histórico de referência:** as imagens da calculadora externa estavam no modo Tamer. Expressão apresentada para acumulado: $\operatorname{arred}[(50/3)(L^3-6L^2+17L-12)]$; diferença entre níveis inteiros $50(L^2-3L+4)$. A curva de Digimon da referência não foi confirmada. A curva escolhida converge para 20% do custo por nível daquela expressão em níveis altos. Não importar recompensas, buffs ou parâmetros externos. Propostas anteriores 100/50/2, 1.000/10/5 e 1.000/10/2,35 substituídas. Trilhas por conta/Tamer e coleção temática registradas qualitativamente no GDD 12.45; sem fórmula de recompensa aprovada. Esta revisão contém consolidação e identidades analíticas, não execução de simulação de progressão.
+
+### 3.30. Revisão 0.42 — XP acumulada, aquisição e aprimoramento (vigente)
+
+**Correção de XP:** equivalência aproximada entre XP acumulada da conta, soma das XP acumuladas dos Tamers e soma das XP acumuladas dos Digimons, não soma de níveis. Para recompensa x e n elegíveis, crédito de x a cada Digimon, n*x ao Tamer ativo e n*x à conta, separadamente; sem divisão. Ex.: x=100, n=3 => 100 cada e 300 para cada progressão agregada. Curva X(N)=10(N+9)^2 inalterada. Inicialização de XP, excedentes, retirada/fusão, elegibilidade dos derrotados e situações sem Tamer ativo permanecem pendentes; equivalência não impõe níveis iguais.
+
+**Aquisição (AQ-O1–O7):** 100 DNA de espécie por ovo (mais 1.000 Bits, ECO11 em 3.31), 1 DNA por energia de família alternativa sem Bits; D/C/B/A/S com probabilidades 0,49/0,30/0,15/0,05/0,01, SS/SSS indisponíveis no MVP. Sorteio de grade no momento da conversão. Faixas Q15 e fórmula L(g,u) preservadas; eclosão instantânea, gratuita em qualquer u, tamanho permanente. Starter C, s=100%, nível 5. Três mapas de DNA e quarto mapa de chips/proteções, valores de drop indefinidos. Para sorteios independentes sem garantia, P(pelo menos um S em k ovos)=1−0,99^k.
+
+**Aprimoramento:** indexar por destino j=u+1 de 1 a 10. Falha simples f_j=0,05(j−1), quebra d_j=0,04 max(0,j−5), sucesso p_j=1−f_j−d_j. Portanto +10 é 0,35/0,45/0,20. Custo por tentativa c_j conforme tabela, não fórmula geométrica. Para j≥7, c_j=100+50(j−6). Energia consumida em todos os resultados; quebra protegida regride o nível atual em 1, sem alterar probabilidades. Grade não altera taxas no MVP.
+
+| Destino | Energia/tentativa | Sucesso | Falha | Quebra |
+| --- | ---: | ---: | ---: | ---: |
+| +1 | 10 | 100% | 0% | 0% |
+| +2 | 15 | 95% | 5% | 0% |
+| +3 | 25 | 90% | 10% | 0% |
+| +4 | 40 | 85% | 15% | 0% |
+| +5 | 65 | 80% | 20% | 0% |
+| +6 | 100 | 71% | 25% | 4% |
+| +7 | 150 | 62% | 30% | 8% |
+| +8 | 200 | 53% | 35% | 12% |
+| +9 | 250 | 44% | 40% | 16% |
+| +10 | 300 | 35% | 45% | 20% |
+
+**Derivação sem proteção:** para destino m e tentativas independentes, definir Q_0=1, Q_j=Q_{j−1} p_j/(p_j+d_j). Custo mínimo M_m=Σ c_j. Custo médio condicionado a alcançar m com o mesmo ovo A_m=Σ c_j/(p_j+d_j), pois a quantidade de tentativas até o primeiro resultado não neutro é independente de ser sucesso ou quebra. Custo esperado de uma campanha até sucesso ou quebra B_m=Σ Q_{j−1}c_j/(p_j+d_j). Recomeçando com novo ovo equivalente +0 após quebra, custo médio total de energia até obter um +m é R_m=B_m/Q_m; ovos necessários em média 1/Q_m. Não inclui DNA do ovo nem tempo ou proteção. Com proteção, usar cadeia de Markov da seção 1.1; não aplicar produto Q_j à política de regressões.
+
+| Destino | Custo mínimo | Sobrevivência | Custo médio condicionado ao sucesso | Custo médio incluindo reposições |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| +1 | 10 | 100,00% | 10,00 | 10,00 |
+| +2 | 25 | 100,00% | 25,79 | 25,79 |
+| +3 | 50 | 100,00% | 53,57 | 53,57 |
+| +4 | 90 | 100,00% | 100,63 | 100,63 |
+| +5 | 155 | 100,00% | 181,88 | 181,88 |
+| +6 | 255 | 94,67% | 315,21 | 332,97 |
+| +7 | 405 | 83,85% | 529,50 | 617,87 |
+| +8 | 605 | 68,37% | 837,19 | 1.135,12 |
+| +9 | 855 | 50,14% | 1.253,85 | 2.116,07 |
+| +10 | 1155 | 31,91% | 1.799,31 | 4.182,40 |
+
+Para +10, Q=0,31905094017094016, A=1.799,3086424, B=1.334,3983705, R=4.182,3991171, ovos=3,1342957. Custo mínimo 1.155. Para +5, Q=1 e A=R=181,876075. Valores analíticos calculados com frações exatas; tabela arredondada apenas na apresentação. Não há simulação de economia nem taxa de obtenção de energia aprovada. Ovos SS/SSS e Alpha (modificador permanente de atributos, exemplos não aprovados) são futuros, sem alteração no orçamento natural ou F vigente.
+
+### 3.31. Revisão 0.42 — Economia e recursos (ECO1–ECO17, vigente)
+
+Ver GDD 12.47 para decisões completas. Bits é moeda convencional, obtida por farm/Hunt. Sem comércio entre jogadores, moeda premium ou Cash Shop no MVP. Bits e DNA são creditados uma vez por inimigo abatido à conta, não por aliado; XP segue 3.30. Conversão de ovo: 100 DNA da espécie + 1.000 Bits, sorteio universal de grade inalterado; conversão alternativa 1 DNA = 1 energia da família, sem Bits. Eclosão gratuita. Não há novo custo monetário de aprimoramento ou evolução aprovado.
+
+| Poção | Cura bruta H | Preço c (Bits) |
+| --- | ---: | ---: |
+| Small | 50 | 30 |
+| Medium | 150 | 75 |
+| Large | 400 | 180 |
+| Superior | 1.000 | 375 |
+| Ultimate | 0,5 HP_max | 600 |
+
+Auto Potion: limiar global t (fração do HP máximo) e poção selecionada para toda a party; entre combates, para cada aliado vivo com HP_atual/HP_max < t e estoque disponível, consumir uma poção. Cura efetiva H_ef = min(H, HP_max − HP_atual); sem ressurreição, sem bônus de T.K. em poção. Uma por aliado elegível por intervalo; estoque insuficiente não interrompe automaticamente o farm. Arredondamento e prioridade de consumo quando falta estoque pendentes.
+
+Indicadores econômicos (derivados, não mecanismos de cobrança): para janela T em horas, receita bruta R = soma dos Bits creditados pelos inimigos / T, custo operacional C = soma_i(c_i × quantidade de poções i consumidas)/T, resultado líquido R−C, percentual operacional = 100 C/R se R>0. Separar farm comum e Hunts na medição; não misturar parâmetros fictícios históricos com as metas vigentes. ECO15: 10–25% como faixa de calibração principalmente do early game, sem forçar despesas ao jogador nem indexar preços ao nível. Referências ECO13/13.1: solo, 100% tamanho, sem buffs/eventos, conteúdo apropriado otimizado, Rookie N=5 R=3.000, Champion N=20 R=9.000, Ultimate N=75 R=24.000 Bits/h de farm comum. Não interpolar como fórmula de drop; recompensas pertencem ao conteúdo. ECO16: 30–60 min para terceiro Digimon; ECO17: 30–60 min para chips de Champion, 2–4 h para chips de Ultimate, metas por evolução sujeitas a validação.
+
+Com sorteios independentes sem garantia, para grade-alvo de probabilidade p, número esperado de conversões = 1/p; custos médios de aquisição = 100/p DNA e 1.000/p Bits (ex.: S, p=0,01, 10.000 DNA e 100.000 Bits). Não incluem aprimoramento ou poções. Para S +10 sem proteção, sob hipóteses 3.30, multiplicar os custos de aquisição de um S por 1/Q, com Q=0,31905094017, e adicionar energia esperada R_energia=4.182,3991171 da seção 3.30, sem confundir energia de família com Bits. Metas de obtenção e consumo de proteção em 3.32; custo por abate e distribuição de drops a calibrar.
+
+Complemento vigente em 3.32: metas de DNA/chips/proteções, quantidades de chips, regra de consumo e parâmetros de bosses de desafio aprovados. Taxas por abate e integração PvE pendentes. Nenhum simulador modificado nesta revisão.
+
+### 3.32. Revisão 0.43 — Recursos evolutivos, proteção e duplas de desafio (ECO18–ECO26)
+
+Ver GDD 12.48. Metas de produtividade efetiva por conta, sem bônus; não são função automática do nível. Para o recurso r e janela T em horas, taxa observada = quantidade creditada / T. Recompensas por abate e Hunt dependem do conteúdo e das taxas reais de conclusão; não multiplicar recursos por integrante. DNA alvo: 150/h, faixa de referência 100–200/h; tempo equivalente para acumular 100 DNA = 100/taxa horas, central 40 min. Para espécie com k abates/h, drop independente de probabilidade p e quantidade média condicional q, produtividade esperada = k p q (somar fontes adicionais se existirem). Preferir drops frequentes e baixa variabilidade; probabilidades ainda não aprovadas.
+
+| Desafio | Chips/h | Proteções/h | Intervalo médio de proteção |
+| --- | ---: | ---: | ---: |
+| Rookie | 30 | 1/2 | 120 min |
+| Champion | 45 | 2/3 | 90 min |
+
+Custo em chips por evolução convencional: Champion 20, Ultimate 90. Tempo equivalente = custo/taxa: 40 min (20/30) e 120 min (90/45), respectivamente. Para três Digimon, 2 h e 6 h; proteções esperadas no mesmo período, 1 e 4. Taxas de proteção aumentam 33,33% e chips 50% entre desafios. Médias não garantem drops em prazos específicos. Regra ECO24: proteção ativa e disponível é consumida apenas em rolagem destrutiva, preservando ovo e reduzindo u em 1, piso 0; demais resultados não gastam proteção. Energia por tentativa inalterada. Ativação e estoque pendentes.
+
+**Derivação do aprimoramento totalmente protegido:** para destino j=1..10 com p_j e d_j de 3.30, seja e_j o custo esperado incremental de atingir +j partindo de +(j−1), com retorno após regressões; e_0=0. Se r_j é o custo esperado de uma tentativa, então e_j=(r_j+d_j e_{j−1})/p_j. Total desde +0 = soma de e_j. Para energia, r_j=c_j; para proteções, r_j=d_j; para número de tentativas com risco, r_j=1 se j≥6 e 0 nos demais casos. Sob proteção ilimitada ativa em todas as etapas de risco e tentativas independentes, resultados calculados: 3.023,7458879 energia, 1,739787477 proteções e 13,23514428 tentativas de risco esperadas para +10. Probabilidade de não precisar de proteção = Q_10=0,31905094 (3.30). Com estoque finito, incluir quantidade restante no estado; não há garantia de sucesso sem reposição. Os valores não incluem custo do ovo nem tempo de aquisição.
+
+**Bosses de desafio em dupla:** Rookie → Greymon e Garurumon, Champion nível 20; Champion → dois Ultimate convencionais nível 75, espécies pendentes. Cada membro possui s=130% (Q=1,3), estágio um acima do desafio. Fórmula natural inalterada: B=200 G(N) E (s/100) F_f. Com F_f=1 e E=1,5/2,25, orçamento por membro de referência = 632,2418455 / 2.284,7221247, respectivamente; total da dupla = 1.264,483691 / 4.569,444249. Para comparação, três formas convencionais do estágio anterior, mesmo nível e s=100%, possuem orçamento total de 972,6797623 / 3.514,957115. Razão 1,3 em ambos os casos, não equivalência de poder efetivo. Não aplicar novo fator de boss sem aprovação. Ordem, habilidades e parâmetros próprios de inimigos a validar; não se alteram bosses do farm comum. A antiga hipótese de boss único Ultimate nível 15 não é vigente. Nenhuma simulação destas duplas executada nesta revisão.
+
+### 3.33. Revisão 0.43 — Complemento: saldos iniciais e armazenamento (ECO27–ECO31)
+
+Ver GDD 12.49. Condições iniciais aprovadas para criação de conta:
+
+| Recurso | Saldo inicial |
+| --- | ---: |
+| Bits (ECO27) | 1.000 |
+| Small HP Potion (ECO28) | 20 |
+| Medium, Large, Superior e Ultimate HP Potion (ECO29) | 0 de cada |
+| DNA por espécie (ECO29) | 0 |
+| Energia por família (ECO29) | 0 |
+| Chips evolutivos (ECO29) | 0 |
+| Proteções de ovos (ECO29) | 0 |
+
+ECO30: cada recurso possui saldo compartilhado por conta, não por Tamer ou Digimon. Para um recurso r, a contabilização é saldo atual = saldo inicial + créditos acumulados − débitos acumulados; conversões e consumo debitam o estoque correspondente, sem duplicar créditos por integrante. A troca de Tamer ou Digimon não reinicializa saldos. A XP individual e agregada mantém as regras de 3.30. ECO31: sem teto de armazenamento de game design para os recursos listados; não aplicar truncamento por capacidade nem inferir ausência de limites para ovos ou coleção. Saldos insuficientes não autorizam consumo a descoberto. Permanecem as regras de aquisição, preços, consumo e proteção de 3.30–3.32. Detalhes da interface, gestão de inventário e implementação numérica a definir.
+
+Nenhuma nova constante de combate, alteração de curva de XP ou simulação nesta atualização. Calibração PvE permanece pendente.
+
+## 4. Retirado ou suspenso
+
+- Multiplicador R e categorias de Raridade dos personagens: retirados.
+- Cooldown individual como ativador de skills: substituído pela energia compartilhada.
+- Seis atributos fixos, escalonamentos FOR/POT, VIT/POT e DEF/RES, conversão 1 VIT = 1 HP: substituídos/suspensos; MVP tem quatro atributos e um escalador exclusivo por categoria de ação (ATK/SKI).
+- Multiplicadores antigos de Qualidade e fórmula de AGI: fora do MVP; nova Qualidade por tamanho direto confirmada; limites de faixa aprovados (Q15), custos e probabilidades D–S aprovados em 3.30. Multiplicadores evolutivos iniciais e curva de poder ratificados na 0.7; curva de XP posteriormente aprovada na 0.41 (3.29); parâmetros de mitigação ratificados na 0.8. Nível ilimitado confirmado, assim como evolução permanente com preservação de nível.
+- Nenhuma fórmula nova de energia é definitiva; acima estão apenas relações derivadas para comparar hipóteses.
+
+## 5. Histórico
+
+- 0.1 — Inventário de transição.
+- 0.2 — Confirmações Digi-C1–C4, E1, P1, Q1; EPS e exemplos de carga; suspensão coletiva de básicos, inimigos ativos durante sequência. Nenhum parâmetro numérico novo aprovado.
+
+- 0.3 — C5–C10 e E2: energia por ação, reinício dos temporizadores, farm só básicos, escaladores exclusivos, três estágios e independência do caminho. Modelos de DEF única e novos coeficientes ainda candidatos.
+
+- 0.4 — A1–A3, C11–C12 e Q2: quatro atributos/DEF única, sem SPD, composição livre, farm sem energia e barra vazia em combate avançado; fórmulas candidatas de faixa, aprimoramento, sorteio e conversão de tamanho.
+
+- 0.5 — Q3–Q10: grade imutável, +10 garante teto se alcançado, falha/destruição desejadas no MVP, tamanho direto 80–180% nos quatro atributos, preservado na evolução e visual; pós-eclosão preferencialmente imutável; modelos candidatos de faixa e risco.
+
+- 0.6 — Q11–Q13: largura 40 pp e passo 4 pp, sorteio uniforme, proteção contra destruição com regressão; novos limites candidatos e modelo de transições; início das propostas de orçamento e progressão.
+
+- 0.7 — Q14, O1–O3, P2–P3, E3–E4: grades SS/SSS, D–S largura 30 pp e passo 3 pp, teto S 160; novas faixas candidatas; B0, pesos iguais, equivalência inicial, curva de poder, evolução e sobreposição aprovados; extensão futura de forma proposta; mitigação a revalidar.
+
+- 0.8 — Q15, E5–E6, M1–M3: sete faixas ratificadas, redistribuição e F aprovados, coeficiente próprio de básicos e mitigação por níveis ratificados, objetivo de PvP mais longo; propostas de conversão limitada de SKI e arquitetura de efeitos.
+
+- 0.9 — H1–H6: efeito único no MVP, sete categorias com DoT, eixo único de escalonamento, nível via SKI, alvos e relógio aprovados; curva comprimida, modelos de DoT e empilhamento candidatos. Normalização integral deixa de ser proposta principal.
+
+- 0.10 — H7–H10: Scaling Mode, compressão, DoT percentual mitigado, escudos/controle não cumulativos; nova sigla SKI (Skill Power). Parâmetros e operacionalização pendentes.
+
+- 0.11 — H11–H12, AF1–AF5: escudo por valor restante, controle por intensidade/duração, afinidades apenas no dano e sem elementos; benchmark e multiplicadores candidatos.
+
+- 0.12 — AF6–AF8: triângulo recíproco 1,20 aprovado, sem bônus por composição. Free com vantagem 1,10 sugerido pelo responsável; reciprocidade e Free × Free pendentes (AF9).
+
+- 0.13 — AF9: Free recíproco 1,10 e neutralidade Free × Free ratificados; matriz completa aprovada como referência de balanceamento. Elenco em seleção no GDD; nenhuma fórmula ou coeficiente individual novo definido.
+
+- 0.14 — D1/D3 e grupos iniciais/Tamers confirmados conceitualmente; nenhuma nova fórmula aprovada. Paridade de grupos e regras de modificadores de Tamer em aberto.
+
+- 0.15 — D5/D6/D7, T1–T4: elenco de trabalho condicionado a sprites; roster/troca, benefícios gerais com sinergia e nível individual de Tamer aprovados; auxílio temporário de conta em discussão. Nenhuma fórmula de combate ou de atributos naturais alterada.
+
+- 0.16 — T5–T10: um ativo, passiva única fixa sem escala de nível, XP apenas ao ativo, nível ilimitado; trilha de recompensas candidata e obtenção por missões/progressão de conta. Cash Shop em discussão. Hipótese de bônus crescente por nível descartada; nenhuma fórmula de atributos naturais ou combate alterada.
+
+- 0.17 — T11–T14: troca fora de combate, fontes de XP iguais às dos Digimon, trilha de marcos únicos, benefícios exclusivamente do ativo. Protótipo Adventure v0.1 e cálculos candidatos; nenhuma constante universal modificada.
+
+- 0.18 — D8–D10, T15–T16: inversa e sensibilidade da hipérbole de Blue Blaster; ajuste de distribuição candidato, identidades de skill e intervalo/energia aceitos; Tai +10% ATK e Matt +10% duração de debuffs. Nenhuma constante universal alterada.
+- 0.19 — D11–D13: distribuições Adventure e capacidade 100 aprovadas; DEF debuff de intensidade fixa, duração escalável; Blue Blaster 20% e 4 s, curva candidata e verificação temporal.
+- 0.20 — D14: duração de Blue Blaster ratificada; Adventure 02 v0.1, escudo e passivas candidatas, cálculo discreto de carga. Nenhuma constante universal alterada.
+- 0.21 — D15/D17: atributos e intervalos/energia Adventure 02 aprovados; lentidão de básicos e relógio normalizado candidatos, esclarecimento de afinidades e critério de comparação Davis/Tai com cenário discreto.
+
+- 0.22 — Free exclusivamente ofensivo (1,10) e alvo Free sempre neutro; substitui AF9 recíproco. D18–D20 aprovados e T18 experimental; protótipo Tamers candidato e auditoria comparativa corrigida.
+
+- 0.23 — D21/D22 e Takato experimental aprovados; Fire Ball rejeitado; comparação de temporizadores, conversão DEF→ATK e recalibração de controle candidatos; Henry pendente.
+
+- 0.24 — C13, D25–D27, T20; interrupção aprovada, nova referência de controle, protocolo de comparação e candidato Esperança e Luz.
+
+- 0.25 — D28–D32, T21; bosses intermitentes confirmados; Impmon candidato e benchmark DoT.
+
+- 0.26 — B1–B3; escopo de quatro duplas/oito Tamers; Impmon solo e auxílio de conta suspensos, DoT universal mantido, benchmark unilateral reproduzido e plano bilateral.
+
+- 0.27 — Motor bilateral experimental, testes de regressão, grade de 2.592 batalhas e 288 sessões econômicas; parâmetros e convenções de teste documentados, sem novos coeficientes aprovados.
+- 0.28 — C14–C15, B4–B5; confirmação de alvo único de Terrier Tornado, regressão da bateria bilateral e econômica, sem alterações de parâmetros.
+
+- 0.29 — Auditoria econômica de Takato e teste de variantes individuais de Tamers. Nenhuma fórmula vigente alterada. Ver GDD 12.33 e CSVs experimentais. Candidatos: Takato frequência ×1,05; Matt dano ×1,20 se alvo com debuff de propriedade (não cumulativo; exclui controle); Ken tempo de execução e aplicação ×0,80 (substitui energia ×1,10; duração do efeito inalterada); T.K. cura recebida ×1,25 incluindo poções, limitada ao HP faltante; Kari escudo bruto ×1,25. Tai/Davis/Henry mantidos. RPH = (abates + 20 vitórias de boss − 0,25 poções)/horas, somente fixture experimental. Sensibilidade de intervalos comuns 1,8/2,0/2,2s por tier: RPH controle 960,41; Tai 1011,06; Takato +5% 1055,12; +10% 1092,25. Não há novos parâmetros aprovados.
+- 0.30 — T24–T28: Matt dano condicional ×1,20; Ken execução/aplicação ×0,80; T.K. recuperação skills/poções ×1,20; Kari absorção ×1,20; Tai/Davis/Henry mantidos. T23 pendente: compensação de energia e intervalos comuns testados, sem substituir Takato vigente. Ver 3.18.
+
+- 0.31 — T23 aprovado, Tai 8%, T.K. apenas cura por skills, passivas exclusivamente de combate; calibração exploratória de Rookie, sem alterações individuais aprovadas.
+
+- 0.32 — D37/D40 aprovados; análise de p universal e sensibilidade de SKI, D38/D39 pendentes; 3.20.
+
+- 0.33 — Investigação analítica de sensibilidade de SKI; três alternativas candidatas, nenhuma fórmula vigente alterada.
+
+- 0.34 — Proposta ELN; validação analítica, bosses, multialvo e economia; sem novas aprovações. Ver 3.22.
+
+- 0.35 — H13 aprovado; ELN vigente, comparação histórica AGI, ajustes individuais pendentes. Ver 3.23.
+
+- 0.36 — Calibração individual candidata D41–D43; ELN vigente e parâmetros ativos preservados. Ver 3.24.
+
+- 0.37 — D41–D43 aprovados; referências Champion candidatas; ver 3.25.
+
+- 0.38 — C16, D44/D45, D46 revisado e D47 híbrido candidato; ver 3.26.
+
+- 0.39 — C16/D46/D47/H14 ratificados; Ultimate candidatos (3.27), DNA pendente.
+
+- 0.40 — D48/D50/D51 aprovados; Paildramon final, Dinobeemon excluído do elenco inicial, F=1,5 ratificado; detalhes Jogress adiados. Ver 3.28.
+
+- 0.41 — XP1/XP3/XP4/XP8/XP9/XP10, três progressões, equivalência aproximada como intuito, E8–E11 (níveis 1/20/75, iniciais 5, Mega 200 provisório); 3.29. Revisão em andamento.
+
+- 0.42 — Corrigida equivalência por XP acumulada; crédito agregado, AQ-O1–O7, tabela de custos e probabilidades D–S, cálculo exato de sobrevivência e energia incluindo reposições, eclosão permanente, starters C e mapa de proteção/chips. Ver 3.30. Nenhuma alteração em combate.
+
+- 0.42 (complemento) — ECO1–ECO17 e ECO13.1 aprovados, Bits e poções, aquisição com Bits, metas econômicas; ver 3.31 e GDD 12.47. Sem alterações das fórmulas de combate ou simuladores.
+
+- 0.43 — ECO18–ECO26 aprovados; fórmulas de produtividade e proteção consumida na quebra, cálculo analítico de aprimoramento protegido, bosses de desafio duplos 130%, Greymon/Garurumon nível 20 e Ultimate nível 75 a definir. Ver 3.32 e GDD 12.48. Sem alteração das constantes de combate ou simuladores.
+
+- 0.43 (complemento) — ECO27–ECO31 aprovados, saldos iniciais e armazenamento compartilhado sem limite para recursos acumuláveis listados. Ver 3.33 e GDD 12.49.

@@ -1,7 +1,7 @@
 import type { Digimon, Farm, World } from '../src'
 import { agumon, gabumon } from './fixtures'
 
-/** A small world for farm tests: Gabumon to farm, in a Data map and in a resource map. */
+/** A small world for farm tests: Gabumon in Data maps, with and without a boss, and a resource map. */
 export const testWorld: World = {
   species: {
     agumon: { ...agumon, line: 'agumon', state: 'approved' },
@@ -12,6 +12,14 @@ export const testWorld: World = {
   maps: [
     {
       id: 'forest',
+      enemies: ['gabumon'],
+      levels: { min: 1, max: 1 },
+      reward: 'data',
+      boss: null,
+      unlock: { afterBossOf: null, tamerLevel: 1 },
+    },
+    {
+      id: 'lair',
       enemies: ['gabumon'],
       levels: { min: 1, max: 1 },
       reward: 'data',
@@ -44,17 +52,20 @@ export function digimon(species: string, level: number, overrides: Partial<Digim
   return { species, level, xp: 0, size: 100, origin: null, ...overrides }
 }
 
-/** A farm that starts its first battle at instant 0. */
+/** A farm that starts its first battle at instant 0, its skills in field order. */
 export function farm(overrides: Partial<Farm> = {}): Farm {
+  const team = overrides.team ?? [{ digimon: digimon('agumon', 30), hp: 129 }]
   return {
     map: 'forest',
-    team: [{ digimon: digimon('agumon', 30), hp: 129 }],
+    team,
+    skillOrder: team.map((_, index) => (index + 1) as 1 | 2 | 3),
     tamer: { id: 'tai', level: 1, xp: 0 },
     potions: 0,
     potionThreshold: 0.5,
     lastSettledAt: 0,
     nextBattleAt: 0,
     battleIndex: 0,
+    nextBossAt: null,
     status: 'farming',
     ...overrides,
   }

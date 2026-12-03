@@ -1,0 +1,196 @@
+# Retorno ao game design
+
+O que a frente de desenvolvimento precisa da frente de game design: furo achado ao implementar ou
+jogar, regra ambígua, GDD e fórmulas em desacordo, valor de que o jogo precisa e o game design não
+define. O desenvolvimento escreve aqui; o game design responde com uma revisão publicada.
+
+## Como funciona
+
+- Cada item tem um id `DEV-NN`, que nunca se repete, e nasce no PR do desenvolvimento que o achou.
+- Enquanto o item está aberto, o jogo usa um valor provisório, marcado no código e listado nas
+  Lacunas do `docs/SPEC.md`.
+- A revisão que responde cita o id na seção 14 do GDD e no PR. A resposta pode ser uma regra
+  aprovada, um adiamento com motivo ou "fica o provisório".
+- O item fecha no PR do desenvolvimento que aplica a resposta: sai de Abertos e vira uma linha em
+  Encerrados, com a revisão e o PR. Um adiamento fica anotado no item, que continua aberto.
+
+Cada item segue este formato:
+
+```md
+### DEV-NN · título curto
+
+- **Origem:** PR ou fase, data.
+- **O que acontece:** o problema e a evidência (teste, simulação, partida).
+- **O que o GDD diz:** seção e id, ou "nada".
+- **O que o jogo faz hoje:** o valor provisório.
+- **Pergunta:** o que o game design precisa decidir.
+- **Sugestão do desenvolvimento:** opcional; não é decisão.
+```
+
+## Abertos
+
+### DEV-01 · Uma conta nova não sustenta o farm do mapa 1
+
+- **Origem:** fase 6 (PR #10), 2026-12-02.
+- **O que acontece:** Agumon e Gabumon de nível 1 vencem cada luta do mapa 1, mas cada vitória tira
+  de 30 a 40 do HP de 65 do Agumon, que está no slot 1 e apanha sempre. O HP persiste, a conta começa
+  sem poções e uma vitória paga 5 bits, contra 20 de uma poção que cura 30%. Mesmo comprando todas as
+  poções que dá, a equipe cai em umas quatro lutas e volta ao Hub, e o farm offline para. Medido no
+  navegador e no motor com as fichas da revisão 0.22; refazer a medição depois da conformidade com a
+  0.40.
+- **O que o GDD diz:** 0.40, seções 4 e 4.1: poções automáticas no intervalo entre lutas e cura
+  completa na área inicial; consumo, limiares e duração do intervalo em aberto. A seção 13, item 4,
+  deixa poções, retorno e recuperação para o desenho do loop PvE. A economia experimental (12.31 e
+  12.33, não aprovada) supõe umas 500 poções por hora.
+- **O que o jogo faz hoje:** poção cura 30% do HP máximo, custa 20 bits e é usada abaixo de 50% do HP
+  no intervalo de 3 s; bits por vitória `round(5 × G(N))`; a conta começa com 0 poção; inimigos do
+  mapa 1 entre os níveis 1 e 5.
+- **Pergunta:** como uma conta nova sustenta o farm? De onde vêm as poções (preço, drop, kit
+  inicial), quanto curam e se há recuperação no intervalo entre lutas.
+- **Sugestão do desenvolvimento:** recuperação parcial de HP no intervalo entre lutas, que segura o
+  farm offline sem depender de bits; ou poção como drop do farm, como a economia experimental supõe.
+
+### DEV-02 · Os números de progressão em uso no alfa são provisórios
+
+- **Origem:** fases 1 a 4, 2026-12-01.
+- **O que acontece:** o jogo precisa de números que o GDD ainda não define: curva de experiência,
+  experiência, bits e Data por vitória, troca de Data, chocagem, níveis dos inimigos e dos mapas,
+  abertura de mapas, Tamers do MVP, evolução, fusão e limite offline.
+- **O que o GDD diz:** 0.40, seção 13, item 3: progressão e acesso ao conteúdo como próxima frente
+  recomendada.
+- **O que o jogo faz hoje:** a tabela Lacunas do `docs/SPEC.md`, com cada valor provisório em uso.
+- **Pergunta:** quando a frente de progressão começar, partir da tabela: aprovar, trocar ou manter
+  provisória cada linha.
+
+### DEV-03 · Bosses intermitentes: o que falta para implementar
+
+- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
+- **O que acontece:** B1 a B5 aprovam bosses que aparecem ao acaso pelo tempo de farm, lutam com
+  skills e dão drops extras; a vitória volta ao farm, e a derrota, só por desistência ou equipe toda
+  caída, volta à área inicial. Sem os números e a transição, o jogo não consegue implementá-los.
+  Na fase 7, com o Champion do mapa como boss, a luta dura de 2 a 7 s e a barra de energia, que leva
+  uns 10 s de básicos para encher, nunca enche: nenhuma skill sai, em nenhuma dupla inicial com
+  nenhum Tamer, nem contra um Ultimate como boss. As fixtures da 0.27 usavam boss com HP 400, umas 6
+  vezes o HP de um inimigo comum. E uma dupla que chega ferida do farm (Patamon com 13 de 50) perde
+  para o Greymon nível 1 e volta ao Hub.
+- **O que o GDD diz:** 12.30 (B1 a B3) e 12.32 (B4 e B5). A 12.30 lista como pendentes a frequência,
+  o relógio (tempo ativo e pausas), a transição, HP e efeitos na entrada, poções, offline, drops e as
+  fichas dos bosses.
+- **O que o jogo faz hoje (fase 7, provisório):** o chefe de mapa iniciado pelo jogador saiu. O
+  Champion de cada mapa aparece sozinho no farm, inclusive offline, depois de uma espera exponencial de
+  média 10 min de tempo de farm, sorteada pela semente do farm e checada entre batalhas (como no
+  protótipo econômico da 0.27, que usou 90 s). Ele fica no menor nível do mapa (1, 6 e 16): no nível 10
+  antigo, metade das duplas iniciais só vencia o Greymon perto do nível 10 da equipe, e cada derrota
+  manda a equipe ao Hub e para o farm. A equipe entra com o HP do farm, quem caiu fica fora, e buffs,
+  escudos, energia e temporizadores começam do zero. O impasse não rende nada e o farm segue. A
+  vitória rende 50 de Data da linha, 10 vezes a experiência e os bits de um inimigo do mesmo nível, 25%
+  de chance de um chip, e a primeira abre o mapa seguinte. Poções valem no intervalo seguinte, como no
+  farm.
+- **Pergunta:** frequência e relógio do encontro; espécies, níveis e fichas por mapa, com HP e dano
+  que deixem a barra encher e as skills saírem; drops; o que acontece com HP, efeitos e poções na
+  entrada e na saída. A vitória sobre o boss intermitente pode continuar abrindo o mapa seguinte?
+- **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
+  não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
+
+### DEV-04 · Jogress: aquisição, herança e custo
+
+- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
+- **O que acontece:** a 0.40 aprova F = 1,5 e a ficha do Paildramon e adia como a Jogress acontece.
+  O jogo já tem uma fusão provisória que a 12.44 não sustenta.
+- **O que o GDD diz:** 12.44 e seção 13, item 6: herança de nível, XP, tamanho e grade, consumo dos
+  componentes, custo e ocupação de slots adiados, "resolver antes da implementação da
+  aquisição/fusão".
+- **O que o jogo faz hoje:** ExVeemon + Stingmon, ambos no nível da evolução para Ultimate, mais
+  1.000 bits, viram Paildramon; os dois são consumidos; tamanho e nível são a média, arredondada para
+  baixo. Desde a fase 7, a ficha do Paildramon tem `F = 1,5` (J1).
+- **Pergunta:** as regras de aquisição da Jogress. Até elas chegarem, o alfa mantém a fusão provisória
+  (com F = 1,5) ou a desliga?
+
+### DEV-05 · Batalha sem fim no acerto do farm
+
+- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
+- **O que acontece:** o acerto offline precisa terminar toda batalha num tempo finito. B3 proíbe a
+  derrota automática por tempo, e dois lados que não se matam (cura contra dano baixo) lutariam para
+  sempre.
+- **O que o GDD diz:** 12.30: um limite computacional de simulação registra censura ou impasse, nunca
+  derrota automática no jogo. Não diz o que o jogo faz com o impasse.
+- **O que o jogo faz hoje (fase 7):** a sugestão abaixo, como provisório. Em 120 s sem vencedor a
+  batalha termina em impasse, não rende nada e o farm segue para a seguinte; vale também para o boss
+  (Lacunas, Duração máxima da batalha).
+- **Pergunta:** o que acontece num impasse: a batalha termina sem vencedor e sem recompensa e a
+  seguinte começa, a equipe volta à área inicial, ou outra coisa? E depois de quanto tempo?
+- **Sugestão do desenvolvimento:** impasse em 120 s, sem vencedor e sem recompensa, e o farm segue para
+  a batalha seguinte.
+
+### DEV-06 · Casos de borda da sequência de skills
+
+- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
+- **O que acontece:** C15 e as híbridas deixam casos que o motor precisa decidir sempre do mesmo jeito.
+- **O que o GDD diz:** 12.32 (C15): ao interromper a skill, cancela o efeito pendente e a janela do
+  slot fica reservada até o término original. 12.43: resolver dano antes do suporte e aplicar o suporte
+  mesmo depois que o último inimigo cai é convenção experimental, não aprovada.
+- **O que o jogo faz hoje (fase 7):** se o executor cai, o efeito pendente é cancelado e a janela
+  fica reservada, como numa interrupção; quem ainda está controlado na sua vez tem a skill pulada; as
+  híbridas seguem a convenção da 12.43 (Lacunas, Executor que cai, Controle e Skill com vários
+  efeitos).
+- **Pergunta:** a janela reservada de C15 vale também quando o executor é derrotado, e não só
+  interrompido? Um aliado ainda atordoado na vez dele é pulado ou a sequência espera? A convenção das
+  híbridas (dano antes do suporte, suporte mesmo sem inimigo vivo) vira regra?
+
+### DEV-07 · Eventos simultâneos e energia
+
+- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
+- **O que acontece:** o motor resolve tudo no mesmo milissegundo e precisa de uma ordem única para ser
+  determinístico.
+- **O que o GDD diz:** 12.32 (C14): básicos simultâneos de lados opostos valem mesmo que o executor
+  morra no mesmo impacto; dentro da equipe, ordenar por frequência efetiva e depois por slot é
+  critério candidato. A prioridade entre tipos de evento (skill, expiração, básico) e a energia de um
+  básico sem alvo válido seguem pendentes; o excedente da barra está em aberto na 4.1.
+- **O que o jogo faz hoje (fase 7):** cada lado resolve a sequência e o DoT, aliados primeiro; depois
+  todos os básicos prontos, aliados primeiro e, na mesma equipe, maior frequência efetiva e depois menor
+  slot, como no critério candidato. Se a barra enche, os básicos restantes do lado naquele instante
+  ficam suspensos, e o excedente é descartado (Lacunas, Empate no mesmo milissegundo e Energia).
+- **Pergunta:** a ordem entre tipos de evento no mesmo instante; se o critério candidato dentro da
+  equipe vira regra; se o básico sem alvo gera energia; o que fazer com o excedente da barra.
+
+### DEV-08 · Interações dos efeitos novos
+
+- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
+- **O que acontece:** as fichas aprovadas trazem efeitos que se cruzam de jeitos que o GDD não fecha.
+- **O que o GDD diz:** 12.44: o empate de EHP na cadeia do Paildramon e o desempate entre vários casts
+  elegíveis do Rapidmon estão pendentes; os modificadores dependentes de estado também.
+- **O que o jogo faz hoje (fase 7):** empate de EHP ou de % de HP fica com o menor slot, também na
+  cadeia do Paildramon; o Rapidmon mira o inimigo com skill ainda não aplicada, e como cada lado
+  executa uma skill por vez nunca há dois candidatos (sem nenhum, mira o primeiro inimigo vivo); a
+  conversão do Digital Hazard entra antes dos +8% do Tai, e o debuff de DEF multiplica a DEF já
+  convertida (Lacunas, Alvos e Combinação de buff e debuff).
+- **Pergunta:** como desempatar o EHP na cadeia do Paildramon e os casts do Rapidmon; como o Digital
+  Hazard (50% da DEF natural vira ATK) se combina com debuff de DEF e com os +8% de ATK do Tai.
+
+### DEV-09 · Espécies fora do elenco aprovado
+
+- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
+- **O que acontece:** o conteúdo do jogo, montado a partir dos dados de `assets/shared/`, tem espécies
+  e ramos que o elenco aprovado não inclui.
+- **O que o GDD diz:** seção 13, item 2: oito Rookie, oito Champion e sete Ultimate (seis
+  convencionais e o Paildramon). D33 a D36: quatro duplas iniciais; o Impmon solo saiu. D49: o
+  Dinobeemon saiu.
+- **O que o jogo faz hoje:** tem também Veedramon, AeroVeedramon, JewelBeemon, BlackGatomon,
+  LadyDevimon e a linha do Impmon, com fichas provisórias, além de Palmon, Hawkmon e Tentomon como
+  inimigos do mapa 4.
+- **Pergunta:** essas espécies ficam no MVP como conteúdo provisório (inimigos, ramos extras) ou
+  saem?
+
+### DEV-10 · Bônus de Matt no DoT
+
+- **Origem:** fase 7, 2026-12-02.
+- **O que acontece:** Matt dá +20% de dano contra alvos com debuff (12.35). O DoT é dano periódico
+  que pode cair num alvo debuffado, e o GDD não diz se o bônus vale para ele.
+- **O que o GDD diz:** 12.35 aprova a passiva sem separar básico, skill e DoT.
+- **O que o jogo faz hoje (provisório):** o bônus vale para todo dano da equipe contra alvo com
+  debuff, inclusive DoT (Lacunas, Matt e o DoT).
+- **Pergunta:** o bônus de Matt vale para o DoT?
+
+## Encerrados
+
+Nenhum ainda.
