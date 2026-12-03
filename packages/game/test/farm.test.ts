@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { settleFarm } from '../src'
+import { CHIP_CHANCE, DROP_CHANCE_SCALE, POTIONS, PROTECTION_CHANCE, settleFarm } from '../src'
 import { digimon, farm, testWorld } from './world'
 
 // A level-30 Agumon (129 HP) fells a level-1 Gabumon with its first basic, at 2 s, after taking
@@ -18,7 +18,7 @@ test('battles that ended since the last settlement pay Data, bits and experience
     victories: 2,
     defeated: false,
     bits: 10,
-    data: { gabumon: 2 },
+    dna: { gabumon: 2 },
     chips: {},
     protections: 0,
     potionsUsed: 0,
@@ -43,17 +43,27 @@ test('settling in steps gives the same result as settling once', () => {
 })
 
 test('a potion is used between battles once HP falls under the threshold', () => {
-  // After three battles Agumon has 63 of 129 HP, under 50%; a potion heals 30% (39).
+  // After three battles Agumon has 63 of 129 HP, under 50%; a Small potion heals 50 HP.
   const { farm: after, potionsUsed } = settleFarm({
-    farm: farm({ potions: 5 }),
+    farm: farm({ potion: { kind: 'small', quantity: 5 } }),
     now: 13_000,
     world: testWorld,
     seed: 'farm-1',
   })
 
   expect(potionsUsed).toBe(1)
-  expect(after.potions).toBe(4)
-  expect(after.team[0]?.hp).toBe(102)
+  expect(after.potion.quantity).toBe(4)
+  expect(after.team[0]?.hp).toBe(113)
+})
+
+test('the five potions expose their approved healing and prices', () => {
+  expect(POTIONS).toEqual({
+    small: { price: 30, heal: { kind: 'flat', amount: 50 } },
+    medium: { price: 75, heal: { kind: 'flat', amount: 150 } },
+    large: { price: 180, heal: { kind: 'flat', amount: 400 } },
+    superior: { price: 375, heal: { kind: 'flat', amount: 1_000 } },
+    ultimate: { price: 600, heal: { kind: 'fraction', amount: 0.5 } },
+  })
 })
 
 test('a fallen Digimon stays out and earns nothing until the Hub', () => {
@@ -81,7 +91,7 @@ test('when the whole team falls, it goes back to the Hub healed and the farm sto
     seed: 'farm-1',
   })
 
-  expect(report).toMatchObject({ victories: 0, defeated: true, data: {}, bits: 0 })
+  expect(report).toMatchObject({ victories: 0, defeated: true, dna: {}, bits: 0 })
   expect(after.status).toBe('stopped')
   expect(after.team[0]?.hp).toBe(65)
 })
@@ -99,7 +109,10 @@ test('only 8 hours count, and the next battle starts at the settlement', () => {
   // ending by 8 h are 2 s + 5 s × k for k = 0…5759.
   const hours = 3_600_000
   const { farm: after, victories } = settleFarm({
-    farm: farm({ team: [{ digimon: digimon('agumon', 200), hp: 10_000 }], potions: 1_000 }),
+    farm: farm({
+      team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+      potion: { kind: 'ultimate', quantity: 10_000 },
+    }),
     now: 20 * hours,
     world: testWorld,
     seed: 'farm-1',
@@ -110,24 +123,26 @@ test('only 8 hours count, and the next battle starts at the settlement', () => {
   expect(after.lastSettledAt).toBe(20 * hours)
 })
 
-test('the resource map drops chips and protections instead of Data', () => {
-  const { data, chips, protections } = settleFarm({
+test('the Rookie resource map uses the calibrated chip and protection chances', () => {
+  expect(CHIP_CHANCE / DROP_CHANCE_SCALE).toBeCloseTo(30 / 720, 6)
+  expect(PROTECTION_CHANCE / DROP_CHANCE_SCALE).toBeCloseTo(0.5 / 720, 6)
+  const { dna, chips, protections } = settleFarm({
     farm: farm({
       map: 'cave',
       team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-      potions: 1_000,
+      potion: { kind: 'small', quantity: 1_000 },
     }),
     now: 3_600_000,
     world: testWorld,
     seed: 'farm-1',
   })
 
-  // 720 battles in an hour; provisional chances of 5% for a chip and 3% for a protection.
+  // 720 battles/h; 4.1667% targets 30 chips/h and 0.0694% targets 0.5 protection/h.
   const chipCount = Object.values(chips).reduce((sum, count) => sum + count, 0)
-  expect(data).toEqual({})
+  expect(dna).toEqual({})
   expect(Object.keys(chips).every((chip) => testWorld.chips.includes(chip))).toBe(true)
-  expect(chipCount).toBeGreaterThan(20)
-  expect(chipCount).toBeLessThan(55)
-  expect(protections).toBeGreaterThan(8)
-  expect(protections).toBeLessThan(38)
+  expect(chipCount).toBeGreaterThan(15)
+  expect(chipCount).toBeLessThan(50)
+  expect(protections).toBeGreaterThanOrEqual(0)
+  expect(protections).toBeLessThan(4)
 })

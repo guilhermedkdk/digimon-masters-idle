@@ -14,15 +14,17 @@ import {
 const epochMs = (name: string) => bigint(name, { mode: 'number' })
 
 const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const
+const POTIONS = ['small', 'medium', 'large', 'superior', 'ultimate'] as const
 
 export const accounts = pgTable('accounts', {
   id: uuid().primaryKey().defaultRandom(),
   nickname: text().notNull().unique(),
   starterGroup: text().notNull(),
   activeTamer: text().notNull(),
-  bits: bigint({ mode: 'number' }).notNull().default(0),
+  bits: bigint({ mode: 'number' }).notNull().default(1_000),
   // Percent of max HP under which a farm member drinks a potion between battles.
   potionThreshold: smallint().notNull().default(50),
+  potion: text({ enum: POTIONS }).notNull().default('small'),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -117,7 +119,7 @@ export const incubations = pgTable('incubations', {
   readyAt: epochMs('ready_at').notNull(),
 })
 
-/** Countable items: `potion`, `protection`, `chip:<id>` and `upgrade:<line>`. */
+/** Countable resources: `potion:<kind>`, `protection`, `chip:<id>` and generic `energy`. */
 export const inventory = pgTable(
   'inventory',
   {
@@ -130,7 +132,7 @@ export const inventory = pgTable(
   (t) => [primaryKey({ columns: [t.accountId, t.item] })],
 )
 
-/** Data points per line, earned in the farm and the boss battles. */
+/** Species DNA per line. The physical table name is retained to preserve existing data. */
 export const lineData = pgTable(
   'line_data',
   {

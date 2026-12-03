@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { type Egg, type UpgradeResult, upgradeEgg } from '../src'
+import { type Egg, type UpgradeResult, upgradeEgg, upgradeEnergyCost } from '../src'
 
 const egg = (upgrade: number): Egg => ({ line: 'agumon', grade: 'B', upgrade })
 
@@ -23,20 +23,18 @@ test('a successful attempt raises the egg one level, a failed one keeps it', () 
   }
 })
 
-test('the first steps never destroy an egg', () => {
-  // GDD 8.3; provisional odds up to +4: 80% success, 20% failure.
-  const share = tally(4, false)
+test('the approved safe steps never destroy an egg', () => {
+  const share = tally(4, false) // +4 -> +5: 80/20/0
   expect(Math.abs(share('success') - 0.8)).toBeLessThan(0.011)
   expect(Math.abs(share('failure') - 0.2)).toBeLessThan(0.011)
   expect(share('destroyed')).toBe(0)
 })
 
-test('from +5 an unprotected attempt can destroy the egg', () => {
-  // Provisional odds from +5: 50% success, 35% failure, 15% destruction.
-  const share = tally(7, false)
-  expect(Math.abs(share('success') - 0.5)).toBeLessThan(0.011)
+test('each risky destination uses its approved odds', () => {
+  const share = tally(7, false) // +7 -> +8: 53/35/12
+  expect(Math.abs(share('success') - 0.53)).toBeLessThan(0.011)
   expect(Math.abs(share('failure') - 0.35)).toBeLessThan(0.011)
-  expect(Math.abs(share('destroyed') - 0.15)).toBeLessThan(0.011)
+  expect(Math.abs(share('destroyed') - 0.12)).toBeLessThan(0.011)
   expect(share('protected')).toBe(0)
 })
 
@@ -44,13 +42,19 @@ test('protection turns a destruction into a drop of one level and changes no odd
   // GDD 8.3: +7 trying +8 with protection lands on +6 instead of breaking.
   const share = tally(7, true)
   expect(share('destroyed')).toBe(0)
-  expect(Math.abs(share('protected') - 0.15)).toBeLessThan(0.011)
-  expect(Math.abs(share('success') - 0.5)).toBeLessThan(0.011)
+  expect(Math.abs(share('protected') - 0.12)).toBeLessThan(0.011)
+  expect(Math.abs(share('success') - 0.53)).toBeLessThan(0.011)
 
   const protectedResult = Array.from({ length: 200 }, (_, index) =>
     upgradeEgg({ egg: egg(7), protect: true, seed: `try-${index}` }),
   ).find((result) => result.outcome === 'protected')
   expect(protectedResult).toEqual({ outcome: 'protected', egg: egg(6) })
+})
+
+test('every destination has its approved generic energy cost', () => {
+  expect(Array.from({ length: 10 }, (_, upgrade) => upgradeEnergyCost(upgrade))).toEqual([
+    10, 15, 25, 40, 65, 100, 150, 200, 250, 300,
+  ])
 })
 
 test('an egg at +10 cannot be upgraded further', () => {

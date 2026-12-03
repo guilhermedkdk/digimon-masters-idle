@@ -1,5 +1,14 @@
 # Decisões e aprendizados
 
+### 2026-12-03 — Energia de aprimoramento é genérica nesta etapa
+
+**Armadilha:** o GDD aprova energia por família, mas ainda não define o catálogo de famílias nem o
+mapeamento de cada espécie. Inventar esse catálogo no código transformaria uma lacuna em regra.
+**Regra:** até a definição das famílias, todo DNA pode ser convertido 1:1 em um saldo único de energia
+da conta. Toda tentativa de aprimoramento consome desse saldo genérico conforme a tabela aprovada.
+Decisão expressa do responsável; migrar o saldo somente quando o catálogo for homologado.
+**Onde:** `packages/game/src/eggs.ts`, `apps/server/src/game/`, `docs/SPEC.md`.
+
 ### 2026-12-01 — O formato real das folhas de sprite
 
 **Armadilha:** a entrada de 2026-11-30 diz que `img/parado/<nome>/0..7.png` traz uma imagem por

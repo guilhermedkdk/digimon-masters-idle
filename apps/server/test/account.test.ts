@@ -38,10 +38,20 @@ test('an invited Discord user signs up with a starter group and a Tamer', async 
   const state = created.json<GameState>()
   expect(state.account).toEqual({
     nickname: 'taichi',
-    bits: 0,
+    bits: 1_000,
     activeTamer: 'tai',
     potionThreshold: 50,
+    potion: 'small',
   })
+  expect(state.inventory.potions).toEqual({
+    small: 20,
+    medium: 0,
+    large: 0,
+    superior: 0,
+    ultimate: 0,
+  })
+  expect(state.inventory).toMatchObject({ energy: 0, chips: {}, protections: 0 })
+  expect(state.dna).toEqual({})
   expect(state.tamers).toEqual([{ id: 'tai', level: 1, xp: 0 }])
   expect(
     state.digimon.map(({ species, level, size, hp, maxHp }) => ({

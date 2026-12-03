@@ -1,10 +1,11 @@
 import {
   bitsPerEnemy,
   CHIP_CHANCE,
-  DATA_PER_VICTORY,
+  DNA_PER_VICTORY,
+  DROP_CHANCE_SCALE,
   experiencePerEnemy,
   OFFLINE_CAP_MS,
-  POTION_HEAL,
+  POTIONS,
   PROTECTION_CHANCE,
   REST_MS,
 } from './balance'
@@ -80,12 +81,13 @@ export function settleFarm(input: {
 
   const team: FarmMember[] = input.farm.team.map((member) => ({ ...member }))
   let tamer = { ...input.farm.tamer }
-  let { nextBattleAt, battleIndex, potions, status } = input.farm
+  let { nextBattleAt, battleIndex, status } = input.farm
+  let potionQuantity = input.farm.potion.quantity
   const report: Omit<Settlement, 'farm'> = {
     victories: 0,
     defeated: false,
     bits: 0,
-    data: {},
+    dna: {},
     chips: {},
     protections: 0,
     potionsUsed: 0,
@@ -141,24 +143,26 @@ export function settleFarm(input: {
     }
     tamer = gainExperience(tamer, experience)
     report.bits += bitsPerEnemy(enemyGrowth)
-    if (map.reward === 'data') {
-      add(report.data, speciesOf(world, enemyId).line, DATA_PER_VICTORY)
+    if (map.reward === 'dna') {
+      add(report.dna, speciesOf(world, enemyId).line, DNA_PER_VICTORY)
     } else {
-      if (random.integer(1, 1000) <= CHIP_CHANCE) {
+      if (random.integer(1, DROP_CHANCE_SCALE) <= CHIP_CHANCE) {
         const chip = world.chips[random.integer(0, world.chips.length - 1)]
         if (chip) add(report.chips, chip, 1)
       }
-      if (random.integer(1, 1000) <= PROTECTION_CHANCE) report.protections += 1
+      if (random.integer(1, DROP_CHANCE_SCALE) <= PROTECTION_CHANCE) report.protections += 1
     }
 
     // Between battles, each member under the threshold drinks one potion.
     for (const member of team) {
       const full = fullHp(world, member)
-      if (member.hp <= 0 || member.hp >= input.farm.potionThreshold * full || potions <= 0) {
+      if (member.hp <= 0 || member.hp >= input.farm.potionThreshold * full || potionQuantity <= 0) {
         continue
       }
-      member.hp = Math.min(full, member.hp + Math.round(POTION_HEAL * full))
-      potions -= 1
+      const heal = POTIONS[input.farm.potion.kind].heal
+      const amount = heal.kind === 'flat' ? heal.amount : Math.round(heal.amount * full)
+      member.hp = Math.min(full, member.hp + amount)
+      potionQuantity -= 1
       report.potionsUsed += 1
     }
     nextBattleAt = endsAt + REST_MS
@@ -175,7 +179,7 @@ export function settleFarm(input: {
       ...input.farm,
       team: toFarmTeam(team),
       tamer,
-      potions,
+      potion: { ...input.farm.potion, quantity: potionQuantity },
       lastSettledAt: input.now,
       nextBattleAt,
       battleIndex,

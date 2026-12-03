@@ -1,4 +1,4 @@
-import type { Grade, Stage } from './types'
+import type { Grade, PotionKind, Stage } from './types'
 
 // Every number here comes from docs/game-design/, tagged with its state there.
 // "provisional" marks a value the game design has not defined yet (docs/SPEC.md, Lacunas).
@@ -51,26 +51,33 @@ export const HATCH_MS = {
   SSS: 640 * 60_000,
 } as const satisfies Record<Grade, number>
 
-export const DATA_PER_EXCHANGE = 100 // provisional, the responsible's example
+export const DNA_PER_EGG = 100
+export const BITS_PER_EGG = 1_000
 
-// Provisional chance of each grade in an egg exchange, in per mille (they add up to 1000).
+// AQ-O3: conventional MVP eggs use D through S; SS and SSS remain future grades.
 export const GRADE_ODDS = {
-  D: 400,
-  C: 280,
-  B: 180,
-  A: 90,
-  S: 40,
-  SS: 9,
-  SSS: 1,
+  D: 490,
+  C: 300,
+  B: 150,
+  A: 50,
+  S: 10,
+  SS: 0,
+  SSS: 0,
 } as const satisfies Record<Grade, number>
 
-// Provisional odds per attempt, in per mille: up to +4 nothing breaks; from +5 an attempt can
-// destroy the egg. Protection changes only the consequence of a destruction (GDD 8.3).
-export const UPGRADE_ODDS = {
-  safe: { success: 800, failure: 200, destroyed: 0 },
-  risky: { success: 500, failure: 350, destroyed: 150 },
-} as const
-export const FIRST_RISKY_UPGRADE = 5 // provisional: "around +5" was only an example
+/** One entry for each destination +1 through +10; odds are per mille. */
+export const UPGRADE_STEPS = [
+  { energy: 10, success: 1_000, failure: 0, destroyed: 0 },
+  { energy: 15, success: 950, failure: 50, destroyed: 0 },
+  { energy: 25, success: 900, failure: 100, destroyed: 0 },
+  { energy: 40, success: 850, failure: 150, destroyed: 0 },
+  { energy: 65, success: 800, failure: 200, destroyed: 0 },
+  { energy: 100, success: 710, failure: 250, destroyed: 40 },
+  { energy: 150, success: 620, failure: 300, destroyed: 80 },
+  { energy: 200, success: 530, failure: 350, destroyed: 120 },
+  { energy: 250, success: 440, failure: 400, destroyed: 160 },
+  { energy: 300, success: 350, failure: 450, destroyed: 200 },
+] as const
 
 export const FUSION_BITS = 1000 // provisional
 
@@ -81,10 +88,22 @@ export function experienceToNext(level: number): number {
 
 export const OFFLINE_CAP_MS = 8 * 3_600_000 // provisional
 export const REST_MS = 3000 // provisional: interval between farm battles, when potions are used
-export const POTION_HEAL = 0.3 // provisional: share of max HP a potion heals
-export const DATA_PER_VICTORY = 1 // provisional
-export const CHIP_CHANCE = 50 // provisional, per mille per victory in the resource map
-export const PROTECTION_CHANCE = 30 // provisional, per mille per victory in the resource map
+export const DNA_PER_VICTORY = 1 // provisional
+/** Rookie challenge: calibrated at 720 victories/h for 30 chips/h and 0.5 protection/h. */
+export const DROP_CHANCE_SCALE = 100_000_000
+export const CHIP_CHANCE = 4_166_667
+export const PROTECTION_CHANCE = 69_444
+
+export const POTIONS = {
+  small: { price: 30, heal: { kind: 'flat', amount: 50 } },
+  medium: { price: 75, heal: { kind: 'flat', amount: 150 } },
+  large: { price: 180, heal: { kind: 'flat', amount: 400 } },
+  superior: { price: 375, heal: { kind: 'flat', amount: 1_000 } },
+  ultimate: { price: 600, heal: { kind: 'fraction', amount: 0.5 } },
+} as const satisfies Record<
+  PotionKind,
+  { price: number; heal: { kind: 'flat' | 'fraction'; amount: number } }
+>
 
 /** Experience each surviving Digimon and the active Tamer earn per defeated enemy (provisional). */
 export function experiencePerEnemy(enemyGrowth: number): number {
@@ -97,11 +116,10 @@ export function bitsPerEnemy(enemyGrowth: number): number {
 }
 
 export const BOSS_COOLDOWN_MS = 3_600_000 // provisional
-export const BOSS_DATA = 50 // provisional: Data of the boss's line per victory
+export const BOSS_DNA = 50 // provisional: DNA of the boss's species per victory
 export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level
 
-export const POTION_PRICE = 20 // provisional, in bits
-export const EGG_LIMIT = 50 // provisional: eggs an account keeps; the exchange stops when full
+export const EGG_LIMIT = 100
 export const SECOND_TAMER_LEVEL = 10 // provisional: the other Tamer of the starter group opens here
 
 const GRADE_ORDER = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const satisfies readonly Grade[]

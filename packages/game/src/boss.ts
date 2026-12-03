@@ -1,6 +1,6 @@
 import {
   BOSS_COOLDOWN_MS,
-  BOSS_DATA,
+  BOSS_DNA,
   BOSS_REWARD_MULTIPLIER,
   bitsPerEnemy,
   experiencePerEnemy,
@@ -19,7 +19,7 @@ export type BossResult =
       victory: boolean
       team: Digimon[]
       tamer: TamerState
-      data: Record<string, number>
+      dna: Record<string, number>
       bits: number
     }
 
@@ -33,7 +33,7 @@ function toTeam(combatants: Combatant[]): Team | null {
 
 /**
  * The player-started battle against a map's boss, with the energy bar and skills on. The team
- * enters at full HP and losing costs only the attempt. A victory pays Data of the boss's line,
+ * enters at full HP and losing costs only the attempt. A victory pays DNA of the boss's species,
  * experience and bits, and starts the cooldown counted from `lastWinAt`.
  */
 export function fightBoss(input: {
@@ -79,7 +79,7 @@ export function fightBoss(input: {
       victory,
       team: [...input.team],
       tamer: input.tamer,
-      data: {},
+      dna: {},
       bits: 0,
     }
   }
@@ -94,7 +94,7 @@ export function fightBoss(input: {
       (log.end.allies[index] ?? 0) > 0 ? gainExperience(digimon, experience) : digimon,
     ),
     tamer: gainExperience(input.tamer, experience),
-    data: { [sheetOf(boss.species).line]: BOSS_DATA },
+    dna: { [sheetOf(boss.species).line]: BOSS_DNA },
     bits: BOSS_REWARD_MULTIPLIER * bitsPerEnemy(bossGrowth),
   }
 }

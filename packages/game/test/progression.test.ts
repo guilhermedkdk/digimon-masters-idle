@@ -25,7 +25,7 @@ const map = (id: string, afterBossOf: string | null, tamerLevel: number): MapDef
   id,
   enemies: ['agumon'],
   levels: { min: 1, max: 1 },
-  reward: 'data',
+  reward: 'dna',
   boss: null,
   unlock: { afterBossOf, tamerLevel },
 })

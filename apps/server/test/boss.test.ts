@@ -24,7 +24,7 @@ test('beating the forest boss pays Data, records the win and starts the cooldown
   // Boss mode runs the energy bar, even when the boss falls before it fills.
   expect(fight.result.log.events.some((event) => event.kind === 'energy')).toBe(true)
   // The forest boss is Greymon, of the Agumon line.
-  expect(fight.state.data).toEqual({ agumon: 50 })
+  expect(fight.state.dna).toEqual({ agumon: 50 })
   expect(fight.state.bosses).toEqual({ forest: server.now() })
   expect(fight.state.account.bits).toBeGreaterThan(0)
 
@@ -38,7 +38,7 @@ test('a lost boss battle changes nothing but the attempt', async () => {
   const fight = (await browser.request('POST', '/api/boss', { map: 'forest' })).json<BossResponse>()
 
   expect(fight.result.victory).toBe(false)
-  expect(fight.state.data).toEqual({})
+  expect(fight.state.dna).toEqual({})
   expect(fight.state.bosses).toEqual({})
 })
 

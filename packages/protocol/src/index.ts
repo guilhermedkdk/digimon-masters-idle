@@ -1,4 +1,4 @@
-import type { BattleLog, Grade } from '@dmi/game'
+import type { BattleLog, Grade, PotionKind } from '@dmi/game'
 import { z } from 'zod'
 
 const id = z.string().min(1)
@@ -23,9 +23,17 @@ export const farmRequest = z.object({ map: id })
 /** Percent of max HP under which a member drinks a potion between battles. */
 export const potionThresholdRequest = z.object({ threshold: z.number().int().min(0).max(100) })
 
-export const buyPotionsRequest = z.object({ quantity: z.number().int().min(1).max(1000) })
+const potionKind = z.enum(['small', 'medium', 'large', 'superior', 'ultimate'])
+export const buyPotionsRequest = z.object({
+  potion: potionKind,
+  quantity: z.number().int().min(1).max(1000),
+})
+export const potionSelectionRequest = z.object({ potion: potionKind })
 
-export const exchangeRequest = z.object({ line: id, reward: z.enum(['egg', 'upgradeItem']) })
+export const exchangeRequest = z.discriminatedUnion('reward', [
+  z.object({ line: id, reward: z.literal('egg') }),
+  z.object({ line: id, reward: z.literal('energy'), quantity: z.number().int().min(1) }),
+])
 
 export const upgradeRequest = z.object({ protect: z.boolean() })
 
@@ -42,7 +50,7 @@ export interface SinceLastVisit {
   victories: number
   defeated: boolean
   bits: number
-  data: Record<string, number>
+  dna: Record<string, number>
   chips: Record<string, number>
   protections: number
   potionsUsed: number
@@ -63,7 +71,13 @@ export interface DigimonView {
 /** Everything the client shows, after the settlement of the request. */
 export interface GameState {
   now: number
-  account: { nickname: string; bits: number; activeTamer: string; potionThreshold: number }
+  account: {
+    nickname: string
+    bits: number
+    activeTamer: string
+    potionThreshold: number
+    potion: PotionKind
+  }
   tamers: { id: string; level: number; xp: number }[]
   digimon: DigimonView[]
   eggs: { id: string; line: string; grade: Grade; upgrade: number }[]
@@ -75,12 +89,12 @@ export interface GameState {
     readyAt: number
   } | null
   inventory: {
-    potions: number
+    potions: Record<PotionKind, number>
     protections: number
     chips: Record<string, number>
-    upgradeItems: Record<string, number>
+    energy: number
   }
-  data: Record<string, number>
+  dna: Record<string, number>
   farm: {
     id: string
     map: string

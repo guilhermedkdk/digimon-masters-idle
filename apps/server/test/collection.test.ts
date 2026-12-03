@@ -24,21 +24,26 @@ afterEach(async () => {
 const state = async (method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, body?: object) =>
   (await browser.request(method, url, body)).json<GameState>()
 
-test('Data of a line buys an egg of that line or an upgrade item', async () => {
+test('species DNA buys an egg with Bits or converts one-for-one into generic energy', async () => {
   const broke = await browser.request('POST', '/api/exchange', { line: 'agumon', reward: 'egg' })
-  expect(broke.json()).toEqual({ error: 'not-enough-data' })
+  expect(broke.json()).toEqual({ error: 'not-enough-dna' })
 
   await server.db.insert(lineData).values({ accountId, line: 'agumon', amount: 250 })
   const egg = await state('POST', '/api/exchange', { line: 'agumon', reward: 'egg' })
   expect(egg.eggs).toEqual([expect.objectContaining({ line: 'agumon', upgrade: 0 })])
-  expect(egg.data).toEqual({ agumon: 150 })
+  expect(egg.dna).toEqual({ agumon: 150 })
+  expect(egg.account.bits).toBe(0)
 
-  const item = await state('POST', '/api/exchange', { line: 'agumon', reward: 'upgradeItem' })
-  expect(item.inventory.upgradeItems).toEqual({ agumon: 1 })
-  expect(item.data).toEqual({ agumon: 50 })
+  const energy = await state('POST', '/api/exchange', {
+    line: 'agumon',
+    reward: 'energy',
+    quantity: 50,
+  })
+  expect(energy.inventory.energy).toBe(50)
+  expect(energy.dna).toEqual({ agumon: 100 })
 })
 
-test('an upgrade spends the line item, and protection must be in stock to ask for it', async () => {
+test('an upgrade spends its generic energy cost, and protection must be in stock', async () => {
   const [egg] = await server.db
     .insert(eggs)
     .values({ accountId, line: 'agumon', grade: 'D' })
@@ -46,9 +51,9 @@ test('an upgrade spends the line item, and protection must be in stock to ask fo
   if (!egg) throw new Error('no egg')
 
   const noItem = await browser.request('POST', `/api/eggs/${egg.id}/upgrade`, { protect: false })
-  expect(noItem.json()).toEqual({ error: 'no-upgrade-item' })
+  expect(noItem.json()).toEqual({ error: 'not-enough-energy' })
 
-  await server.db.insert(inventory).values({ accountId, item: 'upgrade:agumon', quantity: 1 })
+  await server.db.insert(inventory).values({ accountId, item: 'energy', quantity: 10 })
   const noProtection = await browser.request('POST', `/api/eggs/${egg.id}/upgrade`, {
     protect: true,
   })
@@ -60,7 +65,7 @@ test('an upgrade spends the line item, and protection must be in stock to ask fo
   // Up to +4 nothing breaks: the egg is at +1 or still at +0.
   expect(['success', 'failure']).toContain(tried.result.outcome)
   expect(tried.state.eggs[0]?.upgrade).toBe(tried.result.outcome === 'success' ? 1 : 0)
-  expect(tried.state.inventory.upgradeItems).toEqual({})
+  expect(tried.state.inventory.energy).toBe(0)
 })
 
 test('the incubator hatches after the grade time, with a size from the egg range', async () => {
@@ -104,7 +109,7 @@ test('cancelling the incubator gives the egg back, and eggs sell for bits', asyn
   const sold = await state('POST', `/api/eggs/${back?.id}/sell`)
   expect(sold.eggs).toEqual([])
   // Provisional: 10 × (position of B + 1) = 30 bits.
-  expect(sold.account.bits).toBe(30)
+  expect(sold.account.bits).toBe(1_030)
 })
 
 test('evolving needs the level and the chip, and spends the chip', async () => {
@@ -146,6 +151,7 @@ test('a fusion consumes both Champions out of the team and costs bits', async ()
   const [first, second] = parents
   if (!first || !second) throw new Error('no parents')
 
+  await server.db.update(accounts).set({ bits: 0 })
   const broke = await browser.request('POST', '/api/fusion', { first: first.id, second: second.id })
   expect(broke.json()).toEqual({ error: 'not-enough-bits' })
 
@@ -176,7 +182,7 @@ test('a team member cannot be fused or dismissed; anyone else can be dismissed f
   const dismissed = await state('POST', `/api/digimon/${extra?.id}/dismiss`)
   expect(dismissed.digimon.some(({ id }) => id === extra?.id)).toBe(false)
   // Provisional: round(20 × G(1) × 1) = 20 bits.
-  expect(dismissed.account.bits).toBe(20)
+  expect(dismissed.account.bits).toBe(1_020)
 })
 
 test('cancelling the incubator never takes the eggs past the limit', async () => {
@@ -187,7 +193,7 @@ test('cancelling the incubator never takes the eggs past the limit', async () =>
   await state('POST', '/api/incubator', { egg: hatching?.id })
   await server.db
     .insert(eggs)
-    .values(Array.from({ length: 50 }, () => ({ accountId, line: 'agumon', grade: 'D' as const })))
+    .values(Array.from({ length: 100 }, () => ({ accountId, line: 'agumon', grade: 'D' as const })))
 
   const cancel = await browser.request('DELETE', '/api/incubator')
   expect(cancel.json()).toEqual({ error: 'egg-limit' })

@@ -32,7 +32,7 @@ export const NOTHING_NEW: SinceLastVisit = {
   victories: 0,
   defeated: false,
   bits: 0,
-  data: {},
+  dna: {},
   chips: {},
   protections: 0,
   potionsUsed: 0,
@@ -81,7 +81,7 @@ export async function itemCount(tx: Database, accountId: string, item: string): 
   return row?.quantity ?? 0
 }
 
-export async function addData(tx: Database, accountId: string, line: string, amount: number) {
+export async function addDna(tx: Database, accountId: string, line: string, amount: number) {
   if (amount === 0) return
   await tx
     .insert(lineData)
@@ -164,13 +164,13 @@ export async function settleAccount(
     return NOTHING_NEW
   }
 
-  const potions = await itemCount(tx, accountId, 'potion')
+  const potions = await itemCount(tx, accountId, `potion:${account.potion}`)
   const result = settleFarm({
     farm: {
       map: row.map,
       team,
       tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
-      potions,
+      potion: { kind: account.potion, quantity: potions },
       potionThreshold: account.potionThreshold / 100,
       lastSettledAt: row.settledAt,
       nextBattleAt: row.nextBattleAt,
@@ -209,17 +209,16 @@ export async function settleAccount(
     })
     .where(eq(farms.accountId, accountId))
 
-  await addItem(tx, accountId, 'potion', -result.potionsUsed)
+  await addItem(tx, accountId, `potion:${account.potion}`, -result.potionsUsed)
   await addItem(tx, accountId, 'protection', result.protections)
   for (const [chip, count] of Object.entries(result.chips))
     await addItem(tx, accountId, `chip:${chip}`, count)
-  for (const [line, amount] of Object.entries(result.data))
-    await addData(tx, accountId, line, amount)
+  for (const [line, amount] of Object.entries(result.dna)) await addDna(tx, accountId, line, amount)
   await addBits(tx, accountId, result.bits)
   await unlockGroupTamers(tx, accountId, world)
 
-  const { victories, defeated, bits, data, chips, protections, potionsUsed } = result
-  return { victories, defeated, bits, data, chips, protections, potionsUsed }
+  const { victories, defeated, bits, dna, chips, protections, potionsUsed } = result
+  return { victories, defeated, bits, dna, chips, protections, potionsUsed }
 }
 
 /** Everything the client shows, read after the request's own work. */
@@ -254,7 +253,7 @@ export async function readState(
     .from(incubations)
     .where(eq(incubations.accountId, accountId))
   const items = await tx.select().from(inventory).where(eq(inventory.accountId, accountId))
-  const data = await tx.select().from(lineData).where(eq(lineData.accountId, accountId))
+  const dna = await tx.select().from(lineData).where(eq(lineData.accountId, accountId))
   const wins = await tx.select().from(bossWins).where(eq(bossWins.accountId, accountId))
 
   const countsWith = (prefix: string) =>
@@ -272,6 +271,7 @@ export async function readState(
       bits: account.bits,
       activeTamer: account.activeTamer,
       potionThreshold: account.potionThreshold,
+      potion: account.potion,
     },
     tamers: tamerRows.map(({ tamer, level, xp }) => ({ id: tamer, level, xp })),
     digimon: digimonRows.map((row): DigimonView => {
@@ -289,13 +289,19 @@ export async function readState(
         }
       : null,
     inventory: {
-      potions: items.find(({ item }) => item === 'potion')?.quantity ?? 0,
+      potions: {
+        small: items.find(({ item }) => item === 'potion:small')?.quantity ?? 0,
+        medium: items.find(({ item }) => item === 'potion:medium')?.quantity ?? 0,
+        large: items.find(({ item }) => item === 'potion:large')?.quantity ?? 0,
+        superior: items.find(({ item }) => item === 'potion:superior')?.quantity ?? 0,
+        ultimate: items.find(({ item }) => item === 'potion:ultimate')?.quantity ?? 0,
+      },
       protections: items.find(({ item }) => item === 'protection')?.quantity ?? 0,
       chips: countsWith('chip:'),
-      upgradeItems: countsWith('upgrade:'),
+      energy: items.find(({ item }) => item === 'energy')?.quantity ?? 0,
     },
-    data: Object.fromEntries(
-      data.filter(({ amount }) => amount > 0).map(({ line, amount }) => [line, amount]),
+    dna: Object.fromEntries(
+      dna.filter(({ amount }) => amount > 0).map(({ line, amount }) => [line, amount]),
     ),
     farm: {
       id: farm.id,
@@ -338,7 +344,13 @@ export async function createAccount(
 
   const [account] = await tx
     .insert(accounts)
-    .values({ nickname: input.nickname, starterGroup: group.id, activeTamer: input.tamer })
+    .values({
+      nickname: input.nickname,
+      starterGroup: group.id,
+      activeTamer: input.tamer,
+      bits: 1_000,
+      potion: 'small',
+    })
     .returning({ id: accounts.id })
   if (!account) throw new Error('account insert returned nothing')
   await tx.insert(identities).values({
@@ -347,6 +359,7 @@ export async function createAccount(
     accountId: account.id,
   })
   await tx.insert(tamers).values({ accountId: account.id, tamer: input.tamer })
+  await tx.insert(inventory).values({ accountId: account.id, item: 'potion:small', quantity: 20 })
   const starters = await tx
     .insert(digimon)
     .values(

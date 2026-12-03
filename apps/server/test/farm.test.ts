@@ -27,14 +27,13 @@ test('time away pays the farm on the next request, and only once', async () => {
 
   const first = (await browser.request('GET', '/api/me')).json<GameState>()
   expect(first.sinceLastVisit.victories).toBeGreaterThan(0)
-  expect(first.account.bits).toBe(first.sinceLastVisit.bits)
-  for (const line of Object.keys(first.data))
-    expect(['agumon', 'gabumon', 'veemon']).toContain(line)
+  expect(first.account.bits).toBe(1_000 + first.sinceLastVisit.bits)
+  for (const line of Object.keys(first.dna)) expect(['agumon', 'gabumon', 'veemon']).toContain(line)
   expect(first.digimon.every(({ xp, level }) => xp > 0 || level > 1)).toBe(true)
 
   const again = (await browser.request('GET', '/api/me')).json<GameState>()
   expect(again.sinceLastVisit.victories).toBe(0)
-  expect(again.data).toEqual(first.data)
+  expect(again.dna).toEqual(first.dna)
 })
 
 test('changing the team restarts the battle with the new members', async () => {
@@ -78,24 +77,31 @@ test('a locked map refuses the farm', async () => {
   expect(locked.json()).toEqual({ error: 'map-locked' })
 })
 
-test('potions cost bits and their threshold is the player’s', async () => {
+test('each potion has its approved price and the account selects one for auto potion', async () => {
   const { browser } = await newPlayer(server, 'taichi')
   await browser.request('POST', '/api/hub')
 
-  const broke = await browser.request('POST', '/api/shop/potions', { quantity: 5 })
+  const broke = await browser.request('POST', '/api/shop/potions', {
+    potion: 'ultimate',
+    quantity: 5,
+  })
   expect(broke.json()).toEqual({ error: 'not-enough-bits' })
 
   await server.db.update(accounts).set({ bits: 150 })
   const bought = (
-    await browser.request('POST', '/api/shop/potions', { quantity: 5 })
+    await browser.request('POST', '/api/shop/potions', { potion: 'small', quantity: 5 })
   ).json<GameState>()
-  expect(bought.inventory.potions).toBe(5)
-  expect(bought.account.bits).toBe(50)
+  expect(bought.inventory.potions.small).toBe(25)
+  expect(bought.account.bits).toBe(0)
 
   const threshold = (
     await browser.request('PUT', '/api/potions/threshold', { threshold: 30 })
   ).json<GameState>()
   expect(threshold.account.potionThreshold).toBe(30)
+  const selected = (
+    await browser.request('PUT', '/api/potions/selection', { potion: 'medium' })
+  ).json<GameState>()
+  expect(selected.account.potion).toBe('medium')
 })
 
 test('farming stores HP between requests and a fall of the whole team stops the farm', async () => {

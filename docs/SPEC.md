@@ -8,8 +8,8 @@ design em `docs/game-design/`.
 
 Digimon Masters Idle (DMI) é um jogo idle de navegador no mundo de Digimon, feito por fãs. O jogador
 escolhe um grupo inicial de Digimon e um Tamer, monta uma equipe de até três Digimon e deixa a equipe
-farmando sozinha nos mapas, online ou offline. Cada vitória rende Data da linha do Digimon derrotado. O
-Data vira ovos e itens para aprimorá-los, e os ovos chocam Digimon de tamanhos variados, que sobem de
+farmando sozinha nos mapas, online ou offline. Cada vitória rende DNA da espécie derrotada. O DNA vira
+ovos ou energia genérica de aprimoramento, e os ovos chocam Digimon de tamanhos variados, que sobem de
 nível, evoluem e se fundem. O objetivo de longo prazo é a coleção: Digimon maiores, estágios mais altos
 e mapas mais difíceis.
 
@@ -25,12 +25,12 @@ desenvolvimento propõe valores provisórios onde faltar.
 Projeto de fã: os créditos nomeiam os detentores dos direitos de Digimon, e o jogo se apresenta como
 projeto de fã. Segundo o responsável, o time tem permissão para usar todos os arquivos de `assets/`.
 
-| Etapa             | O que é                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| Alfa 1 (este MVP) | O ciclo central: farm, Data, ovos, chocagem, equipe, evolução, fusão e chefes. Testers convidados |
-| Alfa 2            | O social: ranking, mercado, chat e guilda, com os mesmos testers                                  |
-| Beta              | Fechado, com inscrição, fila de espera e limite de vagas                                          |
-| Lançamento        | O único momento com vendas                                                                        |
+| Etapa             | O que é                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| Alfa 1 (este MVP) | O ciclo central: farm, DNA, ovos, chocagem, equipe, evolução, fusão e chefes. Testers convidados |
+| Alfa 2            | O social: ranking, mercado, chat e guilda, com os mesmos testers                                 |
+| Beta              | Fechado, com inscrição, fila de espera e limite de vagas                                         |
+| Lançamento        | O único momento com vendas                                                                       |
 
 ## Precedência
 
@@ -51,7 +51,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Atributos naturais pelo orçamento do game design, mitigação por níveis e afinidade                   | 1    | `stats.test.ts`, `damage.test.ts`                                                                                  |
 | [x] | Batalha determinística até 3 contra 3, com básicos, barra de energia, sequência de skills e registro | 1    | `battle.test.ts`                                                                                                   |
 | [x] | As sete categorias de efeito de skill, com escalonamento e empilhamento do game design               | 1    | `effects.test.ts`, `passives.test.ts`                                                                              |
-| [x] | Troca de Data por ovo (grade sorteada) e por item de aprimoramento                                   | 2    | `exchange.test.ts`                                                                                                 |
+| [x] | Conversão de DNA em ovo (com Bits) ou energia genérica                                               | 2    | `exchange.test.ts`                                                                                                 |
 | [x] | Aprimoramento de ovo com sucesso, falha, destruição e proteção                                       | 2    | `upgrade.test.ts`                                                                                                  |
 | [x] | Incubadora e chocagem, com tamanho sorteado na faixa da grade                                        | 2    | `eggs.test.ts`                                                                                                     |
 | [x] | Evolução e fusão                                                                                     | 2    | `evolution.test.ts`                                                                                                |
@@ -149,6 +149,8 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - A conta tem no máximo um farm: a equipe num mapa aberto, lutando sem parar, uma batalha por vez.
 - O HP continua de uma batalha para a outra. No intervalo entre batalhas, uma poção é usada sozinha em cada
   Digimon com HP abaixo do limite que o jogador escolhe. Poções são compradas com bits no Hub.
+- O jogador seleciona globalmente Small, Medium, Large, Superior ou Ultimate. Elas curam, respectivamente,
+  50/150/400/1.000 HP ou 50% do HP máximo e custam 30/75/180/375/600 Bits.
 - Digimon que cai fica fora até a equipe voltar ao Hub.
 - Se a equipe inteira cai, ela volta ao Hub, é curada por completo e o farm para até o jogador mandar de
   novo.
@@ -162,17 +164,15 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - Experiência para cada Digimon da equipe que terminou de pé e para o Tamer ativo. O nível não tem
   teto, e os atributos sobem sozinhos com ele. Subir de nível pode acontecer várias vezes num acerto.
 - Bits.
-- Nos mapas 1 a 3, Data da linha do Digimon derrotado: vencer um Agumon rende Data de Agumon.
-- No mapa 4, chance de chip e de item de proteção, no lugar do Data.
+- Nos mapas 1 a 3, DNA da espécie derrotada: vencer um Agumon rende DNA de Agumon.
+- No mapa Rookie de recursos, chance de chip e de proteção, no lugar de DNA.
 
-## Data, ovos e incubadora
+## DNA, ovos e incubadora
 
-- O Data é contado por linha e preso à conta: nunca vai ao mercado.
-- **Troca de Data.** 100 de Data de uma linha viram:
-  - um ovo dessa linha, com a grade sorteada na troca; as grades altas têm chance menor;
-  - ou um item de aprimoramento dessa linha, que só serve em ovos dela.
-- A grade (D, C, B, A, S, SS, SSS) é fixa e visível desde a troca. Ela define a faixa de tamanho
-  (GDD 8.2):
+- O DNA é contado por espécie e compartilhado pela conta. 100 DNA + 1.000 Bits geram um ovo da
+  espécie; alternativamente, cada DNA pode virar uma energia genérica sem custo em Bits.
+- A conversão convencional sorteia D/C/B/A/S em 49%/30%/15%/5%/1%. SS e SSS não saem nela no MVP.
+  A grade é fixa, visível e define a faixa de tamanho (GDD 8.2):
 
   | Grade | +0      | +10 | Passo por aprimoramento |
   | ----- | ------- | --- | ----------------------- |
@@ -184,7 +184,8 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   | SS    | 150–170 | 170 | 2                       |
   | SSS   | 170–180 | 180 | 1                       |
 
-- **Aprimoramento**, de +0 a +10 (GDD 8.3). Cada tentativa gasta um item de aprimoramento da linha.
+- **Aprimoramento**, de +0 a +10 (GDD 12.46). Cada tentativa gasta energia genérica conforme a tabela
+  aprovada: 10/15/25/40/65/100/150/200/250/300 para os destinos +1 a +10.
   Sucesso sobe um nível e eleva o limite inferior da faixa em um passo. Falha mantém o nível. Destruição
   perde o ovo; com proteção, desce um nível (nunca abaixo de +0). As primeiras etapas não têm
   destruição. A proteção é escolhida antes da tentativa e só é gasta quando impede uma destruição. Em
@@ -192,8 +193,8 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - **Incubadora.** Uma no MVP. A chocagem leva um tempo que cresce com a grade e pode ser cancelada,
   devolvendo o ovo. Quando ela termina, o servidor sorteia o tamanho, inteiro e uniforme, entre o
   limite inferior atual e o teto da grade. O Digimon nasce Rookie, no nível 1.
-- Ovos iguais (linha, grade e aprimoramento) se empilham. Ovo pode ser vendido por bits. Só se aprimora
-  ovo fora da incubadora.
+- O inventário comporta 100 ovos fora da incubadora. Ovo pode ser vendido por bits e só é aprimorado
+  fora da incubadora.
 
 ## Evolução e fusão
 
@@ -289,13 +290,9 @@ o game design decidir.
 | Experiência para subir do nível N | `round(100 × N^1,5)`, igual para Digimon e Tamer                                                                                                                                         |
 | Experiência por inimigo vencido   | `round(10 × G(N_inimigo))`, inteira para cada Digimon de pé e para o Tamer ativo                                                                                                         |
 | Bits por inimigo vencido          | `round(5 × G(N_inimigo))`                                                                                                                                                                |
-| Data por inimigo vencido          | 1 da linha dele                                                                                                                                                                          |
-| Troca de Data                     | 100 de Data por ovo; 100 por item de aprimoramento                                                                                                                                       |
-| Grade na troca                    | D 40%, C 28%, B 18%, A 9%, S 4%, SS 0,9%, SSS 0,1%                                                                                                                                       |
-| Aprimoramento                     | De +0 a +4: sucesso 80%, falha 20%, destruição 0%. De +5 a +9: sucesso 50%, falha 35%, destruição 15%. 1 item por tentativa                                                              |
+| DNA por inimigo vencido           | 1 da espécie dele                                                                                                                                                                        |
 | Chocagem                          | D 10 min, C 20 min, B 40 min, A 1 h 20, S 2 h 40, SS 5 h 20, SSS 10 h 40                                                                                                                 |
 | Sorteio de tamanho                | Inteiro, uniforme e inclusivo entre o limite inferior atual e o teto (fórmulas 1.1)                                                                                                      |
-| Pilha de ovos                     | Até 50 ovos guardados; troca bloqueada com o inventário cheio                                                                                                                            |
 | Vender ovo e dispensar Digimon    | Ovo: `10 × (índice da grade + 1)` bits. Digimon: `round(20 × G(N) × E)` bits                                                                                                             |
 | Grupo inicial                     | Digimon no tamanho 100 e no nível do grupo: 1 para as duplas; 15 para o Impmon, que começa sozinho (compensação provisória ao GDD T4, o nível em que ele vence as três linhas do mapa 1) |
 | Outros Tamers no MVP              | O segundo Tamer do grupo inicial abre quando o Tamer ativo chega ao nível 10; os demais ficam para depois do MVP                                                                         |
@@ -321,14 +318,13 @@ o game design decidir.
 | Nível dos inimigos                | Mapa 1: 1 a 5, chefe 10. Mapa 2: 6 a 15, chefe 20. Mapa 3: 16 a 30, chefe 35. Mapa 4: 10 a 20                                                                                            |
 | Nível de Tamer dos mapas          | Maior nível de Tamer da conta: mapa 2 pede 10, mapa 3 pede 25, mapa 4 pede 5                                                                                                             |
 | Intervalo entre batalhas          | 3 s; as poções são usadas nele                                                                                                                                                           |
-| Poção                             | Cura 30% do HP máximo; custa 20 bits; limite padrão de uso em 50% do HP                                                                                                                  |
 | Digimon caído no farm             | Fica fora até o Hub; não ganha experiência                                                                                                                                               |
 | Chefe                             | Espera de 1 h entre vitórias; rende 50 de Data da linha e 10 vezes a experiência e os bits de um inimigo do mesmo nível                                                                  |
 | Chefe e farm                      | A batalha de chefe não mexe no HP nem na posição do farm; a experiência vai só para quem termina de pé                                                                                   |
 | Trocar equipe, Tamer ou mapa      | Acerta antes; a batalha em curso é descartada e uma nova começa na hora                                                                                                                  |
 | Evolução e HP                     | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                   |
 | Convidados                        | Lista de IDs do Discord na tabela `allowlist`, mantida pelo responsável; quem já tem conta continua entrando                                                                             |
-| Mapa 4                            | Por vitória: 5% de chance de chip (sorteado entre os chips que o conteúdo usa) e 3% de proteção                                                                                          |
+| Mapa Rookie de recursos           | Por vitória: 4,1667% de chance de chip e 0,0694% de proteção, calibrados na referência atual de 720 vitórias/h                                                                           |
 | Evolução                          | Nível e chip dos dados: Champion no nível 40, Ultimate no nível 100. O chip é gasto                                                                                                      |
 | Fusão                             | Custa 1.000 bits; média de tamanho e de nível arredondada para baixo                                                                                                                     |
 | Limite offline                    | 8 h                                                                                                                                                                                      |

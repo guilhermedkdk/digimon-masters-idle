@@ -20,7 +20,7 @@ test('beating a boss pays 50 Data of its line and ten enemies worth of bits and 
   expect(result).toMatchObject({
     kind: 'fought',
     victory: true,
-    data: { agumon: 50 },
+    dna: { agumon: 50 },
     bits: 60,
     team: [{ species: 'agumon', level: 30, xp: 110 }],
     tamer: { level: 2, xp: 10 },
@@ -55,7 +55,7 @@ test('losing to a boss costs only the attempt', () => {
   })
 
   expect(result).toMatchObject({ kind: 'fought', victory: false, bits: 0, team, tamer })
-  expect(result.kind === 'fought' && result.data).toEqual({})
+  expect(result.kind === 'fought' && result.dna).toEqual({})
 })
 
 test('after a victory the boss waits an hour', () => {

@@ -87,7 +87,7 @@ const map = z.object({
   levels: z
     .object({ min: z.number().int().min(1), max: z.number().int().min(1) })
     .refine(({ min, max }) => min <= max, { message: 'min level at most max level' }),
-  reward: z.enum(['data', 'items']),
+  reward: z.enum(['dna', 'items']),
   boss: z.object({ species: id, level: z.number().int().min(1) }).nullable(),
   unlock: z.object({ afterBossOf: id.nullable(), tamerLevel: z.number().int().min(1) }),
 })

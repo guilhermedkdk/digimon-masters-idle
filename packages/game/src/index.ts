@@ -1,22 +1,26 @@
 export {
+  CHIP_CHANCE,
+  DROP_CHANCE_SCALE,
   dismissPrice,
   EGG_LIMIT,
   eggPrice,
   experienceToNext,
-  POTION_PRICE,
+  POTIONS,
+  PROTECTION_CHANCE,
   SECOND_TAMER_LEVEL,
 } from './balance'
 export { simulateBattle } from './battle'
 export { type BossResult, fightBoss } from './boss'
 export { affinity, mitigation } from './damage'
 export {
-  type ExchangeResult,
-  exchangeData,
+  convertDna,
+  type DnaConversionResult,
   hatch,
   hatchDurationMs,
   sizeRange,
   type UpgradeResult,
   upgradeEgg,
+  upgradeEnergyCost,
 } from './eggs'
 export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
 export { settleFarm } from './farm'
@@ -46,6 +50,7 @@ export type {
   MapDef,
   Modifiable,
   Passive,
+  PotionKind,
   Settlement,
   Sheet,
   Side,

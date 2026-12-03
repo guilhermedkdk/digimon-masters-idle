@@ -1,11 +1,11 @@
 import {
-  DATA_PER_EXCHANGE,
-  FIRST_RISKY_UPGRADE,
+  BITS_PER_EGG,
+  DNA_PER_EGG,
   GRADE_ODDS,
   HATCH_MS,
   MAX_UPGRADE,
   SIZE_RANGES,
-  UPGRADE_ODDS,
+  UPGRADE_STEPS,
 } from './balance'
 import { createRandom } from './random'
 import type { Digimon, Egg, Grade } from './types'
@@ -48,26 +48,39 @@ function drawGrade(seed: string): Grade {
   return 'D'
 }
 
-/** What an exchange of Data gave, with the Data left of that line. */
-export type ExchangeResult =
-  | { kind: 'refused'; reason: 'notEnoughData' }
-  | { kind: 'egg'; data: number; egg: Egg }
-  | { kind: 'upgradeItem'; data: number; line: string }
+export type DnaConversionResult =
+  | { kind: 'refused'; reason: 'notEnoughDna' | 'notEnoughBits' }
+  | { kind: 'egg'; dna: number; bits: number; egg: Egg }
+  | { kind: 'energy'; dna: number; bits: number; energy: number }
 
 /**
- * Spends Data of one line on an egg of that line, whose grade is drawn from the seed, or on an
- * upgrade item that only serves eggs of that line.
+ * Converts species DNA either into an egg (plus its Bits cost) or one-for-one into generic energy.
  */
-export function exchangeData(input: {
+export function convertDna(input: {
   line: string
-  data: number
-  reward: 'egg' | 'upgradeItem'
+  dna: number
+  bits: number
+  reward: 'egg' | 'energy'
+  quantity?: number
   seed: string
-}): ExchangeResult {
-  if (input.data < DATA_PER_EXCHANGE) return { kind: 'refused', reason: 'notEnoughData' }
-  const data = input.data - DATA_PER_EXCHANGE
-  if (input.reward === 'upgradeItem') return { kind: 'upgradeItem', data, line: input.line }
-  return { kind: 'egg', data, egg: { line: input.line, grade: drawGrade(input.seed), upgrade: 0 } }
+}): DnaConversionResult {
+  if (input.reward === 'energy') {
+    const quantity = input.quantity ?? 1
+    if (input.dna < quantity) return { kind: 'refused', reason: 'notEnoughDna' }
+    return { kind: 'energy', dna: input.dna - quantity, bits: input.bits, energy: quantity }
+  }
+  if (input.dna < DNA_PER_EGG) return { kind: 'refused', reason: 'notEnoughDna' }
+  if (input.bits < BITS_PER_EGG) return { kind: 'refused', reason: 'notEnoughBits' }
+  return {
+    kind: 'egg',
+    dna: input.dna - DNA_PER_EGG,
+    bits: input.bits - BITS_PER_EGG,
+    egg: { line: input.line, grade: drawGrade(input.seed), upgrade: 0 },
+  }
+}
+
+export function upgradeEnergyCost(upgrade: number): number {
+  return UPGRADE_STEPS[upgrade]?.energy ?? 0
 }
 
 /** What an upgrade attempt did. `protected` means a destruction was turned into a lost level. */
@@ -83,7 +96,8 @@ export type UpgradeResult =
 export function upgradeEgg(input: { egg: Egg; protect: boolean; seed: string }): UpgradeResult {
   const { egg } = input
   if (egg.upgrade >= MAX_UPGRADE) return { outcome: 'refused', reason: 'maxed' }
-  const odds = egg.upgrade >= FIRST_RISKY_UPGRADE ? UPGRADE_ODDS.risky : UPGRADE_ODDS.safe
+  const odds = UPGRADE_STEPS[egg.upgrade]
+  if (!odds) return { outcome: 'refused', reason: 'maxed' }
   const roll = createRandom(input.seed).integer(1, 1000)
   if (roll <= odds.success) return { outcome: 'success', egg: { ...egg, upgrade: egg.upgrade + 1 } }
   if (roll <= odds.success + odds.failure) return { outcome: 'failure', egg }

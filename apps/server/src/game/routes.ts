@@ -1,17 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import {
+  convertDna,
   dismissPrice,
   EGG_LIMIT,
   eggPrice,
   evolve,
-  exchangeData,
   fightBoss,
   fuse,
   hatch,
   hatchDurationMs,
   openMaps,
-  POTION_PRICE,
+  POTIONS,
   upgradeEgg,
+  upgradeEnergyCost,
   type World,
 } from '@dmi/game'
 import {
@@ -25,6 +26,7 @@ import {
   type GameState,
   type HatchResponse,
   incubateRequest,
+  potionSelectionRequest,
   potionThresholdRequest,
   tamerRequest,
   teamRequest,
@@ -50,7 +52,7 @@ import {
 import { HttpError } from '../http'
 import {
   addBits,
-  addData,
+  addDna,
   addItem,
   itemCount,
   readState,
@@ -204,15 +206,23 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   app.post('/api/shop/potions', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      const { quantity } = buyPotionsRequest.parse(request.body)
-      await spendBits(tx, accountId, quantity * POTION_PRICE)
-      await addItem(tx, accountId, 'potion', quantity)
+      const { potion, quantity } = buyPotionsRequest.parse(request.body)
+      await spendBits(tx, accountId, quantity * POTIONS[potion].price)
+      await addItem(tx, accountId, `potion:${potion}`, quantity)
+    }),
+  )
+
+  app.put('/api/potions/selection', (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
+      const { potion } = potionSelectionRequest.parse(request.body)
+      await tx.update(accounts).set({ potion }).where(eq(accounts.id, accountId))
     }),
   )
 
   app.post('/api/exchange', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      const { line, reward } = exchangeRequest.parse(request.body)
+      const conversion = exchangeRequest.parse(request.body)
+      const { line, reward } = conversion
       if (reward === 'egg') {
         const [eggCount] = await tx
           .select({ value: count() })
@@ -224,11 +234,25 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .select({ amount: lineData.amount })
         .from(lineData)
         .where(and(eq(lineData.accountId, accountId), eq(lineData.line, line)))
-      const result = exchangeData({ line, data: row?.amount ?? 0, reward, seed: randomUUID() })
-      if (result.kind === 'refused') throw new HttpError(409, 'not-enough-data')
-      await addData(tx, accountId, line, result.data - (row?.amount ?? 0))
+      const current = await account(tx, accountId)
+      const result = convertDna({
+        line,
+        dna: row?.amount ?? 0,
+        bits: current.bits,
+        reward,
+        ...(conversion.reward === 'energy' ? { quantity: conversion.quantity } : {}),
+        seed: randomUUID(),
+      })
+      if (result.kind === 'refused') {
+        throw new HttpError(
+          409,
+          result.reason === 'notEnoughBits' ? 'not-enough-bits' : 'not-enough-dna',
+        )
+      }
+      await addDna(tx, accountId, line, result.dna - (row?.amount ?? 0))
+      await addBits(tx, accountId, result.bits - current.bits)
       if (result.kind === 'egg') await tx.insert(eggs).values({ accountId, ...result.egg })
-      else await addItem(tx, accountId, `upgrade:${line}`, 1)
+      else await addItem(tx, accountId, 'energy', result.energy)
     }),
   )
 
@@ -237,15 +261,16 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     const { protect } = upgradeRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId }) => {
       const egg = await ownedEgg(tx, accountId, id)
-      if ((await itemCount(tx, accountId, `upgrade:${egg.line}`)) < 1) {
-        throw new HttpError(409, 'no-upgrade-item')
+      const energyCost = upgradeEnergyCost(egg.upgrade)
+      if ((await itemCount(tx, accountId, 'energy')) < energyCost) {
+        throw new HttpError(409, 'not-enough-energy')
       }
       if (protect && (await itemCount(tx, accountId, 'protection')) < 1) {
         throw new HttpError(409, 'no-protection')
       }
       const attempt = upgradeEgg({ egg, protect, seed: randomUUID() })
       if (attempt.outcome === 'refused') throw new HttpError(409, 'egg-maxed')
-      await addItem(tx, accountId, `upgrade:${egg.line}`, -1)
+      await addItem(tx, accountId, 'energy', -energyCost)
       if (attempt.outcome === 'destroyed') {
         await tx.delete(eggs).where(eq(eggs.id, id))
       } else {
@@ -468,8 +493,8 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           .update(tamers)
           .set({ level: fight.tamer.level, xp: fight.tamer.xp })
           .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, tamer.tamer)))
-        for (const [line, amount] of Object.entries(fight.data))
-          await addData(tx, accountId, line, amount)
+        for (const [line, amount] of Object.entries(fight.dna))
+          await addDna(tx, accountId, line, amount)
         await addBits(tx, accountId, fight.bits)
         await tx
           .insert(bossWins)

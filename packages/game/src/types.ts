@@ -7,6 +7,8 @@ export type Affinity = 'vaccine' | 'data' | 'virus' | 'free'
 /** An egg's letter, fixed and visible; it sets the size range (GDD 8). */
 export type Grade = 'D' | 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS'
 
+export type PotionKind = 'small' | 'medium' | 'large' | 'superior' | 'ultimate'
+
 /** An egg of one line, which hatches that line's rookie. `upgrade` goes from 0 to 10. */
 export interface Egg {
   line: string
@@ -242,8 +244,8 @@ export interface MapDef {
   id: string
   enemies: readonly string[]
   levels: { min: number; max: number }
-  /** Farm maps give Data of the defeated line; the resource map gives chips and protections. */
-  reward: 'data' | 'items'
+  /** Farm maps give DNA of the defeated species; the resource map gives chips and protections. */
+  reward: 'dna' | 'items'
   boss: { species: string; level: number } | null
   /** The map whose boss must fall first, and the highest Tamer level the account needs. */
   unlock: { afterBossOf: string | null; tamerLevel: number }
@@ -299,7 +301,7 @@ export interface Farm {
     | readonly [FarmMember, FarmMember]
     | readonly [FarmMember, FarmMember, FarmMember]
   tamer: TamerState
-  potions: number
+  potion: { kind: PotionKind; quantity: number }
   /** A member under this fraction of its max HP drinks a potion between battles. */
   potionThreshold: number
   lastSettledAt: number
@@ -316,7 +318,7 @@ export interface Settlement {
   victories: number
   defeated: boolean
   bits: number
-  data: Record<string, number>
+  dna: Record<string, number>
   chips: Record<string, number>
   protections: number
   potionsUsed: number
