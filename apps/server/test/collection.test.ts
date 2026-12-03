@@ -115,17 +115,17 @@ test('evolving needs the level and the chip, and spends the chip', async () => {
   const low = await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
   expect(low.json()).toEqual({ error: 'level-too-low' })
 
-  await server.db.update(digimon).set({ level: 40 })
+  await server.db.update(digimon).set({ level: 20 })
   const noChip = await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, {
     to: 'greymon',
   })
   expect(noChip.json()).toEqual({ error: 'missing-chip' })
 
-  await server.db.insert(inventory).values({ accountId, item: 'chip:chip-fire', quantity: 1 })
+  await server.db.insert(inventory).values({ accountId, item: 'chip:chip-fire', quantity: 20 })
   const evolved = await state('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
   expect(evolved.digimon.find(({ id }) => id === agumon.id)).toMatchObject({
     species: 'greymon',
-    level: 40,
+    level: 20,
   })
   expect(evolved.inventory.chips).toEqual({})
 

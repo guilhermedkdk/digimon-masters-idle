@@ -56,15 +56,15 @@ export const HATCH_MS = {
 
 export const DATA_PER_EXCHANGE = 100 // provisional, the responsible's example
 
-// Provisional chance of each grade in an egg exchange, in per mille (they add up to 1000).
+// GDD AQ-O3: conventional MVP eggs use D through S; SS and SSS remain future grades.
 export const GRADE_ODDS = {
-  D: 400,
-  C: 280,
-  B: 180,
-  A: 90,
-  S: 40,
-  SS: 9,
-  SSS: 1,
+  D: 490,
+  C: 300,
+  B: 150,
+  A: 50,
+  S: 10,
+  SS: 0,
+  SSS: 0,
 } as const satisfies Record<Grade, number>
 
 // Provisional odds per attempt, in per mille: up to +4 nothing breaks; from +5 an attempt can
@@ -77,9 +77,9 @@ export const FIRST_RISKY_UPGRADE = 5 // provisional: "around +5" was only an exa
 
 export const FUSION_BITS = 1000 // provisional
 
-/** Experience from +level to the next: round(100 × N^1.5) (provisional). */
+/** GDD XP4: experience needed to advance from `level` to the next level. */
 export function experienceToNext(level: number): number {
-  return Math.round(100 * level ** 1.5)
+  return 10 * (level + 9) ** 2
 }
 
 export const OFFLINE_CAP_MS = 8 * 3_600_000 // provisional

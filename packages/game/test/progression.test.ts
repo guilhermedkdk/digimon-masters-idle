@@ -2,11 +2,13 @@ import { expect, test } from 'vitest'
 import { experienceToNext, type MapDef, maxHp, openMaps } from '../src'
 import { agumon } from './fixtures'
 
-test('the experience to the next level grows as N^1.5', () => {
-  // Provisional (SPEC, Lacunas): round(100 × N^1.5).
-  expect(experienceToNext(1)).toBe(100)
-  expect(experienceToNext(4)).toBe(800)
-  expect(experienceToNext(100)).toBe(100_000)
+test('the experience to the next level follows the approved quadratic curve', () => {
+  // GDD 12.45 / Formulas 3.29: X(N) = 10(N + 9)^2.
+  expect(experienceToNext(1)).toBe(1_000)
+  expect(experienceToNext(5)).toBe(1_960)
+  expect(experienceToNext(20)).toBe(8_410)
+  expect(experienceToNext(75)).toBe(70_560)
+  expect(experienceToNext(100)).toBe(118_810)
 })
 
 test('max HP is the natural HP rounded, never below 1', () => {

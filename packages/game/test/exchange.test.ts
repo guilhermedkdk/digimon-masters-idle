@@ -23,8 +23,8 @@ test('100 Data buy an egg of that line at +0, with its grade drawn from the seed
   expect(result).toEqual(exchangeData({ line: 'gabumon', data: 100, reward: 'egg', seed: 'one' }))
 })
 
-test('high grades come out of the exchange less often', () => {
-  // Provisional odds (SPEC, Lacunas): D 40%, C 28%, B 18%, A 9%, S 4%, SS 0.9%, SSS 0.1%.
+test('an MVP exchange draws only grades D through S with the approved odds', () => {
+  // GDD AQ-O3: D 49%, C 30%, B 15%, A 5%, S 1%; SS/SSS unavailable in the MVP.
   const draws = 20_000
   const counts = new Map<Grade, number>()
   for (let index = 0; index < draws; index++) {
@@ -37,13 +37,11 @@ test('high grades come out of the exchange less often', () => {
   // About three standard deviations for 20 000 draws.
   const near = (grade: Grade, expected: number, tolerance: number) =>
     expect(Math.abs(share(grade) - expected), grade).toBeLessThan(tolerance)
-  near('D', 0.4, 0.011)
-  near('C', 0.28, 0.01)
-  near('B', 0.18, 0.009)
-  near('A', 0.09, 0.006)
-  near('S', 0.04, 0.005)
-  expect(share('SS')).toBeGreaterThan(0.004)
-  expect(share('SS')).toBeLessThan(0.014)
-  expect(share('SSS')).toBeGreaterThan(0)
-  expect(share('SSS')).toBeLessThan(0.004)
+  near('D', 0.49, 0.011)
+  near('C', 0.3, 0.01)
+  near('B', 0.15, 0.008)
+  near('A', 0.05, 0.005)
+  near('S', 0.01, 0.003)
+  expect(share('SS')).toBe(0)
+  expect(share('SSS')).toBe(0)
 })

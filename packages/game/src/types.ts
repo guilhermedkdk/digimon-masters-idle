@@ -28,12 +28,13 @@ export interface Digimon {
   origin: Pick<Egg, 'grade' | 'upgrade'> | null
 }
 
-/** One edge of the evolution graph: the level and the chip it asks for. */
+/** One edge of the evolution graph: the minimum level and chip cost it asks for. */
 export interface Evolution {
   from: string
   to: string
   level: number
   chip: string
+  chipCost: number
 }
 
 /** Two Champions that fuse into an Ultimate, both at least at `level`. */

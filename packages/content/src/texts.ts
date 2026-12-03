@@ -230,7 +230,7 @@ const ui = {
     origin: 'Ovo de origem',
     starter: 'Inicial',
     evolve: 'Evoluir para {species}',
-    evolveNeeds: 'Nível {level} e {chip}',
+    evolveNeeds: 'Nível {level} e {count} × {chip}',
     dismiss: 'Dispensar por {bits} bits',
     fuse: 'Fundir',
     fuseHint: 'Escolha os dois Champions de uma receita, fora da equipe.',
