@@ -32,6 +32,8 @@ Cada item segue este formato:
 ### DEV-01 · Uma conta nova não sustenta o farm do mapa 1
 
 - **Origem:** fase 6 (PR #10), 2026-12-02.
+- **Atualização (fase 8):** com a 0.45 a conta começa com 1.000 bits e 20 Small HP Potions, e os
+  iniciais no nível 5. Não basta: a medição e a pergunta estão no DEV-22.
 - **O que acontece:** Agumon e Gabumon de nível 1 vencem cada luta do mapa 1, mas cada vitória tira
   de 30 a 40 do HP de 65 do Agumon, que está no slot 1 e apanha sempre. O HP persiste, a conta começa
   sem poções e uma vitória paga 5 bits, contra 20 de uma poção que cura 30%. Mesmo comprando todas as
@@ -323,6 +325,25 @@ Cada item segue este formato:
 - **O que o jogo faz hoje (fase 8):** oito Tamers desde a criação; cada um com a sua trilha. No
   lançamento, a conta recebe só o Tamer escolhido.
 - **Pergunta:** com os oito disponíveis, as oito trilhas valem inteiras no alfa?
+
+### DEV-22 · Poções e receita: as metas não fecham com as fichas
+
+- **Origem:** calibração da fase 8, 2026-12-03.
+- **O que acontece:** com as fichas aprovadas, uma dupla inicial no nível 5 vence uns 700 abates por
+  hora na Floresta (inimigos do nível 1 ao 5) e leva de 24 a 38 de dano por batalha, entre 17 mil e
+  26 mil por hora. Para segurar isso com Small HP Potion (50 HP por 30 bits) são de 350 a 520 poções
+  por hora, de 10 mil a 15 mil bits. A meta de receita do mesmo farm é de 3.000 bits por hora (ECO13)
+  e a de custo de poção, de 10% a 25% dela (ECO15): de 300 a 750 bits. A economia experimental da
+  0.27 já supunha umas 500 poções por hora.
+- **O que o GDD diz:** ECO7, ECO8, ECO13 e ECO15; o HP persiste entre batalhas e só a poção cura no
+  farm (4.1, ECO10).
+- **O que o jogo faz hoje (fase 8):** os valores aprovados. A dupla inicial usa as 20 poções do kit em
+  poucos minutos, cai e volta ao Hub, onde cura de graça. Offline, o farm para na primeira derrota
+  (PROG17), quase sempre nos primeiros minutos.
+- **Pergunta:** o que muda para o farm do começo se sustentar: o dano dos inimigos dos mapas, a cura
+  ou o preço das poções, a receita, ou uma recuperação entre batalhas?
+- **Sugestão do desenvolvimento:** uma recuperação parcial no descanso entre batalhas, que deixa a
+  poção para o conteúdo difícil, como a ECO15 descreve.
 
 ## Encerrados
 

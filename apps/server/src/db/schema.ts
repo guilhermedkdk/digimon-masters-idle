@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   integer,
   pgTable,
   primaryKey,
@@ -14,15 +15,23 @@ import {
 const epochMs = (name: string) => bigint(name, { mode: 'number' })
 
 const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const
+const POTIONS = ['small', 'medium', 'large', 'superior', 'ultimate'] as const
 
 export const accounts = pgTable('accounts', {
   id: uuid().primaryKey().defaultRandom(),
   nickname: text().notNull().unique(),
   starterGroup: text().notNull(),
   activeTamer: text().notNull(),
+  // The account's own progression (GDD 12.46).
+  level: integer().notNull().default(1),
+  xp: bigint({ mode: 'number' }).notNull().default(0),
   bits: bigint({ mode: 'number' }).notNull().default(0),
-  // Percent of max HP under which a farm member drinks a potion between battles.
+  // The automatic potion: which one, under which percent of max HP, and whether it runs (ECO9).
+  potion: text({ enum: POTIONS }).notNull().default('small'),
   potionThreshold: smallint().notNull().default(50),
+  autoPotion: boolean().notNull().default(true),
+  // The last request; the farm counts as offline from a while after it (PROG11).
+  lastSeenAt: epochMs('last_seen_at'),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -90,6 +99,7 @@ export const digimon = pgTable('digimon', {
   originUpgrade: smallint(),
   // Current HP between farm battles; null means full.
   hp: integer(),
+  favorite: boolean().notNull().default(false),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -102,6 +112,7 @@ export const eggs = pgTable('eggs', {
   line: text().notNull(),
   grade: text({ enum: GRADES }).notNull(),
   upgrade: smallint().notNull().default(0),
+  favorite: boolean().notNull().default(false),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -117,7 +128,7 @@ export const incubations = pgTable('incubations', {
   readyAt: epochMs('ready_at').notNull(),
 })
 
-/** Countable items: `potion`, `protection`, `chip:<id>` and `upgrade:<line>`. */
+/** Countable items: `potion:<kind>`, `protection`, `chip:<id>` and `energy`. */
 export const inventory = pgTable(
   'inventory',
   {
@@ -130,8 +141,8 @@ export const inventory = pgTable(
   (t) => [primaryKey({ columns: [t.accountId, t.item] })],
 )
 
-/** Data points per line, earned in the farm and the boss battles. */
-export const lineData = pgTable(
+/** DNA per line, earned in the farm and the boss battles. The table keeps its Data-era name. */
+export const dna = pgTable(
   'line_data',
   {
     accountId: uuid()
@@ -160,6 +171,9 @@ export const farms = pgTable('farms', {
   battleIndex: integer().notNull().default(0),
   // Null until the settlement draws it from the next battle.
   nextBossAt: epochMs('next_boss_at'),
+  // The server day and the offline farm time spent on it, out of the daily quota (PROG14).
+  offlineDay: integer().notNull().default(0),
+  offlineUsedMs: bigint({ mode: 'number' }).notNull().default(0),
 })
 
 /** A boss the account beat at least once, and when it last fell. */
@@ -174,3 +188,33 @@ export const bossWins = pgTable(
   },
   (t) => [primaryKey({ columns: [t.accountId, t.map] })],
 )
+
+/** A milestone the account claimed, on its own track or on one Tamer's (PROG5). */
+export const milestoneClaims = pgTable(
+  'milestone_claims',
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    // `account`, or the Tamer's id.
+    track: text().notNull(),
+    level: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.track, t.level] })],
+)
+
+/** A saved team and its settings, put back in play outside a battle (INV9, INV14). */
+export const presets = pgTable('presets', {
+  id: uuid().primaryKey().defaultRandom(),
+  seq: integer().generatedAlwaysAsIdentity(),
+  accountId: uuid()
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  name: text().notNull(),
+  team: uuid().array().notNull(),
+  skillOrder: uuid().array().notNull(),
+  tamer: text().notNull(),
+  potion: text({ enum: POTIONS }).notNull(),
+  potionThreshold: smallint().notNull(),
+  autoPotion: boolean().notNull(),
+})

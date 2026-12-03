@@ -126,16 +126,23 @@ export const START_BITS = 1000 // approved (ECO27)
 export const START_POTIONS = 20 // approved (ECO28): Small HP Potions
 export const STARTER_ORIGIN = { grade: 'C', upgrade: 0 } as const // approved grade (AQ-O7); +0 provisional (DEV-18)
 
-export const DNA_PER_VICTORY = 1 // provisional
-export const CHIP_CHANCE = 50 // provisional, per mille per victory in the resource map
-export const PROTECTION_CHANCE = 30 // provisional, per mille per victory in the resource map
+// Drops per victory, in chances out of DROP_SCALE. Provisional, calibrated on the engine (DEV-16):
+// a starter pair at level 5 wins about 700 battles an hour in the forest, where three species
+// share the victories, and about 650 in the Rookie challenge.
+export const DROP_SCALE = 100_000
+export const DNA_CHANCE = 64_000 // 1 DNA of the line, about 150 an hour of one species (ECO18)
+export const CHIP_CHANCE = 4600 // about 30 chips an hour in the Rookie challenge (ECO20)
+export const PROTECTION_CHANCE = 77 // about one protection every 2 h there (ECO23)
 
-/** Experience each surviving Digimon and the active Tamer earn per defeated enemy (provisional). */
+/**
+ * Experience per defeated enemy for each standing Digimon (provisional, DEV-16): about 3 levels an
+ * hour for a level-5 pair in the forest (XP8).
+ */
 export function experiencePerEnemy(enemyGrowth: number): number {
   return Math.round(10 * enemyGrowth)
 }
 
-/** Bits per defeated enemy (provisional). */
+/** Bits per defeated enemy (provisional, DEV-16): about 3,500 an hour in the forest (ECO13). */
 export function bitsPerEnemy(enemyGrowth: number): number {
   return Math.round(5 * enemyGrowth)
 }
@@ -143,6 +150,6 @@ export function bitsPerEnemy(enemyGrowth: number): number {
 export const BOSS_MEAN_INTERVAL_MS = 10 * 60_000 // provisional: mean farm time until the boss (B2)
 export const BOSS_DNA = 50 // provisional: DNA of each boss's line per victory (DEV-13)
 export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level
-export const BOSS_CHIP_CHANCE = 250 // provisional, per mille per boss victory
+export const BOSS_CHIP_CHANCE = 25_000 // provisional, out of DROP_SCALE per boss victory
 
 export const EGG_LIMIT = 100 // approved (INV2): eggs outside the incubator

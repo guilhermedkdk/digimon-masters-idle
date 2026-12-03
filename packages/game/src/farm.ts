@@ -7,7 +7,8 @@ import {
   CHIP_CHANCE,
   DAY_MS,
   DAY_START_MS,
-  DNA_PER_VICTORY,
+  DNA_CHANCE,
+  DROP_SCALE,
   experiencePerEnemy,
   OFFLINE_QUOTA_MS,
   OFFLINE_REWARD,
@@ -315,13 +316,15 @@ export function settleFarm(input: {
         report.bits += pay('bits', worth * bitsPerEnemy(enemyGrowth), factor)
         const line = speciesOf(world, enemy.species).line
         const drops = boss ? BOSS_REWARD_MULTIPLIER : 1
+        const hit = (chance: number) => random.integer(1, DROP_SCALE) <= chance
         if (map.reward === 'dna') {
-          add(report.dna, line, pay(`dna:${line}`, boss ? BOSS_DNA : DNA_PER_VICTORY, factor))
-          if (boss && random.integer(1, 1000) <= BOSS_CHIP_CHANCE && keep()) dropChip(random)
+          const found = boss ? BOSS_DNA : hit(DNA_CHANCE) ? 1 : 0
+          add(report.dna, line, pay(`dna:${line}`, found, factor))
+          if (boss && hit(BOSS_CHIP_CHANCE) && keep()) dropChip(random)
         } else {
           for (let roll = 0; roll < drops; roll++) {
-            if (random.integer(1, 1000) <= CHIP_CHANCE && keep()) dropChip(random)
-            if (random.integer(1, 1000) <= PROTECTION_CHANCE && keep()) report.protections += 1
+            if (hit(CHIP_CHANCE) && keep()) dropChip(random)
+            if (hit(PROTECTION_CHANCE) && keep()) report.protections += 1
           }
         }
       }

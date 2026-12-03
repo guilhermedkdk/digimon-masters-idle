@@ -26,7 +26,7 @@ const bossNow = (map: string) =>
     nextBossAt: server.now(),
   })
 
-test('the forest boss shows up in the farm, pays Data and opens the next maps', async () => {
+test('the forest boss shows up in the farm, pays DNA and opens the next maps', async () => {
   await server.db.update(digimon).set({ level: 50 })
   await server.db.update(tamers).set({ level: 10 })
   await bossNow('forest')
@@ -36,7 +36,7 @@ test('the forest boss shows up in the farm, pays Data and opens the next maps', 
   const state = await me()
   expect(state.sinceLastVisit.bossVictories).toBe(1)
   // The forest boss is Greymon, of the Agumon line.
-  expect(state.data.agumon).toBeGreaterThanOrEqual(50)
+  expect(state.dna.agumon).toBeGreaterThanOrEqual(50)
   expect(state.bosses).toEqual({ forest: server.now() })
   expect(state.maps).toEqual(['forest', 'wind', 'cave'])
   expect(state.farm).toMatchObject({ status: 'farming', map: 'forest' })
@@ -44,7 +44,7 @@ test('the forest boss shows up in the farm, pays Data and opens the next maps', 
 })
 
 test('losing to the boss sends the team back to the Hub', async () => {
-  // A level-1 pair cannot beat the earth boss, a level-16 Growlmon.
+  // A level-5 pair cannot beat the earth boss, a level-16 Growlmon.
   await bossNow('earth')
   server.advance(5 * 60_000)
 
@@ -66,14 +66,15 @@ test('the boss time is drawn once from the farm and drawn again in a new map', a
   expect((await me()).farm.nextBossAt).toBeGreaterThanOrEqual(server.now())
 })
 
-test('the other Tamer of the starter group joins at level 10 of the active one', async () => {
+test('the alpha opens every Tamer from the start, and any of them can be active', async () => {
+  // PROG10, in the test profile the responsible chose for the alpha.
   await browser.request('POST', '/api/hub')
-  await server.db.update(tamers).set({ level: 10 })
-
   const state = await me()
-  expect(state.tamers.map(({ id }) => id)).toEqual(['matt', 'tai'])
-  const switched = (await browser.request('PUT', '/api/tamer', { tamer: 'matt' })).json<GameState>()
-  expect(switched.account.activeTamer).toBe('matt')
-  const stranger = await browser.request('PUT', '/api/tamer', { tamer: 'davis' })
+  expect(state.tamers).toHaveLength(8)
+  const switched = (
+    await browser.request('PUT', '/api/tamer', { tamer: 'davis' })
+  ).json<GameState>()
+  expect(switched.account.activeTamer).toBe('davis')
+  const stranger = await browser.request('PUT', '/api/tamer', { tamer: 'ai' })
   expect(stranger.json()).toEqual({ error: 'tamer-not-found' })
 })

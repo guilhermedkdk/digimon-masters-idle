@@ -20,7 +20,7 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     bossVictories: 0,
     defeated: false,
     bits: 10,
-    dna: { gabumon: 2 },
+    dna: expect.any(Object),
     chips: {},
     protections: 0,
     potionsUsed: 0,
@@ -217,13 +217,13 @@ test('offline battles pay half and spend the offline quota', () => {
     seed: 'farm-1',
   })
 
-  expect(online).toMatchObject({ victories: 720, bits: 3600, dna: { gabumon: 720 }, offlineMs: 0 })
-  expect(offline).toMatchObject({
-    victories: 720,
-    bits: 1800,
-    dna: { gabumon: 360 },
-    offlineMs: hours,
-  })
+  expect(online).toMatchObject({ victories: 720, bits: 3600, offlineMs: 0 })
+  expect(offline).toMatchObject({ victories: 720, bits: 1800, offlineMs: hours })
+  // DNA drops on 64% of the victories (provisional, DEV-16): about 460 an hour, half offline.
+  const found = online.dna.gabumon ?? 0
+  expect(found).toBeGreaterThan(400)
+  expect(found).toBeLessThan(520)
+  expect(offline.dna.gabumon).toBe(Math.floor(found / 2))
   expect(offline.farm.team[0]?.digimon.xp).toBe((online.farm.team[0]?.digimon.xp ?? 0) / 2)
   expect(offline.farm.offline).toEqual({ day: serverDay(0), usedMs: hours })
 })
@@ -270,14 +270,14 @@ test('the resource map drops chips and protections instead of DNA', () => {
     seed: 'farm-1',
   })
 
-  // 720 battles in an hour; provisional chances of 5% for a chip and 3% for a protection.
+  // 720 battles in an hour at the provisional chances (DEV-16): a chip in 4.6% of them, about 33,
+  // and a protection in 0.077%, about one every two hours.
   const chipCount = Object.values(chips).reduce((sum, count) => sum + count, 0)
   expect(dna).toEqual({})
   expect(Object.keys(chips).every((chip) => testWorld.chips.includes(chip))).toBe(true)
-  expect(chipCount).toBeGreaterThan(20)
-  expect(chipCount).toBeLessThan(55)
-  expect(protections).toBeGreaterThan(8)
-  expect(protections).toBeLessThan(38)
+  expect(chipCount).toBeGreaterThan(18)
+  expect(chipCount).toBeLessThan(50)
+  expect(protections).toBeLessThan(5)
 })
 
 test('the next farm battle is the one the settlement will apply', () => {
