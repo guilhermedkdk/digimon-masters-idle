@@ -1,5 +1,15 @@
 # Decisões e aprendizados
 
+### 2026-12-03 — O estilo do texto do Pixi só muda quando o valor muda
+
+**Armadilha:** atribuir `text.style.stroke` a cada quadro, mesmo com um objeto fixo. O setter do Pixi 8
+guarda um proxy no lugar do objeto recebido, então a comparação de identidade nunca acerta e a textura
+do texto é medida e desenhada de novo a cada quadro.
+**Regra:** troque estilo de texto só quando o valor muda; o número flutuante guarda o tipo no `label`
+e só troca o contorno quando o tipo muda. A fonte do canvas carrega antes de os textos existirem
+(`document.fonts.load`), porque o texto é desenhado uma vez só.
+**Onde:** `apps/web/src/battle/PixiBattle.tsx`.
+
 ### 2026-12-02 — A tela do jogo é uma mesa, sem scroll e sem vocabulário de carta
 
 **Decisão:** o visual Digivice (neon, `frame.svg`, Pixelify e Chakra Petch) saiu. A tela é uma mesa
