@@ -63,15 +63,7 @@ const starterGroups: Names = {
 }
 
 const chips: Names = {
-  'chip-fire': 'Chip de Fogo',
-  'chip-ice': 'Chip de Gelo',
-  'chip-physical': 'Chip de Físico',
-  'chip-earth': 'Chip de Terra',
-  'chip-wind': 'Chip de Vento',
-  'chip-steel': 'Chip de Aço',
-  'chip-light': 'Chip de Luz',
-  'chip-thunder': 'Chip de Trovão',
-  'chip-darkness': 'Chip de Trevas',
+  evolution: 'Chip evolutivo',
 }
 
 // What each Tamer's passive does, in the player's words.

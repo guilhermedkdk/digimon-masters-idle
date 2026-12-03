@@ -1,5 +1,5 @@
 import { experienceToNext } from './balance'
-import type { MapDef } from './types'
+import type { MapDef, Milestone } from './types'
 
 /**
  * The maps an account can farm, in world order: a map opens once the boss it depends on has
@@ -31,4 +31,15 @@ export function gainExperience<T extends { level: number; xp: number }>(
     level += 1
   }
   return { ...holder, level, xp }
+}
+
+/** The milestones of a track that the level has reached and nobody has claimed yet (PROG5). */
+export function openMilestones(input: {
+  track: readonly Milestone[]
+  level: number
+  claimed: readonly number[]
+}): Milestone[] {
+  return input.track.filter(
+    (milestone) => milestone.level <= input.level && !input.claimed.includes(milestone.level),
+  )
 }

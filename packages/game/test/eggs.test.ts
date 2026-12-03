@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { type Grade, hatch, hatchDurationMs, sizeRange } from '../src'
+import { type Grade, hatch, hatchDurationMs, recycleEnergy, sizeRange } from '../src'
 
 test('each upgrade raises the lower bound by the grade step, up to the grade ceiling', () => {
   // GDD 8.2, approved in Q15: columns +0, +5 and +10.
@@ -21,12 +21,18 @@ test('each upgrade raises the lower bound by the grade step, up to the grade cei
   }
 })
 
-test('hatching takes longer for higher grades', () => {
-  // Provisional (SPEC, Lacunas): 10 min for D, doubling each grade up to 10 h 40 for SSS.
-  const grades: Grade[] = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS']
-  expect(grades.map((grade) => hatchDurationMs(grade) / 60_000)).toEqual([
-    10, 20, 40, 80, 160, 320, 640,
-  ])
+test('incubation takes the approved time of each grade', () => {
+  // GDD INV10: D 30 min, C 1 h 20, B 3 h 30, A 9 h, S 24 h.
+  const grades: Grade[] = ['D', 'C', 'B', 'A', 'S']
+  expect(grades.map((grade) => hatchDurationMs(grade) / 60_000)).toEqual([30, 80, 210, 540, 1440])
+})
+
+test('recycling eggs gives energy by grade, whatever their upgrade', () => {
+  // GDD INV3 and INV4: D 10, C 20, B 30, A 50, S 100; D +2 gives the same as D +0.
+  expect(recycleEnergy([{ grade: 'D' }])).toBe(10)
+  expect(recycleEnergy(['D', 'C', 'B', 'A', 'S'].map((grade) => ({ grade: grade as Grade })))).toBe(
+    210,
+  )
 })
 
 test('a hatched rookie starts at level 1 with a whole size drawn from the egg range', () => {

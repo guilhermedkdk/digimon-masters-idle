@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { experienceToNext, type MapDef, maxHp, openMaps } from '../src'
+import {
+  experienceToNext,
+  type MapDef,
+  type Milestone,
+  maxHp,
+  openMaps,
+  openMilestones,
+} from '../src'
 import { agumon } from './fixtures'
 
 test('the experience to the next level follows the approved quadratic curve', () => {
@@ -27,7 +34,7 @@ const map = (id: string, afterBossOf: string | null, tamerLevel: number): MapDef
   id,
   enemies: ['agumon'],
   levels: { min: 1, max: 1 },
-  reward: 'data',
+  reward: 'dna',
   boss: null,
   unlock: { afterBossOf, tamerLevel },
 })
@@ -43,5 +50,26 @@ test('a map opens once the previous boss fell and the Tamer level is reached', (
     'm2',
     'm3',
     'm4',
+  ])
+})
+
+test('a milestone opens at its level and closes once claimed', () => {
+  // PROG5: claimed by hand, once per account or Tamer and milestone, without expiry.
+  const milestone = (level: number): Milestone => ({
+    level,
+    bits: 1000,
+    potions: null,
+    chips: 0,
+    protections: 0,
+    partnerEgg: null,
+  })
+  const track = [milestone(10), milestone(20), milestone(30)]
+
+  expect(openMilestones({ track, level: 9, claimed: [] })).toEqual([])
+  expect(openMilestones({ track, level: 25, claimed: [] }).map(({ level }) => level)).toEqual([
+    10, 20,
+  ])
+  expect(openMilestones({ track, level: 25, claimed: [10] }).map(({ level }) => level)).toEqual([
+    20,
   ])
 })

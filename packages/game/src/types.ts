@@ -271,22 +271,43 @@ export interface SpeciesDef extends Sheet {
   state: DesignState
 }
 
+/** One enemy of a boss encounter, with its own level and size. */
+export interface BossMember {
+  species: string
+  level: number
+  size: number
+}
+
 /** A farm map: who shows up, at which levels, what a victory gives and what opens it. */
 export interface MapDef {
   id: string
   enemies: readonly string[]
   levels: { min: number; max: number }
-  /** Farm maps give Data of the defeated line; the resource map gives chips and protections. */
-  reward: 'data' | 'items'
-  boss: { species: string; level: number } | null
+  /** Farm maps give DNA of the defeated line; the resource map gives chips and protections. */
+  reward: 'dna' | 'items'
+  /** The encounter that interrupts the farm now and then: one enemy, or two in a challenge. */
+  boss: readonly BossMember[] | null
   /** The map whose boss must fall first, and the highest Tamer level the account needs. */
   unlock: { afterBossOf: string | null; tamerLevel: number }
 }
 
-/** A Tamer the world offers, with its fixed passive. */
+/** A Tamer the world offers, with its fixed passive and its canonical partner. */
 export interface TamerDef {
   passive: Passive
+  /** The line of the egg the Tamer's track gives at level 100 (PROG6). */
+  partner: string
   state: DesignState
+}
+
+/** What a milestone of a reward track gives, claimed once and by hand (PROG2 to PROG6). */
+export interface Milestone {
+  level: number
+  bits: number
+  potions: { kind: PotionKind; count: number } | null
+  chips: number
+  protections: number
+  /** An egg of the Tamer's partner at +0, with this grade. */
+  partnerEgg: Grade | null
 }
 
 /**
@@ -309,6 +330,8 @@ export interface World {
   tamers: Readonly<Record<string, TamerDef>>
   starterGroups: readonly StarterGroup[]
   chips: readonly string[]
+  /** The account's track and the one every Tamer has (PROG2, PROG3). */
+  tracks: { account: readonly Milestone[]; tamer: readonly Milestone[] }
 }
 
 /** A team Digimon in the farm, with the HP it carries from one battle to the next. */
@@ -324,6 +347,9 @@ export interface TamerState {
   xp: number
 }
 
+/** The five potions of the MVP (ECO7). */
+export type PotionKind = 'small' | 'medium' | 'large' | 'superior' | 'ultimate'
+
 /** The team fighting without pause in one map, with or without the player around. */
 export interface Farm {
   map: string
@@ -335,10 +361,19 @@ export interface Farm {
   /** The team slots in the order their skills run in a boss fight (C16). */
   skillOrder: readonly (1 | 2 | 3)[]
   tamer: TamerState
-  potions: number
-  /** A member under this fraction of its max HP drinks a potion between battles. */
+  /** The account's own progression, credited with every Digimon's reward (GDD 12.46). */
+  account: { level: number; xp: number }
+  /** The potion the whole team drinks and how many the account holds (ECO9). */
+  potion: { kind: PotionKind; stock: number }
+  /** Whether the team drinks potions between battles at all. */
+  autoPotion: boolean
+  /** A member under this fraction of its max HP drinks potions between battles. */
   potionThreshold: number
   lastSettledAt: number
+  /** Battles that start from here on are offline: half the rewards and no boss (PROG12, PROG13). */
+  onlineUntil: number
+  /** The offline farm time already spent on a server day, out of the daily quota (PROG14). */
+  offline: { day: number; usedMs: number }
   /** When the next battle starts; it replays identically until it ends. */
   nextBattleAt: number
   battleIndex: number
@@ -358,8 +393,10 @@ export interface Settlement {
   bossVictories: number
   defeated: boolean
   bits: number
-  data: Record<string, number>
+  dna: Record<string, number>
   chips: Record<string, number>
   protections: number
   potionsUsed: number
+  /** Farm time spent offline, which paid half (PROG13). */
+  offlineMs: number
 }

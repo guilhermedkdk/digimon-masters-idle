@@ -28,13 +28,16 @@ test('the boss shows up when its time comes, with the energy bar, skills and the
     seed: 'farm-1',
   })
 
-  expect(next).toMatchObject({ mode: 'boss', enemy: { species: 'agumon', level: 5 } })
+  expect(next).toMatchObject({
+    mode: 'boss',
+    enemies: [{ species: 'agumon', level: 5, size: 100 }],
+  })
   // The fallen member stays out (B5); the other enters with what it had left.
   expect(next?.log.start.allies).toEqual([{ maxHp: 129, hp: 100 }])
   expect(next?.log.events.some((event) => event.kind === 'energy')).toBe(true)
 })
 
-test('beating the boss pays 50 Data of its line and ten enemies worth, then the farm goes on', () => {
+test('beating the boss pays 50 DNA of its line and ten enemies worth, then the farm goes on', () => {
   const start = farm({ map: 'lair', nextBossAt: 0 })
   const boss = nextFarmBattle({ farm: start, world: testWorld, seed: 'farm-1' })
   if (!boss) throw new Error('expected the boss')
@@ -52,7 +55,7 @@ test('beating the boss pays 50 Data of its line and ten enemies worth, then the 
     bossVictories: 1,
     defeated: false,
     bits: 60,
-    data: { agumon: 50 },
+    dna: { agumon: 50 },
   })
   expect(after).toMatchObject({
     status: 'farming',
@@ -60,6 +63,7 @@ test('beating the boss pays 50 Data of its line and ten enemies worth, then the 
     nextBattleAt: boss.log.endMs + 3000,
     team: [{ digimon: { level: 30, xp: 110 }, hp: boss.log.end.allies[0] }],
     tamer: { level: 1, xp: 110 },
+    account: { level: 1, xp: 110 },
   })
   // The next boss comes after more farm time, and the next battle is a common one.
   expect(after.nextBossAt).toBeGreaterThan(after.nextBattleAt)
@@ -75,7 +79,7 @@ test('losing to the boss sends the team back to the Hub healed', () => {
     seed: 'farm-1',
   })
 
-  expect(report).toMatchObject({ bossVictories: 0, defeated: true, bits: 0, data: {} })
+  expect(report).toMatchObject({ bossVictories: 0, defeated: true, bits: 0, dna: {} })
   expect(after).toMatchObject({ status: 'stopped', nextBossAt: null, team: [{ hp: 65 }] })
 })
 
@@ -90,8 +94,8 @@ test('an impasse with the boss earns nothing and the farm goes on', () => {
         id: 'stalemate',
         enemies: ['wall'],
         levels: { min: 1, max: 1 },
-        reward: 'data',
-        boss: { species: 'wall', level: 1 },
+        reward: 'dna',
+        boss: [{ species: 'wall', level: 1, size: 100 }],
         unlock: { afterBossOf: null, tamerLevel: 1 },
       },
     ],
@@ -107,7 +111,7 @@ test('an impasse with the boss earns nothing and the farm goes on', () => {
     seed: 'farm-1',
   })
 
-  expect(report).toMatchObject({ bossVictories: 0, defeated: false, bits: 0, data: {} })
+  expect(report).toMatchObject({ bossVictories: 0, defeated: false, bits: 0, dna: {} })
   expect(after).toMatchObject({ status: 'farming', battleIndex: 1, nextBattleAt: 123_000 })
   expect(after.nextBossAt).toBeGreaterThan(123_000)
 })
@@ -128,8 +132,8 @@ test('the skills of the boss fight run in the chosen order, skipping the fallen'
         id: 'den',
         enemies: ['gabumon'],
         levels: { min: 1, max: 1 },
-        reward: 'data',
-        boss: { species: 'target', level: 1 },
+        reward: 'dna',
+        boss: [{ species: 'target', level: 1, size: 100 }],
         unlock: { afterBossOf: null, tamerLevel: 1 },
       },
     ],
@@ -167,7 +171,7 @@ test('settling in steps meets the same bosses as settling once', () => {
   const start = farm({
     map: 'lair',
     team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-    potions: 1_000,
+    potion: { kind: 'superior', stock: 1_000 },
   })
   const hours = 3_600_000
   const once = settleFarm({ farm: start, now: 2 * hours, world: testWorld, seed: 'farm-1' })
@@ -178,22 +182,57 @@ test('settling in steps meets the same bosses as settling once', () => {
   expect(first.bossVictories + second.bossVictories).toBe(once.bossVictories)
 })
 
-test('time lost past the offline cap does not count toward the boss', () => {
-  const cap = 8 * 3_600_000
+test('offline the boss never shows up; it waits for the next online battle', () => {
+  // PROG12: no Hunt or boss offline. The boss is due at once, but the player is away.
   const start = farm({
     map: 'lair',
     team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-    potions: 1_000,
-    nextBossAt: cap + 60_000,
+    potion: { kind: 'superior', stock: 1_000 },
+    nextBossAt: 0,
+    onlineUntil: 0,
   })
-  const wait = (after: Farm) => (after.nextBossAt ?? Number.NaN) - after.nextBattleAt
+  const away = settleFarm({ farm: start, now: 3_600_000, world: testWorld, seed: 'farm-1' })
 
-  const atCap = settleFarm({ farm: start, now: cap, world: testWorld, seed: 'farm-1' })
-  const later = settleFarm({ farm: start, now: cap + 3_600_000, world: testWorld, seed: 'farm-1' })
+  expect(away.bossVictories).toBe(0)
+  expect(away.victories).toBe(720)
+  const back = { ...away.farm, onlineUntil: Number.POSITIVE_INFINITY }
+  expect(nextFarmBattle({ farm: back, world: testWorld, seed: 'farm-1' })?.mode).toBe('boss')
+})
 
-  expect(later.farm.nextBattleAt).toBe(cap + 3_600_000)
-  expect(wait(later.farm)).toBe(wait(atCap.farm))
-  expect(nextFarmBattle({ farm: later.farm, world: testWorld, seed: 'farm-1' })?.mode).toBe('farm')
+test('two bosses fight together in a challenge, and each pays as a boss', () => {
+  // GDD 12.48: the challenge Hunt brings two enemies, each at 130% (ECO, provisional rewards).
+  const world: World = {
+    ...testWorld,
+    maps: [
+      {
+        id: 'challenge',
+        enemies: ['gabumon'],
+        levels: { min: 1, max: 1 },
+        reward: 'items',
+        boss: [
+          { species: 'agumon', level: 5, size: 130 },
+          { species: 'gabumon', level: 5, size: 130 },
+        ],
+        unlock: { afterBossOf: null, tamerLevel: 1 },
+      },
+    ],
+  }
+  const start = farm({
+    map: 'challenge',
+    team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+    nextBossAt: 0,
+  })
+  const next = nextFarmBattle({ farm: start, world, seed: 'farm-1' })
+
+  expect(next?.mode).toBe('boss')
+  expect(next?.enemies).toEqual([
+    { species: 'agumon', level: 5, size: 130 },
+    { species: 'gabumon', level: 5, size: 130 },
+  ])
+  expect(next?.log.start.enemies).toHaveLength(2)
+  const settled = settleFarm({ farm: start, now: next?.log.endMs ?? 0, world, seed: 'farm-1' })
+  // Ten enemies' worth for each boss: 2 × 10 × round(5 × G(5)) = 120 bits.
+  expect(settled).toMatchObject({ bossVictories: 1, bits: 120 })
 })
 
 test('over 8 hours the boss shows up every 10 minutes or so and sometimes drops a chip', () => {
@@ -201,7 +240,7 @@ test('over 8 hours the boss shows up every 10 minutes or so and sometimes drops 
     farm: farm({
       map: 'lair',
       team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-      potions: 1_000,
+      potion: { kind: 'superior', stock: 1_000 },
     }),
     now: 8 * 3_600_000,
     world: testWorld,
