@@ -1,5 +1,35 @@
 # Decisões e aprendizados
 
+### 2026-12-03 — O estilo do texto do Pixi só muda quando o valor muda
+
+**Armadilha:** atribuir `text.style.stroke` a cada quadro, mesmo com um objeto fixo. O setter do Pixi 8
+guarda um proxy no lugar do objeto recebido, então a comparação de identidade nunca acerta e a textura
+do texto é medida e desenhada de novo a cada quadro.
+**Regra:** troque estilo de texto só quando o valor muda; o número flutuante guarda o tipo no `label`
+e só troca o contorno quando o tipo muda. A fonte do canvas carrega antes de os textos existirem
+(`document.fonts.load`), porque o texto é desenhado uma vez só.
+**Onde:** `apps/web/src/battle/PixiBattle.tsx`.
+
+### 2026-12-02 — A tela do jogo é uma mesa, sem scroll e sem vocabulário de carta
+
+**Decisão:** o visual Digivice (neon, `frame.svg`, Pixelify e Chakra Petch) saiu. A tela é uma mesa
+vista de cima: feltro ardósia, poços escuros com aro fino, a equipe em retângulos claros com moldura
+na cor da afinidade, dourado só no que pede ação, Saira e Saira Condensed. A regra da Pixelify de
+2026-12-01 não vale mais.
+**Armadilha:** o leque da equipe lembra carta, mas o jogo não é de carta. A interface não usa "carta",
+"card" nem "stats".
+**Regra:** a página tem `100dvh` e `overflow: hidden`; só o `.screen-scroll` rola. Coisa nova cabe na
+mesa ou entra numa tela do menu. O `DESIGN.md` do `apps/web` descreve a mesa.
+**Onde:** `apps/web/src/index.css`, `apps/web/src/layout.css`, `apps/web/src/game/`.
+
+### 2026-12-02 — O PowerShell estraga UTF-8 ao reescrever arquivo
+
+**Armadilha:** `Get-Content` e `Set-Content` do PowerShell 5.1 leem e gravam na página de código do
+sistema; um arquivo com acento volta com "Ã§" no lugar de "ç".
+**Regra:** para reescrever arquivo, use a ferramenta de edição, Python ou `[IO.File]::ReadAllText` e
+`WriteAllText` com UTF-8.
+**Onde:** qualquer script de edição em lote.
+
 ### 2026-12-02 — Id de conteúdo que sai do jogo leva migration de dados
 
 **Armadilha:** tirar do conteúdo um id que o banco guarda. A conta do grupo Impmon com a Ai ativa

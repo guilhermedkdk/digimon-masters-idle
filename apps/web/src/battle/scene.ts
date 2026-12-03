@@ -33,7 +33,6 @@ export type BattleView = (props: {
   scene: BattleScene | null
   serverNow: () => number
   onEnd: (key: string) => void
-  compact: boolean
 }) => ReactNode
 
 export const refKey = (ref: Pick<FighterRef, 'side'> & { slot: number }) =>

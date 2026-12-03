@@ -1,11 +1,20 @@
-import { fill, texts } from '@dmi/content'
-import { DATA_PER_EXCHANGE, experienceToNext, POTION_PRICE } from '@dmi/game'
-import type { GameState } from '@dmi/protocol'
-import { useEffect, useRef, useState } from 'react'
+import { fill, texts, world } from '@dmi/content'
+import { experienceToNext, naturalStats, POTION_PRICE } from '@dmi/game'
+import type { DigimonView, GameState } from '@dmi/protocol'
+import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
 import type { NextAction, Session } from '../battle/scene'
-import { Bar, formatDuration, formatNumber, Icon, Panel, Portrait, TamerPortrait } from '../ui'
-import type { ScreenId } from './screens'
+import {
+  ArtIcon,
+  Bar,
+  formatDuration,
+  formatNumber,
+  Icon,
+  Panel,
+  Portrait,
+  TamerPortrait,
+} from '../ui'
+import type { Open } from './screens'
 
 type Act = (request: () => Promise<GameState>) => Promise<void>
 
@@ -13,183 +22,63 @@ export function TamerPanel({ state }: { state: GameState }) {
   const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   if (!tamer) return null
   return (
-    <Panel className="tamer-panel">
-      <div className="tamer-card">
-        <TamerPortrait tamer={tamer.id} height={84} />
-        <div className="tamer-info">
-          <p className="tamer-nick">{state.account.nickname}</p>
-          <p className="tamer-name">
-            {texts.tamers[tamer.id]}{' '}
-            <span className="numeric">
-              {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
-            </span>
-          </p>
-          <Bar
-            value={tamer.xp}
-            max={experienceToNext(tamer.level)}
-            tone="xp"
-            label={texts.ui.tamer.xp}
-          />
-        </div>
-      </div>
-    </Panel>
-  )
-}
-
-export function ResourcesPanel({ state }: { state: GameState }) {
-  const lines = Object.entries(state.data)
-  const items = [
-    ...Object.entries(state.inventory.chips).map(([chip, count]) => ({
-      key: chip,
-      name: texts.chips[chip] ?? chip,
-      count,
-    })),
-    ...Object.entries(state.inventory.upgradeItems).map(([line, count]) => ({
-      key: `upgrade-${line}`,
-      name: fill(texts.ui.resources.upgradeItem, { line: texts.species[line] ?? line }),
-      count,
-    })),
-  ].filter(({ count }) => count > 0)
-  return (
-    <Panel title={texts.ui.resources.title} className="resources-panel">
-      <dl className="resources">
-        <div>
-          <dt>
-            <Icon name="bits" /> {texts.ui.resources.bits}
-          </dt>
-          <dd className="numeric">{formatNumber(state.account.bits)}</dd>
-        </div>
-        <div>
-          <dt>
-            <Icon name="potion" /> {texts.ui.resources.potions}
-          </dt>
-          <dd className="numeric">{formatNumber(state.inventory.potions)}</dd>
-        </div>
-        <div>
-          <dt>
-            <Icon name="protection" /> {texts.ui.resources.protections}
-          </dt>
-          <dd className="numeric">{formatNumber(state.inventory.protections)}</dd>
-        </div>
-      </dl>
-      <h3 className="subhead">{texts.ui.resources.data}</h3>
-      {lines.length ? (
-        <ul className="data-lines">
-          {lines.map(([line, amount]) => (
-            <li key={line} className={amount >= DATA_PER_EXCHANGE ? 'data-ready' : ''}>
-              <Portrait species={line} height={28} />
-              <span>{texts.species[line]}</span>
-              <span className="numeric">{formatNumber(amount)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted">{texts.ui.resources.noData}</p>
-      )}
-      {items.length ? (
-        <>
-          <h3 className="subhead">{texts.ui.resources.items}</h3>
-          <ul className="item-lines">
-            {items.map(({ key, name, count }) => (
-              <li key={key}>
-                <span>{name}</span>
-                <span className="numeric">{formatNumber(count)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-    </Panel>
-  )
-}
-
-/** The phone's glance under the battle: team HP, bits and Data, which the side columns hold on a PC. */
-export function PhoneStrip({ state }: { state: GameState }) {
-  const team = state.farm.team.flatMap((id) => {
-    const digimon = state.digimon.find((each) => each.id === id)
-    return digimon ? [digimon] : []
-  })
-  return (
-    <section className="panel phone-strip" aria-label={texts.ui.team.summary}>
-      <ul className="strip-team">
-        {team.map((digimon) => (
-          <li key={digimon.id} className={digimon.hp === 0 ? 'fallen' : ''}>
-            <Portrait species={digimon.species} height={32} />
-            <Bar
-              value={digimon.hp}
-              max={digimon.maxHp}
-              label={fill(texts.ui.team.hp, { species: texts.species[digimon.species] ?? '' })}
-            />
-          </li>
-        ))}
-      </ul>
-      <p className="strip-resources numeric">
-        <span>
-          <Icon name="bits" />
-          <span className="visually-hidden">{texts.ui.resources.bits}</span>{' '}
-          {formatNumber(state.account.bits)}
-        </span>
-        {Object.entries(state.data).map(([line, amount]) => (
-          <span key={line}>
-            <Portrait species={line} height={20} />
-            <span className="visually-hidden">
-              {fill(texts.ui.resources.lineData, { species: texts.species[line] ?? '' })}
-            </span>{' '}
-            {formatNumber(amount)}
+    <section className="panel tamer-panel" aria-label={state.account.nickname}>
+      <span className="tamer-face">
+        <TamerPortrait tamer={tamer.id} height={76} />
+      </span>
+      <div className="tamer-info">
+        <p className="tamer-nick">{state.account.nickname}</p>
+        <p className="tamer-name">
+          {texts.tamers[tamer.id]} ·{' '}
+          <span className="numeric">
+            {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
           </span>
-        ))}
-      </p>
+        </p>
+        <Bar
+          value={tamer.xp}
+          max={experienceToNext(tamer.level)}
+          tone="xp"
+          label={texts.ui.tamer.xp}
+        />
+      </div>
     </section>
   )
 }
 
-export function TeamPanel({ state }: { state: GameState }) {
-  const slots = [0, 1, 2].map((index) => {
-    const id = state.farm.team[index]
-    return id ? state.digimon.find((each) => each.id === id) : undefined
-  })
+/** The counters the player checks at a glance: bits, potions and egg protections. */
+export function ResourceBar({ state }: { state: GameState }) {
+  const items = [
+    { key: 'bits', icon: 'bits', label: texts.ui.resources.bits, value: state.account.bits },
+    {
+      key: 'potions',
+      icon: 'potion',
+      label: texts.ui.resources.potions,
+      value: state.inventory.potions,
+    },
+    {
+      key: 'protections',
+      icon: 'protection',
+      label: texts.ui.resources.protections,
+      value: state.inventory.protections,
+    },
+  ] as const
   return (
-    <Panel title={texts.ui.team.title} className="team-panel">
-      <ol className="team-slots">
-        {slots.map((digimon, index) => (
-          <li key={digimon?.id ?? `empty-${index}`} className={digimon?.hp === 0 ? 'fallen' : ''}>
-            {digimon ? (
-              <>
-                <Portrait species={digimon.species} height={48} />
-                <div className="team-info">
-                  <p>
-                    <span className="team-name">{texts.species[digimon.species]}</span>{' '}
-                    <span className="numeric muted">
-                      {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
-                    </span>
-                  </p>
-                  <Bar
-                    value={digimon.hp}
-                    max={digimon.maxHp}
-                    label={fill(texts.ui.team.hp, {
-                      species: texts.species[digimon.species] ?? '',
-                    })}
-                  />
-                  <p className="numeric team-hp">
-                    {digimon.hp === 0
-                      ? texts.ui.team.fallen
-                      : `${formatNumber(digimon.hp)} / ${formatNumber(digimon.maxHp)}`}
-                  </p>
-                </div>
-              </>
-            ) : (
-              <span className="muted team-empty">{texts.ui.team.empty}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </Panel>
+    <section className="resource-bar" aria-label={texts.ui.resources.title}>
+      {items.map((item) => (
+        <p key={item.key} className="resource">
+          <ArtIcon name={item.icon} size={36} />
+          <span className="resource-label">{item.label}</span>
+          <span className="resource-value numeric">{formatNumber(item.value)}</span>
+        </p>
+      ))}
+    </section>
   )
 }
 
 type Earnings = Session['total']
 
-function earningsParts(entry: Earnings): { key: string; text: string }[] {
+/** The parts of an earnings line, in the player's words. */
+export function earningsParts(entry: Earnings): { key: string; text: string }[] {
   // A line where only a boss fell leaves out its "0 victories".
   const parts = [
     ...(entry.victories > 0 || entry.bossVictories === 0
@@ -274,152 +163,191 @@ function useCountUp(target: Earnings): Earnings {
   return shown
 }
 
-/** The farm log: what the session earned, with the newest lines lit until the player looks. */
-export function FarmLog({ session, onSeen }: { session: Session; onSeen: () => void }) {
+/** The session total in the top bar: lit in gold until the player reads the log it opens. */
+export function SessionEarnings(props: { session: Session; onOpen: Open }) {
+  const { session, onOpen } = props
   const total = useCountUp(session.total)
   const unseen = session.entries.some((entry) => !entry.seen)
+  const data = Object.values(total.data).reduce((sum, amount) => sum + amount, 0)
+  const rest = earningsParts(total).filter(({ key }) => key !== 'bits' && !key.startsWith('data-'))
   return (
-    <Panel title={texts.ui.log.title} className="farm-log">
-      <div className="log-body" role="log" onPointerEnter={onSeen} onFocus={onSeen}>
-        <p className={`log-total-line numeric ${unseen ? 'log-unseen' : ''}`}>
-          {earningsParts(total).map((part) => (
-            <span key={part.key}>{part.text}</span>
-          ))}
-          <span className="log-scope muted">{texts.ui.log.session}</span>
-        </p>
-        {session.entries.length ? (
-          <ul className="log-entries">
-            {session.entries.map((entry) => (
-              <li key={entry.id} className={entry.seen ? '' : 'log-new'}>
-                <span className="log-label">
-                  {entry.away ? texts.ui.log.away : new Date(entry.at).toLocaleTimeString('pt-BR')}
-                </span>
-                <span className="log-earned">
-                  {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
-                  {entry.victories > 0 || entry.bossVictories > 0
-                    ? earningsParts(entry)
-                        .map((part) => part.text)
-                        .join(' · ')
-                    : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">{texts.ui.log.empty}</p>
-        )}
-      </div>
-    </Panel>
+    <button
+      type="button"
+      className={`earnings ${unseen ? 'earnings-unseen' : ''}`}
+      aria-label={texts.ui.log.open}
+      onClick={() => onOpen('log')}
+    >
+      <ArtIcon name="log" size={36} />
+      <span className="earnings-text">
+        <span className="earnings-main numeric">
+          +{formatNumber(total.bits)} {texts.ui.resources.bits.toLowerCase()}
+          {data > 0 ? ` · +${formatNumber(data)} ${texts.ui.resources.data}` : ''}
+        </span>
+        <span className="earnings-sub">
+          {rest.map(({ text }) => text).join(' · ')} {texts.ui.log.session}
+        </span>
+      </span>
+    </button>
   )
 }
 
-export function IncubatorPanel(props: { state: GameState; now: number; act: Act; api: Api }) {
-  const { state, now, act, api } = props
+/** The farm log's entries, newest first, each lit until the player closes the log. */
+export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () => void }) {
+  // Closing the log is what marks the entries seen, so they stay lit while it is open.
+  useEffect(() => onSeen, [onSeen])
+  return (
+    <div className="log-body" role="log">
+      <p className="log-total-line numeric">
+        {earningsParts(session.total).map((part) => (
+          <span key={part.key}>{part.text}</span>
+        ))}
+        <span className="log-scope">{texts.ui.log.session}</span>
+      </p>
+      {session.entries.length ? (
+        <ul className="log-entries">
+          {session.entries.map((entry) => (
+            <li key={entry.id} className={entry.seen ? '' : 'log-new'}>
+              <span className="log-label">
+                {entry.away ? texts.ui.log.away : new Date(entry.at).toLocaleTimeString('pt-BR')}
+              </span>
+              <span className="log-earned">
+                {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
+                {entry.victories > 0 || entry.bossVictories > 0
+                  ? earningsParts(entry)
+                      .map((part) => part.text)
+                      .join(' · ')
+                  : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">{texts.ui.log.empty}</p>
+      )}
+    </div>
+  )
+}
+
+export function IncubatorPanel(props: {
+  state: GameState
+  now: number
+  act: Act
+  api: Api
+  onOpen: Open
+}) {
+  const { state, now, act, api, onOpen } = props
   const incubator = state.incubator
   return (
     <Panel title={texts.ui.incubator.title} className="incubator-panel">
       {incubator ? (
-        <div className="incubator">
-          <div className="egg-badge">
-            <Portrait species={incubator.line} height={40} />
-            <span className="grade numeric">{incubator.grade}</span>
-            {incubator.upgrade > 0 ? (
-              <span className="numeric muted">+{incubator.upgrade}</span>
-            ) : null}
-          </div>
-          <Bar
-            value={Math.min(now, incubator.readyAt) - incubator.startedAt}
-            max={incubator.readyAt - incubator.startedAt}
-            tone="progress"
-            label={texts.ui.incubator.title}
-          />
+        <div className="incubator-slot">
+          <Portrait species={incubator.line} height={72} />
+          <span className="grade numeric">
+            {incubator.grade}
+            {incubator.upgrade > 0 ? ` +${incubator.upgrade}` : ''}
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="incubator-slot incubator-vacant"
+          aria-label={texts.ui.nav.eggs}
+          onClick={() => onOpen('eggs')}
+        >
+          <ArtIcon name="egg" size={64} />
+        </button>
+      )}
+      {incubator ? (
+        <div className="incubator-status">
           {now >= incubator.readyAt ? (
             <button
               className="button button-primary"
               type="button"
               onClick={() => act(async () => (await api.collectHatch()).state)}
             >
-              <Icon name="egg" />
               {texts.ui.incubator.collect}
             </button>
           ) : (
-            <div className="incubator-row">
-              <span className="numeric">
+            <>
+              <p className="incubator-left numeric">
                 {fill(texts.ui.incubator.left, { time: formatDuration(incubator.readyAt - now) })}
-              </span>
+              </p>
+              <Bar
+                value={Math.min(now, incubator.readyAt) - incubator.startedAt}
+                max={incubator.readyAt - incubator.startedAt}
+                tone="progress"
+                label={texts.ui.incubator.title}
+              />
               <button
-                className="button button-small"
+                className="button button-small button-quiet"
                 type="button"
                 onClick={() => act(() => api.cancelIncubation())}
               >
                 {texts.ui.incubator.cancel}
               </button>
-            </div>
+            </>
           )}
         </div>
       ) : (
-        <p className="muted">{texts.ui.incubator.empty}</p>
+        <p className="incubator-empty muted">{texts.ui.incubator.empty}</p>
       )}
     </Panel>
   )
 }
 
-export function PotionsPanel(props: { state: GameState; act: Act; api: Api }) {
+export function PotionsControl(props: { state: GameState; act: Act; api: Api }) {
   const { state, act, api } = props
   const [threshold, setThreshold] = useState(state.account.potionThreshold)
+  const sliderId = useId()
   useEffect(() => setThreshold(state.account.potionThreshold), [state.account.potionThreshold])
   const save = () => {
     if (threshold !== state.account.potionThreshold)
       void act(() => api.setPotionThreshold(threshold))
   }
   return (
-    <Panel title={texts.ui.potions.title} className="potions-panel">
-      <label className="potion-threshold">
+    <section className="potions" aria-label={texts.ui.potions.title}>
+      <label className="potion-threshold" htmlFor={sliderId}>
+        <ArtIcon name="potion" size={28} />
         <span>{fill(texts.ui.potions.threshold, { value: threshold })}</span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={threshold}
-          onChange={(event) => setThreshold(Number(event.target.value))}
-          onPointerUp={save}
-          onKeyUp={save}
-        />
       </label>
-      <div className="incubator-row">
-        <span className="muted">{fill(texts.ui.potions.price, { price: POTION_PRICE })}</span>
-        <span className="potion-buy">
-          {(
-            [
-              [1, texts.ui.potions.buyOne],
-              [10, texts.ui.potions.buy],
-            ] as const
-          ).map(([quantity, label]) => (
-            <button
-              key={quantity}
-              className="button button-small"
-              type="button"
-              disabled={state.account.bits < POTION_PRICE * quantity}
-              onClick={() => act(() => api.buyPotions(quantity))}
-            >
-              {label}
-            </button>
-          ))}
-        </span>
+      <input
+        id={sliderId}
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={threshold}
+        onChange={(event) => setThreshold(Number(event.target.value))}
+        onPointerUp={save}
+        onKeyUp={save}
+      />
+      <div className="potion-buy">
+        {(
+          [
+            [1, texts.ui.potions.buyOne],
+            [10, texts.ui.potions.buy],
+          ] as const
+        ).map(([quantity, label]) => (
+          <button
+            key={quantity}
+            className="button button-small"
+            type="button"
+            disabled={state.account.bits < POTION_PRICE * quantity}
+            onClick={() => act(() => api.buyPotions(quantity))}
+          >
+            {label}
+          </button>
+        ))}
+        <span className="muted small">{fill(texts.ui.potions.price, { price: POTION_PRICE })}</span>
       </div>
-    </Panel>
+    </section>
   )
 }
 
-/** The one call to action that matters now, in the Digivice's alert style. */
-export function NextActionPanel(props: {
-  action: NextAction
-  onGo: (screen: ScreenId) => void
-  act: Act
-  api: Api
-}) {
-  const { action, onGo, act, api } = props
+/** The one thing worth doing now, over the battle; nothing shows while the farm just runs. */
+export function NextCallout(props: { action: NextAction; onOpen: Open; act: Act; api: Api }) {
+  const { action, onOpen, act, api } = props
+  if (action.kind === 'nothing') return null
   const message = (() => {
     switch (action.kind) {
       case 'collect':
@@ -430,8 +358,6 @@ export function NextActionPanel(props: {
         return fill(texts.ui.next.exchange, { line: texts.species[action.line] ?? '' })
       case 'incubate':
         return texts.ui.next.incubate
-      case 'nothing':
-        return texts.ui.next.nothing
       default: {
         const unknown: never = action
         throw new Error(`Unknown action ${JSON.stringify(unknown)}`)
@@ -440,22 +366,182 @@ export function NextActionPanel(props: {
   })()
   const go = () => {
     if (action.kind === 'collect') void act(async () => (await api.collectHatch()).state)
-    else if (action.kind === 'resume') onGo('maps')
-    else if (action.kind === 'exchange' || action.kind === 'incubate') onGo('eggs')
+    else if (action.kind === 'resume') onOpen('maps')
+    else onOpen('eggs')
   }
   return (
-    <Panel
-      title={texts.ui.next.title}
-      className={`next-panel ${action.kind === 'nothing' ? '' : 'next-alert'}`}
+    <div className="next-callout" role="status">
+      <span>{message}</span>
+      <button className="button button-primary button-small" type="button" onClick={go}>
+        {texts.ui.next.go}
+      </button>
+    </div>
+  )
+}
+
+/**
+ * A Digimon on its light rectangle, framed by its affinity: level, name, portrait, HP, XP and
+ * attributes. The fan wraps it in a button; the sheet shows it as is.
+ */
+export function DigimonFace({
+  digimon,
+  artHeight = 92,
+}: {
+  digimon: DigimonView
+  artHeight?: number
+}) {
+  const species = world.species[digimon.species]
+  const stats = species
+    ? naturalStats({ ...species, level: digimon.level, size: digimon.size })
+    : null
+  const name = texts.species[digimon.species] ?? digimon.species
+  const fallen = digimon.hp === 0
+  const toNext = experienceToNext(digimon.level)
+  return (
+    <>
+      <span className="member-head">
+        <span className="member-level numeric">
+          {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
+        </span>
+        <span className="member-name">{name}</span>
+        <span className="member-affinity">
+          {species ? texts.ui.collection.affinity[species.affinity] : ''}
+        </span>
+      </span>
+      <span className="member-art">
+        <span className="member-size numeric">{digimon.size}%</span>
+        <Portrait species={digimon.species} height={artHeight} animate={!fallen} />
+      </span>
+      <span className="member-meter">
+        <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
+        <Bar
+          value={digimon.hp}
+          max={digimon.maxHp}
+          label={fill(texts.ui.team.hp, { species: name })}
+        />
+        <span className="numeric">
+          {fallen
+            ? texts.ui.team.fallen
+            : `${formatNumber(digimon.hp)}/${formatNumber(digimon.maxHp)}`}
+        </span>
+      </span>
+      <span className="member-meter">
+        <span className="member-meter-label">{texts.ui.tamer.xp}</span>
+        <Bar
+          value={digimon.xp}
+          max={toNext}
+          tone="xp"
+          label={fill(texts.ui.team.xp, { species: name })}
+        />
+        <span className="numeric">{Math.floor((digimon.xp / toNext) * 100)}%</span>
+      </span>
+      {stats ? (
+        <span className="member-stats">
+          {(['atk', 'ski', 'def'] as const).map((stat) => (
+            <span key={stat}>
+              {texts.ui.collection.statNames[stat]}
+              <span className="numeric">{formatNumber(stats[stat])}</span>
+            </span>
+          ))}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+// The frame of a Digimon tells its affinity at a glance.
+function affinityOf(digimon: Pick<DigimonView, 'species'>) {
+  return world.species[digimon.species]?.affinity ?? 'free'
+}
+
+function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open }) {
+  const name = texts.species[digimon.species] ?? digimon.species
+  return (
+    <button
+      type="button"
+      className={`member ${digimon.hp === 0 ? 'member-fallen' : ''}`}
+      data-affinity={affinityOf(digimon)}
+      aria-label={fill(texts.ui.dock.open, { species: name })}
+      onClick={() => onOpen('team', digimon.id)}
     >
-      <div className="next-row">
-        <p>{message}</p>
-        {action.kind === 'nothing' ? null : (
-          <button className="button button-primary button-small" type="button" onClick={go}>
-            {texts.ui.next.go}
+      <DigimonFace digimon={digimon} />
+    </button>
+  )
+}
+
+/**
+ * The team in play, fanned in front of the player; a Digimon opens the team panel on its sheet.
+ * Editar sets the skill order, Trocar swaps who plays.
+ */
+export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) {
+  const titleId = useId()
+  const slots = [0, 1, 2].map((index) => {
+    const id = state.farm.team[index]
+    return id ? state.digimon.find((each) => each.id === id) : undefined
+  })
+  return (
+    <section className="dock" aria-labelledby={titleId}>
+      <h2 className="visually-hidden" id={titleId}>
+        {texts.ui.team.title}
+      </h2>
+      <ol className="fan">
+        {slots.map((digimon, index) => (
+          <li
+            key={digimon?.id ?? `vacant-${index}`}
+            className="fan-slot"
+            style={{ '--slot': index } as CSSProperties}
+          >
+            {digimon ? (
+              <TeamMember digimon={digimon} onOpen={onOpen} />
+            ) : (
+              <button
+                type="button"
+                className="member member-vacant"
+                aria-label={texts.ui.dock.vacant}
+                onClick={() => onOpen('swap')}
+              >
+                <span>{texts.ui.team.empty}</span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+      <div className="dock-side">
+        <div className="dock-actions">
+          <button type="button" className="button dock-action" onClick={() => onOpen('order')}>
+            <ArtIcon name="edit" size={36} />
+            {texts.ui.dock.edit}
           </button>
-        )}
+          <button type="button" className="button dock-action" onClick={() => onOpen('swap')}>
+            <ArtIcon name="swap" size={36} />
+            {texts.ui.dock.swap}
+          </button>
+        </div>
       </div>
-    </Panel>
+    </section>
+  )
+}
+
+/** The right column, held for the chat that comes after the alpha. */
+export function ChatPanel() {
+  return (
+    <section className="panel chat-panel" aria-label={texts.ui.chat.title}>
+      <header className="chat-head">
+        <ArtIcon name="chat" size={36} />
+        <h2>{texts.ui.chat.title}</h2>
+        <span className="chat-soon">{texts.ui.chat.soon}</span>
+      </header>
+      <p className="chat-hint">{texts.ui.chat.hint}</p>
+    </section>
+  )
+}
+
+/** A text action in the top bar, for the rare doors: credits and leaving. */
+export function TopLink(props: { label: string; icon?: 'logout'; onClick: () => void }) {
+  return (
+    <button type="button" className="top-link" onClick={props.onClick}>
+      {props.icon ? <Icon name={props.icon} size={16} /> : null}
+      {props.label}
+    </button>
   )
 }

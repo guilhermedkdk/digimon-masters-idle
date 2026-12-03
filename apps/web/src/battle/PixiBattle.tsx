@@ -8,13 +8,16 @@ import { frameAt, type Mark } from './staging'
 const MAX_FPS = 30
 const FLOATS = 12
 
-// Floor tint per map, from its biome.
+// Felt tint per map, from its biome.
 const FLOOR: Record<string, number> = {
-  forest: 0x39d98a,
-  wind: 0x5ad1ff,
-  earth: 0xffb65a,
-  cave: 0xb98aff,
+  forest: 0x3fbf6a,
+  wind: 0x4aa8e8,
+  earth: 0xd99a4a,
+  cave: 0x9a7ae0,
 }
+const FLOOR_DEFAULT = 0x6fa0c8
+// The table's dark well, under every bar the canvas draws.
+const TRACK = 0x141c26
 
 const cache = createSpriteCache<Texture>({
   load: (url) => Assets.load<Texture>(url),
@@ -59,15 +62,17 @@ const SPOTS: Record<'ally' | 'enemy', [number, number][]> = {
   ],
 }
 
-const FLOAT_COLOR = { damage: 0xff7a88, heal: 0x6dffa8, shield: 0x5ad1ff } as const
+// Numbers stay white; the outline tells damage, heal and shield apart.
+const FLOAT_STROKE = { damage: 0xd7262e, heal: 0x2e9e4f, shield: 0x1e6fd9 } as const
+const FLOAT_FONT = 'Saira Condensed'
 
 const MARK_COLOR: Record<Mark, number> = {
-  buff: 0x4fe08a,
-  debuff: 0xff5f73,
-  shield: 0x5ad1ff,
-  control: 0xffd23f,
-  dot: 0xb98aff,
-  conversion: 0xff8a3d,
+  buff: 0x4fd98a,
+  debuff: 0xff5f6d,
+  shield: 0x3d8bfd,
+  control: 0xf2c230,
+  dot: 0x9a6ad6,
+  conversion: 0xf0883e,
 }
 
 // A 6px glyph per running effect, so each reads by shape as well as by color.
@@ -81,23 +86,22 @@ function drawMark(graphics: Graphics, mark: Mark, x: number, y: number) {
   graphics.fill({ color })
 }
 
+// The field printed on the felt: a tinted patch in the map's colour inside a faint white ring.
 function drawFloor(floor: Graphics, width: number, height: number, tint: number) {
   floor.clear()
-  const step = Math.max(28, Math.round(width / 18))
-  // An isometric grid: two families of diagonal lines across the stage.
-  for (let x = -height * 2; x < width + height * 2; x += step) {
-    floor.moveTo(x, height).lineTo(x + height * 2, 0)
-    floor.moveTo(x, 0).lineTo(x + height * 2, height)
-  }
-  floor.stroke({ width: 1, color: tint, alpha: 0.12 })
-  floor.ellipse(width * 0.5, height * 0.68, width * 0.42, height * 0.26)
-  floor.stroke({ width: 2, color: tint, alpha: 0.25 })
+  const cx = width * 0.5
+  const cy = height * 0.66
+  floor.ellipse(cx, cy, width * 0.46, height * 0.34).fill({ color: tint, alpha: 0.1 })
+  floor.ellipse(cx, cy, width * 0.36, height * 0.25).fill({ color: tint, alpha: 0.22 })
+  floor
+    .ellipse(cx, cy, width * 0.47, height * 0.35)
+    .stroke({ width: 2, color: 0xffffff, alpha: 0.16 })
 }
 
-// The panels' segmented bar rhythm: 7px of fill, then a 1px gap.
+// The energy bar's rhythm: 7px of fill, then a 1px gap.
 function segment(graphics: Graphics, x: number, y: number, width: number, height: number) {
   for (let gap = x + 7; gap < x + width; gap += 8) graphics.rect(gap, y, 1, height)
-  graphics.fill({ color: 0x050a1a })
+  graphics.fill({ color: TRACK })
 }
 
 async function loadStrip(strip: SpriteStrip): Promise<LoadedStrip> {
@@ -138,7 +142,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const current = refs.scene
   if (!ready) return
   const { width, height } = app.screen
-  drawFloor(ready.floor, width, height, FLOOR[current?.map ?? ''] ?? 0x47d4ff)
+  drawFloor(ready.floor, width, height, FLOOR[current?.map ?? ''] ?? FLOOR_DEFAULT)
   for (const text of ready.floats) text.visible = false
   if (!current) {
     ready.energy.clear()
@@ -187,11 +191,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const barWidth = 56
     const ratio = staged.maxHp > 0 ? staged.hp / staged.maxHp : 0
     actor.hp.clear()
-    actor.hp.rect(-barWidth / 2 - 1, top - 1, barWidth + 2, 7).fill({ color: 0x050a1a })
-    actor.hp
-      .rect(-barWidth / 2, top, barWidth * ratio, 5)
-      .fill({ color: ratio < 0.3 ? 0xff5f73 : actor.side === 'ally' ? 0x4fe08a : 0xffb627 })
-    segment(actor.hp, -barWidth / 2, top, barWidth, 5)
+    actor.hp.roundRect(-barWidth / 2 - 1, top - 1, barWidth + 2, 8, 4).fill({ color: TRACK })
+    if (ratio > 0)
+      actor.hp
+        .roundRect(-barWidth / 2, top, Math.max(6, barWidth * ratio), 6, 3)
+        .fill({ color: ratio < 0.3 ? 0xff5f6d : actor.side === 'ally' ? 0x4fd98a : 0xf2c230 })
     staged.marks.forEach((mark, index) => {
       drawMark(actor.hp, mark, -barWidth / 2 + index * 9, top + 8)
     })
@@ -203,7 +207,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
         if (!text) return
         text.visible = true
         text.text = `${float.kind === 'damage' ? '-' : '+'}${float.amount}`
-        text.style.fill = FLOAT_COLOR[float.kind]
+        // A new stroke rasterizes the text again, so it only changes with the kind.
+        if (text.label !== float.kind) {
+          text.label = float.kind
+          text.style.stroke = { color: FLOAT_STROKE[float.kind], width: 5 }
+        }
         text.alpha = 1 - float.age / 900
         text.position.set(x + index * 12, y + top - 6 - float.age / 30)
       })
@@ -213,17 +221,20 @@ function drawFrame(app: Application, refs: FrameRefs) {
   energy.clear()
   if (current.mode === 'boss') {
     const drawBar = (x: number, value: number, color: number) => {
-      energy.rect(x, 12, 160, 10).fill({ color: 0x050a1a }).stroke({ width: 1, color: 0x22407a })
+      energy
+        .roundRect(x, 12, 160, 10, 3)
+        .fill({ color: TRACK })
+        .stroke({ width: 1, color: 0x3a4a5c })
       energy.rect(x + 1, 13, 158 * Math.min(1, value / 1000), 8).fill({ color })
       segment(energy, x + 1, 13, 158, 8)
     }
-    drawBar(12, frame.energy.enemy, 0xff8a3d)
-    drawBar(width - 172, frame.energy.ally, 0xffd23f)
+    drawBar(12, frame.energy.enemy, 0xf0883e)
+    drawBar(width - 172, frame.energy.ally, 0xf2c230)
   }
 }
 
 /** The battle display, drawn with PixiJS from the scene's log on the server clock. */
-export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => {
+export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
   const host = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const layers = useRef<Layers | null>(null)
@@ -246,62 +257,66 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
       if (document.visibilityState === 'hidden') app.ticker.stop()
       else app.ticker.start()
     }
-    // resizeTo only follows window resizes; opening a screen shrinks the stage without one.
+    // resizeTo only follows window resizes; opening a screen shrinks the field without one.
     const observer = new ResizeObserver(() => appRef.current?.queueResize())
     observer.observe(element)
 
-    void app
-      .init({
+    // The canvas text rasterizes once, so its face has to be loaded before the floats exist.
+    const font = document.fonts.load(`800 24px "${FLOAT_FONT}"`).catch(() => [])
+    void Promise.all([
+      app.init({
         resizeTo: element,
         backgroundAlpha: 0,
         antialias: true,
         autoDensity: true,
         resolution: window.devicePixelRatio,
-      })
-      .then(() => {
-        if (disposed) {
-          app.destroy(true)
-          return
-        }
-        element.appendChild(app.canvas)
-        app.ticker.maxFPS = MAX_FPS
-        const floor = new Graphics()
-        const actors = new Container()
-        actors.sortableChildren = true
-        const overlay = new Container()
-        const floats = Array.from({ length: FLOATS }, () => {
-          const text = new Text({
-            text: '',
-            style: {
-              fontFamily: 'Chakra Petch',
-              fontSize: 18,
-              fontWeight: '600',
-              fill: 0xffffff,
-              stroke: { color: 0x050a1a, width: 4 },
-            },
-          })
-          text.anchor.set(0.5, 1)
-          text.visible = false
-          overlay.addChild(text)
-          return text
+      }),
+      font,
+    ]).then(() => {
+      if (disposed) {
+        app.destroy(true)
+        return
+      }
+      element.appendChild(app.canvas)
+      app.ticker.maxFPS = MAX_FPS
+      const floor = new Graphics()
+      const actors = new Container()
+      actors.sortableChildren = true
+      const overlay = new Container()
+      const floats = Array.from({ length: FLOATS }, () => {
+        const text = new Text({
+          text: '',
+          style: {
+            fontFamily: FLOAT_FONT,
+            fontSize: 24,
+            fontWeight: '800',
+            fill: 0xffffff,
+            stroke: { color: FLOAT_STROKE.damage, width: 5 },
+          },
         })
-        const energy = new Graphics()
-        overlay.addChild(energy)
-        app.stage.addChild(floor, actors, overlay)
-        layers.current = { floor, actors, floats, energy }
-        appRef.current = app
-        setReady(true)
-        app.ticker.add(() =>
-          drawFrame(app, {
-            layers: layers.current,
-            scene: sceneRef.current,
-            actors: actorsRef.current,
-            ended,
-            callbacks: callbacks.current,
-          }),
-        )
-        document.addEventListener('visibilitychange', onVisibility)
+        text.label = 'damage'
+        text.anchor.set(0.5, 1)
+        text.visible = false
+        overlay.addChild(text)
+        return text
       })
+      const energy = new Graphics()
+      overlay.addChild(energy)
+      app.stage.addChild(floor, actors, overlay)
+      layers.current = { floor, actors, floats, energy }
+      appRef.current = app
+      setReady(true)
+      app.ticker.add(() =>
+        drawFrame(app, {
+          layers: layers.current,
+          scene: sceneRef.current,
+          actors: actorsRef.current,
+          ended,
+          callbacks: callbacks.current,
+        }),
+      )
+      document.addEventListener('visibilitychange', onVisibility)
+    })
 
     return () => {
       disposed = true
@@ -391,5 +406,5 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, compact }) => 
     }
   }, [sceneKey, ready])
 
-  return <div className={`battle-canvas ${compact ? 'battle-compact' : ''}`} ref={host} />
+  return <div className="battle-canvas" ref={host} />
 }

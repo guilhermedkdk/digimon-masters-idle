@@ -1,4 +1,4 @@
-import { fill, texts, world } from '@dmi/content'
+import { fill, type IconArt, texts, world } from '@dmi/content'
 import type { BattleLog } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -11,18 +11,18 @@ import {
   farmScene,
   nextAction,
 } from '../battle/scene'
-import { Icon, type IconName } from '../ui'
+import { ArtIcon } from '../ui'
 import {
-  FarmLog,
+  ChatPanel,
   IncubatorPanel,
-  NextActionPanel,
-  PhoneStrip,
-  PotionsPanel,
-  ResourcesPanel,
+  NextCallout,
+  ResourceBar,
+  SessionEarnings,
   TamerPanel,
-  TeamPanel,
+  TeamDock,
+  TopLink,
 } from './panels'
-import { type ScreenId, Screens } from './screens'
+import { type Open, type ScreenId, Screens } from './screens'
 
 const POLL_MS = 30_000
 const AFTER_BATTLE_MS = 800
@@ -31,26 +31,27 @@ const RETRY_MS = 4000
 const BOSS_RESULT_MS = 2500
 
 const RESULT_CLASS = {
-  victory: 'lit',
-  defeat: 'error',
-  impasse: 'muted',
+  victory: 'stamp',
+  defeat: 'stamp stamp-defeat',
+  impasse: 'stamp stamp-quiet',
 } as const satisfies Record<BattleLog['outcome'], string>
 
 /** Runs a request and hands back the new state, or the player-facing reason it was refused. */
 export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
 
-const NAV: { id: ScreenId; icon: IconName }[] = [
-  { id: 'team', icon: 'team' },
-  { id: 'collection', icon: 'collection' },
-  { id: 'eggs', icon: 'egg' },
-  { id: 'tamers', icon: 'tamer' },
-  { id: 'maps', icon: 'maps' },
-  { id: 'credits', icon: 'credits' },
+const MENU: { id: ScreenId; icon: IconArt; label: string }[] = [
+  { id: 'team', icon: 'team', label: texts.ui.nav.team },
+  { id: 'eggs', icon: 'eggs', label: texts.ui.nav.eggs },
+  { id: 'maps', icon: 'maps', label: texts.ui.nav.maps },
+  { id: 'collection', icon: 'collection', label: texts.ui.nav.collection },
+  { id: 'items', icon: 'items', label: texts.ui.nav.items },
+  { id: 'tamers', icon: 'tamers', label: texts.ui.nav.tamers },
 ]
 
 /**
- * The game screen. The farm battle stays on screen whatever the player opens; every action
- * returns the new state, which replaces the old one.
+ * The game screen: a table with the battle on its field and the team in front of the player.
+ * Whatever the player opens rises over the lower half while the battle keeps running above it;
+ * every action returns the new state, which replaces the old one.
  */
 export function Game(props: {
   api: Api
@@ -64,7 +65,7 @@ export function Game(props: {
   const [session, setSession] = useState(() =>
     addVisit(EMPTY_SESSION, props.initial, { away: true }),
   )
-  const [screen, setScreen] = useState<ScreenId | null>(null)
+  const [open, setOpen] = useState<{ screen: ScreenId; focus?: string | undefined } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [, setTick] = useState(0)
 
@@ -167,70 +168,79 @@ export function Game(props: {
     )
   }, [])
 
+  const onOpen: Open = useCallback((screen, focus) => setOpen({ screen, focus }), [])
+  const toggle = (screen: ScreenId) => setOpen(open?.screen === screen ? null : { screen })
+
+  const logout = async () => {
+    const done = await run(async () => {
+      await api.logout()
+      return true
+    })
+    if (done) onSignedOut()
+  }
+
   const now = serverNow()
   const next = nextAction(state, now)
+  const badge: Partial<Record<ScreenId, boolean>> = {
+    // A hatched egg is collected in the incubator panel, not on the Eggs screen.
+    eggs: next.kind === 'exchange' || next.kind === 'incubate',
+    maps: next.kind === 'resume',
+  }
   const mapName = texts.maps[scene?.map ?? state.farm.map] ?? ''
   const mapDef = world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
 
   return (
-    <div className="game">
-      <header className="game-header">
+    <div className={`game ${open ? 'game-open' : ''}`}>
+      <header className="game-top">
         <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
-        <nav className="game-nav" aria-label={texts.gameTitle}>
-          {NAV.map(({ id, icon }) => (
-            <button
-              key={id}
-              type="button"
-              className="nav-tile"
-              aria-pressed={screen === id}
-              onClick={() => setScreen(screen === id ? null : id)}
-            >
-              <Icon name={icon} size={22} />
-              <span>{texts.ui.nav[id]}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className="nav-tile"
-            onClick={async () => {
-              const done = await run(async () => {
-                await api.logout()
-                return true
-              })
-              if (done) onSignedOut()
-            }}
-          >
-            <Icon name="logout" size={22} />
-            <span>{texts.ui.nav.logout}</span>
-          </button>
-        </nav>
+        <SessionEarnings session={session} onOpen={onOpen} />
+        <ResourceBar state={state} />
+        <span className="top-links">
+          <TopLink label={texts.ui.nav.credits} onClick={() => toggle('credits')} />
+          <TopLink label={texts.ui.nav.logout} icon="logout" onClick={() => void logout()} />
+        </span>
       </header>
 
       <aside className="game-left">
         <TamerPanel state={state} />
-        <ResourcesPanel state={state} />
-        <TeamPanel state={state} />
+        <nav className="game-menu" aria-label={texts.ui.nav.menu}>
+          {MENU.map(({ id, icon, label }) => (
+            <button
+              key={id}
+              type="button"
+              className="menu-button"
+              aria-pressed={open?.screen === id}
+              onClick={() => toggle(id)}
+            >
+              <ArtIcon name={icon} size={56} />
+              <span>{label}</span>
+              {badge[id] ? <span className="menu-badge" aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </nav>
+        <IncubatorPanel state={state} now={now} act={act} api={api} onOpen={onOpen} />
       </aside>
 
       <main className="game-center">
-        <section className={`stage ${screen ? 'stage-compact' : ''}`} aria-label={mapName}>
-          <div className="stage-tab">
-            <span className="stage-map">
+        <section className="stage" aria-label={mapName}>
+          <div className="stage-head">
+            <h2 className="stage-map">
               {scene?.mode === 'boss' ? `${texts.ui.battle.boss} · ${mapName}` : mapName}
-            </span>
+            </h2>
             {mapDef ? (
               <span className="chip numeric">{fill(texts.ui.battle.levels, mapDef.levels)}</span>
             ) : null}
             <span className="chip">
               {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
             </span>
+            <NextCallout action={next} onOpen={onOpen} act={act} api={api} />
           </div>
           <div className="stage-view">
-            <Battle scene={scene} serverNow={serverNow} onEnd={onEnd} compact={screen !== null} />
+            <Battle scene={scene} serverNow={serverNow} onEnd={onEnd} />
             {!scene && state.farm.status === 'stopped' ? (
               <div className="stage-idle">
-                <p>{texts.ui.battle.stoppedHint}</p>
-                <button className="button" type="button" onClick={() => setScreen('maps')}>
+                <p className="stage-hint">{texts.ui.battle.stoppedHint}</p>
+                <button className="button" type="button" onClick={() => onOpen('maps')}>
                   {texts.ui.battle.resume}
                 </button>
               </div>
@@ -244,34 +254,35 @@ export function Game(props: {
             ) : null}
           </div>
         </section>
-        <PhoneStrip state={state} />
 
-        {error ? (
-          <p className="game-error error" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        {screen ? (
+        {open ? (
           <Screens
-            key={screen}
-            screen={screen}
+            key={`${open.screen}-${open.focus ?? ''}`}
+            screen={open.screen}
+            focus={open.focus}
+            session={session}
+            onSeen={markSeen}
             state={state}
             api={api}
             act={act}
             run={run}
             now={now}
-            onClose={() => setScreen(null)}
+            onOpen={onOpen}
+            onClose={() => setOpen(null)}
           />
         ) : (
-          <FarmLog session={session} onSeen={markSeen} />
+          <TeamDock state={state} onOpen={onOpen} />
         )}
+
+        {error ? (
+          <p className="game-error" role="alert">
+            {error}
+          </p>
+        ) : null}
       </main>
 
-      <aside className="game-right">
-        <NextActionPanel action={next} onGo={(target) => setScreen(target)} act={act} api={api} />
-        <IncubatorPanel state={state} now={now} act={act} api={api} />
-        <PotionsPanel state={state} act={act} api={api} />
+      <aside className="game-chat">
+        <ChatPanel />
       </aside>
     </div>
   )

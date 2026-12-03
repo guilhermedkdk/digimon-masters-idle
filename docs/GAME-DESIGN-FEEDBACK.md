@@ -191,6 +191,24 @@ Cada item segue este formato:
   debuff, inclusive DoT (Lacunas, Matt e o DoT).
 - **Pergunta:** o bônus de Matt vale para o DoT?
 
+### DEV-11 · Várias equipes salvas e o deploy de uma delas
+
+- **Origem:** redesenho visual da tela do jogo (`feat/visual-mesa`), 2026-12-02.
+- **O que acontece:** na revisão do layout, o responsável pediu um botão de equipes onde o jogador
+  monta várias equipes e faz o deploy de uma delas no farm, além de poder passar pelos Digimon que tem
+  quando passam de três. Isso é regra de jogo, não só tela.
+- **O que o GDD diz:** nada sobre mais de uma equipe por conta.
+- **O que o jogo faz hoje:** uma equipe só, de até três Digimon. A base da tela mostra os três em
+  campo; "Trocar" escolhe quem joga e "Editar" muda a ordem das skills.
+- **Pergunta:** a conta pode guardar várias equipes? Quantas? Trocar a equipe em campo tem custo,
+  espera ou restrição (no meio do farm, longe do Hub, com Digimon caído)? O HP e o progresso do farm
+  ficam com a equipe ou com cada Digimon?
+- **Sugestão do desenvolvimento:** equipes salvas como atalhos de escalação, sem custo, trocadas só
+  entre batalhas, com o HP preso a cada Digimon como hoje.
+- **Resposta:** 0.45, INV9 e INV14. Os presets guardam os Digimon, a formação, a ordem de skills, o
+  Tamer e a poção, e só se aplicam fora de combate. A quantidade fica com a interface. Entra na fase 8,
+  e o item fecha no PR dela.
+
 ## Encerrados
 
 Nenhum ainda.

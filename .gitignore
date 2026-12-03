@@ -15,3 +15,7 @@ coverage/
 
 # Screenshots taken for the design review, rebuilt on each review
 apps/web/.impeccable/review/
+
+# Impeccable working files: the mocks shown to pick a direction and the live question server
+apps/web/.impeccable/mocks/
+apps/web/.impeccable/questions/

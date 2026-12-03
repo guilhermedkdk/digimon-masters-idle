@@ -1,52 +1,38 @@
-import { sprites } from '@dmi/content'
-import arrowLeft from 'pixelarticons/svg/arrow-left.svg?url'
-import bookOpen from 'pixelarticons/svg/book-open.svg?url'
-import coins from 'pixelarticons/svg/coins.svg?url'
-import gift from 'pixelarticons/svg/gift.svg?url'
-import heart from 'pixelarticons/svg/heart.svg?url'
-import home from 'pixelarticons/svg/home.svg?url'
-import infoBox from 'pixelarticons/svg/info-box.svg?url'
+import { type IconArt, sprites } from '@dmi/content'
+import close from 'pixelarticons/svg/close.svg?url'
 import login from 'pixelarticons/svg/login.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
-import map from 'pixelarticons/svg/map.svg?url'
-import reload from 'pixelarticons/svg/reload.svg?url'
-import shield from 'pixelarticons/svg/shield.svg?url'
-import sword from 'pixelarticons/svg/sword.svg?url'
-import trophy from 'pixelarticons/svg/trophy.svg?url'
-import user from 'pixelarticons/svg/user.svg?url'
-import users from 'pixelarticons/svg/users.svg?url'
-import zap from 'pixelarticons/svg/zap.svg?url'
 import { type CSSProperties, type ReactNode, useId } from 'react'
 
 const ICONS = {
-  back: arrowLeft,
-  collection: bookOpen,
-  bits: coins,
-  egg: gift,
-  potion: heart,
-  hub: home,
-  credits: infoBox,
+  close,
   login,
   logout,
-  maps: map,
-  reload,
-  protection: shield,
-  boss: sword,
-  trophy,
-  tamer: user,
-  team: users,
-  energy: zap,
 } as const
 
 export type IconName = keyof typeof ICONS
 
-/** A pixel icon from pixelarticons, drawn in the current text color. */
+/** A small line glyph from pixelarticons, drawn in the current text color. */
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const style = { '--icon': `url("${ICONS[name]}")`, width: size, height: size } as CSSProperties
   return <span className="icon" style={style} aria-hidden="true" />
 }
 
-/** A Digivice screen: the neon frame with its magenta title tab. */
+/** A painted icon from `pnpm assets`; decorative, so the control beside it carries the name. */
+export function ArtIcon({ name, size = 40 }: { name: IconArt; size?: number }) {
+  return (
+    <img
+      className="art-icon"
+      src={`/icons/${name}.webp`}
+      alt=""
+      width={size}
+      height={size}
+      draggable={false}
+    />
+  )
+}
+
+/** A well on the table: a quiet dark area with a hairline rim and an optional small title. */
 export function Panel(props: { title?: string; className?: string; children: ReactNode }) {
   const id = useId()
   const titleId = props.title ? id : undefined
@@ -62,7 +48,7 @@ export function Panel(props: { title?: string; className?: string; children: Rea
   )
 }
 
-/** A segmented bar; `tone` picks the fill color. */
+/** A bar; `tone` picks the fill color, and HP turns red below 30%. */
 export function Bar(props: {
   value: number
   max: number
@@ -74,12 +60,13 @@ export function Bar(props: {
     props.tone === 'energy' || props.tone === 'progress'
       ? 'var(--energy)'
       : props.tone === 'xp'
-        ? 'var(--cyan)'
+        ? 'var(--xp)'
         : ratio < 0.3
           ? 'var(--hp-low)'
           : 'var(--hp)'
+  // A span, so the bar can sit inside a button.
   return (
-    <div className="bar">
+    <span className="bar">
       <meter
         className="visually-hidden"
         aria-label={props.label}
@@ -88,49 +75,49 @@ export function Bar(props: {
         value={props.value}
       />
       <span style={{ '--ratio': ratio, '--fill': fill } as CSSProperties} />
-    </div>
+    </span>
   )
 }
 
 /**
- * The first idle frame of a species, facing the camera, cut from its sprite strip. `height` is
- * the box it fits in; small Digimon keep their size relative to the big ones up to that box.
+ * A species facing the camera, cut from its idle strip. `height` is the box it fits in; small
+ * Digimon keep their size relative to the big ones up to that box. `animate` plays the idle loop.
  */
-export function Portrait({ species, height = 56 }: { species: string; height?: number }) {
+export function Portrait(props: { species: string; height?: number; animate?: boolean }) {
+  const { species, height = 56, animate = false } = props
   const strip = sprites.species[species]?.se.idle
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
   const scale = Math.min(1, height / strip.frameHeight)
-  return (
-    <span
-      className="sprite"
-      aria-hidden="true"
-      style={{
-        width: Math.round(strip.frameWidth * scale),
-        height: Math.round(strip.frameHeight * scale),
-        backgroundImage: `url("${strip.file}")`,
-        backgroundSize: `${Math.round(strip.frameWidth * strip.frames * scale)}px ${Math.round(strip.frameHeight * scale)}px`,
-        backgroundPosition: '0 0',
-      }}
-    />
-  )
+  return <Strip strip={strip} scale={scale} animate={animate} />
 }
 
-/** The first idle frame of a Tamer. */
+/** A Tamer facing the camera, cut from its idle strip. */
 export function TamerPortrait({ tamer, height = 72 }: { tamer: string; height?: number }) {
   const strip = sprites.tamers[tamer]
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
   const scale = Math.min(1.2, height / strip.frameHeight)
+  return <Strip strip={strip} scale={scale} animate={false} />
+}
+
+function Strip(props: {
+  strip: { file: string; frameWidth: number; frameHeight: number; frames: number; fps: number }
+  scale: number
+  animate: boolean
+}) {
+  const { strip, scale, animate } = props
+  const width = Math.round(strip.frameWidth * scale)
+  const height = Math.round(strip.frameHeight * scale)
+  const style = {
+    width,
+    height,
+    backgroundImage: `url("${strip.file}")`,
+    backgroundSize: `${width * strip.frames}px ${height}px`,
+    '--strip-end': `-${width * strip.frames}px`,
+    '--strip-steps': strip.frames,
+    '--strip-ms': `${Math.round((strip.frames / strip.fps) * 1000)}ms`,
+  } as CSSProperties
   return (
-    <span
-      className="sprite"
-      aria-hidden="true"
-      style={{
-        width: Math.round(strip.frameWidth * scale),
-        height: Math.round(strip.frameHeight * scale),
-        backgroundImage: `url("${strip.file}")`,
-        backgroundSize: `${Math.round(strip.frameWidth * strip.frames * scale)}px ${Math.round(strip.frameHeight * scale)}px`,
-      }}
-    />
+    <span className={`sprite ${animate ? 'sprite-idle' : ''}`} aria-hidden="true" style={style} />
   )
 }
 

@@ -89,6 +89,8 @@ TypeScript, com o estado de cada número (aprovado, candidato ou provisório) ao
   golpe, skill e queda, cada uma uma faixa WebP em `apps/web/public/sprites/`;
 - cada animação recortada pela área comum dos quadros, com a âncora nos pés, e reduzida à escala 0,7;
 - um sprite de Tamer por Tamer, de frente;
+- os ícones pintados da interface, de `assets/icones/`, em WebP de 96 px em `apps/web/public/icons/`,
+  pelo mapa `iconArt` de `packages/content/src/art.ts`;
 - o manifesto em `packages/content/src/sprites.json` (quadros, tamanho, fps, âncora e memória), lido
   pelo `content` como `sprites`. Ele é gerado: fica fora do Biome e nunca é editado à mão.
 
@@ -122,8 +124,10 @@ batalha, experiência, Data, grade ou tamanho; só escolhas.
   o estado novo, que substitui o anterior.
 - O site fala com o servidor só pela interface `Api` (`src/api.ts`): `httpApi` em produção, uma `Api`
   falsa nos testes.
-- PC e celular: três colunas no PC; abaixo de 1080 px, uma coluna com a batalha no topo, uma faixa com
-  HP da equipe, bits e Data logo abaixo e a navegação fixa embaixo.
+- PC e celular, sem scroll na página: no PC, barra de topo, menu e incubadora à esquerda, a batalha no
+  centro com a equipe em leque embaixo, e o chat (reservado) à direita, que some abaixo de 1280 px.
+  Abaixo de 1080 px, uma coluna: batalha, leque e o menu fixo embaixo. Cada tela do menu sobe sobre a
+  metade de baixo do centro, com a batalha encolhida e rodando em cima; só o corpo dela rola.
 - A batalha é um componente injetado no `App` (`Battle`): `PixiBattle` no navegador, um substituto nos
   testes, porque o jsdom não desenha. A cena vem de `battle/scene.ts`: `nextFarmBattle` refaz com a
   mesma semente a batalha que o servidor vai acertar, de farm ou de chefe. A cada quadro, o `PixiBattle` pede a `frameAt` (lógica pura e testada) a pose, o HP, a

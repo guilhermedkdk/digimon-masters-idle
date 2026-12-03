@@ -1,4 +1,4 @@
-export { speciesArt, tamerArt } from './art'
+export { type IconArt, iconArt, speciesArt, tamerArt } from './art'
 export { worldSchema } from './schema'
 export {
   type Animation,

@@ -12,10 +12,12 @@ import {
 } from '@dmi/content'
 import { z } from 'zod'
 import { pickFrames } from './frames'
+import { prepareIcons } from './icons'
 import { prepareStrip, type Strip } from './sheet'
 
-// Prepares the sprites the site loads from the original art in assets/ (docs/ARCHITECTURE.md,
-// Assets). Run it with `pnpm assets` whenever the art or the MVP species change.
+// Prepares the sprites and icons the site loads from the original art in assets/
+// (docs/ARCHITECTURE.md, Assets). Run it with `pnpm assets` whenever the art, the icons or the MVP
+// species change.
 
 const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 const ASSETS = join(ROOT, 'assets')
@@ -171,6 +173,8 @@ async function main() {
   await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)
   const total = Object.values(manifest.species).flatMap((directions) => Object.values(directions))
   console.log(`\n${total.length} species directions, manifest at ${MANIFEST}`)
+
+  await prepareIcons(ASSETS, PUBLIC)
 }
 
 await main()

@@ -7,6 +7,7 @@ export {
   FUSION_BITS,
   POTION_PRICE,
   SECOND_TAMER_LEVEL,
+  SIZE_RANGES,
 } from './balance'
 export { simulateBattle } from './battle'
 export { affinity, mitigation } from './damage'
