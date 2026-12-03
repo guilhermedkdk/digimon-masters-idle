@@ -45,6 +45,16 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 2026-12-03; dela já valem a curva de experiência, os marcos de evolução e as chances de grade (PR #15).
 O resto da 0.45 espera a conformidade, e até lá a SPEC e o código seguem a 0.40.
 
+**Decisões do responsável** (2026-12-03), à espera da ratificação do game design:
+
+- **Poções em sequência.** Entre duas batalhas, cada Digimon vivo abaixo do limiar bebe poções uma
+  atrás da outra, a cada meio segundo, até passar do limiar ou acabar o estoque. Diverge da ECO10 ("uma
+  poção por aliado por intervalo"), porque esperar a batalha seguinte para cada poção é atrito que não
+  serve ao jogador (DEV-20).
+- **O alfa abre as escolhas.** O alfa existe para testar, então o testador começa com o máximo
+  desbloqueado: os oito Tamers ficam disponíveis desde a criação da conta (uma das opções da PROG10).
+  No lançamento, a conta recebe só o Tamer escolhido na criação.
+
 ## Checklist
 
 Cada linha só é marcada quando o teste que a prova existe e passa. O que depende de olhar a tela é
@@ -79,7 +89,16 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Ordem de skills independente da formação, do motor à tela de equipe                                                                                          | 7    | `battle.test.ts` (jogo), `farm.test.ts` (servidor), `App.test.tsx`                                                 |
 | [x] | Fichas aprovadas de 8 Rookie, 8 Champion e 7 Ultimate, quatro duplas iniciais e Jogress com F = 1,5                                                          | 7    | `world.test.ts`, `stats.test.ts`, `sprites.test.ts`                                                                |
 | [x] | Bosses intermitentes no farm, inclusive offline, no lugar do chefe de mapa                                                                                   | 7    | `boss.test.ts` (jogo e servidor), `world.test.ts`, `scene.test.ts`                                                 |
-| [ ] | No ar para os testers do Alfa 1                                                                                                                              | 8    |                                                                                                                    |
+| [ ] | Economia da 0.45: DNA, ovo por DNA e bits, energia, aprimoramento por energia, cinco poções e kit inicial                                                    | 8    |                                                                                                                    |
+| [ ] | Poções em sequência rápida entre as batalhas, até o Digimon passar do limiar (decisão do responsável)                                                        | 8    |                                                                                                                    |
+| [ ] | Ovos: 100 na mochila, reciclagem em energia, favoritos, incubação por grade e eclosão automática                                                             | 8    |                                                                                                                    |
+| [ ] | Progressão: experiência para conta e Tamer por integrante, nível de conta, iniciais no nível 5 e trilhas de marcos                                           | 8    |                                                                                                                    |
+| [ ] | Oito Tamers desde a criação da conta (perfil de teste do alfa)                                                                                               | 8    |                                                                                                                    |
+| [ ] | Farm offline a 50% com cota diária de 6 h, e bosses só online                                                                                                | 8    |                                                                                                                    |
+| [ ] | Hunt de desafio com dois bosses no mapa de recursos                                                                                                          | 8    |                                                                                                                    |
+| [ ] | Equipe com formas distintas, conflito depois da evolução e presets                                                                                           | 8    |                                                                                                                    |
+| [ ] | Recompensas por inimigo calibradas nas metas da 0.45 (provisório)                                                                                            | 8    |                                                                                                                    |
+| [ ] | No ar para os testers do Alfa 1                                                                                                                              | 9    |                                                                                                                    |
 
 ## Conta e acesso
 
@@ -393,7 +412,10 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
 6. **Cliente:** telas em React no PC e no celular, encenação em PixiJS, resumo da volta e créditos.
 7. **Conformidade com o GDD 0.40:** o motor, o conteúdo, o servidor e o cliente nas regras da 0.40;
    o que ela deixa em aberto entra como provisório e vira item em `docs/GAME-DESIGN-FEEDBACK.md`.
-8. **Alfa 1:** hospedagem e os testers jogando.
+8. **Conformidade com o GDD 0.45:** economia, ovos, incubação, progressão, offline, desafio, equipe e
+   presets da 0.41 à 0.45, absorvendo o PR #17; as decisões do responsável de 2026-12-03 (poções em
+   sequência e oito Tamers no alfa); e a calibração provisória das recompensas por inimigo.
+9. **Alfa 1:** hospedagem e os testers jogando.
 
 ## Roteiro depois do MVP
 

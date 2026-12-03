@@ -209,6 +209,121 @@ Cada item segue este formato:
   Tamer e a poção, e só se aplicam fora de combate. A quantidade fica com a interface. Entra na fase 8,
   e o item fecha no PR dela.
 
+### DEV-12 · Famílias de energia
+
+- **Origem:** conferência da 0.43 (PR #14) e fase 8, 2026-12-03.
+- **O que acontece:** o DNA vira energia "da família do ovo" (AQ-O2), e cada tentativa de
+  aprimoramento gasta energia da família do ovo (AQ-O4), mas não existe catálogo de famílias nem
+  mapeamento de espécie para família.
+- **O que o GDD diz:** 12.46, AQ-O2: "Catálogo de famílias e mapeamento por espécie a definir".
+- **O que o jogo faz hoje (fase 8, provisório):** uma energia só, comum a todos os ovos. O DNA de
+  qualquer espécie vira essa energia 1:1, e ela serve a qualquer ovo.
+- **Pergunta:** quais são as famílias e a qual família cada espécie pertence?
+
+### DEV-13 · DNA de inimigo que não é Rookie
+
+- **Origem:** conferência da 0.43 (PR #14), 2026-12-03.
+- **O que acontece:** os selvagens dão DNA "da própria espécie" e 100 DNA viram um ovo "dessa espécie"
+  (AQ-O1), mas ovo sempre choca um Rookie (AQ-O6). O boss intermitente é um Champion (Greymon,
+  Angemon, Growlmon), e a Hunt de desafio tem dois Champion.
+- **O que o GDD diz:** nada sobre DNA de Champion ou Ultimate.
+- **O que o jogo faz hoje (provisório):** inimigo e boss dão DNA da linha, isto é, do Rookie de onde
+  vem a espécie (o Greymon dá DNA de Agumon).
+- **Pergunta:** Champion e Ultimate dão DNA de quê? Existe ovo de Champion?
+
+### DEV-14 · Pontos de partida da progressão
+
+- **Origem:** conferência da 0.43 (PR #14) e fase 8, 2026-12-03.
+- **O que acontece:** a 0.42 deixa em aberto a XP inicial dos iniciais no nível 5, o nível e a XP
+  iniciais da conta e dos Tamers, a XP de quem caiu numa batalha vencida (XP7) e o excedente de nível
+  (XP5).
+- **O que o GDD diz:** 12.46, "níveis iniciais, XP inicial dos starters, [...] elegibilidade de
+  derrotados (XP7), [...] excedentes e precisão ainda exigem regras".
+- **O que o jogo faz hoje (fase 8, provisório):** iniciais no nível 5 com 0 de XP no nível; conta e
+  Tamers no nível 1; quem caiu não ganha XP e não conta no n·x da conta e do Tamer; o excedente passa
+  para o nível seguinte.
+- **Pergunta:** confirmar ou trocar cada um desses pontos.
+
+### DEV-15 · Chip genérico ou por elemento
+
+- **Origem:** conferência da 0.43 (PR #14), 2026-12-03.
+- **O que acontece:** as metas de chip (ECO20 a ECO22: 30/h, 20 por Champion, 90 por Ultimate) falam
+  em chip genérico, e a E9 deixa o chip por elemento como suporte futuro. Até a fase 7, o jogo sorteava
+  entre nove elementos, e juntar 20 do mesmo levava umas nove vezes a meta.
+- **O que o GDD diz:** E9: "chips genéricos inicialmente como direção provável"; ECO20: "Chips
+  genéricos".
+- **O que o jogo faz hoje (fase 8, provisório):** um chip evolutivo genérico. Os chips de elemento que
+  as contas tinham viraram genéricos.
+- **Pergunta:** o MVP fica no chip genérico?
+
+### DEV-16 · Recompensa por inimigo
+
+- **Origem:** fase 8, 2026-12-03.
+- **O que acontece:** as metas por hora (XP8, ECO13, ECO18, ECO20 e ECO23) precisam virar valores por
+  inimigo, e esses valores dependem de quantas vitórias por hora uma equipe faz, que depende das
+  fichas e do PvE.
+- **O que o GDD diz:** XP10 e ECO19: valores por inimigo e probabilidades "a calibrar com PvE".
+- **O que o jogo faz hoje (fase 8, provisório):** valores calibrados pela simulação do motor com as
+  duplas iniciais (Lacunas da SPEC, Recompensa por inimigo).
+- **Pergunta:** quais valores por inimigo o PvE aprova?
+
+### DEV-17 · Farm offline: os detalhes que faltam
+
+- **Origem:** conferência da 0.45 (PR #16) e fase 8, 2026-12-03.
+- **O que acontece:** a PROG18 deixa o horário da renovação diária em aberto, e a contabilização da
+  metade (frações, proteção por sorteio de 50%) é proposta, não regra. O servidor também precisa de
+  uma regra para saber quando o jogador está offline, já que o farm é acertado a cada requisição.
+- **O que o GDD diz:** 12.50, PROG13, PROG14 e PROG18; "precisão, arredondamento, persistência de
+  resíduos e mecanismo aleatório" a definir.
+- **O que o jogo faz hoje (fase 8, provisório):**
+  - offline é o tempo depois de 2 min sem nenhuma requisição da conta, e o cliente aberto pergunta pelo
+    estado a cada batalha;
+  - a cota renova à meia-noite de Brasília;
+  - a metade é arredondada para baixo a cada acerto, e cada chip e proteção sai com 50% de chance.
+- **Pergunta:** horário da renovação, arredondamento e a regra de "offline".
+
+### DEV-18 · Registro e nível de eclosão
+
+- **Origem:** conferência da 0.45 (PR #16), 2026-12-03.
+- **O que acontece:** o nível de eclosão dos ovos que não são iniciais está pendente (AQ-O6, INV10), e
+  o "registro técnico do starter" (grade C sem aprimoramento) também (AQ-O7).
+- **O que o GDD diz:** AQ-O6: "nível de eclosão não inicial a confirmar, mínimo Rookie 1".
+- **O que o jogo faz hoje (fase 8, provisório):** ovo choca no nível 1; inicial nasce com grade C +0.
+- **Pergunta:** nível de eclosão, e se o inicial guarda C +0 como origem.
+
+### DEV-19 · Vaga deixada por conflito de forma
+
+- **Origem:** conferência da 0.45 (PR #16) e fase 8, 2026-12-03.
+- **O que acontece:** a INV13 tira da equipe quem perde o desempate de forma e pede "preservar slots
+  dos demais". A formação do jogo não tem buraco: a equipe é uma lista em ordem de lugar.
+- **O que o GDD diz:** 12.51, INV13.
+- **O que o jogo faz hoje (fase 8, provisório):** quem sai abre a vaga no fim; os de trás sobem uma
+  posição e mantêm a ordem entre si.
+- **Pergunta:** uma vaga no meio da formação é aceitável, ou os de trás sobem?
+
+### DEV-20 · Poções em sequência, decisão do responsável
+
+- **Origem:** decisão do responsável pelo desenvolvimento, 2026-12-03.
+- **O que acontece:** com uma poção por aliado por intervalo (ECO10), um Digimon muito ferido leva
+  várias batalhas para voltar ao limiar e cai antes. Esperar a próxima batalha para cada poção é
+  atrito sem ganho de jogo.
+- **O que o GDD diz:** ECO10: "Uma poção por aliado vivo elegível por intervalo".
+- **O que o jogo faz hoje (fase 8):** no intervalo entre duas batalhas, cada Digimon vivo abaixo do
+  limiar bebe uma poção a cada 0,5 s até passar do limiar ou acabar o estoque. O intervalo dura 3 s ou
+  o tempo da sequência mais longa.
+- **Pergunta:** o game design ratifica a sequência e o passo de 0,5 s?
+
+### DEV-21 · Oito Tamers no alfa e as trilhas
+
+- **Origem:** decisão do responsável pelo desenvolvimento, 2026-12-03.
+- **O que acontece:** o alfa abre as escolhas para teste, e os oito Tamers ficam disponíveis desde a
+  criação da conta (uma das opções da PROG10). Cada Tamer tem a própria trilha até o 100, com 7.000
+  bits, 10 chips e um ovo A (PROG3).
+- **O que o GDD diz:** 12.50, PROG10 deixa o perfil de teste em aberto.
+- **O que o jogo faz hoje (fase 8):** oito Tamers desde a criação; cada um com a sua trilha. No
+  lançamento, a conta recebe só o Tamer escolhido.
+- **Pergunta:** com os oito disponíveis, as oito trilhas valem inteiras no alfa?
+
 ## Encerrados
 
 Nenhum ainda.
