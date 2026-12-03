@@ -1,10 +1,10 @@
 # Projeto Digimon — Game Design Consolidado
 
-**Revisão de transição 0.40 | 01/12/2026**  
+**Revisão de transição 0.43 | 02/12/2026**  
 **Predecessor:** Idle Piece — Game Design Consolidado, revisão 0.5 (25/11/2026).  
 **Nome oficial do novo projeto:** em aberto.  
 **Escopo:** migração da fundação de game design para Digimon; não é um GDD final.
-**Atualização vigente:** 12.44 (D48/D50/D51 aprovados, Paildramon final, Dinobeemon fora do elenco inicial, Jogress F=1,5; detalhes de aquisição/fusão pendentes). H13 ELN e C16/H14 vigentes; quatro duplas iniciais, oito Tamers, Free unilateral. As seções históricas preservam propostas substituídas; em conflito, prevalece a decisão vigente mais recente.
+**Atualização vigente:** 12.49 (ECO27–ECO31, condições econômicas iniciais e armazenamento); 12.48 (ECO18–ECO26, recursos e bosses duplos de desafio); 12.47 (ECO1–ECO17, complemento de economia); 12.46 (XP acumulada, aquisição por DNA, grades D–S, aprimoramento, eclosão, starters e quatro mapas); 12.45 (curva XP=10(N+9)², três progressões e marcos evolutivos, com equivalência corrigida em 12.46); 12.44 mantém D48/D50/D51 aprovados, Paildramon final, Dinobeemon fora do elenco inicial, Jogress F=1,5; detalhes de fusão pendentes. H13 ELN e C16/H14 vigentes; quatro duplas iniciais, oito Tamers, Free unilateral. As seções históricas preservam propostas substituídas; em conflito, prevalece a decisão vigente mais recente.
 
 ## 1. Convenções e histórico
 
@@ -96,12 +96,12 @@ Confirmado: eliminar Raridade dos personagens. Remover categorias Comum/Raro/Len
 
 ### 8.1. Regras confirmadas (Q2–Q15)
 
-- Ovos D, C, B, A, S, SS e SSS: classificação imutável, determina faixa inicial; faixas podem se sobrepor. Não existe bônus direto pela letra, nem reclassificação do item.
+- Ovos D, C, B, A, S, SS e SSS (MVP somente D–S; SS/SSS futuros, 12.46): classificação imutável, determina faixa inicial; faixas podem se sobrepor. Não existe bônus direto pela letra, nem reclassificação do item.
 - Investimento antes da eclosão eleva o limite inferior, preservando o superior. Aprimoramento até +10, quando o tamanho máximo da classe é garantido. D–S: amplitude inicial de 30 pontos percentuais e incremento de 3 pp por aprimoramento; S tem teto 160%. SS e SSS devem ter faixas mais estreitas. Limites exatos e incrementos das sete classes aprovados (Q15).
-- Falha e possibilidade de destruição do ovo devem integrar a visão do MVP para testar funcionamento e frustração; viabilidade técnica poderá ser reavaliada. Falha comum mantém nível. Destruição é possível a partir de uma etapa a definir; os primeiros aprimoramentos não têm chance de destruição. Proteção de ovo pode converter destruição em regressão de um nível. Probabilidades, custos e consumo do item ainda não definidos.
+- Falha e possibilidade de destruição do ovo devem integrar a visão do MVP para testar funcionamento e frustração; viabilidade técnica poderá ser reavaliada. Falha comum mantém nível. Destruição é possível a partir da tentativa para +6; +1 a +5 sem quebra. Proteção converte destruição em regressão de um nível. Probabilidades e custos de energia aprovados em 12.46; regra de consumo da proteção pendente.
 - Tamanho final na escala global de 80% a 180%; multiplicador direto e uniforme de HP, ATK, SKI e DEF naturais: q(s)=s/100, com s expresso em pontos percentuais. Não utilizar lambda nem ponderações diferentes por atributo.
 - Tamanho preservado após evolução; representação visual do tamanho confirmada. Forma atual, nível, tamanho e demais variáveis iguais implicam equivalência mecânica, independentemente da classificação original ou caminho evolutivo.
-- Tamanho após eclosão: preferência por imutabilidade, decisão provisória. Alterações pós-eclosão poderiam esvaziar o incentivo de aprimoramento pré-eclosão.
+- Tamanho após eclosão: permanente (O6 de aquisição, 12.46). Alterações pós-eclosão poderiam esvaziar o incentivo de aprimoramento pré-eclosão.
 - O antigo multiplicador de Qualidade D–S do Idle Piece (0,75–1,25) está descartado. A inspiração em DMO é baseada no relato do usuário, sem verificação externa de suas regras.
 
 ### 8.2. Modelo matemático e propostas de balanceamento
@@ -120,38 +120,38 @@ Faixas aprovadas (Q15; D–S com limites inferiores espaçados aproximadamente 1
 | SS | 150–170 | 160–170 | 170 | 2 |
 | SSS | 170–180 | 175–180 | 180 | 1 |
 
-S e SS se sobrepõem em 150–160; SS e SSS têm somente o ponto 170 em comum. Limites exatos ratificados na revisão 0.8 (Q15). As tabelas de 40/50 pp anteriores ficam arquivadas. Sorteio uniforme confirmado; precisão em aberto. Para tamanhos inteiros inclusivos, média=(L+U)/2, chance de teto=1/(U-L+1). Em +10, resultado determinístico. Cada aprimoramento eleva a média em d_g/2 (1,5 pp em D–S; 1 pp em SS e 0,5 pp em SSS nas faixas aprovadas). Menor ganho marginal nos ovos superiores exige observar custos e risco, ainda não definidos.
+S e SS se sobrepõem em 150–160; SS e SSS têm somente o ponto 170 em comum. Limites exatos ratificados na revisão 0.8 (Q15). As tabelas de 40/50 pp anteriores ficam arquivadas. Sorteio uniforme confirmado; precisão em aberto. Para tamanhos inteiros inclusivos, média=(L+U)/2, chance de teto=1/(U-L+1). Em +10, resultado determinístico. Cada aprimoramento eleva a média em d_g/2 (1,5 pp em D–S; 1 pp em SS e 0,5 pp em SSS nas faixas aprovadas). Menor ganho marginal nos ovos superiores exige observar custos e risco (tabela D–S aprovada em 12.46; SS/SSS futuros).
 
 Conversão confirmada: C_nat(s)=C_nat(100)*s/100 para cada um dos quatro atributos. Ex.: tamanho 180 tem 2,25 vezes os atributos de tamanho 80, demais fatores iguais; poder efetivo não é necessariamente proporcional, pois DEF e HP interagem. A integração ao orçamento está aprovada como base inicial (O1–O3, P2, E3). Não multiplicar duas vezes nem somar bônus da grade ou upgrade. Proposta: intervalo, energia por ataque, coeficientes, execução e hitbox não recebem multiplicador automático de tamanho; confirmar se necessário. Escala visual por espécie deve preservar legibilidade.
 
 ### 8.3. Aprimoramento com risco e proteção — regras confirmadas e pendências
 
-Para cada tentativa de u para u+1: sucesso (p_s), falha comum (p_f), destruição (p_d), probabilidades mutuamente exclusivas e soma 1. Sucesso sobe um nível; falha mantém nível; destruição remove o ovo sem proteção ou reduz o nível atual em 1 com proteção (piso 0). Exemplo: +7 tentando +8, resultado destrutivo protegido leva a +6. Proteção não altera probabilidades, apenas a consequência destrutiva. A proteção fica disponível quando existe risco de destruição. Primeiras etapas sem destruição; em torno de +5 foi exemplo de possível início, não limiar aprovado. Não há garantia de alcançar +10; a garantia é do tamanho ao alcançar +10.
+Para cada tentativa de u para u+1: sucesso (p_s), falha comum (p_f), destruição (p_d), probabilidades mutuamente exclusivas e soma 1. Sucesso sobe um nível; falha mantém nível; destruição remove o ovo sem proteção ou reduz o nível atual em 1 com proteção (piso 0). Exemplo: +7 tentando +8, resultado destrutivo protegido leva a +6. Proteção não altera probabilidades, apenas a consequência destrutiva. A proteção fica disponível quando existe risco de destruição. Primeiras cinco etapas sem destruição; a partir da tentativa para +6 há risco (12.46). Não há garantia de alcançar +10; a garantia é do tamanho ao alcançar +10.
 
-Proposta operacional: escolher proteção antes da tentativa e consumir somente se impedir destruição, mantendo custo normal de materiais em toda tentativa; alternativa de consumo por tentativa permanece aberta. Taxas de sucesso/falha/destruição, custos e obtenção de proteções a definir. Sem proteção e com falhas independentes sem regressão, chance de superar uma etapa antes da destruição é p_s/(p_s+p_d); chance de +10 é produto das etapas. Com proteção e regressão, não usar o produto: modelar transições entre níveis (cadeia de Markov), incluindo estoque/uso de proteção se limitado. Proteção integral em todas as etapas destrutivas elimina perda do ovo por aprimoramento, mas não garante custo finito máximo; com taxas fixas positivas de sucesso e proteção ilimitada, +10 é atingido com probabilidade 1 no limite de tentativas. Registrar custos, regressões, destruições, uso de proteção e desistências para avaliar frustração e economia. Ver fórmulas de transição para detalhes.
+Regra ECO24 (12.48): proteção ativa é consumida somente se impedir destruição, mantendo custo normal de energia em toda tentativa. Sucesso e falha comum não consomem proteção. Taxas e custos aprovados em 12.46; proteção obtida no quarto mapa, juntamente com chips; metas de frequência em 12.48. Modo de ativação/interface ainda pendente. Sem proteção e com falhas independentes sem regressão, chance de superar uma etapa antes da destruição é p_s/(p_s+p_d); chance de +10 é produto das etapas. Com proteção e regressão, não usar o produto: modelar transições entre níveis (cadeia de Markov), incluindo estoque/uso de proteção se limitado. Proteção integral em todas as etapas destrutivas elimina perda do ovo por aprimoramento, mas não garante custo finito máximo; com taxas fixas positivas de sucesso e proteção ilimitada, +10 é atingido com probabilidade 1 no limite de tentativas. Registrar custos, regressões, destruições, uso de proteção e desistências para avaliar frustração e economia. Ver fórmulas de transição para detalhes.
 
 ### 8.4. Pendências
 
-Precisão de sorteio (uniformidade aprovada), probabilidades e custos por etapa/classificação, primeiro nível com destruição, consumo e obtenção de proteção, distribuição de classes e espécies na obtenção, permanência pós-eclosão definitiva, escala visual e colisões, regras de obtenção dos materiais. Não confundir grade do ovo com Raridade de Digimon (eliminada).
+Precisão de sorteio (uniformidade aprovada), probabilidade/quantidade por abate de DNA, catálogo de famílias e espécies por mapa, ativação de proteção, escala visual e colisões, tabelas de drops. Metas de DNA/chips/proteções, custos em chips e consumo por quebra aprovados em 12.48. Grades, custos, probabilidades, limiar de quebra e permanência de tamanho aprovados em 12.46. Não confundir grade do ovo com Raridade de Digimon (eliminada).
 
 ## 9. Evolução — escopo MVP confirmado
 
 - Obtenção por ovos, dos quais nascem Digimon Rookie. No MVP, estágios Rookie → Champion → Ultimate (três estágios jogáveis); estágios anteriores/posteriores não integram o escopo confirmado.
-- Evolução permanente, preserva nível; requisitos de nível e item específico (detalhes, limiares, consumo e vínculo do item ainda a definir). Requisitos de missão, como derrotar X bosses com o Digimon, são possibilidades pós-MVP/beta.
+- Evolução ordinária permanente, preserva nível; nível mínimo e materiais sempre obrigatórios (E8–E11, 12.45). Rookie mínimo 1; iniciais da criação de conta nível 5; Champion nível 20; Ultimate nível 75. Mega nível 200 é referência futura provisória, fora do MVP. Chips evolutivos inicialmente genéricos como direção de design; chips específicos por elemento do Digimon e outros materiais possíveis. Condições não materiais por linha (ex.: derrotar X bosses) devem ser suportadas, sem obrigação de uso no MVP. Chips obtidos no quarto mapa de recursos evolutivos (12.46); quantidades, consumo, frequência e condições específicas pendentes. Jogress tem requisitos especiais ainda não definidos.
 - Diferentes caminhos podem convergir para a mesma forma. Mesma forma, nível e demais variáveis iguais (incluindo tamanho) produzem Digimon idênticos em atributos/funcionamento; o caminho não concede bônus próprio. Não confundir histórico de missão/requisitos com poder natural.
 - Recomenda-se separar definição da forma (atributos, básico, energia, skill), grafo de evoluções (origem/destino/requisitos) e instância (nível, XP, tamanho e forma atual). Recalcular atributos a partir da forma atual e variáveis da instância é candidato coerente com independência do caminho; tratamento de XP parcial, equipamento e mudança de função a detalhar.
 - Modelo inicial aprovado (E3): Rookie 1x, Champion 1,5x, Ultimate 2,25x. Sobreposição de orçamento entre estágios por tamanho é desejada (E4). Redistribuição pode reduzir atributos individuais quando o orçamento total aumenta (E5). Multiplicador de Forma F=1 para formas regulares e F=1,5 para Jogress (12.44); outros bônus de forma ainda indefinidos (E6). Quantidade de ramificações, dificuldade de obtenção e detalhes de requisitos pendentes.
 
 ## 10. Progressão, equilíbrio e composição
 
-Confirmado (Digi-P1, P2, P3): nível individual ilimitado na casa de centenas de milhares, ganhos automáticos sem alocação manual, curva de poder polinomial deslocada K=50 e P=1,5. Confirmado (M3): PvP de alto nível deve tender a durar mais entre adversários equivalentes. Candidatos herdados: nível de conta independente, XP em combate, tempo de obtenção de níveis relativamente constante com desaceleração gradual. Os demais parâmetros ainda não foram reconfirmados para Digimon. A curva de XP ainda não existia. A curva de poder deverá ser analisada em conjunto com o significado da evolução e o teto/escala de níveis.
+Confirmado (Digi-P1, P2, P3): nível individual ilimitado, ganhos automáticos sem alocação manual, curva de poder polinomial deslocada K=50 e P=1,5. Confirmado (M3): PvP de alto nível deve tender a durar mais entre adversários equivalentes. Revisão 0.41 (12.45): três progressões distintas — conta, Tamer ativo e Digimons individuais — na mesma régua de XP, com intenção de equivalência aproximada entre a XP acumulada da conta e as somas das XP acumuladas de Tamers e Digimons da conta (correção explícita em 12.46). A curva por nível é XP(N)=10(N+9)²; fontes MVP farm e Hunt; cada Digimon elegível recebe a XP base integral por recompensa. Referência de ritmo: três níveis por hora solo sem modificadores no mapa ideal, a calibrar; não é garantia global. Crédito agregado de XP por recompensa descrito em 12.46; elegibilidade dos derrotados, tratamento de níveis iniciais e Jogress permanecem em aberto. A curva de poder não foi alterada.
 
 Trindade Tanque/DPS/Suporte como classificação funcional; composição livre confirmada (A3), sem obrigatoriedade de um de cada, inclusive farm. Farm sem skills admite equipes especializadas; resistência pode reduzir consumo de poções. Avaliar XP/h, custo de poções e eficiência líquida separadamente. Cura, escudos e debuffs por skill foram explicitamente contemplados; detalhes, críticos, equipamentos, PvP/multiplayer e viabilidade de formas iniciais no endgame continuam a reconfirmar. Uma skill de preparação pode beneficiar skills seguintes; geradores de energia são úteis nos combates com skills.
 
 ## 11. Fórmulas — situação de migração
 
 - Orçamento natural: aprovado como base B = B0 × G(N) × E × Q × F (sem R); B0=200, E=1/1,5/2,25, Q=q(s)=s/100. Distribuição C_i=B×D_i, soma D_i=1, pesos iguais, quatro atributos. Igual orçamento para mesmo estágio, nível e tamanho como regra inicial. Futuras exceções para fusões e BM/formas especiais (exemplo dado: VictoryGreymon) podem ser suportadas por multiplicador de forma F=1 por padrão; extensão aprovada (E6); F=1,5 para Jogress inicial ratificado em 12.44; demais exceções indefinidas.
-- Curva G(N)=(1+(N-1)/50)^1,5 aprovada (P2); ganhos automáticos (P3). XP pendente.
+- Curva G(N)=(1+(N-1)/50)^1,5 aprovada (P2); ganhos automáticos (P3). Curva de custo de XP aprovada: XP(N)=10(N+9)² (XP4, 12.45), compartilhada pelas três progressões; regra de crédito de XP da conta/Tamer ainda pendente.
 - Escalonamento universal X = soma(C_i × S_i): estrutura reaproveitável para o futuro; MVP usa ATK exclusivamente em básicos e SKI exclusivamente em skills. Coeficiente individual de básicos aprovado (M1): dano bruto=ATK efetivo × c_b. ELN aprovado para efeitos percentuais e temporais (H13, 12.39); parâmetros por efeito em aberto. DoT de duração escalável usa fração fixa do HP máximo do alvo e mitigação por DEF (H9).
 - Mitigação hiperbólica por diferença relativa de níveis aprovada (M2): K_D=40 G(N_def)^0,90 [G(N_atk)/G(N_def)]^1,00; redução=0,90 DEF/(K_D+DEF); dano final=dano bruto × (1−redução). DEF única para ambos os tipos. Nenhum FRC.
 - Normalização de AGI e fórmula temporal: fora do MVP, sem SPD; intervalo de básico é propriedade individual. Cooldown individual de skills não é mais o gatilho.
@@ -183,7 +183,7 @@ Ver a compilação matemática de transição para detalhes. A matemática do Id
 | Digi-C9 | Energia por ação no MVP; passivas futuras podem premiar múltiplos alvos. |
 | Digi-C10.1 | Separação de básicos/físicos e skills; escalador exclusivo para cada categoria no MVP; uma ou duas defesas a decidir. |
 | Digi-C10.2 | Trindade mantida; obrigatoriedade por modalidade a confirmar. |
-| Digi-E2 | Ovos → Rookie; Champion e Ultimate com requisitos de nível e item; missões pós-MVP; formas convergentes equivalentes sob mesmas variáveis. |
+| Digi-E2 | Ovos → Rookie; Champion e Ultimate com requisitos de nível e material; formas convergentes equivalentes sob mesmas variáveis. Atualização vigente E8–E11 (12.45): chips genéricos inicialmente, suporte a materiais específicos/condições especiais, marcos de nível. |
 
 ### 12.2. Implicações históricas da revisão 0.2 (subordinadas às decisões 0.3)
 
@@ -1068,12 +1068,220 @@ Arquivos reproduzíveis: `Simulador_Bilateral_rev_0.36.py`, `Teste_Calibracao_Sk
 
 **Validação:** esta revisão consolida decisões e recalcula as comparações analíticas; não contém nova simulação bilateral, nem altera o motor versionado. A conversa relatou uma bateria exploratória independente de 960 batalhas Ultimate (modelo simplificado, resolução 0,1 s, sem Tamer, nível 1/tamanho 100%, bosses únicos) antes da ficha final de Paildramon; código e dados dessa bateria não estão disponíveis entre os arquivos identificados para esta revisão, portanto não tratá-la como validação reproduzida ou integrada. O teste de 100.000 seleções sintéticas de EHP relatado anteriormente também não é uma bateria de batalhas nem foi reproduzido aqui. Validar motor com as fichas vigentes, prioridades, interrupções, cadeias, múltiplos alvos, equipes mistas e completas, Tamers, níveis e tamanhos variados. Não declarar balanceamento final ou novas regras de economia aprovadas.
 
+### 12.45. Revisão 0.41 — Experiência, três progressões e marcos de evolução (vigente salvo correções de 12.46)
+
+**Autoridade:** decisões explícitas do responsável após a 0.40. Esta seção prevalece sobre referências históricas de XP indefinida, divisão de XP, nível de conta apenas candidato e limiares de evolução ainda não determinados. Nenhuma mudança nas fichas de combate, Tamers/passivas, atributos naturais, ELN ou escopo confirmado de formas jogáveis.
+
+#### Experiência — aprovações
+
+| ID | Regra vigente / situação |
+| --- | --- |
+| XP1 | Fontes de XP no MVP: farm convencional e Hunt (bosses intermitentes do farm). Outras fontes não aprovadas; PvP sem XP no MVP. |
+| XP2 | Distribuição igualitária originalmente por divisão do montante fixo; substituída por XP9. Não implementar divisão pelo número de integrantes. |
+| XP3 | Nível ilimitado, level up automático. |
+| XP4 | Curva universal quadrática: XP base 1.000, constante 10, expoente 2. A XP necessária do nível N ao N+1 é 1.000 × (1+(N−1)/10)² = 10(N+9)². |
+| XP8 | Meta média solo, sem bônus/modificadores, no mapa mais apropriado e otimizado: três níveis por hora (20 minutos por nível). Referência de calibragem do loop farm/Hunt; não garantia para todas as contas, níveis, mapas ou composições. |
+| XP9 | XP base integral para cada Digimon elegível, independentemente de nível, tamanho, estágio ou contribuição ofensiva. A equipe gera n vezes a XP base para n integrantes elegíveis; sem penalidade por divisão. |
+| XP10 | Recompensas de XP determinadas pelo inimigo/conteúdo; não escalonadas dinamicamente pelo nível do jogador. Valores e curva de recompensas em aberto. |
+
+A experiência deve incentivar equipe completa e desenvolvimento coletivo, evitando que a divisão de XP favoreça o treinamento solo com efeito de bola de neve. XP integral garante igualdade por recompensa, não igualdade de XP/h em qualquer composição: TTK, sobrevivência, deslocamentos, transições e frequência de Hunts influenciam o ritmo. Não confundir custo por nível com XP acumulada ou XP/h. A forma quadrática foi escolhida para progressão ilimitada e menor inflação numérica que a referência externa; propostas anteriores 100/50/2, 1.000/10/5 e 1.000/10/2,35 não são vigentes. Coeficientes aprovados são ajustáveis futuramente se necessário, não autorização para ajuste automático.
+
+**Três progressões distintas (novo alinhamento confirmado):**
+
+| Progressão | Entidade | Regra confirmada |
+| --- | --- | --- |
+| Conta | Uma por conta | Nível total da conta, separado dos outros dois tipos. |
+| Tamer | Cada Tamer individual | Somente o equipado/ativo ganha XP (T8); fontes farm e Hunt (T12); trilha individual de recompensas, passiva não escala com nível. |
+| Digimon | Cada instância individual | XP integral para integrantes elegíveis; nível e progressão próprios; iniciais começam no nível 5. |
+
+**Registro histórico de interpretação, substituído pela correção de XP acumulada em 12.46:** As três devem seguir a mesma régua de progressão (curva universal XP4). Intuito do responsável: nível total da conta aproximadamente igual à soma dos níveis dos Tamers da conta, aproximadamente igual à soma dos níveis dos Digimons da conta; discrepâncias de níveis iniciais (especialmente os starters nível 5) são aceitáveis. É uma meta conceitual de equivalência, não igualdade rígida nem fórmula já implementável. Não confundir soma de níveis com soma de XP: a curva é não linear; XP acumulada agregada e convertida uma única vez não gera a soma dos níveis individuais. Com XP integral por integrante, creditar uma recompensa base única à conta e ao Tamer também não acompanha automaticamente o conjunto dos Digimons. Precisamos decidir como creditar XP/níveis à conta e ao Tamer ativo de modo compatível com XP9 e a meta, sem mudar nenhuma das aprovações atuais. Não presumir que XP da conta/Tamer consuma ou divida XP dos Digimons. Níveis iniciais da conta e dos Tamers, contabilização de personagens recém-obtidos, retirados ou fundidos e base de comparação das somas em aberto. Ver Fórmulas Universais 3.29 para diagnóstico matemático.
+
+#### Evolução — marcos e requisitos
+
+| Estágio | Nível mínimo | Situação | Tempo equivalente a partir do inicial nível 5, a 3 níveis/h |
+| --- | ---: | --- | --- |
+| Rookie | 1 | Confirmado; iniciais da conta no nível 5 | Já disponível |
+| Champion | 20 | Aprovado para MVP | 5 h |
+| Ultimate | 75 | Aprovado para MVP | 23 h 20 min |
+| Mega | 200 | Referência futura provisória; fora do MVP | 65 h |
+
+Os tempos são projeções idealizadas de progressão de nível solo, não previsão do tempo de acesso à forma. Entre Champion e Ultimate: 55 níveis (18 h 20 min); entre Ultimate e Mega: 125 níveis (41 h 40 min). Materiais, condições específicas, ritmo coletivo, eventos e dificuldade podem mudar o tempo real. A origem, quantidade e consumo dos materiais não foram aprovados. O nível mínimo não substitui requisitos Jogress específicos, pendentes.
+
+- E8: evolução exige sempre nível e material. E9: material evolutivo baseado em chips; chips inicialmente genéricos como direção provável, com suporte a chips específicos do elemento do Digimon. Não definir taxonomia elemental nem confundir automaticamente com afinidade Vaccine/Virus/Data/Free.
+- E10: outros materiais e condições não materiais podem ser requisitos adicionais por linha (ex.: derrotar X bosses para habilitar uma linha). Suportar condições na arquitetura, sem presumir inclusão efetiva no MVP. Exemplo não define quantidade, tipo de boss ou critério de participação.
+- E11: níveis mínimos atualizados conforme a tabela. Substitui a proposta anterior 1/25/75/150. A conta começa com os Rookie iniciais no nível 5; não assumir que todos os ovos e aquisições posteriores eclodam no nível 5.
+
+**Intenção das fases (qualitativa, não gates adicionais):** Rookie → Champion corresponde à conclusão do tutorial; Champion → Ultimate introduz team building e decisões de desenvolvimento de conta; Ultimate → Mega representa entrada no mid game. Endgame sugerido para níveis mais altos (exemplos 300, 400, 500) e acesso a Jogress/BM que excedam Mega, quando a otimização se torna central. Não são limites rígidos, novas formas prometidas ou escopo aprovado de Mega/BM. Paildramon continua única Jogress prevista inicialmente; não confundir com a ideia de Jogress pós-Mega.
+
+#### Trilhas e coleção — futuras
+
+- Trilha de recompensa por nível da conta: direção futura qualitativa, conteúdo/marcos/quantidades pendentes.
+- Trilha por nível de cada Tamer: preserva a regra T13 de marcos individuais e resgate único por Tamer/conta/marco. Conteúdo futuro, sem nível de marco aprovado.
+- Coleção: recompensar conjuntos temáticos de Digimons, como o elenco de Adventure (Agumon, Gabumon, Gatomon e demais). Ideia futura; critérios de posse/registro, evoluções, conjuntos, repetição, recompensas e implementação não definidos.
+
+**Pendências históricas desta revisão (ver 12.46 para resolução parcial):** XP5 excedentes de level up/precisão (recomendação anterior, operacionalização pendente); XP7 elegibilidade de derrotados em combate vencido; crédito XP conta/Tamer e equivalência das três progressões; inicialização dos níveis/XP que não sejam os starters; recompensas por inimigo/Hunt e calibração da meta solo; aquisição de ovos, chips, aprimoramento, desbloqueio de slots/áreas; detalhes de Jogress conforme 12.44. Não assumir multiplicadores de XP, bônus de eventos, regras de catch-up ou valores de materiais. Manter esta revisão 0.41 como base de trabalho para as próximas edições, conforme solicitado. Nenhuma simulação de progressão ou implementação de XP foi realizada nesta revisão.
+
+### 12.46. Revisão 0.42 — Aquisição, ovos, aprimoramento e correção de XP (vigente)
+
+**Autoridade:** decisões do responsável posteriores à 0.41; aprovação final da tabela regular de aprimoramento (35/45/20 no +10) e cálculos. Em divergências, esta seção prevalece. Os IDs O1–O7 desta rodada referem-se à aquisição de ovos; não renumeram os IDs O1–O3 históricos de orçamento/qualidade. Para desambiguação usar `AQ-O1` a `AQ-O7` como aliases documentais.
+
+#### XP acumulada e crédito
+
+O responsável corrigiu a interpretação da 0.41: a equivalência pretendida é entre XP **acumulada**, não níveis. XP da conta ≈ soma das XP acumuladas dos Tamers ≈ soma das XP acumuladas dos Digimons da conta. Mesma curva XP4, passivas e XP integral por Digimon (XP9) preservadas. Regra operacional apresentada e aceita nesta rodada: para recompensa base x e n Digimons elegíveis, cada um recebe x; creditar n*x à conta e n*x ao Tamer ativo, sem retirar XP dos Digimons. Ex.: três elegíveis, recompensa 100 => 100 para cada Digimon, 300 para conta e 300 para Tamer ativo. Não igualar níveis nem aplicar divisor. A equivalência é objetivo agregado; níveis iniciais, XP inicial dos starters, retirada de personagens, Jogress, elegibilidade de derrotados (XP7), ausência de Tamer ativo se possível, excedentes e precisão ainda exigem regras. Não confundir XP acumulada vitalícia com XP parcial no nível. Recompensas por conteúdo e meta solo 3 níveis/h permanecem.
+
+#### Aquisição e fontes — MVP
+
+- Três mapas convencionais de farm como única fonte inicial de DNA de espécie para aquisição de ovos. Digimons selvagens concedem DNA/data da própria espécie; quantidades, probabilidade e tabela de inimigos pendentes. Não assumir que ovos são drops diretos. O quarto mapa é dedicado a recursos evolutivos: chips e proteção de ovos; funcionamento, acesso e drops específicos pendentes.
+- AQ-O1: conversão explícita de 100 DNA da espécie por um ovo dessa espécie, sorteando grade uma vez na conversão; acrescido de 1.000 Bits conforme ECO11 (12.47). AQ-O2: alternativa de conversão 1 DNA = 1 energia da família do ovo. Ex.: DNA de Agumon pode ser convertido em ovo de Agumon ou Dragon Energy. Recurso consumido na conversão; não receber os dois resultados pelo mesmo DNA. Espécie, família de ovo/energia e afinidade de combate são campos distintos. Catálogo de famílias e mapeamento por espécie a definir.
+- AQ-O3: distribuição convencional universal D 49%, C 30%, B 15%, A 5%, S 1%; soma 100%. SS/SSS não disponíveis no MVP. As faixas Q15 permanecem, inclusive as futuras. Não há garantia/pity aprovada; cálculos de raridade pressupõem sorteios independentes.
+- Todas as três posições de equipe vêm desbloqueadas desde o início; preencher posições vagas requer adquirir/chocar Digimon. Formação e ordem de skills independentes (C16).
+- AQ-O6: eclosão em qualquer aprimoramento +0 a +10, imediata, gratuita; tamanho permanente após eclosão, preservado na evolução ordinária. Sorteio uniforme na faixa vigente; precisão pendente. Novos ovos geram Rookie; nível de eclosão não inicial a confirmar, mínimo Rookie 1.
+- AQ-O7: starters predeterminados nível 5, tamanho 100%, maior grade compatível = C (faixa 92–122). Sem sorteio inicial. Não inferir upgrade inicial a partir do tamanho predeterminado; registro técnico do starter pendente.
+
+| Grade | Chance de conversão MVP | Faixa +0 | Faixa +5 | Tamanho +10 |
+| --- | ---: | --- | --- | ---: |
+| D | 49% | 80–110 | 95–110 | 110 |
+| C | 30% | 92–122 | 107–122 | 122 |
+| B | 15% | 105–135 | 120–135 | 135 |
+| A | 5% | 118–148 | 133–148 | 148 |
+| S | 1% | 130–160 | 145–160 | 160 |
+| SS | 0% (futuro) | 150–170 | 160–170 | 170 |
+| SSS | 0% (futuro) | 170–180 | 175–180 | 180 |
+
+#### AQ-O4 — Tabela de aprimoramento aprovada
+
+| Destino | Energia/tentativa | Sucesso | Falha | Quebra |
+| --- | ---: | ---: | ---: | ---: |
+| +1 | 10 | 100% | 0% | 0% |
+| +2 | 15 | 95% | 5% | 0% |
+| +3 | 25 | 90% | 10% | 0% |
+| +4 | 40 | 85% | 15% | 0% |
+| +5 | 65 | 80% | 20% | 0% |
+| +6 | 100 | 71% | 25% | 4% |
+| +7 | 150 | 62% | 30% | 8% |
+| +8 | 200 | 53% | 35% | 12% |
+| +9 | 250 | 44% | 40% | 16% |
+| +10 | 300 | 35% | 45% | 20% |
+
+Custos inteiros por tentativa, não cumulativos; substituem a hipótese geométrica 8×1,5^u. +1 a +5 seguros contra quebra (não contra falha simples). A cada avanço do destino, 5 pontos percentuais de sucesso viram falha; a partir de +6, 4 pp adicionais por etapa viram quebra. A progressão regular chega a 35/45/20, não 30/50/20. Energia da família correspondente consumida em toda tentativa. Probabilidades mutuamente exclusivas, sem distinção de grade D–S. Sucesso +1; falha simples mantém; quebra destrói sem proteção, ou reduz aprimoramento atual em 1 com proteção. AQ-O5: proteção disponível no quarto mapa; não exigir pagamento real para obtê-la. Seleção prévia e consumo apenas quando impede quebra são propostas anteriores, não aprovadas como regra operacional; frequência e custo a calibrar.
+
+#### Indicadores analíticos sem proteção
+
+| Destino | Custo mínimo | Sobrevivência | Custo médio condicionado ao sucesso | Custo médio incluindo reposições |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| +1 | 10 | 100,00% | 10,00 | 10,00 |
+| +2 | 25 | 100,00% | 25,79 | 25,79 |
+| +3 | 50 | 100,00% | 53,57 | 53,57 |
+| +4 | 90 | 100,00% | 100,63 | 100,63 |
+| +5 | 155 | 100,00% | 181,88 | 181,88 |
+| +6 | 255 | 94,67% | 315,21 | 332,97 |
+| +7 | 405 | 83,85% | 529,50 | 617,87 |
+| +8 | 605 | 68,37% | 837,19 | 1.135,12 |
+| +9 | 855 | 50,14% | 1.253,85 | 2.116,07 |
+| +10 | 1155 | 31,91% | 1.799,31 | 4.182,40 |
+
+Hipóteses: tentativas independentes; insistir até o destino ou quebra; ao quebrar, iniciar novo ovo equivalente +0 para a coluna de reposições; custos de aquisição em DNA, proteção e tempo de farm não incluídos. Em +10: 31,905094% de sobrevivência, 3,1343 ovos em média, custo mínimo 1.155, custo condicionado ao sucesso 1.799,31 e custo total esperado incluindo energia gasta nos ovos quebrados 4.182,40. Não é garantia nem simulação de economia. +5: custo médio 181,88 e 100% de sobrevivência. Ex. S: tamanho médio 145 (+0), 152,5 (+5), 160 (+10). Fórmulas exatas em 3.30 da compilação.
+
+#### Futuro e exclusões do MVP
+
+- Ovos SS/SSS: farm específico ou obtenção excepcional extremamente rara; exemplo verbal 0,000005 para SSS não aprovado como taxa, unidade/base de probabilidade não definida. Não incluir na conversão normal D–S nem implementar ainda.
+- Digimon Alpha (nome provisório): ovos especiais com modificador permanente de atributos, exemplos +20% em todos ou +30% no atributo principal; sem coeficiente aprovado, sem implementação MVP; interação com tamanho, grade, evolução e Jogress pendente. Não reintroduzir raridade geral de personagens.
+
+#### Próxima frente e pendências
+
+Desenhar quatro mapas, três convencionais de DNA e quarto de recursos evolutivos; definir acesso, distribuição de espécies, inimigos, dificuldade, XP e DNA por abate, frequência e recompensas de Hunts, chips/proteções e poções. Calibrar tempo de aquisição/aprimoramento e ritmo de XP conjuntamente; sem constantes novas de PvE aprovadas nesta revisão. Persistem XP7, XP inicial/excedentes, detalhes Jogress, precisão de tamanho, consumo da proteção e validação transversal. Nenhum motor de combate ou simulador alterado nesta revisão.
+
+### 12.47. Revisão 0.42 — Complemento de economia e recursos (ECO1–ECO17 aprovados)
+
+**Autoridade:** alinhamentos econômicos aprovados pelo responsável em 02/12/2026, inclusive ECO13.1 e ECO15. A numeração 0.42 permanece por solicitação expressa. Esta seção prevalece sobre propostas e fixtures econômicas anteriores, inclusive AQ-O1 quanto ao custo em Bits. A vertical de mapas/PvE e a de arte são paralelas; não se definem suas tabelas de conteúdo aqui.
+
+| ID | Regra vigente / referência de balanceamento |
+| --- | --- |
+| ECO1 | Bits é a moeda convencional. |
+| ECO2 | Fontes de Bits: farm e Hunt. |
+| ECO3 | Consumo de Bits no MVP: compra de poções e conversão de DNA em ovos. Não incluir outros consumíveis de loja neste escopo inicial. |
+| ECO4 | Poções de cura absoluta e uma poção percentual final de 50% do HP máximo. |
+| ECO5 | Comércio entre jogadores fora do MVP. |
+| ECO6 | Moeda premium e Cash Shop fora do MVP. |
+| ECO7 | Cinco categorias de poções conforme tabela abaixo. |
+| ECO8 | Preços de 30/75/180/375/600 Bits, parâmetros iniciais aprovados, revisáveis após validação integrada. |
+| ECO9 | Auto Potion com configuração global da party: limiar percentual de HP restante ajustável por slider. Poção selecionada para a equipe, aplicada a cada aliado vivo abaixo do limiar. |
+| ECO10 | Consumo de poções exclusivamente entre combates, nunca durante farm ou Hunt em curso. Uma poção por aliado vivo elegível por intervalo; sem ressurreição por poção. Sem estoque não há consumo; não interromper automaticamente o farm por essa razão. |
+| ECO11 | Converter 100 DNA de uma espécie em um ovo dessa espécie custa também 1.000 Bits, independentemente do grade sorteado. |
+| ECO12 | Converter DNA em energia da família (1:1) sem custo em Bits. Eclosão gratuita, aprimoramento com energia e, quando aplicável, proteção. |
+| ECO13 / ECO13.1 | Metas brutas de farm comum: 3.000/9.000/24.000 Bits/h, respectivamente Rookie nível 5, Champion nível 20 e Ultimate nível 75. Solo, tamanho 100%, sem modificadores, conteúdo apropriado e otimizado para cada referência, não necessariamente mesmo mapa. Hunts adicionais separadas. |
+| ECO14 | Bits e DNA creditados à conta uma vez por inimigo abatido, sem multiplicação pelo número de Digimons da equipe; equipe ganha eficiência por abates. Não altera crédito integral de XP por Digimon. |
+| ECO15 | Meta de custo operacional de poções de 10–25% da receita bruta em farm apropriado, principalmente early game. Não é regra de cobrança, limite, imposto, nem obrigação. Equipes eficientes podem gastar menos, conteúdo difícil mais; custos tendem a ficar triviais em níveis altos. Sem indexação automática de preço por nível. |
+| ECO16 | Meta de aquisição do terceiro Digimon: 30–60 min sem bônus/eventos, incluindo DNA e Bits necessários. |
+| ECO17 | Metas iniciais de obtenção de chips para uma evolução: Champion 30–60 min; Ultimate 2–4 h. Referências, não garantia; quantidades e metas de produtividade em 12.48; taxas por abate pendentes. |
+
+| Poção (nome de trabalho) | Cura bruta | Preço (Bits/unidade) |
+| --- | ---: | ---: |
+| Small HP Potion | 50 HP | 30 |
+| Medium HP Potion | 150 HP | 75 |
+| Large HP Potion | 400 HP | 180 |
+| Superior HP Potion | 1.000 HP | 375 |
+| Ultimate HP Potion | 50% do HP máximo | 600 |
+
+Cura efetiva limitada ao HP faltante do aliado vivo; T.K. não modifica poções (T26 vigente). Limite estrito abaixo do limiar, não igual. Limiar padrão, faixa e precisão do slider, arredondamento da cura fracionária, prioridade quando estoque insuficiente e compra/gestão de estoque a detalhar. As taxas de Bits são âncoras de calibração por conteúdo, não função automática do nível do jogador. Preços de poções e ovos não escalam com nível/grade. Não introduzir custo monetário de evolução, outros consumíveis ou compra de chips/proteções sem nova aprovação.
+
+**Exclusões:** proteções e chips seguem obtíveis no quarto mapa, não dependem de dinheiro real. Comércio futuro poderá ser discutido, mas não há mercado entre jogadores no MVP.
+
+**Complemento posterior:** ver 12.48 para os parâmetros aprovados de DNA, chips, proteção e bosses de desafio. As antigas sugestões de Ultimate nível 15 e uma proteção a cada 30 min não são vigentes.
+
+### 12.48. Revisão 0.43 — Recursos evolutivos e desafios (ECO18–ECO26 aprovados)
+
+**Autoridade:** decisões do responsável em 02/12/2026. Mantém ECO1–ECO17 de 12.47. As metas por hora são referências de produtividade da conta, não recompensas automáticas, garantias de drop ou tabelas por inimigo. A vertical de PvE permanece paralela.
+
+| ID | Decisão vigente |
+| --- | --- |
+| ECO18 | DNA da espécie desejada: 150 unidades/h como referência central de aquisição inicial (100 em 40 min); faixa desejada 100–200/h, correspondente a 60–30 min, não garantia. |
+| ECO19 | DNA com drops frequentes e baixa variabilidade, evitando frustração antes da conversão de ovos. Probabilidade e quantidade por abate a calibrar com PvE. |
+| ECO20 | Chips genéricos: meta de 30/h no desafio Rookie e 45/h no desafio Champion (+50%). |
+| ECO21 | Evolução convencional para Champion: 20 chips, além do nível mínimo 20. |
+| ECO22 | Evolução convencional para Ultimate: 90 chips, além do nível mínimo 75. Requisitos particulares e Jogress permanecem separados. |
+| ECO23 | Proteção: média de uma a cada 2 h no desafio Rookie (0,5/h); uma a cada 1 h 30 min no desafio Champion (2/3 por hora). Substitui propostas anteriores de 30/60/48 min. |
+| ECO24 | Consumir uma proteção somente quando uma rolagem de quebra é efetivamente impedida; ovo preservado e aprimoramento atual −1 (piso zero). Sucesso/falha simples não consomem proteção. Energia gasta em toda tentativa, sem mudança de chances. |
+| ECO25 | Chips e proteções obtidos na mesma atividade de desafio evolutivo, sem necessidade de escolher um recurso em detrimento do outro. |
+| ECO26 | Desafios de dificuldade superior devem recompensar com produtividade superior de recursos; calibrar cada recurso separadamente. Não fixar multiplicador universal para demais drops. |
+
+**Identidade do desafio:** conteúdo de recursos evolutivos mais exigente que farm convencional, acessível antes da evolução-alvo, de modo que o jogador possa obter os materiais necessários para evoluir. Exemplo futuro de progressão Rookie: farm níveis 5/10 e desafio próximo de 15–20; esses níveis de inimigos comuns não são tabela definitiva. Evitar exigir a evolução para obter seus próprios materiais. O comércio permanece fora do MVP (ECO5), mesmo que futuramente jogadores avançados possam vender materiais.
+
+**Bosses de Hunts de desafio — decisão aprovada:** dois inimigos por encontro, ambos um estágio acima do estágio de referência da Hunt, no nível mínimo da evolução seguinte e com tamanho de 130% cada. São mais desafiadores que os bosses do farm convencional; não aplicar automaticamente estas regras aos encontros intermitentes de farm comum. Os níveis abaixo são marcos de evolução, não tetos de nível do Digimon (níveis ilimitados).
+
+| Hunt de desafio | Composição do boss | Nível de cada | Tamanho de cada |
+| --- | --- | ---: | ---: |
+| Rookie | Greymon + Garurumon (Champion) | 20 | 130% |
+| Champion | Dois Ultimate convencionais; espécies a definir | 75 | 130% |
+
+O cenário anterior de boss único Ultimate nível 15 foi exploratório e fica substituído. A escolha de Greymon e Garurumon vale para o desafio Rookie; ordem de formação, sequência de skills, atributos específicos de boss, frequência de encontro, recompensas por vitória e acessibilidade das duplas serão validadas com a vertical PvE. Não presumir aumento adicional de atributos nem vitória garantida das equipes Rookie. A dupla Ultimate do desafio Champion permanece sem espécies aprovadas. Mega e desafio Ultimate ficam para expansão futura.
+
+**Tempos derivados das metas:** 20/30 h = 40 min para uma evolução Champion no desafio Rookie; 90/45 h = 2 h para uma evolução Ultimate no desafio Champion. Três evoluções requerem 60 e 270 chips, respectivamente, equivalentes a 2 h e 6 h de farm nos respectivos desafios. Proteções esperadas nesses períodos: 1 e 4, respectivamente. Não somar tempos de farm simultâneo; não interpretar médias como garantias. A proteção continua opcional e rara; com estoque ilimitado e uso em todas as quebras, custo analítico médio de 3.023,75 energia e 1,73979 proteções para chegar de +0 a +10 (ver Fórmulas 3.32). Sem proteção, valores de 12.46 inalterados.
+
+**Pendências:** integrar as metas com os abates/h e duração de combate reais; calibrar probabilidade e quantidade por inimigo/Hunt, distribuição de espécies e contribuição de recursos do boss; testar dificuldade das novas duplas, sem alterar a vertical de PvE; decidir ativação/estoque de proteção e demais detalhes de inventário. Não foram executadas novas simulações de combate ou de economia nesta revisão. As metas são iniciais e revisáveis.
+
+### 12.49. Revisão 0.43 — Complemento: condições econômicas iniciais (ECO27–ECO31 aprovados)
+
+**Autoridade:** aprovação expressa do responsável em 02/12/2026. Mantém a revisão 0.43 por solicitação do responsável e preserva ECO1–ECO26 (12.47–12.48).
+
+| ID | Decisão vigente |
+| --- | --- |
+| ECO27 | A conta inicia com 1.000 Bits. |
+| ECO28 | A conta inicia com 20 Small HP Potions. |
+| ECO29 | Demais poções, DNA de todas as espécies, energia de todas as famílias, chips evolutivos e proteções de ovos começam zerados. |
+| ECO30 | Bits e recursos econômicos são compartilhados pela conta, independentemente do Digimon ou Tamer equipado; não há saldos individuais desses recursos. A progressão individual de XP permanece inalterada. |
+| ECO31 | Sem limite de armazenamento definido pelo game design para Bits, DNA, energia de família, chips evolutivos, proteções de ovos e poções. |
+
+Os recursos iniciais são concedidos na criação da conta; trocar Tamer ou Digimon não cria novo saldo. Os starters mantêm as regras de nível, grade e tamanho de 12.46. Os preços e custos aprovados permanecem inalterados. A ausência de limite de armazenamento aplica-se aos recursos acumuláveis listados, não define limites de ovos, coleção de Digimon ou outros itens futuros. Esses limites, a interface de inventário, a ativação de proteção e a gestão de estoque ficam para detalhamento posterior. Sem comércio entre contas, moeda premium ou Cash Shop no MVP.
+
+**Status:** ECO1–ECO31 consolidados conceitualmente; calibração dos drops, acessibilidade dos desafios e validação integrada permanecem pendentes. Nenhuma alteração nas fichas ou fórmulas de combate, nem nova simulação nesta atualização.
+
 ## 13. Roadmap revisado
 
 1. Fundamentos do combate, atributos, afinidades, energia coletiva, ELN e arquitetura de efeitos: definidos conceitualmente; detalhes de concorrência e empilhamento ainda pendentes.
 2. Elenco inicial: oito Rookie, oito Champion, sete Ultimate (seis convencionais e Paildramon); oito Tamers; fichas vigentes de referência aprovadas. Verificar sprites/animações e implementar/validar Ultimate no motor.
-3. **Próxima frente recomendada (não aprovada como nova regra): progressão e acesso ao conteúdo.** Definir curva de XP, fontes e ritmo de ganho de níveis, requisitos/itens de evolução ordinária, desbloqueio de áreas, obtenção dos ovos e marcos da conta. Separar progressão de poder, já definida, de progressão de acesso.
-4. Desenhar loop PvE: inimigos comuns, áreas, dificuldade, bosses intermitentes, recompensas, poções, retorno e recuperação; definir economia de obtenção/aprimoramento de ovos e recursos. Testar ritmo e custo de oportunidade, sem assumir os parâmetros hipotéticos dos simuladores como regras.
+3. **Progressão e aquisição (12.45–12.46).** Curva XP, crédito agregado, metas, níveis mínimos, DNA, grades, custos de aprimoramento, proteção, eclosão e slots definidos conceitualmente. Pendências de XP7, inicialização, precisão e Jogress; trilhas/coleção futuras.
+4. **Frentes paralelas:** mapas/PvE (quatro mapas, inimigos, dificuldade, Hunts e drops) e artwork. **Etapa atual desta vertical:** economia e recursos, ECO1–ECO31 definidos, incluindo condições iniciais e armazenamento de recursos; avançar em gestão de inventário/coleção e progressão integrada da conta. Calibrar drops e validar as duplas de desafio junto à vertical PvE. Validar ritmo e custos com PvE, sem assumir fixtures como regras.
 5. Validar transversalmente equipes completas de três, equipes mistas entre estágios, níveis/tamanhos variados, bosses multialvo e PvP quando o escopo correspondente estiver confirmado. Medir TTK, dano evitado, sobrevivência, XP/h e eficiência econômica.
 6. Jogress: multiplicador e ficha Paildramon aprovados; detalhamento de aquisição, herança, permanência e ocupação de slots adiado pelo responsável. Resolver antes da implementação da aquisição/fusão; não bloquear outras frentes.
 7. Expansões além de Ultimate, demais Jogress, Mega, monetização e multiplayer/PvP de produção dependem de escopo e aprovação; não inferir aprovação pelo roadmap.
@@ -1138,3 +1346,12 @@ Arquivos reproduzíveis: `Simulador_Bilateral_rev_0.36.py`, `Teste_Calibracao_Sk
 | 01/12/2026 | 0.39 | C16, D46, D47 e H14 ratificados; Ultimate candidatos e DNA pendente. |
 
 | 01/12/2026 | 0.40 | D48/D50/D51 aprovados; Paildramon final, Dinobeemon fora do elenco inicial, F=1,5 aprovado; balanceamento por composições completas e detalhes Jogress adiados. |
+
+| 02/12/2026 | 0.41 | XP4 (1.000/10/2), XP8–XP10, três progressões e objetivo de equivalência aproximada; Rookie inicial nível 5, Champion 20, Ultimate 75, Mega 200 provisório; E8–E11, trilhas e coleção futuras. Revisão em andamento. |
+
+| 02/12/2026 | 0.42 | Corrige equivalência por XP acumulada; AQ-O1–O7, DNA/energia, grades D–S, custos e probabilidades de aprimoramento, proteção e chips no quarto mapa, starters C 100% nível 5, slots livres, SS/SSS e Alpha futuros; cálculos analíticos e roadmap PvE. |
+
+| 02/12/2026 | 0.42 (complemento) | ECO1–ECO17 e ECO13.1 aprovados; preços de poções e ovos, Bits, auto potion global, metas econômicas e exclusões MVP; PvE e arte em paralelo. Ver 12.47. |
+
+| 02/12/2026 | 0.43 | ECO18–ECO26 aprovados; DNA 150/h, chips 30/45 por hora e custos 20/90, proteções 0,5 e 2/3 por hora consumidas somente na quebra; bosses duplos de desafio 130%, Greymon + Garurumon nv.20 e dupla Ultimate nv.75 a definir. Ver 12.48. |
+| 02/12/2026 | 0.43 (complemento) | ECO27–ECO31 aprovados: 1.000 Bits, 20 Small HP Potions, demais recursos econômicos zerados, estoque compartilhado por conta e sem limite para os recursos acumuláveis listados. Ver 12.49. |

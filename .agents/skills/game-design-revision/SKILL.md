@@ -29,8 +29,9 @@ regras, o que mudou e a que ela responde.
    - para cada decisão, o que mudou, por quê, o estado, o id e o impacto conhecido nos dados e nos
      testes.
 
-   O passo termina quando o diff mostra tudo isso e só esses dois arquivos mudaram. `archive/` parou
-   na 0.39: o git guarda as revisões seguintes.
+   A revisão substituída vai para `archive/` como `Digimon_Game_Design_rev_X.YY.md` e
+   `Digimon_Formulas_Universais_rev_X.YY.md`, nunca ao lado dos vigentes, onde entraria na busca.
+   O passo termina quando o diff mostra tudo isso e só esses arquivos mudaram.
 4. **Commit.** `docs(game-design): revisão X.YY` e, abaixo, um tópico por decisão.
 5. **PR.** Para `main`, com o título `Game design X.YY: tema` e o corpo no modelo
    `.github/PULL_REQUEST_TEMPLATE/game-design.md`, citando cada `DEV-NN` respondido.

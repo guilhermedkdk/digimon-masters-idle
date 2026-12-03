@@ -12,8 +12,8 @@ conferência não julga o design: ela mede o que muda no jogo e o que impede imp
 ## Conferência
 
 1. **Escopo.** Leia `gh pr view N` e `gh pr diff N`. O PR muda só os documentos vigentes de
-   `docs/game-design/`, avança a revisão no cabeçalho e registra a revisão na seção 14. Se não for
-   assim, peça o ajuste no PR.
+   `docs/game-design/` e as cópias em `archive/`, avança a revisão no cabeçalho e registra a revisão
+   na seção 14. Se não for assim, ajuste no PR.
 2. **Inventário.** Dê a cada decisão confirmada da revisão um destino: regra da SPEC, linha das
    Lacunas, dado de `packages/content`, código de `packages/game` ou "sem efeito no jogo". Confira o
    destino no código, não só na SPEC. O passo termina quando toda decisão nova tem destino.
