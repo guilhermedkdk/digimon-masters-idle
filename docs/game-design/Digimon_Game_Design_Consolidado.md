@@ -1,10 +1,10 @@
 # Projeto Digimon — Game Design Consolidado
 
-**Revisão de transição 0.43 | 02/12/2026**  
+**Revisão de transição 0.45 | 02/12/2026**  
 **Predecessor:** Idle Piece — Game Design Consolidado, revisão 0.5 (25/11/2026).  
 **Nome oficial do novo projeto:** em aberto.  
 **Escopo:** migração da fundação de game design para Digimon; não é um GDD final.
-**Atualização vigente:** 12.49 (ECO27–ECO31, condições econômicas iniciais e armazenamento); 12.48 (ECO18–ECO26, recursos e bosses duplos de desafio); 12.47 (ECO1–ECO17, complemento de economia); 12.46 (XP acumulada, aquisição por DNA, grades D–S, aprimoramento, eclosão, starters e quatro mapas); 12.45 (curva XP=10(N+9)², três progressões e marcos evolutivos, com equivalência corrigida em 12.46); 12.44 mantém D48/D50/D51 aprovados, Paildramon final, Dinobeemon fora do elenco inicial, Jogress F=1,5; detalhes de fusão pendentes. H13 ELN e C16/H14 vigentes; quatro duplas iniciais, oito Tamers, Free unilateral. As seções históricas preservam propostas substituídas; em conflito, prevalece a decisão vigente mais recente.
+**Atualização vigente:** 12.51 (INV1–INV17, inventário, incubação, coleção, presets e conflitos de formas); 12.50 (PROG1–PROG20, trilhas, jornada ideal, disponibilidade de Tamers e farm offline); 12.49 (ECO27–ECO31, condições econômicas iniciais e armazenamento); 12.48 (ECO18–ECO26, recursos e bosses duplos de desafio); 12.47 (ECO1–ECO17, complemento de economia); 12.46 (XP acumulada, aquisição por DNA, grades D–S, aprimoramento, eclosão, starters e quatro mapas); 12.45 (curva XP=10(N+9)², três progressões e marcos evolutivos, com equivalência corrigida em 12.46); 12.44 mantém D48/D50/D51 aprovados, Paildramon final, Dinobeemon fora do elenco inicial, Jogress F=1,5; detalhes de fusão pendentes. H13 ELN e C16/H14 vigentes; quatro duplas iniciais, oito Tamers, Free unilateral. As seções históricas preservam propostas substituídas; em conflito, prevalece a decisão vigente mais recente.
 
 ## 1. Convenções e histórico
 
@@ -1113,7 +1113,7 @@ Os tempos são projeções idealizadas de progressão de nível solo, não previ
 
 **Intenção das fases (qualitativa, não gates adicionais):** Rookie → Champion corresponde à conclusão do tutorial; Champion → Ultimate introduz team building e decisões de desenvolvimento de conta; Ultimate → Mega representa entrada no mid game. Endgame sugerido para níveis mais altos (exemplos 300, 400, 500) e acesso a Jogress/BM que excedam Mega, quando a otimização se torna central. Não são limites rígidos, novas formas prometidas ou escopo aprovado de Mega/BM. Paildramon continua única Jogress prevista inicialmente; não confundir com a ideia de Jogress pós-Mega.
 
-#### Trilhas e coleção — futuras
+#### Trilhas e coleção — histórico da 0.41 (trilhas aprovadas em 12.50; coleção pós-MVP)
 
 - Trilha de recompensa por nível da conta: direção futura qualitativa, conteúdo/marcos/quantidades pendentes.
 - Trilha por nível de cada Tamer: preserva a regra T13 de marcos individuais e resgate único por Tamer/conta/marco. Conteúdo futuro, sem nível de marco aprovado.
@@ -1135,7 +1135,7 @@ O responsável corrigiu a interpretação da 0.41: a equivalência pretendida é
 - AQ-O1: conversão explícita de 100 DNA da espécie por um ovo dessa espécie, sorteando grade uma vez na conversão; acrescido de 1.000 Bits conforme ECO11 (12.47). AQ-O2: alternativa de conversão 1 DNA = 1 energia da família do ovo. Ex.: DNA de Agumon pode ser convertido em ovo de Agumon ou Dragon Energy. Recurso consumido na conversão; não receber os dois resultados pelo mesmo DNA. Espécie, família de ovo/energia e afinidade de combate são campos distintos. Catálogo de famílias e mapeamento por espécie a definir.
 - AQ-O3: distribuição convencional universal D 49%, C 30%, B 15%, A 5%, S 1%; soma 100%. SS/SSS não disponíveis no MVP. As faixas Q15 permanecem, inclusive as futuras. Não há garantia/pity aprovada; cálculos de raridade pressupõem sorteios independentes.
 - Todas as três posições de equipe vêm desbloqueadas desde o início; preencher posições vagas requer adquirir/chocar Digimon. Formação e ordem de skills independentes (C16).
-- AQ-O6: eclosão em qualquer aprimoramento +0 a +10, imediata, gratuita; tamanho permanente após eclosão, preservado na evolução ordinária. Sorteio uniforme na faixa vigente; precisão pendente. Novos ovos geram Rookie; nível de eclosão não inicial a confirmar, mínimo Rookie 1.
+- AQ-O6: eclosão em qualquer aprimoramento +0 a +10, gratuita; a eclosão imediata aprovada nesta rodada foi substituída pela incubação de 12.51 (INV10–INV12); tamanho permanente após eclosão, preservado na evolução ordinária. Sorteio uniforme na faixa vigente; precisão pendente. Novos ovos geram Rookie; nível de eclosão não inicial a confirmar, mínimo Rookie 1.
 - AQ-O7: starters predeterminados nível 5, tamanho 100%, maior grade compatível = C (faixa 92–122). Sem sorteio inicial. Não inferir upgrade inicial a partir do tamanho predeterminado; registro técnico do starter pendente.
 
 | Grade | Chance de conversão MVP | Faixa +0 | Faixa +5 | Tamanho +10 |
@@ -1212,7 +1212,7 @@ Desenhar quatro mapas, três convencionais de DNA e quarto de recursos evolutivo
 | ECO13 / ECO13.1 | Metas brutas de farm comum: 3.000/9.000/24.000 Bits/h, respectivamente Rookie nível 5, Champion nível 20 e Ultimate nível 75. Solo, tamanho 100%, sem modificadores, conteúdo apropriado e otimizado para cada referência, não necessariamente mesmo mapa. Hunts adicionais separadas. |
 | ECO14 | Bits e DNA creditados à conta uma vez por inimigo abatido, sem multiplicação pelo número de Digimons da equipe; equipe ganha eficiência por abates. Não altera crédito integral de XP por Digimon. |
 | ECO15 | Meta de custo operacional de poções de 10–25% da receita bruta em farm apropriado, principalmente early game. Não é regra de cobrança, limite, imposto, nem obrigação. Equipes eficientes podem gastar menos, conteúdo difícil mais; custos tendem a ficar triviais em níveis altos. Sem indexação automática de preço por nível. |
-| ECO16 | Meta de aquisição do terceiro Digimon: 30–60 min sem bônus/eventos, incluindo DNA e Bits necessários. |
+| ECO16 | Meta original de aquisição do terceiro Digimon: 30–60 min sem bônus/eventos, incluindo DNA e Bits necessários; revisada em 12.51 (INV15) para aquisição do primeiro ovo, sem incluir incubação. |
 | ECO17 | Metas iniciais de obtenção de chips para uma evolução: Champion 30–60 min; Ultimate 2–4 h. Referências, não garantia; quantidades e metas de produtividade em 12.48; taxas por abate pendentes. |
 
 | Poção (nome de trabalho) | Cura bruta | Preço (Bits/unidade) |
@@ -1272,17 +1272,147 @@ O cenário anterior de boss único Ultimate nível 15 foi exploratório e fica s
 | ECO30 | Bits e recursos econômicos são compartilhados pela conta, independentemente do Digimon ou Tamer equipado; não há saldos individuais desses recursos. A progressão individual de XP permanece inalterada. |
 | ECO31 | Sem limite de armazenamento definido pelo game design para Bits, DNA, energia de família, chips evolutivos, proteções de ovos e poções. |
 
-Os recursos iniciais são concedidos na criação da conta; trocar Tamer ou Digimon não cria novo saldo. Os starters mantêm as regras de nível, grade e tamanho de 12.46. Os preços e custos aprovados permanecem inalterados. A ausência de limite de armazenamento aplica-se aos recursos acumuláveis listados, não define limites de ovos, coleção de Digimon ou outros itens futuros. Esses limites, a interface de inventário, a ativação de proteção e a gestão de estoque ficam para detalhamento posterior. Sem comércio entre contas, moeda premium ou Cash Shop no MVP.
+Os recursos iniciais são concedidos na criação da conta; trocar Tamer ou Digimon não cria novo saldo. Os starters mantêm as regras de nível, grade e tamanho de 12.46. Os preços e custos aprovados permanecem inalterados. A ausência de limite de armazenamento aplica-se aos recursos acumuláveis listados, não define limites de ovos, coleção de Digimon ou outros itens futuros. Os limites de ovos e coleção e as regras de inventário foram definidos posteriormente em 12.51; interface e ativação de proteção ainda requerem detalhamento. Sem comércio entre contas, moeda premium ou Cash Shop no MVP.
 
 **Status:** ECO1–ECO31 consolidados conceitualmente; calibração dos drops, acessibilidade dos desafios e validação integrada permanecem pendentes. Nenhuma alteração nas fichas ou fórmulas de combate, nem nova simulação nesta atualização.
+
+### 12.50. Revisão 0.44 — Progressão integrada e farm offline (PROG1–PROG20)
+
+**Autoridade:** decisões do responsável na rodada de progressão integrada, incluindo aprovação expressa de PROG16–PROG20. Esta seção prevalece sobre escopo e pendências históricas das trilhas (12.45), aquisição de Tamers (T11–T14 e seções anteriores) e offline. Regras de combate, XP4/XP9, economia ECO1–ECO31 e demais parâmetros anteriores preservados. Homologação técnica e calibração integrada ainda pendentes.
+
+#### Direção e trilhas de progressão (PROG1–PROG7, PROG9)
+
+- PROG1: início hands-on, com incentivo à exploração, reorganização e otimização ativa; não exigir cliques repetitivos nem penalizar artificialmente o jogador idle. Maior autonomia ao longo da progressão; direção de lançamento, não exigência de todo o conteúdo ideal no MVP.
+- PROG2–PROG3: trilhas de conta a cada 10 níveis e de cada Tamer a cada 25, ambas até o nível 100 no MVP; níveis continuam ilimitados. Não somar níveis individuais para determinar nível da conta; preservar crédito agregado de XP de 12.46.
+- PROG4/PROG6: manter valores das trilhas propostas, com alteração aprovada da recompensa do Tamer nível 100 para ovo A de seu parceiro canônico. PROG5: resgate manual, único por conta/marco ou conta/Tamer/marco, sem expiração. Não reiniciar trilha ao trocar Tamer. Passivas fixas não escalam com nível.
+- PROG7: coleções temáticas com recompensas ficam pós-MVP. PROG9: sem obrigações diárias ou sequência de login no MVP.
+
+| Nível da conta | Recompensa |
+| ---: | --- |
+| 10 | 20 Small HP Potions |
+| 20 | 2.000 Bits |
+| 30 | 10 chips evolutivos |
+| 40 | 20 Medium HP Potions |
+| 50 | 5.000 Bits |
+| 60 | 20 chips evolutivos |
+| 70 | 20 Large HP Potions |
+| 80 | 10.000 Bits |
+| 90 | 30 chips evolutivos |
+| 100 | 1 proteção de ovo |
+
+| Nível de cada Tamer | Recompensa |
+| ---: | --- |
+| 25 | 2.000 Bits |
+| 50 | 10 chips evolutivos |
+| 75 | 5.000 Bits |
+| 100 | 1 ovo grade A do parceiro canônico |
+
+| Tamer | Espécie do ovo A |
+| --- | --- |
+| Tai | Agumon |
+| Matt | Gabumon |
+| Davis | V-mon |
+| Ken | Wormmon |
+| Takato | Guilmon |
+| Henry | Terriermon |
+| T.K. | Patamon |
+| Kari | Salamon (Rookie da linha de Gatomon) |
+
+Totais da conta até 100: 17.000 Bits, 60 chips, 60 poções (20 de cada Small/Medium/Large), uma proteção. Cada Tamer: 7.000 Bits, 10 chips, um ovo A. Caso os oito estejam disponíveis e completem as trilhas: 73.000 Bits, 140 chips, 60 poções, uma proteção e oito ovos A no total combinado. São créditos únicos, não drops recorrentes. Entrega direta de ovo +0 sem custo de DNA/Bits, respeitando faixa A 118–148, é proposta operacional coerente com a recompensa; confirmar detalhes de entrega; capacidade e resgate com inventário cheio definidos em 12.51 (INV17). Não conceder ovo S, nem sortear novamente o grade garantido.
+
+#### Jornada ideal de lançamento (PROG8)
+
+Não é requisito de implementação integral no MVP. Sequência de referência, sem presumir bloqueios rígidos:
+
+1. Escolha da dupla inicial e de um dos dois Tamers associados; starters preservam nível 5, grade C, tamanho 100%.
+2. Primeiro combate convencional e apresentação de ataques básicos, XP, Bits e drops.
+3. Recuperação da equipe, poções e configuração global de auto potion.
+4. Spawn introdutório de um boss/Hunt online para apresentar energia, skills e combate avançado.
+5. Provável derrota, retorno à área inicial e recuperação, orientação sobre formação e ordem de skills; se vencer, manter orientação disponível. Exemplo de configuração inicial deliberadamente não otimizada: Gabumon na frente, Agumon executa skill antes de Gabumon. A alternativa Agumon na frente e debuff antes do dano ilustra otimização; não impor derrota programada. Outras formações iniciais e dificuldade do encontro ainda não calibradas.
+6. Primeira conversão de DNA e Bits em ovo.
+7. Conversão de DNA em energia e primeiro aprimoramento.
+8. Eclosão e expansão da equipe para três.
+9. Direcionamento ao mapa de desafio em marco apropriado (Tamer nível 15 é exemplo, não requisito de acesso aprovado), para buscar chips e proteções.
+10. Notificação de possibilidade de evolução ao Rookie atingir nível 20; materiais e demais requisitos continuam necessários. A implementação da notificação ainda deve ser homologada.
+
+#### Disponibilidade de Tamers (PROG10)
+
+Sistema de aquisição/desbloqueio de Tamers fora do MVP. Para testes, alternativas: todos os oito disponíveis desde a criação ou somente o Tamer escolhido entre os canônicos da dupla inicial. Suportar ambas é recomendação, não escolha definitiva do perfil de teste. Tamers mantêm XP individual, passivas fixas, trilhas e alternância fora de combate quando disponíveis. Não implementar missão de aquisição, custo ou desbloqueio automático por parceiro. Sistema de conquistas além das trilhas e notificações gerais ainda não definidos.
+
+#### Farm offline (PROG11–PROG20)
+
+| ID | Regra vigente |
+| --- | --- |
+| PROG11 | Farm offline disponível no MVP. |
+| PROG12 | Hunts, bosses e combate avançado desabilitados offline; somente farm convencional de ataques básicos, sem energia ou skills. |
+| PROG13 | 50% das recompensas do farm efetivamente realizado offline (XP, Bits, DNA e demais drops aplicáveis, incluindo chips e proteções quando provenientes de combate convencional). Não incluir recompensas de bosses ausentes. |
+| PROG14 | Cota de seis horas de farm offline por dia, compartilhada pela conta e não por sessão. |
+| PROG15 | Pós-MVP: possibilidade de benefício pago com cash para receber 100% das recompensas do farm offline; sem preço, duração, alteração de cota ou habilitação de Hunts/bosses definidos. Cash Shop e moeda premium continuam fora do MVP. |
+| PROG16 | Poções consumidas integralmente conforme regras online; auto potion global, somente entre combates; não reduzir consumo em 50%. |
+| PROG17 | Derrota da equipe inteira interrompe o farm offline; preservar retorno/recuperação da área inicial, sem reinício automático de farm. |
+| PROG18 | Renovação diária em horário fixo do servidor, sem acumular cota não utilizada. Horário e fuso exatos pendentes. |
+| PROG19 | Início automático ao desconectar se o jogador estava farmando. |
+| PROG20 | Entrega automática de recompensas ao reconectar, com relatório de retorno. |
+
+Para uma sessão sem atravessar a renovação, tempo efetivo de farm é limitado pelo menor entre tempo desconectado, saldo diário de cota e tempo até interrupção por derrota. Somar o tempo efetivo das sessões do mesmo dia; não conceder seis horas a cada login/logout. Se atravessar renovação, contabilizar cada dia separadamente. A redução atua sobre recompensas, não sobre o tempo consumido da cota, dano recebido, consumo de poções ou XP necessária por nível. Exemplo: 100 XP base e 100 DNA obtidos no farm convencional tornam-se 50 XP base e 50 DNA; se três Digimon forem elegíveis, cada um recebe 50 XP e a conta e o Tamer ativo recebem 150 cada. Bits e DNA não multiplicam por integrantes (ECO14). Seis horas equivalem a três horas de recompensas brutas do mesmo farm convencional, mantidas as condições; não garantem número de níveis nem margem financeira.
+
+**Proposta de contabilização para homologação:** reduzir quantidade de XP/Bits/DNA/chips, preservando frações internas sem arredondar cada drop para zero; para proteção unitária, preservar cada drop com probabilidade 50%, sem entregar meio item. Precisa definir precisão, arredondamento, persistência de resíduos e mecanismo aleatório antes de implementação. Não usar a taxa de recompensa total de uma Hunt para estimar offline se ela inclui bosses; as metas ECO18–ECO26 exigem separar drops convencionais de bosses. Relatório de retorno deve distinguir tempo desconectado, tempo efetivamente farmado, recompensas creditadas, poções consumidas, motivo de interrupção e cota diária (campos sugeridos). Homologar desconexão no meio de boss/combate, retomada, transição de dia, estoque insuficiente, idempotência de créditos e técnica de execução/simulação offline; não presumir farm em área inicial ou recuperação automática que retome o farm após derrota. Não alterar curvas de XP nem fórmulas de combate.
+
+**Status:** PROG1–PROG20 consolidados conceitualmente; PROG7 e PROG15 fora do MVP, PROG8 como direção ideal, PROG10 exclui aquisição no MVP. Implementação, notificações gerais, conquistas, critérios de inventário posteriormente definidos em 12.51; homologação ainda pendente. Nenhuma simulação nova nesta revisão.
+
+### 12.51. Revisão 0.45 — Inventário, incubação e gerenciamento da coleção (INV1–INV17)
+
+**Autoridade:** decisões aprovadas pelo responsável nas rodadas de inventário, encerradas em 02/12/2026. Esta seção prevalece sobre AQ-O6 quanto à eclosão imediata, sobre ECO16 quanto ao marco de aquisição inicial e sobre propostas anteriores de limites, duplicatas e presets. Não altera probabilidades de grade/aprimoramento, tamanho permanente, custos de DNA/Bits ou as fórmulas de combate. Não confundir gerenciamento da coleção com recompensas de coleções temáticas (pós-MVP).
+
+| ID | Regra vigente |
+| --- | --- |
+| INV1 | Recursos acumuláveis organizados por categoria, sem limite de quantidade ou pilha (ECO30–31); estoque compartilhado por conta. |
+| INV2 | Inventário de ovos com capacidade de 100 ovos simultâneos, excluindo ovos em incubadoras. |
+| INV3 | Reciclagem de ovos em energia da família correspondente, por grade, inclusive seleção múltipla; tabela abaixo. |
+| INV4 | Retorno independente do aprimoramento; não devolver DNA, Bits ou energia investidos. Ex.: D +2 e D +0 retornam igualmente 10 energias. |
+| INV5 | Armazenamento de Digimon ilimitado, incluindo os equipados. |
+| INV6 | Duplicatas permitidas na coleção; cada Digimon tem identidade individual persistente. |
+| INV7 | Party de até três Digimon de formas atuais distintas. Mesma linhagem em formas diferentes é permitida; duas cópias da mesma forma são proibidas mesmo com tamanho/grade/nível distintos. |
+| INV8 | Ovos e Digimon favoritos protegidos contra descarte acidental. |
+| INV9 | Presets de equipes no MVP (desenvolvimento em paralelo com UI). |
+| INV10 | Incubação por grade conforme tabela abaixo; substitui eclosão imediata. |
+| INV11 | Uma incubadora disponível inicialmente por conta; incubadoras adicionais e forma de aquisição a definir futuramente. |
+| INV12 | Incubação gratuita, em tempo real inclusive offline e independente da cota de farm; ovo em incubação deixa de ocupar o inventário. Não pode ser retirado, aprimorado ou reciclado. Eclosão automática disponibiliza Digimon na coleção, sem equipá-lo automaticamente. |
+| INV13 | Após evolução que gere formas duplicadas na formação, resolver por nível, tamanho, grade original, nessa ordem; empate total remove ambas. Sem aviso prévio; pop-up de motivo após remoção exige fechamento manual. |
+| INV14 | Preset guarda identidades individuais, formação, ordem de skills, Tamer e auto potion (tipo, limiar global e ativação); aplicação fora de combate. |
+| INV15 | ECO16 revisado: 30–60 min para obter o primeiro ovo (DNA e Bits), antes da incubação. Sem exceção de incubação para o primeiro ovo. |
+| INV16 | Liberação/eliminação de Digimon não implementada no MVP; ao tentar usar a função, apresentar notificação de funcionalidade ainda não implementada. Prever qualitativamente compensação futura pela eliminação, sem valor/material aprovado. |
+| INV17 | Inventário cheio impede conversão em ovo sem consumir DNA/Bits; recompensas de ovos ficam disponíveis para resgate posterior; farm e acumulação de recursos continuam. |
+
+#### Reciclagem e incubação
+
+| Grade | Energia retornada | Tempo de incubação (vigente) |
+| --- | ---: | ---: |
+| D | 10 | 30 min |
+| C | 20 | 1 h 20 min |
+| B | 30 | 3 h 30 min |
+| A | 50 | 9 h |
+| S | 100 | 24 h |
+
+A escala de tempo foi inspirada em 30 × 48^(g/4) minutos, g=0..4; os valores arredondados acima são os efetivamente aprovados, não arredondar novamente em runtime. Não extrapolar para SS/SSS. Ovo pode entrar na incubadora em qualquer aprimoramento +0..+10, se houver incubadora livre. A transferência libera imediatamente uma vaga do inventário de ovos; com uma incubadora inicial, é possível manter 100 ovos na mochila e um incubando. Incubação continua mesmo após esgotar as seis horas de farm offline (PROG14). Após o prazo, entregar automaticamente um Rookie à coleção ilimitada, preservando a regra de sorteio de tamanho no intervalo do grade/aprimoramento e a permanência do tamanho; nível inicial de não-starter e precisão de tamanho continuam pendentes. O grade original deve persistir no Digimon após eclosão e evolução. Não confundir grade com multiplicador de poder independente. Recompensas de ovo não devem ser perdidas nem marcadas como resgatadas se não houver vaga; detalhes de entrega +0 permanecem sujeitos a homologação. Favoritos não podem ser reciclados enquanto protegidos. Não há compensação de eliminação de Digimon no MVP.
+
+#### Formação e conflito pós-evolução
+
+Exemplos: Gabumon + Garurumon + WereGarurumon é permitido; Garurumon + Garurumon não. Evolução permanente não é bloqueada por colisão de forma. Após evoluir, comparar as duas identidades que agora compartilham a mesma forma atual: (1) remover a de menor nível; (2) se níveis iguais, remover a de menor tamanho; (3) se ambos iguais, remover a de menor grade original do ovo (D<C<B<A<S no MVP); (4) se todos iguais, retirar as duas. A retirada é somente da formação, nunca da coleção, sem perda de XP, tamanho, grade ou evolução. Não usar ordem de aquisição, slot ou identidade como desempate adicional. O pop-up posterior informa motivo da remoção por sobreposição e precisa ser fechado manualmente. Não há aviso prévio de conflito. Preservar slots dos demais integrantes e independência entre formação e ordem de habilidades (C16).
+
+Presets referenciam o ID do indivíduo, não a espécie, e guardam as configurações listadas em INV14. Quantidade de presets e apresentação ficam com a vertical UI; validar disponibilidade dos indivíduos e formas no momento de aplicar preset, inclusive após evolução; comportamento de preset inválido ainda a homologar, não aplicar formação que viole INV7. Proibição de mudanças durante combate permanece. A restrição por forma é uma decisão de design a validar futuramente; não foi realizada análise de balanceamento nesta rodada por solicitação do responsável.
+
+#### Pendências e próxima frente
+
+INV1–INV17 aprovados conceitualmente; implementação/homologação pendente. Não implementar incubadoras extras, eliminação de Digimon ou compensação no MVP. Definir posteriormente precisão de tamanho, nível inicial dos não-starters, proteção ativa/estoque, notificações gerais/conquistas, detalhes Jogress e parâmetros de PvE. Homologar persistência de temporizadores, transações atômicas de conversão/reciclagem/eclosão/resgate, idempotência no retorno offline, conflitos de presets e evolução. Próxima frente: homologação e balanceamento integrado, com cenários de teste e metas econômicas já aprovadas, coordenada com PvE e UI. Nenhuma fórmula de combate ou simulador alterado.
 
 ## 13. Roadmap revisado
 
 1. Fundamentos do combate, atributos, afinidades, energia coletiva, ELN e arquitetura de efeitos: definidos conceitualmente; detalhes de concorrência e empilhamento ainda pendentes.
 2. Elenco inicial: oito Rookie, oito Champion, sete Ultimate (seis convencionais e Paildramon); oito Tamers; fichas vigentes de referência aprovadas. Verificar sprites/animações e implementar/validar Ultimate no motor.
-3. **Progressão e aquisição (12.45–12.46).** Curva XP, crédito agregado, metas, níveis mínimos, DNA, grades, custos de aprimoramento, proteção, eclosão e slots definidos conceitualmente. Pendências de XP7, inicialização, precisão e Jogress; trilhas/coleção futuras.
-4. **Frentes paralelas:** mapas/PvE (quatro mapas, inimigos, dificuldade, Hunts e drops) e artwork. **Etapa atual desta vertical:** economia e recursos, ECO1–ECO31 definidos, incluindo condições iniciais e armazenamento de recursos; avançar em gestão de inventário/coleção e progressão integrada da conta. Calibrar drops e validar as duplas de desafio junto à vertical PvE. Validar ritmo e custos com PvE, sem assumir fixtures como regras.
-5. Validar transversalmente equipes completas de três, equipes mistas entre estágios, níveis/tamanhos variados, bosses multialvo e PvP quando o escopo correspondente estiver confirmado. Medir TTK, dano evitado, sobrevivência, XP/h e eficiência econômica.
+3. **Progressão e aquisição (12.45–12.46).** Curva XP, crédito agregado, metas, níveis mínimos, DNA, grades, custos de aprimoramento, proteção, eclosão e slots definidos conceitualmente. Pendências de XP7, inicialização, precisão e Jogress; trilhas e offline aprovados em 12.50; coleção temática pós-MVP.
+4. **Frentes paralelas:** mapas/PvE (quatro mapas, inimigos, dificuldade, Hunts e drops) e artwork. **Inventário e gerenciamento da coleção (INV1–INV17, 12.51):** concluído conceitualmente. **Etapa atual desta vertical:** preparação da homologação e do balanceamento integrado. Economia ECO1–ECO31 e progressão integrada PROG1–PROG20 consolidadas conceitualmente; homologar offline e trilhas, preservar pendências de notificações e conquistas. Calibrar drops e validar as duplas de desafio junto à vertical PvE. Validar ritmo e custos com PvE, sem assumir fixtures como regras.
+5. **Homologação e balanceamento integrado:** validar regras, transações, persistência, offline, incubação e presets; integrar dados PvE antes de validar a economia e progressão. Validar transversalmente equipes completas de três, equipes mistas entre estágios, níveis/tamanhos variados, bosses multialvo e PvP quando o escopo correspondente estiver confirmado. Medir TTK, dano evitado, sobrevivência, XP/h e eficiência econômica.
 6. Jogress: multiplicador e ficha Paildramon aprovados; detalhamento de aquisição, herança, permanência e ocupação de slots adiado pelo responsável. Resolver antes da implementação da aquisição/fusão; não bloquear outras frentes.
 7. Expansões além de Ultimate, demais Jogress, Mega, monetização e multiplayer/PvP de produção dependem de escopo e aprovação; não inferir aprovação pelo roadmap.
 
@@ -1355,3 +1485,7 @@ Os recursos iniciais são concedidos na criação da conta; trocar Tamer ou Digi
 
 | 02/12/2026 | 0.43 | ECO18–ECO26 aprovados; DNA 150/h, chips 30/45 por hora e custos 20/90, proteções 0,5 e 2/3 por hora consumidas somente na quebra; bosses duplos de desafio 130%, Greymon + Garurumon nv.20 e dupla Ultimate nv.75 a definir. Ver 12.48. |
 | 02/12/2026 | 0.43 (complemento) | ECO27–ECO31 aprovados: 1.000 Bits, 20 Small HP Potions, demais recursos econômicos zerados, estoque compartilhado por conta e sem limite para os recursos acumuláveis listados. Ver 12.49. |
+
+| 02/12/2026 | 0.44 | PROG1–PROG20: trilhas de conta/Tamer, ovos A canônicos, jornada ideal, aquisição de Tamers e coleção temática pós-MVP, farm offline 50%, sem bosses, cota 6h/dia e regras operacionais; ver 12.50. |
+
+| 02/12/2026 | 0.45 | INV1–INV17: 100 ovos, incubação por grade e uma incubadora inicial, reciclagem por grade, coleção ilimitada, restrição por forma e resolução de conflitos, presets MVP, liberação futura, ECO16 revisado; ver 12.51. |
