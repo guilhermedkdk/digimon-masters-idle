@@ -111,7 +111,15 @@ const NEXT_STAGE = { rookie: 'champion', champion: 'ultimate', ultimate: null } 
 export const worldSchema = z
   .object({
     species: z.record(id, species),
-    evolutions: z.array(z.object({ from: id, to: id, level: z.number().int().min(1), chip: id })),
+    evolutions: z.array(
+      z.object({
+        from: id,
+        to: id,
+        level: z.number().int().min(1),
+        chip: id,
+        chipCost: z.number().int().positive(),
+      }),
+    ),
     recipes: z.array(
       z.object({ parents: z.tuple([id, id]), result: id, level: z.number().int().min(1) }),
     ),

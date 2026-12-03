@@ -191,6 +191,37 @@ test('editing the team sets the skill order apart from the field order', async (
   expect(setTeam).toHaveBeenCalledWith(['d1', 'd2'], ['d2', 'd1'])
 })
 
+test('evolving asks for the level and every chip the evolution costs', async () => {
+  const withChips = (count: number) => {
+    const state = sampleState()
+    state.digimon = state.digimon.map((each) => (each.id === 'd1' ? { ...each, level: 20 } : each))
+    state.inventory.chips = { 'chip-fire': count }
+    return state
+  }
+  const evolveButton = async (count: number) => {
+    const { unmount } = render(
+      <App api={fakeApi({ me: () => Promise.resolve(withChips(count)) })} Battle={Battle} />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+    const button = screen.getByRole('button', {
+      name: new RegExp(fill(texts.ui.collection.evolve, { species: 'Greymon' })),
+    })
+    const result = {
+      disabled: (button as HTMLButtonElement).disabled,
+      text: button.parentElement?.textContent,
+    }
+    unmount()
+    return result
+  }
+
+  const short = await evolveButton(19)
+  expect(short.disabled).toBe(true)
+  expect(short.text).toContain(
+    fill(texts.ui.collection.evolveNeeds, { level: '20', count: '20', chip: 'Chip de Fogo' }),
+  )
+  expect((await evolveButton(20)).disabled).toBe(false)
+})
+
 test('chips and upgrade items show on the items screen once the account has any', async () => {
   const state = sampleState()
   state.inventory.chips = { 'chip-fire': 2 }

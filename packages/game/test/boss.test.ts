@@ -59,7 +59,7 @@ test('beating the boss pays 50 Data of its line and ten enemies worth, then the 
     battleIndex: 1,
     nextBattleAt: boss.log.endMs + 3000,
     team: [{ digimon: { level: 30, xp: 110 }, hp: boss.log.end.allies[0] }],
-    tamer: { level: 2, xp: 10 },
+    tamer: { level: 1, xp: 110 },
   })
   // The next boss comes after more farm time, and the next battle is a common one.
   expect(after.nextBossAt).toBeGreaterThan(after.nextBattleAt)

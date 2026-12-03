@@ -3,33 +3,40 @@ import { type Digimon, evolve, fuse } from '../src'
 
 const agumon: Digimon = {
   species: 'agumon',
-  level: 40,
+  level: 20,
   xp: 12,
   size: 131,
   origin: { grade: 'S', upgrade: 2 },
 }
-const toGreymon = { from: 'agumon', to: 'greymon', level: 40, chip: 'chip-fire' }
+const toGreymon = {
+  from: 'agumon',
+  to: 'greymon',
+  level: 20,
+  chip: 'chip-fire',
+  chipCost: 20,
+}
 
 test('evolving swaps the species and keeps level, size and origin, spending the chip', () => {
   // GDD 9: evolution is permanent and keeps the level; size is kept through evolution (8.1).
-  expect(evolve({ digimon: agumon, evolution: toGreymon, chips: 1 })).toEqual({
+  expect(evolve({ digimon: agumon, evolution: toGreymon, chips: 20 })).toEqual({
     kind: 'evolved',
     digimon: { ...agumon, species: 'greymon' },
     chip: 'chip-fire',
+    chipCost: 20,
   })
 })
 
 test('evolving needs the level, the chip and the right species', () => {
-  expect(evolve({ digimon: { ...agumon, level: 39 }, evolution: toGreymon, chips: 1 })).toEqual({
+  expect(evolve({ digimon: { ...agumon, level: 19 }, evolution: toGreymon, chips: 20 })).toEqual({
     kind: 'refused',
     reason: 'levelTooLow',
   })
-  expect(evolve({ digimon: agumon, evolution: toGreymon, chips: 0 })).toEqual({
+  expect(evolve({ digimon: agumon, evolution: toGreymon, chips: 19 })).toEqual({
     kind: 'refused',
     reason: 'missingChip',
   })
   expect(
-    evolve({ digimon: { ...agumon, species: 'gabumon' }, evolution: toGreymon, chips: 1 }),
+    evolve({ digimon: { ...agumon, species: 'gabumon' }, evolution: toGreymon, chips: 20 }),
   ).toEqual({ kind: 'refused', reason: 'wrongSpecies' })
 })
 

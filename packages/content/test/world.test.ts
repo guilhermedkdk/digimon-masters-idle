@@ -20,7 +20,13 @@ test('the schema rejects a fusion result that a plain evolution also reaches', (
     ...world,
     evolutions: [
       ...world.evolutions,
-      { from: 'exveemon', to: 'paildramon', level: 100, chip: 'chip-physical' },
+      {
+        from: 'exveemon',
+        to: 'paildramon',
+        level: 75,
+        chip: 'chip-physical',
+        chipCost: 90,
+      },
     ],
   }
   const issues = worldSchema.safeParse(broken).error?.issues ?? []
@@ -49,7 +55,7 @@ test('the approved cast is the eight Rookie, eight Champion and seven Ultimate o
   expect([count('rookie'), count('champion'), count('ultimate')]).toEqual([8, 8, 7])
   expect(world.species.paildramon?.form).toBe(1.5)
   expect(world.recipes).toEqual([
-    { parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 100 },
+    { parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 75 },
   ])
 })
 

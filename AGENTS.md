@@ -63,9 +63,9 @@ Os motivos estão em `docs/DECISIONS.md`.
   estranho. Aprendizado novo entra no topo, com data.
 - `docs/game-design/`: o GDD (`Digimon_Game_Design_Consolidado.md`) e as fórmulas
   (`Digimon_Formulas_Universais_Transicao.md`). O cabeçalho de cada um diz a revisão e a seção
-  vigente; seção marcada como histórica ou substituída não vale como regra. `archive/` guarda as
-  revisões até a 0.39, congeladas e fora da busca padrão (`.ignore`); dali em diante o histórico é o
-  git e a seção 14 do GDD.
+  vigente; seção marcada como histórica ou substituída não vale como regra. `archive/` guarda uma
+  cópia congelada de cada revisão substituída (`..._rev_X.YY.md`), fora da busca padrão (`.ignore`);
+  o que vale é só o vigente.
 - `docs/GAME-DESIGN-FEEDBACK.md`: o que o desenvolvimento precisa do game design, item a item.
 
 ## Git

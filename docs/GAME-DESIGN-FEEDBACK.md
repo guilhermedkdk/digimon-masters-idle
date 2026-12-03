@@ -205,6 +205,9 @@ Cada item segue este formato:
   ficam com a equipe ou com cada Digimon?
 - **Sugestão do desenvolvimento:** equipes salvas como atalhos de escalação, sem custo, trocadas só
   entre batalhas, com o HP preso a cada Digimon como hoje.
+- **Resposta:** 0.45, INV9 e INV14. Os presets guardam os Digimon, a formação, a ordem de skills, o
+  Tamer e a poção, e só se aplicam fora de combate. A quantidade fica com a interface. Entra na fase 8,
+  e o item fecha no PR dela.
 
 ## Encerrados
 

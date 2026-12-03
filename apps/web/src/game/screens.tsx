@@ -433,7 +433,8 @@ function DigimonSheet({ digimon, state, api, act }: ScreenProps & { digimon: Dig
               className="button"
               type="button"
               disabled={
-                digimon.level < evolution.level || (state.inventory.chips[evolution.chip] ?? 0) < 1
+                digimon.level < evolution.level ||
+                (state.inventory.chips[evolution.chip] ?? 0) < evolution.chipCost
               }
               onClick={() => act(() => api.evolve(digimon.id, evolution.to))}
             >
@@ -444,6 +445,7 @@ function DigimonSheet({ digimon, state, api, act }: ScreenProps & { digimon: Dig
             <span className="muted small">
               {fill(texts.ui.collection.evolveNeeds, {
                 level: evolution.level,
+                count: evolution.chipCost,
                 chip: texts.chips[evolution.chip] ?? evolution.chip,
               })}
             </span>
