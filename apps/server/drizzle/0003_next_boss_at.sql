@@ -1,0 +1,1 @@
+ALTER TABLE "farms" ADD COLUMN "next_boss_at" bigint;

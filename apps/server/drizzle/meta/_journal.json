@@ -8,6 +8,34 @@
       "when": 1796170006571,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796217404306,
+      "tag": "0001_skill_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796217785734,
+      "tag": "0002_rename_magnaangemon",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796218435550,
+      "tag": "0003_next_boss_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796222728766,
+      "tag": "0004_retire_impmon_group",
+      "breakpoints": true
     }
   ]
 }

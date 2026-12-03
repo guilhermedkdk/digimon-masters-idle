@@ -152,10 +152,14 @@ export const farms = pgTable('farms', {
   map: text().notNull(),
   // Digimon ids in slot order.
   team: uuid().array().notNull(),
+  // The same ids in the order their skills run (C16).
+  skillOrder: uuid().array().notNull(),
   status: text({ enum: ['farming', 'stopped'] }).notNull(),
   settledAt: epochMs('settled_at').notNull(),
   nextBattleAt: epochMs('next_battle_at').notNull(),
   battleIndex: integer().notNull().default(0),
+  // Null until the settlement draws it from the next battle.
+  nextBossAt: epochMs('next_boss_at'),
 })
 
 /** A boss the account beat at least once, and when it last fell. */

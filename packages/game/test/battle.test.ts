@@ -28,7 +28,7 @@ test('a farm duel trades basic attacks until one side falls', () => {
   expect(log.end).toEqual({ allies: [3], enemies: [0] })
 })
 
-test('enemies hit slot 1 first, then the next living slot; allies act first on a tie', () => {
+test('enemies hit slot 1 first, then the next living slot; on a tie both basics land', () => {
   // Gabumon on Gabumon: 45 × (1 − 0.9·30/70) = 27.64 → 28. Agumon enters with 1 HP.
   const log = simulateBattle({
     mode: 'farm',
@@ -51,9 +51,11 @@ test('enemies hit slot 1 first, then the next living slot; allies act first on a
     { kind: 'hit', atMs: 3000, source: enemy, target: back, cause: 'basic', damage: 28, hp: 32 },
     { kind: 'hit', atMs: 4500, source: back, target: enemy, cause: 'basic', damage: 28, hp: 0 },
     { kind: 'defeat', atMs: 4500, fighter: enemy },
+    // C14: the enemy's basic was ready at the same instant, so it lands although it fell.
+    { kind: 'hit', atMs: 4500, source: enemy, target: back, cause: 'basic', damage: 28, hp: 4 },
   ])
   expect(log.outcome).toBe('victory')
-  expect(log.end).toEqual({ allies: [0, 32], enemies: [0] })
+  expect(log.end).toEqual({ allies: [0, 4], enemies: [0] })
 })
 
 test('allies move to the next living enemy once the first one falls', () => {
@@ -78,8 +80,9 @@ const quietAgumon = quiet(agumon)
 
 test('a full bar fires the skills in slot order, pausing allied basics until the end', () => {
   // GDD 12.23: the bar of 100 fills at 7.5 s (3 basics of Agumon, 5 of Gabumon), Gabumon's
-  // skill lands at 8.3 s, Agumon's at 9.7 s, the sequence ends at 10.2 s and the next basics
-  // come at 11.7 s and 12.2 s.
+  // skill lands at 8.3 s, Agumon's at 9.7 s and the sequence ends at 10.2 s. Basics resume the
+  // progress they had at 7.5 s (C13): Agumon's 1.5 s of 2 s, so it swings at 10.7 s; Gabumon
+  // had just swung, so it waits its full 1.5 s.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quietGabumon), fighter(quietAgumon)],
@@ -106,12 +109,12 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
     (event) => event.kind === 'skillStart' && event.fighter.side === 'ally',
   )
   expect(alliedSkillStarts.slice(0, 2)).toEqual([
-    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 } },
-    { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 } },
+    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 }, endsAtMs: 8700 },
+    { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 }, endsAtMs: 10_200 },
   ])
 
-  // Formulas 3.8: Blue Blaster cuts DEF 50 → 40 for 4 s at SKI 65, so mitigation drops to 45%
-  // and Pepper Breath deals 2.5 × 35 × 0.55 × 1.2 (Vaccine on Virus) = 57.75 → 58.
+  // Blue Blaster cuts DEF 50 → 35 for 4 s at SKI 65 (D42), so mitigation drops to 42% and
+  // Pepper Breath deals 2.5 × 35 × 0.58 × 1.2 (Vaccine on Virus) = 60.9 → 61.
   const skillEffects = log.events.filter(
     (event) => (event.kind === 'hit' && event.cause === 'skill') || event.kind === 'modifier',
   )
@@ -123,7 +126,7 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
       target: { side: 'enemy', slot: 1 },
       property: 'def',
       direction: 'debuff',
-      intensity: 0.2,
+      intensity: 0.3,
       untilMs: 12_300,
     },
     {
@@ -132,8 +135,8 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
       source: { side: 'ally', slot: 2 },
       target: { side: 'enemy', slot: 1 },
       cause: 'skill',
-      damage: 58,
-      hp: 92,
+      damage: 61,
+      hp: 89,
     },
   ])
 
@@ -143,11 +146,12 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
       : [],
   )
   expect(basicTimes.filter((atMs) => atMs > 7500 && atMs < 10_200)).toEqual([])
-  expect(basicTimes.filter((atMs) => atMs >= 10_200).slice(0, 2)).toEqual([11_700, 12_200])
+  expect(basicTimes.filter((atMs) => atMs >= 10_200).slice(0, 2)).toEqual([10_700, 11_700])
 })
 
-test('SKI stretches a fixed-intensity debuff along the compressed curve', () => {
-  // Formulas 3.8: Blue Blaster lasts 4.325 s for a size-100 rookie at level 100.
+test('level stretches a fixed-intensity debuff by at most 10% through the ELN', () => {
+  // At level 100 SKI grew with G(100) = 2.98^1.5 = 5.1443, so r = 1 + 0.1 × (1 − 1/5.1443) and
+  // Blue Blaster lasts 4000 × 1.08056 = 4322.2 → 4322 ms.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quietGabumon, { level: 100 }), fighter(quietAgumon)],
@@ -155,10 +159,10 @@ test('SKI stretches a fixed-intensity debuff along the compressed curve', () => 
   })
 
   const debuff = log.events.find((event) => event.kind === 'modifier')
-  expect(debuff).toMatchObject({ atMs: 8300, intensity: 0.2, untilMs: 8300 + 4325 })
+  expect(debuff).toMatchObject({ atMs: 8300, intensity: 0.3, untilMs: 8300 + 4322 })
 })
 
-test('an executor that falls mid-skill loses its effect, and the next skill starts at once', () => {
+test('an executor that falls mid-skill loses its effect, and its window stays reserved', () => {
   // Enemies keep attacking during the allied sequence: the slow enemy's first basic, at 8 s,
   // fells Gabumon (1 HP) between its start at 7.5 s and its application at 8.3 s.
   const slowEnemy = {
@@ -180,7 +184,7 @@ test('an executor that falls mid-skill loses its effect, and the next skill star
       !(event.kind === 'hit' && event.atMs === 7500),
   )
   expect(duringSequence).toEqual([
-    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 } },
+    { kind: 'skillStart', atMs: 7500, fighter: { side: 'ally', slot: 1 }, endsAtMs: 8700 },
     expect.objectContaining({
       kind: 'hit',
       atMs: 8000,
@@ -189,9 +193,117 @@ test('an executor that falls mid-skill loses its effect, and the next skill star
       hp: 0,
     }),
     { kind: 'defeat', atMs: 8000, fighter: { side: 'ally', slot: 1 } },
-    { kind: 'skillStart', atMs: 8000, fighter: { side: 'ally', slot: 2 } },
-    expect.objectContaining({ kind: 'hit', atMs: 9000, cause: 'skill' }),
+    // Provisional (DEV-06): a fall reserves the window like an interruption (C15), so the next
+    // skill starts at 8.7 s, when Gabumon's 1.2 s execution would have ended.
+    { kind: 'skillStart', atMs: 8700, fighter: { side: 'ally', slot: 2 }, endsAtMs: 10_200 },
   ])
+  expect(log.events).toContainEqual(expect.objectContaining({ atMs: 9700, cause: 'skill' }))
+})
+
+test('a stun on the executor cancels its pending effect and keeps its window reserved', () => {
+  // C15: the enemy fills its own bar with one basic at 7.4 s and its stun lands at 7.9 s on
+  // Gabumon, which started its skill at 7.5 s and would apply it at 8.3 s.
+  const stunner = {
+    ...terriermon,
+    affinity: 'virus' as const,
+    distribution: { hp: 0.6, atk: 0, ski: 0.2, def: 0.2 },
+    basic: { intervalMs: 7400, energy: 1000, coefficient: 1 },
+    skill: { ...terriermon.skill, executionMs: 1000, applicationMs: 500 },
+  }
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quietGabumon), fighter(quietAgumon)],
+    enemies: [fighter(stunner)],
+  })
+
+  const front = { side: 'ally', slot: 1 } as const
+  expect(log.events).toContainEqual({ kind: 'interrupt', atMs: 7900, fighter: front })
+  expect(log.events.some((event) => event.kind === 'modifier' && event.atMs < 8700)).toBe(false)
+  expect(log.events).toContainEqual({
+    kind: 'skillStart',
+    atMs: 8700,
+    fighter: { side: 'ally', slot: 2 },
+    endsAtMs: 10_200,
+  })
+})
+
+test('basics ready at the same instant on both sides all land, and a mutual fall is a defeat', () => {
+  // C14: Agumon and a Gabumon that also swings every 2 s, both on 1 HP, fell each other at 2 s.
+  const slowGabumon = { ...gabumon, basic: { ...gabumon.basic, intervalMs: 2000 } }
+  const log = simulateBattle({
+    mode: 'farm',
+    allies: [fighter(agumon, { hp: 1 })],
+    enemies: [fighter(slowGabumon, { hp: 1 })],
+  })
+
+  const ally = { side: 'ally', slot: 1 } as const
+  const enemy = { side: 'enemy', slot: 1 } as const
+  expect(log.events).toEqual([
+    { kind: 'hit', atMs: 2000, source: ally, target: enemy, cause: 'basic', damage: 33, hp: 0 },
+    { kind: 'defeat', atMs: 2000, fighter: enemy },
+    { kind: 'hit', atMs: 2000, source: enemy, target: ally, cause: 'basic', damage: 31, hp: 0 },
+    { kind: 'defeat', atMs: 2000, fighter: ally },
+  ])
+  expect(log.outcome).toBe('defeat')
+})
+
+test('simultaneous allied basics go fastest first and move on once their target falls', () => {
+  // C14 candidate order: higher effective frequency, then lower slot. The 1 s Agumon hits the
+  // first Gabumon at 1 s (60 → 27) and fells it at 2 s, so the 2 s Agumon hits the second one.
+  const quickAgumon = { ...agumon, basic: { ...agumon.basic, intervalMs: 1000 } }
+  const log = simulateBattle({
+    mode: 'farm',
+    allies: [fighter(agumon), fighter(quickAgumon)],
+    enemies: [fighter(gabumon), fighter(gabumon)],
+  })
+
+  const alliedHitsAt2s = log.events.flatMap((event) =>
+    event.kind === 'hit' && event.atMs === 2000 && event.source.side === 'ally'
+      ? [[event.source.slot, event.target.slot]]
+      : [],
+  )
+  expect(alliedHitsAt2s).toEqual([
+    [2, 1],
+    [1, 2],
+  ])
+})
+
+test('the skill order is its own permutation, apart from the field formation', () => {
+  // C16: Gabumon holds the front line but Agumon casts first. Pepper Breath runs 7.5 → 9 s and
+  // lands at 8.5 s, before any debuff; Blue Blaster runs 9 → 10.2 s.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quietGabumon), fighter(quietAgumon)],
+    enemies: [fighter(virusTarget)],
+    skillOrder: [2, 1],
+  })
+
+  expect(
+    log.events.flatMap((event) =>
+      event.kind === 'skillStart' && event.fighter.side === 'ally'
+        ? [[event.atMs, event.fighter.slot]]
+        : [],
+    ),
+  ).toEqual(
+    expect.arrayContaining([
+      [7500, 2],
+      [9000, 1],
+    ]),
+  )
+  expect(log.events.find((event) => event.kind === 'hit' && event.cause === 'skill')).toMatchObject(
+    { atMs: 8500, source: { side: 'ally', slot: 2 }, damage: 53 },
+  )
+})
+
+test('a skill order that is not a permutation of the team is refused', () => {
+  expect(() =>
+    simulateBattle({
+      mode: 'boss',
+      allies: [fighter(quietGabumon), fighter(quietAgumon)],
+      enemies: [fighter(virusTarget)],
+      skillOrder: [1, 1],
+    }),
+  ).toThrow()
 })
 
 test('farm battles have no energy and no skills', () => {
@@ -206,7 +318,7 @@ test('farm battles have no energy and no skills', () => {
   )
 })
 
-test('a battle with no winner after 120 s counts as a defeat', () => {
+test('a battle with no winner after 120 s ends in an impasse, never a defeat', () => {
   // A sheet with no ATK deals no damage, so two of them never finish each other.
   const punchingBag = {
     ...agumon,
@@ -218,13 +330,14 @@ test('a battle with no winner after 120 s counts as a defeat', () => {
     enemies: [fighter(punchingBag)],
   })
 
-  expect(log.outcome).toBe('defeat')
+  // B3: no automatic defeat by time; the 120 s cap is provisional (DEV-05).
+  expect(log.outcome).toBe('impasse')
   expect(log.endMs).toBe(120_000)
   expect(log.end).toEqual({ allies: [100], enemies: [100] })
 })
 
 test('a stun landing at the instant of a due basic holds that basic until the stun ends', () => {
-  // Terrier Tornado lands at 11.5 s for 1.5 s, the very instant the enemy's first basic is due.
+  // Terrier Tornado lands at 11.5 s for 1 s, the very instant the enemy's first basic is due.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quiet(terriermon))],
@@ -234,5 +347,5 @@ test('a stun landing at the instant of a due basic holds that basic until the st
   const enemyBasic = log.events.find(
     (event) => event.kind === 'hit' && event.cause === 'basic' && event.source.side === 'enemy',
   )
-  expect(enemyBasic?.atMs).toBe(13_000)
+  expect(enemyBasic?.atMs).toBe(12_500)
 })
