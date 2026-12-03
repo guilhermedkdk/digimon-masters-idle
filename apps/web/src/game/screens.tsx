@@ -63,6 +63,7 @@ export function Screens(
     screen: ScreenId
     focus?: string | undefined
     session: Session
+    onSeen: () => void
     onClose: () => void
   },
 ) {
@@ -92,7 +93,9 @@ export function Screens(
         {props.screen === 'tamers' ? <TamersScreen {...props} /> : null}
         {props.screen === 'maps' ? <MapsScreen {...props} /> : null}
         {props.screen === 'credits' ? <CreditsScreen /> : null}
-        {props.screen === 'log' ? <FarmLogBody session={props.session} /> : null}
+        {props.screen === 'log' ? (
+          <FarmLogBody session={props.session} onSeen={props.onSeen} />
+        ) : null}
       </div>
     </section>
   )
@@ -105,7 +108,7 @@ function teamOf(state: GameState): DigimonView[] {
   })
 }
 
-/** The team in play, one tab per Digimon, with the chosen one's sheet. */
+// The team in play, one tab per Digimon, with the chosen one's sheet.
 function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
   const { state, onOpen } = props
   const team = teamOf(state)
@@ -146,7 +149,7 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
   )
 }
 
-/** Swaps who plays: up to three, in slot order; the skill order keeps the ones that stay. */
+// Swaps who plays: up to three, in slot order; the skill order keeps the ones that stay.
 function SwapScreen({ state, api, act }: ScreenProps) {
   const [chosen, setChosen] = useState<string[]>(state.farm.team)
   const toggle = (id: string) => {
@@ -200,7 +203,7 @@ function SwapScreen({ state, api, act }: ScreenProps) {
   )
 }
 
-/** The order the skills fire in, apart from the field order. */
+// The order the skills fire in, apart from the field order.
 function OrderScreen({ state, api, act }: ScreenProps) {
   const [order, setOrder] = useState<string[]>(state.farm.skillOrder)
   const listId = useId()
@@ -677,7 +680,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
   )
 }
 
-/** Potions, data per line, evolution chips and upgrade items: what the account holds besides bits. */
+// Potions, data per line, evolution chips and upgrade items: what the account holds besides bits.
 function ItemsScreen({ state, act, api }: ScreenProps) {
   const lines = Object.entries(state.data)
   const items = [
@@ -719,7 +722,7 @@ function ItemsScreen({ state, act, api }: ScreenProps) {
           <ul className="item-grid">
             {items.map(({ key, name, count }) => (
               <li key={key}>
-                <ArtIcon name="data" size={32} />
+                <ArtIcon name="items" size={32} />
                 <span>{name}</span>
                 <span className="numeric">{formatNumber(count)}</span>
               </li>

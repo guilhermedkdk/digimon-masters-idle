@@ -163,9 +163,9 @@ function useCountUp(target: Earnings): Earnings {
   return shown
 }
 
-/** The session total in the top bar: lit in gold until the player looks, and the door to the log. */
-export function SessionEarnings(props: { session: Session; onSeen: () => void; onOpen: Open }) {
-  const { session, onSeen, onOpen } = props
+/** The session total in the top bar: lit in gold until the player reads the log it opens. */
+export function SessionEarnings(props: { session: Session; onOpen: Open }) {
+  const { session, onOpen } = props
   const total = useCountUp(session.total)
   const unseen = session.entries.some((entry) => !entry.seen)
   const data = Object.values(total.data).reduce((sum, amount) => sum + amount, 0)
@@ -175,12 +175,7 @@ export function SessionEarnings(props: { session: Session; onSeen: () => void; o
       type="button"
       className={`earnings ${unseen ? 'earnings-unseen' : ''}`}
       aria-label={texts.ui.log.open}
-      onPointerEnter={onSeen}
-      onFocus={onSeen}
-      onClick={() => {
-        onSeen()
-        onOpen('log')
-      }}
+      onClick={() => onOpen('log')}
     >
       <ArtIcon name="log" size={36} />
       <span className="earnings-text">
@@ -196,8 +191,10 @@ export function SessionEarnings(props: { session: Session; onSeen: () => void; o
   )
 }
 
-/** The farm log's entries, newest first, each lit until the player looks. */
-export function FarmLogBody({ session }: { session: Session }) {
+/** The farm log's entries, newest first, each lit until the player closes the log. */
+export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () => void }) {
+  // Closing the log is what marks the entries seen, so they stay lit while it is open.
+  useEffect(() => onSeen, [onSeen])
   return (
     <div className="log-body" role="log">
       <p className="log-total-line numeric">
@@ -416,7 +413,7 @@ export function DigimonFace({
         <Portrait species={digimon.species} height={artHeight} animate={!fallen} />
       </span>
       <span className="member-meter">
-        <span className="member-meter-label">HP</span>
+        <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
         <Bar
           value={digimon.hp}
           max={digimon.maxHp}
@@ -429,8 +426,13 @@ export function DigimonFace({
         </span>
       </span>
       <span className="member-meter">
-        <span className="member-meter-label">XP</span>
-        <Bar value={digimon.xp} max={toNext} tone="xp" label={`XP · ${name}`} />
+        <span className="member-meter-label">{texts.ui.tamer.xp}</span>
+        <Bar
+          value={digimon.xp}
+          max={toNext}
+          tone="xp"
+          label={fill(texts.ui.team.xp, { species: name })}
+        />
         <span className="numeric">{Math.floor((digimon.xp / toNext) * 100)}%</span>
       </span>
       {stats ? (

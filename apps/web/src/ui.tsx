@@ -1,12 +1,10 @@
 import { type IconArt, sprites } from '@dmi/content'
-import arrowLeft from 'pixelarticons/svg/arrow-left.svg?url'
 import close from 'pixelarticons/svg/close.svg?url'
 import login from 'pixelarticons/svg/login.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
 import { type CSSProperties, type ReactNode, useId } from 'react'
 
 const ICONS = {
-  back: arrowLeft,
   close,
   login,
   logout,

@@ -182,7 +182,8 @@ export function Game(props: {
   const now = serverNow()
   const next = nextAction(state, now)
   const badge: Partial<Record<ScreenId, boolean>> = {
-    eggs: next.kind === 'exchange' || next.kind === 'incubate' || next.kind === 'collect',
+    // A hatched egg is collected in the incubator panel, not on the Eggs screen.
+    eggs: next.kind === 'exchange' || next.kind === 'incubate',
     maps: next.kind === 'resume',
   }
   const mapName = texts.maps[scene?.map ?? state.farm.map] ?? ''
@@ -192,7 +193,7 @@ export function Game(props: {
     <div className={`game ${open ? 'game-open' : ''}`}>
       <header className="game-top">
         <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
-        <SessionEarnings session={session} onSeen={markSeen} onOpen={onOpen} />
+        <SessionEarnings session={session} onOpen={onOpen} />
         <ResourceBar state={state} />
         <span className="top-links">
           <TopLink label={texts.ui.nav.credits} onClick={() => toggle('credits')} />
@@ -260,6 +261,7 @@ export function Game(props: {
             screen={open.screen}
             focus={open.focus}
             session={session}
+            onSeen={markSeen}
             state={state}
             api={api}
             act={act}

@@ -98,6 +98,21 @@ test('the game shows the team, the resources, the farm log and the battle being 
   expect(within(log).getByText(texts.ui.log.away)).toBeDefined()
 })
 
+test('new farm log entries stay lit while the log is open and clear once it closes', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+
+  const opener = await screen.findByRole('button', { name: texts.ui.log.open })
+  fireEvent.pointerEnter(opener)
+  fireEvent.click(opener)
+  const log = screen.getByRole('region', { name: texts.ui.log.title })
+  expect(within(log).getByText(texts.ui.log.away).closest('li')?.className).toBe('log-new')
+
+  fireEvent.click(within(log).getByRole('button', { name: texts.ui.nav.close }))
+  expect(screen.getByRole('button', { name: texts.ui.log.open }).className).not.toContain(
+    'earnings-unseen',
+  )
+})
+
 test('a boss that fell while away shows in the farm log', async () => {
   const state = sampleState()
   state.sinceLastVisit = { ...state.sinceLastVisit, victories: 0, bossVictories: 1, bits: 60 }

@@ -174,11 +174,10 @@ const ui = {
   team: {
     title: 'Em campo',
     hp: 'HP de {species}',
+    xp: 'Experiência de {species}',
     empty: 'Vago',
     fallen: 'Caído',
     level: 'Nv. {level}',
-    size: 'Tamanho {size}%',
-    summary: 'Resumo da equipe',
   },
   battle: {
     farming: 'Farmando',
@@ -219,12 +218,10 @@ const ui = {
     price: '{price} bits cada',
   },
   next: {
-    title: 'Agora',
     collect: 'Seu ovo chocou',
     incubate: 'A incubadora está livre',
     exchange: 'Você tem Data para um ovo de {line}',
     resume: 'A equipe está parada no Hub',
-    nothing: 'Tudo correndo. O farm segue sozinho.',
     go: 'Ir',
   },
   teamScreen: {
@@ -242,7 +239,6 @@ const ui = {
     title: 'Coleção',
     stats: 'Atributos',
     statNames: { hp: 'HP', atk: 'ATK', ski: 'SKI', def: 'DEF' },
-    size: 'Tamanho',
     origin: 'Ovo de origem',
     starter: 'Inicial',
     evolve: 'Evoluir para {species}',

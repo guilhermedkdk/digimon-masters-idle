@@ -64,6 +64,7 @@ const SPOTS: Record<'ally' | 'enemy', [number, number][]> = {
 
 // Numbers stay white; the outline tells damage, heal and shield apart.
 const FLOAT_STROKE = { damage: 0xd7262e, heal: 0x2e9e4f, shield: 0x1e6fd9 } as const
+const FLOAT_FONT = 'Saira Condensed'
 
 const MARK_COLOR: Record<Mark, number> = {
   buff: 0x4fd98a,
@@ -206,7 +207,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
         if (!text) return
         text.visible = true
         text.text = `${float.kind === 'damage' ? '-' : '+'}${float.amount}`
-        text.style.stroke = { color: FLOAT_STROKE[float.kind], width: 5 }
+        // A new stroke rasterizes the text again, so it only changes with the kind.
+        if (text.label !== float.kind) {
+          text.label = float.kind
+          text.style.stroke = { color: FLOAT_STROKE[float.kind], width: 5 }
+        }
         text.alpha = 1 - float.age / 900
         text.position.set(x + index * 12, y + top - 6 - float.age / 30)
       })
@@ -256,58 +261,62 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     const observer = new ResizeObserver(() => appRef.current?.queueResize())
     observer.observe(element)
 
-    void app
-      .init({
+    // The canvas text rasterizes once, so its face has to be loaded before the floats exist.
+    const font = document.fonts.load(`800 24px "${FLOAT_FONT}"`).catch(() => [])
+    void Promise.all([
+      app.init({
         resizeTo: element,
         backgroundAlpha: 0,
         antialias: true,
         autoDensity: true,
         resolution: window.devicePixelRatio,
-      })
-      .then(() => {
-        if (disposed) {
-          app.destroy(true)
-          return
-        }
-        element.appendChild(app.canvas)
-        app.ticker.maxFPS = MAX_FPS
-        const floor = new Graphics()
-        const actors = new Container()
-        actors.sortableChildren = true
-        const overlay = new Container()
-        const floats = Array.from({ length: FLOATS }, () => {
-          const text = new Text({
-            text: '',
-            style: {
-              fontFamily: 'Saira Condensed',
-              fontSize: 24,
-              fontWeight: '800',
-              fill: 0xffffff,
-              stroke: { color: FLOAT_STROKE.damage, width: 5 },
-            },
-          })
-          text.anchor.set(0.5, 1)
-          text.visible = false
-          overlay.addChild(text)
-          return text
+      }),
+      font,
+    ]).then(() => {
+      if (disposed) {
+        app.destroy(true)
+        return
+      }
+      element.appendChild(app.canvas)
+      app.ticker.maxFPS = MAX_FPS
+      const floor = new Graphics()
+      const actors = new Container()
+      actors.sortableChildren = true
+      const overlay = new Container()
+      const floats = Array.from({ length: FLOATS }, () => {
+        const text = new Text({
+          text: '',
+          style: {
+            fontFamily: FLOAT_FONT,
+            fontSize: 24,
+            fontWeight: '800',
+            fill: 0xffffff,
+            stroke: { color: FLOAT_STROKE.damage, width: 5 },
+          },
         })
-        const energy = new Graphics()
-        overlay.addChild(energy)
-        app.stage.addChild(floor, actors, overlay)
-        layers.current = { floor, actors, floats, energy }
-        appRef.current = app
-        setReady(true)
-        app.ticker.add(() =>
-          drawFrame(app, {
-            layers: layers.current,
-            scene: sceneRef.current,
-            actors: actorsRef.current,
-            ended,
-            callbacks: callbacks.current,
-          }),
-        )
-        document.addEventListener('visibilitychange', onVisibility)
+        text.label = 'damage'
+        text.anchor.set(0.5, 1)
+        text.visible = false
+        overlay.addChild(text)
+        return text
       })
+      const energy = new Graphics()
+      overlay.addChild(energy)
+      app.stage.addChild(floor, actors, overlay)
+      layers.current = { floor, actors, floats, energy }
+      appRef.current = app
+      setReady(true)
+      app.ticker.add(() =>
+        drawFrame(app, {
+          layers: layers.current,
+          scene: sceneRef.current,
+          actors: actorsRef.current,
+          ended,
+          callbacks: callbacks.current,
+        }),
+      )
+      document.addEventListener('visibilitychange', onVisibility)
+    })
 
     return () => {
       disposed = true
