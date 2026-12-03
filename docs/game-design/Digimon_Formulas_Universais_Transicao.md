@@ -1,7 +1,7 @@
 # Projeto Digimon — Fórmulas Universais: inventário de transição
 
-**Revisão 0.43 | 02/12/2026**  
-Referência vigente: 3.33 (ECO27–ECO31, condições iniciais e armazenamento), 3.32 (ECO18–ECO26, recursos e bosses duplos de desafio), 3.31 (ECO1–ECO17, complemento de economia), 3.30 (XP acumulada, DNA/energia, grades e aprimoramento), 3.29 (curva XP e marcos evolutivos, equivalência corrigida em 3.30), 3.28 (Ultimate aprovados, Paildramon Jogress, F=1,5; detalhes de fusão em aberto). As seções anteriores preservam experiências históricas, e a decisão mais recente prevalece. Inventário de transição: regras confirmadas são distinguidas de fórmulas candidatas. Níveis ilimitados na escala de centenas de milhares foram reconfirmados; HP, ATK, SKI e DEF única confirmados para MVP, sem SPD; curva de poder, orçamento e multiplicadores evolutivos iniciais aprovados; curva de XP aprovada; crédito agregado de XP conta/Tamer descrito em 3.30; elegibilidade e calibração de recompensas continuam em aberto; mitigação aprovada (M2). Escaladores exclusivos de básicos e skills, farm sem skills, energia por ação e pausa/retomada dos temporizadores (C13, substitui reinício) foram confirmados. O arquivo `Idle_Piece_Formulas_Universais.md` contém integralmente as fórmulas históricas anteriores.
+**Revisão 0.45 | 02/12/2026**  
+Referência vigente: 3.35 (INV1–INV17, capacidade, incubação, reciclagem, formação e presets), 3.34 (PROG1–PROG20, trilhas e contabilização offline), 3.33 (ECO27–ECO31, condições iniciais e armazenamento), 3.32 (ECO18–ECO26, recursos e bosses duplos de desafio), 3.31 (ECO1–ECO17, complemento de economia), 3.30 (XP acumulada, DNA/energia, grades e aprimoramento), 3.29 (curva XP e marcos evolutivos, equivalência corrigida em 3.30), 3.28 (Ultimate aprovados, Paildramon Jogress, F=1,5; detalhes de fusão em aberto). As seções anteriores preservam experiências históricas, e a decisão mais recente prevalece. Inventário de transição: regras confirmadas são distinguidas de fórmulas candidatas. Níveis ilimitados na escala de centenas de milhares foram reconfirmados; HP, ATK, SKI e DEF única confirmados para MVP, sem SPD; curva de poder, orçamento e multiplicadores evolutivos iniciais aprovados; curva de XP aprovada; crédito agregado de XP conta/Tamer descrito em 3.30; elegibilidade e calibração de recompensas continuam em aberto; mitigação aprovada (M2). Escaladores exclusivos de básicos e skills, farm sem skills, energia por ação e pausa/retomada dos temporizadores (C13, substitui reinício) foram confirmados. O arquivo `Idle_Piece_Formulas_Universais.md` contém integralmente as fórmulas históricas anteriores.
 
 ## 1. Arquitetura de atributos e mitigação aprovadas; funções de efeitos aprovadas como base inicial
 
@@ -617,7 +617,7 @@ $C(1)=0$, $C(L+1)-C(L)=X(L)$. Custo acumulado para passar de nível $a$ para $b\
 
 **Correção de XP:** equivalência aproximada entre XP acumulada da conta, soma das XP acumuladas dos Tamers e soma das XP acumuladas dos Digimons, não soma de níveis. Para recompensa x e n elegíveis, crédito de x a cada Digimon, n*x ao Tamer ativo e n*x à conta, separadamente; sem divisão. Ex.: x=100, n=3 => 100 cada e 300 para cada progressão agregada. Curva X(N)=10(N+9)^2 inalterada. Inicialização de XP, excedentes, retirada/fusão, elegibilidade dos derrotados e situações sem Tamer ativo permanecem pendentes; equivalência não impõe níveis iguais.
 
-**Aquisição (AQ-O1–O7):** 100 DNA de espécie por ovo (mais 1.000 Bits, ECO11 em 3.31), 1 DNA por energia de família alternativa sem Bits; D/C/B/A/S com probabilidades 0,49/0,30/0,15/0,05/0,01, SS/SSS indisponíveis no MVP. Sorteio de grade no momento da conversão. Faixas Q15 e fórmula L(g,u) preservadas; eclosão instantânea, gratuita em qualquer u, tamanho permanente. Starter C, s=100%, nível 5. Três mapas de DNA e quarto mapa de chips/proteções, valores de drop indefinidos. Para sorteios independentes sem garantia, P(pelo menos um S em k ovos)=1−0,99^k.
+**Aquisição (AQ-O1–O7):** 100 DNA de espécie por ovo (mais 1.000 Bits, ECO11 em 3.31), 1 DNA por energia de família alternativa sem Bits; D/C/B/A/S com probabilidades 0,49/0,30/0,15/0,05/0,01, SS/SSS indisponíveis no MVP. Sorteio de grade no momento da conversão. Faixas Q15 e fórmula L(g,u) preservadas; eclosão gratuita em qualquer u (a eclosão instantânea foi substituída pela incubação de 3.35), tamanho permanente. Starter C, s=100%, nível 5. Três mapas de DNA e quarto mapa de chips/proteções, valores de drop indefinidos. Para sorteios independentes sem garantia, P(pelo menos um S em k ovos)=1−0,99^k.
 
 **Aprimoramento:** indexar por destino j=u+1 de 1 a 10. Falha simples f_j=0,05(j−1), quebra d_j=0,04 max(0,j−5), sucesso p_j=1−f_j−d_j. Portanto +10 é 0,35/0,45/0,20. Custo por tentativa c_j conforme tabela, não fórmula geométrica. Para j≥7, c_j=100+50(j−6). Energia consumida em todos os resultados; quebra protegida regride o nível atual em 1, sem alterar probabilidades. Grade não altera taxas no MVP.
 
@@ -665,7 +665,7 @@ Ver GDD 12.47 para decisões completas. Bits é moeda convencional, obtida por f
 
 Auto Potion: limiar global t (fração do HP máximo) e poção selecionada para toda a party; entre combates, para cada aliado vivo com HP_atual/HP_max < t e estoque disponível, consumir uma poção. Cura efetiva H_ef = min(H, HP_max − HP_atual); sem ressurreição, sem bônus de T.K. em poção. Uma por aliado elegível por intervalo; estoque insuficiente não interrompe automaticamente o farm. Arredondamento e prioridade de consumo quando falta estoque pendentes.
 
-Indicadores econômicos (derivados, não mecanismos de cobrança): para janela T em horas, receita bruta R = soma dos Bits creditados pelos inimigos / T, custo operacional C = soma_i(c_i × quantidade de poções i consumidas)/T, resultado líquido R−C, percentual operacional = 100 C/R se R>0. Separar farm comum e Hunts na medição; não misturar parâmetros fictícios históricos com as metas vigentes. ECO15: 10–25% como faixa de calibração principalmente do early game, sem forçar despesas ao jogador nem indexar preços ao nível. Referências ECO13/13.1: solo, 100% tamanho, sem buffs/eventos, conteúdo apropriado otimizado, Rookie N=5 R=3.000, Champion N=20 R=9.000, Ultimate N=75 R=24.000 Bits/h de farm comum. Não interpolar como fórmula de drop; recompensas pertencem ao conteúdo. ECO16: 30–60 min para terceiro Digimon; ECO17: 30–60 min para chips de Champion, 2–4 h para chips de Ultimate, metas por evolução sujeitas a validação.
+Indicadores econômicos (derivados, não mecanismos de cobrança): para janela T em horas, receita bruta R = soma dos Bits creditados pelos inimigos / T, custo operacional C = soma_i(c_i × quantidade de poções i consumidas)/T, resultado líquido R−C, percentual operacional = 100 C/R se R>0. Separar farm comum e Hunts na medição; não misturar parâmetros fictícios históricos com as metas vigentes. ECO15: 10–25% como faixa de calibração principalmente do early game, sem forçar despesas ao jogador nem indexar preços ao nível. Referências ECO13/13.1: solo, 100% tamanho, sem buffs/eventos, conteúdo apropriado otimizado, Rookie N=5 R=3.000, Champion N=20 R=9.000, Ultimate N=75 R=24.000 Bits/h de farm comum. Não interpolar como fórmula de drop; recompensas pertencem ao conteúdo. ECO16: meta original de 30–60 min para terceiro Digimon, revisada em 3.35 para aquisição do primeiro ovo sem incubação; ECO17: 30–60 min para chips de Champion, 2–4 h para chips de Ultimate, metas por evolução sujeitas a validação.
 
 Com sorteios independentes sem garantia, para grade-alvo de probabilidade p, número esperado de conversões = 1/p; custos médios de aquisição = 100/p DNA e 1.000/p Bits (ex.: S, p=0,01, 10.000 DNA e 100.000 Bits). Não incluem aprimoramento ou poções. Para S +10 sem proteção, sob hipóteses 3.30, multiplicar os custos de aquisição de um S por 1/Q, com Q=0,31905094017, e adicionar energia esperada R_energia=4.182,3991171 da seção 3.30, sem confundir energia de família com Bits. Metas de obtenção e consumo de proteção em 3.32; custo por abate e distribuição de drops a calibrar.
 
@@ -700,9 +700,71 @@ Ver GDD 12.49. Condições iniciais aprovadas para criação de conta:
 | Chips evolutivos (ECO29) | 0 |
 | Proteções de ovos (ECO29) | 0 |
 
-ECO30: cada recurso possui saldo compartilhado por conta, não por Tamer ou Digimon. Para um recurso r, a contabilização é saldo atual = saldo inicial + créditos acumulados − débitos acumulados; conversões e consumo debitam o estoque correspondente, sem duplicar créditos por integrante. A troca de Tamer ou Digimon não reinicializa saldos. A XP individual e agregada mantém as regras de 3.30. ECO31: sem teto de armazenamento de game design para os recursos listados; não aplicar truncamento por capacidade nem inferir ausência de limites para ovos ou coleção. Saldos insuficientes não autorizam consumo a descoberto. Permanecem as regras de aquisição, preços, consumo e proteção de 3.30–3.32. Detalhes da interface, gestão de inventário e implementação numérica a definir.
+ECO30: cada recurso possui saldo compartilhado por conta, não por Tamer ou Digimon. Para um recurso r, a contabilização é saldo atual = saldo inicial + créditos acumulados − débitos acumulados; conversões e consumo debitam o estoque correspondente, sem duplicar créditos por integrante. A troca de Tamer ou Digimon não reinicializa saldos. A XP individual e agregada mantém as regras de 3.30. ECO31: sem teto de armazenamento de game design para os recursos listados; não aplicar truncamento por capacidade nem inferir limites para ovos ou coleção a partir de ECO31; INV2/INV5 os definem em 3.35. Saldos insuficientes não autorizam consumo a descoberto. Permanecem as regras de aquisição, preços, consumo e proteção de 3.30–3.32. Detalhes da interface, gestão de inventário e implementação numérica a definir.
 
 Nenhuma nova constante de combate, alteração de curva de XP ou simulação nesta atualização. Calibração PvE permanece pendente.
+
+### 3.34. Revisão 0.44 — Trilhas de recompensas e contabilização offline (PROG1–PROG20)
+
+Ver GDD 12.50 para decisões completas, jornada ideal, disponibilidade de Tamers e tabela canônica. Curva de XP X(N)=10(N+9)^2 e crédito agregado de 3.30 permanecem. PROG2: marcos da conta M_A={10,20,...,100}; PROG3: marcos de cada Tamer M_T={25,50,75,100}. PROG5: resgate manual e não expirável, uma vez por conta/marco ou conta/Tamer/marco, somente se nível atual >= marco e ainda não resgatado; persistir registro do resgate junto ao crédito. Não gerar recompensas novamente ao trocar Tamer ou ao reconectar. Nenhum escalonamento de passiva por nível. Recompensas aprovadas:
+
+| Nível conta | Bits | Small | Medium | Large | Chips | Proteções |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 0 | 20 | 0 | 0 | 0 | 0 |
+| 20 | 2.000 | 0 | 0 | 0 | 0 | 0 |
+| 30 | 0 | 0 | 0 | 0 | 10 | 0 |
+| 40 | 0 | 0 | 20 | 0 | 0 | 0 |
+| 50 | 5.000 | 0 | 0 | 0 | 0 | 0 |
+| 60 | 0 | 0 | 0 | 0 | 20 | 0 |
+| 70 | 0 | 0 | 0 | 20 | 0 | 0 |
+| 80 | 10.000 | 0 | 0 | 0 | 0 | 0 |
+| 90 | 0 | 0 | 0 | 0 | 30 | 0 |
+| 100 | 0 | 0 | 0 | 0 | 0 | 1 |
+
+| Nível Tamer | Bits | Chips | Ovo A do parceiro |
+| ---: | ---: | ---: | ---: |
+| 25 | 2.000 | 0 | 0 |
+| 50 | 0 | 10 | 0 |
+| 75 | 5.000 | 0 | 0 |
+| 100 | 0 | 0 | 1 |
+
+Totais por conta: 17.000 Bits, 60 poções, 60 chips, 1 proteção; por Tamer: 7.000 Bits, 10 chips, 1 ovo A. Parceiros Tai/Agumon, Matt/Gabumon, Davis/V-mon, Ken/Wormmon, Takato/Guilmon, Henry/Terriermon, T.K./Patamon, Kari/Salamon. Trilha de Tamer não dá proteção no nível 100. Totais combinados para oito Tamers completos: 73.000 Bits, 140 chips, 60 poções, uma proteção e oito ovos A. Entrega +0 sem custo de conversão é proposta de implementação a confirmar; grade A garantido. Sem bônus de coleção no MVP (PROG7); aquisição de Tamers fora do MVP (PROG10).
+
+**Offline (PROG11–PROG20):** apenas farm convencional, sem Hunts/bosses/energia/skills. Fator de recompensa m_off=0,5 e cota diária H=6 h por conta. Para intervalo dentro do mesmo dia do servidor, seja h_usado o tempo de farm offline já utilizado e t_desconectado o tempo desconectado disponível. Se estava farmando ao desconectar, o tempo efetivo é limitado por:
+
+$$t_{off}=\min(t_{desconectado},\max(0,6-h_{usado}),t_{derrota})$$
+
+Tempos em horas; t_derrota=+infinito se não houver derrota; se não estava farmando, t_off=0. Atualizar h_usado pelo tempo efetivo, não pela recompensa equivalente. Renovação diária em horário fixo do servidor, sem transferência de saldo; sessões que atravessam a renovação precisam de contabilização por dia. Derrota integral encerra o farm, mesmo se ainda houver cota. Sem reinício automático. Horário exato e tratamento de fronteiras de sessão a homologar.
+
+Para recompensa convencional bruta x obtida no intervalo, crédito quantitativo alvo x_off=0,5x. Para XP por abate k de base x_k e n_k elegíveis, cada elegível recebe 0,5x_k; conta e Tamer ativo recebem separadamente 0,5 n_k x_k. Somar os créditos; não multiplicar novamente por tamanho da equipe. Bits/DNA e outros drops por inimigo seguem ECO14; não contar recompensas de bosses. Curva X não muda. Recompensas de marcos são independentes da redução offline: esta redução refere-se ao farm, não ao prêmio único de nível.
+
+**Inteiros e raridade (proposta a homologar):** preservar frações internas para XP, Bits, DNA e chips, evitando truncamento por abate. Para drop unitário de proteção, retenção Bernoulli com p=0,5; valor esperado de créditos = metade dos drops convencionais. Precisão e arredondamento finais pendentes. Se a taxa convencional de proteção for r por hora, taxa esperada offline = r/2; não usar diretamente taxa que inclua boss. A redução é de recompensas brutas, não da quantidade de poções usadas: com receita convencional B e consumo de poções de valor C, saldo econômico equivalente offline = 0,5B−C, sem presumir compra automática. Pode ser negativo. Poções debitadas integralmente do estoque; sem consumo em batalha. A derrota interrompe farm. Créditos automáticos ao reconectar com relatório (PROG20), sem duplicação por reconexões; detalhes técnicos a homologar.
+
+Premium futuro: m_off=1 como possibilidade paga; sem alteração aprovada da cota ou da disponibilidade de bosses. Sem cash shop no MVP. As metas 3 níveis/h e 3.000/9.000/24.000 Bits/h continuam referências online conforme condições anteriores; 6h offline equivalem a 3h de recompensas convencionais brutas sob as mesmas condições, não garantem 9 níveis. Nenhuma nova simulação ou mudança de constantes de combate nesta revisão.
+
+### 3.35. Revisão 0.45 — Inventário e incubação (INV1–INV17)
+
+Ver GDD 12.51 para a totalidade das regras aprovadas. Não alterar distribuição de grade, faixas, custos e probabilidades de aprimoramento nem XP. INV10–12 substituem eclosão imediata de AQ-O6; gratuidade e tamanho permanente permanecem. INV15 revisa ECO16: tempo-alvo de aquisição de primeiro ovo = 30–60 min, excluindo incubação.
+
+| Grade g | Índice | Energia de reciclagem R(g) | Duração vigente T(g), minutos | T(g), segundos |
+| --- | ---: | ---: | ---: | ---: |
+| D | 0 | 10 | 30 | 1800 |
+| C | 1 | 20 | 80 | 4800 |
+| B | 2 | 30 | 210 | 12600 |
+| A | 3 | 50 | 540 | 32400 |
+| S | 4 | 100 | 1440 | 86400 |
+
+Escala de referência para construção da tabela: T_ref(g)=30×48^(g/4) minutos; usar os valores discretos aprovados acima, não a expressão contínua. Não extrapolar para SS/SSS. Reciclagem: para conjunto de ovos elegíveis S_f da família f, crédito de energia = soma de R(g_i) para i em S_f. R independe do aprimoramento u; não reembolsar Bits, DNA ou energia anterior. Remover os ovos reciclados; favoritos e ovos em incubação não são elegíveis. Sem eliminação de Digimon implementada no MVP; compensação futura não definida.
+
+Capacidade: 0 <= n_mochila <= 100, 0 <= n_incubando <= 1 inicialmente. Incubadoras adicionais futuras sem quantidade/custo aprovados. O ovo em incubação não integra n_mochila. Iniciar incubação reduz n_mochila em 1 e aumenta n_incubando em 1, sem custo adicional e sem permitir retirada, reciclagem ou aprimoramento durante o processo. Para início em t0, conclusão em t0+T(g); tempo restante = max(0,T(g)−(t−t0)), em unidades coerentes de tempo real. Cota offline de farm, fator m_off e interrupção por derrota não reduzem nem interrompem incubação. Conclusão libera incubadora e entrega um Digimon à coleção ilimitada automaticamente, não à party. Preservar grade original e sorteio de tamanho segundo 3.30; nível inicial de não-starter e precisão permanecem pendentes. Persistência e idempotência a homologar.
+
+Conversão de DNA em ovo: se n_mochila=100, negar sem debitar DNA ou Bits; se houver espaço e recursos suficientes, manter 100 DNA + 1000 Bits e sorteio de grade vigente. Recompensa de marco que conceda ovo permanece não resgatada enquanto não houver vaga. Farm continua acumulando recursos normalmente. Ovos em incubação não impedem conversão se n_mochila<100. Tempo de disponibilização de um novo Digimon = tempo de aquisição do ovo + eventual espera por incubadora livre + duração T(g). Com incubadora livre e aquisição inicial em 30–60 min, D: 60–90 min; C: 110–140 min; B: 240–270 min; A: 570–600 min; S: 1470–1500 min. Não representam garantia nem simulação.
+
+Coleção ilimitada e duplicatas permitidas por identidade individual. Party: até três formas atuais distintas. Quando evolução gerar duas formas iguais, comparar lexicograficamente K=(N,s,r_grade), com N nível, s tamanho persistente e r_grade ordem D<C<B<A<S. Se K1<K2, desequipar 1; se K1>K2, desequipar 2; se K1=K2, desequipar ambos. Não usar outros desempates. A operação não destrói indivíduos, nem altera XP, atributos ou recursos além do custo normal da evolução. Não bloquear evolução nem mostrar aviso prévio; exibir pop-up obrigatório de motivo após remoção. Preservar slots dos demais. Grade usado só no desempate, não como novo multiplicador de atributos.
+
+Presets MVP: referências a identidades individuais, formação, ordem de skills, Tamer, tipo de poção, limiar global e estado de auto potion. Aplicação exclusivamente fora de combate. Validar regra de formas distintas ao aplicar; tratamento de presets inválidos, número e interface a homologar. Demais regras de C16 e ECO9–10 preservadas.
+
+Sem novas constantes de combate ou simulações. Próxima frente: homologação de regras e balanceamento integrado; dependência das tabelas reais PvE e homologação técnica de offline, economia, inventário e presets. Ver GDD 13.
 
 ## 4. Retirado ou suspenso
 
@@ -797,3 +859,7 @@ Nenhuma nova constante de combate, alteração de curva de XP ou simulação nes
 - 0.43 — ECO18–ECO26 aprovados; fórmulas de produtividade e proteção consumida na quebra, cálculo analítico de aprimoramento protegido, bosses de desafio duplos 130%, Greymon/Garurumon nível 20 e Ultimate nível 75 a definir. Ver 3.32 e GDD 12.48. Sem alteração das constantes de combate ou simuladores.
 
 - 0.43 (complemento) — ECO27–ECO31 aprovados, saldos iniciais e armazenamento compartilhado sem limite para recursos acumuláveis listados. Ver 3.33 e GDD 12.49.
+
+- 0.44 — PROG1–PROG20 consolidados; trilhas de recompensas e contabilização offline, 50% de recompensas, 6h/dia, sem bosses, poções integrais; ver 3.34 e GDD 12.50. Sem alterações de combate.
+
+- 0.45 — INV1–INV17 aprovados; capacidade de ovos, incubação temporal independente do farm, reciclagem por grade, coleção ilimitada, conflitos de forma, presets e ECO16 revisado; ver 3.35/GDD 12.51. Nenhuma alteração de combate.
