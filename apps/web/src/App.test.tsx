@@ -21,17 +21,21 @@ function fakeApi(overrides: Partial<Api>): Api {
     setTamer: unexpected,
     farm: unexpected,
     hub: unexpected,
-    setPotionThreshold: unexpected,
+    setPotions: unexpected,
     buyPotions: unexpected,
-    exchange: unexpected,
+    exchangeEgg: unexpected,
+    exchangeEnergy: unexpected,
     upgradeEgg: unexpected,
-    sellEgg: unexpected,
+    recycleEggs: unexpected,
+    setEggFavorite: unexpected,
+    setDigimonFavorite: unexpected,
     incubate: unexpected,
-    cancelIncubation: unexpected,
-    collectHatch: unexpected,
     evolve: unexpected,
     fuse: unexpected,
-    dismiss: unexpected,
+    claimMilestone: unexpected,
+    savePreset: unexpected,
+    applyPreset: unexpected,
+    deletePreset: unexpected,
     ...overrides,
   }
 }
@@ -148,11 +152,11 @@ test('the boss result stays on the stage after the farm moves on to the next bat
 })
 
 test('buying potions sends the request and shows the state the server answers', async () => {
-  const buyPotions = vi.fn((quantity: number) => {
+  const buyPotions = vi.fn((_: string, quantity: number) => {
     const next = sampleState()
     next.account.bits = 300
-    next.inventory.potions += quantity
-    next.sinceLastVisit = { ...next.sinceLastVisit, victories: 0, bits: 0, data: {} }
+    next.inventory.potions.small += quantity
+    next.sinceLastVisit = { ...next.sinceLastVisit, victories: 0, bits: 0, dna: {} }
     return Promise.resolve(next)
   })
   render(
@@ -165,7 +169,21 @@ test('buying potions sends the request and shows the state the server answers', 
   const resources = screen.getByRole('region', { name: texts.ui.resources.title })
   expect(await within(resources).findByText('300')).toBeDefined()
   expect(within(resources).getByText('12')).toBeDefined()
-  expect(buyPotions).toHaveBeenCalledWith(10)
+  expect(buyPotions).toHaveBeenCalledWith('small', 10)
+})
+
+test('the automatic potion picks the kind the team drinks and turns off', async () => {
+  const setPotions = vi.fn(() => Promise.resolve(sampleState()))
+  render(
+    <App api={fakeApi({ me: () => Promise.resolve(sampleState()), setPotions })} Battle={Battle} />,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.items }))
+  fireEvent.click(screen.getByRole('radio', { name: new RegExp(texts.ui.potions.names.medium) }))
+  fireEvent.click(screen.getByRole('checkbox', { name: texts.ui.potions.auto }))
+
+  expect(setPotions).toHaveBeenCalledWith({ potion: 'medium' })
+  expect(setPotions).toHaveBeenCalledWith({ auto: false })
 })
 
 test('going to the Hub stops the farm from the maps screen', async () => {
@@ -210,7 +228,7 @@ test('evolving asks for the level and every chip the evolution costs', async () 
   const withChips = (count: number) => {
     const state = sampleState()
     state.digimon = state.digimon.map((each) => (each.id === 'd1' ? { ...each, level: 20 } : each))
-    state.inventory.chips = { 'chip-fire': count }
+    state.inventory.chips = { evolution: count }
     return state
   }
   const evolveButton = async (count: number) => {
@@ -232,22 +250,128 @@ test('evolving asks for the level and every chip the evolution costs', async () 
   const short = await evolveButton(19)
   expect(short.disabled).toBe(true)
   expect(short.text).toContain(
-    fill(texts.ui.collection.evolveNeeds, { level: '20', count: '20', chip: 'Chip de Fogo' }),
+    fill(texts.ui.collection.evolveNeeds, { level: '20', count: '20', chip: 'Chip evolutivo' }),
   )
   expect((await evolveButton(20)).disabled).toBe(false)
 })
 
-test('chips and upgrade items show on the items screen once the account has any', async () => {
+test('chips, energy and protections show on the items screen once the account has any', async () => {
   const state = sampleState()
-  state.inventory.chips = { 'chip-fire': 2 }
-  state.inventory.upgradeItems = { agumon: 1, gabumon: 0 }
+  state.inventory.chips = { evolution: 2 }
+  state.inventory.energy = 30
   render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
 
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.items }))
   const items = screen.getByRole('region', { name: texts.ui.resources.items })
-  expect(within(items).getByText('Chip de Fogo')).toBeDefined()
-  expect(within(items).getByText('Aprimoramento Agumon')).toBeDefined()
-  expect(within(items).queryByText('Aprimoramento Gabumon')).toBeNull()
+  expect(within(items).getByText(texts.chips.evolution ?? '')).toBeDefined()
+  expect(within(items).getByText(texts.ui.resources.energy)).toBeDefined()
+  expect(within(items).queryByText(texts.ui.resources.protections)).toBeNull()
+})
+
+test('picked eggs recycle into energy by grade, and a favorite cannot be picked', async () => {
+  const state = sampleState()
+  state.eggs = [
+    { id: 'e1', line: 'agumon', grade: 'B', upgrade: 2, favorite: false },
+    { id: 'e2', line: 'agumon', grade: 'D', upgrade: 0, favorite: true },
+  ]
+  const recycleEggs = vi.fn(() => Promise.resolve(sampleState()))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), recycleEggs })} Battle={Battle} />)
+
+  const [eggsButton] = await screen.findAllByRole('button', { name: texts.ui.nav.eggs })
+  fireEvent.click(eggsButton as HTMLElement)
+  const favorite = screen.getByRole('checkbox', {
+    name: fill(texts.ui.eggs.select, { grade: 'D', species: 'Agumon' }),
+  })
+  expect((favorite as HTMLInputElement).disabled).toBe(true)
+  fireEvent.click(
+    screen.getByRole('checkbox', {
+      name: fill(texts.ui.eggs.select, { grade: 'B', species: 'Agumon' }),
+    }),
+  )
+  fireEvent.click(
+    screen.getByRole('button', { name: fill(texts.ui.eggs.recycle, { count: 1, energy: '30' }) }),
+  )
+
+  expect(recycleEggs).toHaveBeenCalledWith(['e1'])
+})
+
+test('a milestone the account reached is claimed from the Tamers screen', async () => {
+  const state = sampleState()
+  state.account.level = 10
+  const claimMilestone = vi.fn(() => Promise.resolve(sampleState()))
+  render(
+    <App api={fakeApi({ me: () => Promise.resolve(state), claimMilestone })} Battle={Battle} />,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.tamers }))
+  const track = screen.getByRole('region', { name: new RegExp(texts.ui.tamersScreen.accountTrack) })
+  const [first] = within(track).getAllByRole('button', { name: texts.ui.tamersScreen.claim })
+  fireEvent.click(first as HTMLElement)
+
+  expect(claimMilestone).toHaveBeenCalledWith('account', 10)
+})
+
+test('the swap screen saves the team as a preset and puts a preset back', async () => {
+  const state = sampleState()
+  state.presets = [
+    {
+      id: 'p1',
+      name: 'Boss',
+      team: ['d1'],
+      skillOrder: ['d1'],
+      tamer: 'tai',
+      potion: 'small',
+      potionThreshold: 50,
+      autoPotion: true,
+    },
+  ]
+  const savePreset = vi.fn(() => Promise.resolve(state))
+  const applyPreset = vi.fn(() => Promise.resolve(state))
+  render(
+    <App
+      api={fakeApi({ me: () => Promise.resolve(state), savePreset, applyPreset })}
+      Battle={Battle}
+    />,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.dock.swap }))
+  fireEvent.change(screen.getByRole('textbox', { name: texts.ui.teamScreen.presetName }), {
+    target: { value: 'Farm' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.teamScreen.presetSave }))
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.teamScreen.presetApply }))
+
+  await waitFor(() => expect(savePreset).toHaveBeenCalledWith('Farm'))
+  expect(applyPreset).toHaveBeenCalledWith('p1')
+})
+
+test('an evolution that pushes a Digimon out of the team says so until closed', async () => {
+  const state = sampleState()
+  state.digimon = state.digimon.map((each) => (each.id === 'd1' ? { ...each, level: 20 } : each))
+  state.inventory.chips = { evolution: 20 }
+  const evolve = vi.fn(() => Promise.resolve({ state: sampleState(), result: { removed: ['d2'] } }))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), evolve })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: new RegExp(fill(texts.ui.collection.evolve, { species: 'Greymon' })),
+    }),
+  )
+
+  const notice = await screen.findByRole('alertdialog', { name: texts.ui.teamScreen.removedTitle })
+  expect(notice.textContent).toContain('Gabumon')
+  fireEvent.click(within(notice).getByRole('button', { name: texts.ui.teamScreen.removedClose }))
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+})
+
+test('releasing a Digimon only says it is not available yet', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.collection.release }))
+
+  expect(screen.getByText(texts.ui.collection.releaseSoon)).toBeDefined()
 })
 
 test('an unreachable server shows the reason and a retry instead of the sign-in', async () => {

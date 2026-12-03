@@ -1,4 +1,5 @@
-import type { GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
+import type { PotionKind } from '@dmi/game'
+import type { EvolveResponse, GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
 
 /** A refusal from the server, with its error code, or `network` when it could not be reached. */
 export class ApiError extends Error {
@@ -24,17 +25,25 @@ export interface Api {
   setTamer(tamer: string): Promise<GameState>
   farm(map: string): Promise<GameState>
   hub(): Promise<GameState>
-  setPotionThreshold(threshold: number): Promise<GameState>
-  buyPotions(quantity: number): Promise<GameState>
-  exchange(line: string, reward: 'egg' | 'upgradeItem'): Promise<GameState>
+  setPotions(settings: {
+    potion?: PotionKind
+    threshold?: number
+    auto?: boolean
+  }): Promise<GameState>
+  buyPotions(potion: PotionKind, quantity: number): Promise<GameState>
+  exchangeEgg(line: string): Promise<GameState>
+  exchangeEnergy(line: string, quantity: number): Promise<GameState>
   upgradeEgg(id: string, protect: boolean): Promise<UpgradeResponse>
-  sellEgg(id: string): Promise<GameState>
+  recycleEggs(ids: string[]): Promise<GameState>
+  setEggFavorite(id: string, favorite: boolean): Promise<GameState>
+  setDigimonFavorite(id: string, favorite: boolean): Promise<GameState>
   incubate(egg: string): Promise<GameState>
-  cancelIncubation(): Promise<GameState>
-  collectHatch(): Promise<HatchResponse>
-  evolve(id: string, to: string): Promise<GameState>
+  evolve(id: string, to: string): Promise<EvolveResponse>
   fuse(first: string, second: string): Promise<HatchResponse>
-  dismiss(id: string): Promise<GameState>
+  claimMilestone(track: string, level: number): Promise<GameState>
+  savePreset(name: string): Promise<GameState>
+  applyPreset(id: string): Promise<GameState>
+  deletePreset(id: string): Promise<GameState>
 }
 
 async function call<T>(method: string, url: string, body?: object): Promise<T> {
@@ -75,15 +84,20 @@ export const httpApi: Api = {
   setTamer: (tamer) => call('PUT', '/api/tamer', { tamer }),
   farm: (map) => call('PUT', '/api/farm', { map }),
   hub: () => call('POST', '/api/hub'),
-  setPotionThreshold: (threshold) => call('PUT', '/api/potions/threshold', { threshold }),
-  buyPotions: (quantity) => call('POST', '/api/shop/potions', { quantity }),
-  exchange: (line, reward) => call('POST', '/api/exchange', { line, reward }),
+  setPotions: (settings) => call('PUT', '/api/potions', settings),
+  buyPotions: (potion, quantity) => call('POST', '/api/shop/potions', { potion, quantity }),
+  exchangeEgg: (line) => call('POST', '/api/exchange', { line, reward: 'egg' }),
+  exchangeEnergy: (line, quantity) =>
+    call('POST', '/api/exchange', { line, reward: 'energy', quantity }),
   upgradeEgg: (id, protect) => call('POST', `/api/eggs/${id}/upgrade`, { protect }),
-  sellEgg: (id) => call('POST', `/api/eggs/${id}/sell`),
+  recycleEggs: (ids) => call('POST', '/api/eggs/recycle', { eggs: ids }),
+  setEggFavorite: (id, favorite) => call('PUT', `/api/eggs/${id}/favorite`, { favorite }),
+  setDigimonFavorite: (id, favorite) => call('PUT', `/api/digimon/${id}/favorite`, { favorite }),
   incubate: (egg) => call('POST', '/api/incubator', { egg }),
-  cancelIncubation: () => call('DELETE', '/api/incubator'),
-  collectHatch: () => call('POST', '/api/incubator/collect'),
   evolve: (id, to) => call('POST', `/api/digimon/${id}/evolve`, { to }),
   fuse: (first, second) => call('POST', '/api/fusion', { first, second }),
-  dismiss: (id) => call('POST', `/api/digimon/${id}/dismiss`),
+  claimMilestone: (track, level) => call('POST', '/api/milestones', { track, level }),
+  savePreset: (name) => call('POST', '/api/presets', { name }),
+  applyPreset: (id) => call('POST', `/api/presets/${id}/apply`),
+  deletePreset: (id) => call('DELETE', `/api/presets/${id}`),
 }

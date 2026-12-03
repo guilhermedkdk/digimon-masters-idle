@@ -895,8 +895,49 @@
 
 .potions {
   display: grid;
+  gap: 8px;
+  max-width: 520px;
+}
+
+.potion-auto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.potion-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 6px;
-  max-width: 360px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.potion-kinds legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.potion-kind {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  cursor: pointer;
+}
+
+.potion-kind .muted {
+  grid-column: 2;
+}
+
+.potion-kind-on {
+  border-color: var(--gold);
 }
 
 .potion-threshold {
@@ -1376,7 +1417,7 @@
 
 .data-exchange li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) minmax(120px, 180px) auto auto;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(120px, 180px) auto 76px auto;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
@@ -1926,4 +1967,89 @@
     grid-template-columns: 1fr;
     gap: 0;
   }
+}
+
+/* Milestones, presets and the notices of the 0.45 rules. */
+
+.energy-amount {
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.milestones {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.milestone-list,
+.preset-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestone-list li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.03);
+  font-size: 13px;
+}
+
+.milestone-list li.milestone-open {
+  border-color: var(--gold);
+}
+
+.presets {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.preset-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+}
+
+.preset-list .muted {
+  flex: 1;
+}
+
+.preset-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sheet-notice,
+.notice {
+  grid-column: 1 / -1;
+}
+
+.notice {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background: var(--raised-lo);
+}
+
+.tamer-account {
+  margin: 4px 0 0;
 }

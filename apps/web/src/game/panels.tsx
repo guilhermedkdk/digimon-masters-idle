@@ -1,5 +1,5 @@
 import { fill, texts, world } from '@dmi/content'
-import { experienceToNext, naturalStats, POTION_PRICE } from '@dmi/game'
+import { experienceToNext, naturalStats, POTIONS, type PotionKind } from '@dmi/game'
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
@@ -40,6 +40,9 @@ export function TamerPanel({ state }: { state: GameState }) {
           tone="xp"
           label={texts.ui.tamer.xp}
         />
+        <p className="tamer-account muted small numeric">
+          {fill(texts.ui.tamer.account, { level: formatNumber(state.account.level) })}
+        </p>
       </div>
     </section>
   )
@@ -52,8 +55,8 @@ export function ResourceBar({ state }: { state: GameState }) {
     {
       key: 'potions',
       icon: 'potion',
-      label: texts.ui.resources.potions,
-      value: state.inventory.potions,
+      label: texts.ui.potions.names[state.account.potion],
+      value: state.inventory.potions[state.account.potion],
     },
     {
       key: 'protections',
@@ -102,9 +105,9 @@ export function earningsParts(entry: Earnings): { key: string; text: string }[] 
         ]
       : []),
     { key: 'bits', text: `${formatNumber(entry.bits)} ${texts.ui.resources.bits.toLowerCase()}` },
-    ...Object.entries(entry.data).map(([line, amount]) => ({
-      key: `data-${line}`,
-      text: `${formatNumber(amount)} ${fill(texts.ui.resources.lineData, { species: texts.species[line] ?? '' })}`,
+    ...Object.entries(entry.dna).map(([line, amount]) => ({
+      key: `dna-${line}`,
+      text: `${formatNumber(amount)} ${fill(texts.ui.resources.lineDna, { species: texts.species[line] ?? '' })}`,
     })),
     ...Object.entries(entry.chips).map(([chip, count]) => ({
       key: `chip-${chip}`,
@@ -131,7 +134,7 @@ function blend(from: Earnings, to: Earnings, progress: number): Earnings {
     bossVictories: mix(from.bossVictories, to.bossVictories),
     bits: mix(from.bits, to.bits),
     protections: mix(from.protections, to.protections),
-    data: mixAll(from.data, to.data),
+    dna: mixAll(from.dna, to.dna),
     chips: mixAll(from.chips, to.chips),
   }
 }
@@ -168,8 +171,8 @@ export function SessionEarnings(props: { session: Session; onOpen: Open }) {
   const { session, onOpen } = props
   const total = useCountUp(session.total)
   const unseen = session.entries.some((entry) => !entry.seen)
-  const data = Object.values(total.data).reduce((sum, amount) => sum + amount, 0)
-  const rest = earningsParts(total).filter(({ key }) => key !== 'bits' && !key.startsWith('data-'))
+  const dna = Object.values(total.dna).reduce((sum, amount) => sum + amount, 0)
+  const rest = earningsParts(total).filter(({ key }) => key !== 'bits' && !key.startsWith('dna-'))
   return (
     <button
       type="button"
@@ -181,7 +184,7 @@ export function SessionEarnings(props: { session: Session; onOpen: Open }) {
       <span className="earnings-text">
         <span className="earnings-main numeric">
           +{formatNumber(total.bits)} {texts.ui.resources.bits.toLowerCase()}
-          {data > 0 ? ` · +${formatNumber(data)} ${texts.ui.resources.data}` : ''}
+          {dna > 0 ? ` · +${formatNumber(dna)} ${texts.ui.resources.dna}` : ''}
         </span>
         <span className="earnings-sub">
           {rest.map(({ text }) => text).join(' · ')} {texts.ui.log.session}
@@ -212,11 +215,22 @@ export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () 
               </span>
               <span className="log-earned">
                 {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
+                {entry.hatched.map((species) => (
+                  <span key={species} className="lit">
+                    {fill(texts.ui.log.hatched, { species: texts.species[species] ?? species })}.{' '}
+                  </span>
+                ))}
                 {entry.victories > 0 || entry.bossVictories > 0
                   ? earningsParts(entry)
                       .map((part) => part.text)
                       .join(' · ')
                   : null}
+                {entry.offlineMs > 0 ? (
+                  <span className="muted">
+                    {' '}
+                    ({fill(texts.ui.log.offline, { time: formatDuration(entry.offlineMs) })})
+                  </span>
+                ) : null}
               </span>
             </li>
           ))}
@@ -228,14 +242,8 @@ export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () 
   )
 }
 
-export function IncubatorPanel(props: {
-  state: GameState
-  now: number
-  act: Act
-  api: Api
-  onOpen: Open
-}) {
-  const { state, now, act, api, onOpen } = props
+export function IncubatorPanel(props: { state: GameState; now: number; onOpen: Open }) {
+  const { state, now, onOpen } = props
   const incubator = state.incubator
   return (
     <Panel title={texts.ui.incubator.title} className="incubator-panel">
@@ -258,35 +266,19 @@ export function IncubatorPanel(props: {
         </button>
       )}
       {incubator ? (
+        // The egg hatches by itself on the next request after its time (INV12).
         <div className="incubator-status">
-          {now >= incubator.readyAt ? (
-            <button
-              className="button button-primary"
-              type="button"
-              onClick={() => act(async () => (await api.collectHatch()).state)}
-            >
-              {texts.ui.incubator.collect}
-            </button>
-          ) : (
-            <>
-              <p className="incubator-left numeric">
-                {fill(texts.ui.incubator.left, { time: formatDuration(incubator.readyAt - now) })}
-              </p>
-              <Bar
-                value={Math.min(now, incubator.readyAt) - incubator.startedAt}
-                max={incubator.readyAt - incubator.startedAt}
-                tone="progress"
-                label={texts.ui.incubator.title}
-              />
-              <button
-                className="button button-small button-quiet"
-                type="button"
-                onClick={() => act(() => api.cancelIncubation())}
-              >
-                {texts.ui.incubator.cancel}
-              </button>
-            </>
-          )}
+          <p className="incubator-left numeric">
+            {now >= incubator.readyAt
+              ? texts.ui.incubator.hatching
+              : fill(texts.ui.incubator.left, { time: formatDuration(incubator.readyAt - now) })}
+          </p>
+          <Bar
+            value={Math.min(now, incubator.readyAt) - incubator.startedAt}
+            max={incubator.readyAt - incubator.startedAt}
+            tone="progress"
+            label={texts.ui.incubator.title}
+          />
         </div>
       ) : (
         <p className="incubator-empty muted">{texts.ui.incubator.empty}</p>
@@ -295,17 +287,57 @@ export function IncubatorPanel(props: {
   )
 }
 
+const POTION_KINDS = Object.keys(POTIONS) as PotionKind[]
+
+const healText = (kind: PotionKind) => {
+  const { heal, share } = POTIONS[kind]
+  return share > 0
+    ? fill(texts.ui.potions.healShare, { share: share * 100 })
+    : fill(texts.ui.potions.heal, { hp: formatNumber(heal) })
+}
+
+/**
+ * The automatic potion (ECO9): which one the whole team drinks, the HP it drinks up to, whether it
+ * runs, and the shop for the chosen one.
+ */
 export function PotionsControl(props: { state: GameState; act: Act; api: Api }) {
   const { state, act, api } = props
   const [threshold, setThreshold] = useState(state.account.potionThreshold)
   const sliderId = useId()
   useEffect(() => setThreshold(state.account.potionThreshold), [state.account.potionThreshold])
   const save = () => {
-    if (threshold !== state.account.potionThreshold)
-      void act(() => api.setPotionThreshold(threshold))
+    if (threshold !== state.account.potionThreshold) void act(() => api.setPotions({ threshold }))
   }
+  const kind = state.account.potion
+  const { price } = POTIONS[kind]
   return (
     <section className="potions" aria-label={texts.ui.potions.title}>
+      <label className="potion-auto">
+        <input
+          type="checkbox"
+          checked={state.account.autoPotion}
+          onChange={(event) => act(() => api.setPotions({ auto: event.target.checked }))}
+        />
+        <span>{texts.ui.potions.auto}</span>
+      </label>
+      <fieldset className="potion-kinds">
+        <legend className="subhead">{texts.ui.potions.pick}</legend>
+        {POTION_KINDS.map((each) => (
+          <label key={each} className={`potion-kind ${each === kind ? 'potion-kind-on' : ''}`}>
+            <input
+              type="radio"
+              name="potion-kind"
+              checked={each === kind}
+              onChange={() => act(() => api.setPotions({ potion: each }))}
+            />
+            <span className="potion-kind-name">{texts.ui.potions.names[each]}</span>
+            <span className="muted small numeric">
+              {healText(each)} ·{' '}
+              {fill(texts.ui.potions.stock, { count: formatNumber(state.inventory.potions[each]) })}
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <label className="potion-threshold" htmlFor={sliderId}>
         <ArtIcon name="potion" size={28} />
         <span>{fill(texts.ui.potions.threshold, { value: threshold })}</span>
@@ -317,6 +349,7 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
         max={100}
         step={5}
         value={threshold}
+        disabled={!state.account.autoPotion}
         onChange={(event) => setThreshold(Number(event.target.value))}
         onPointerUp={save}
         onKeyUp={save}
@@ -332,26 +365,24 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
             key={quantity}
             className="button button-small"
             type="button"
-            disabled={state.account.bits < POTION_PRICE * quantity}
-            onClick={() => act(() => api.buyPotions(quantity))}
+            disabled={state.account.bits < price * quantity}
+            onClick={() => act(() => api.buyPotions(kind, quantity))}
           >
             {label}
           </button>
         ))}
-        <span className="muted small">{fill(texts.ui.potions.price, { price: POTION_PRICE })}</span>
+        <span className="muted small">{fill(texts.ui.potions.price, { price })}</span>
       </div>
     </section>
   )
 }
 
 /** The one thing worth doing now, over the battle; nothing shows while the farm just runs. */
-export function NextCallout(props: { action: NextAction; onOpen: Open; act: Act; api: Api }) {
-  const { action, onOpen, act, api } = props
+export function NextCallout(props: { action: NextAction; onOpen: Open }) {
+  const { action, onOpen } = props
   if (action.kind === 'nothing') return null
   const message = (() => {
     switch (action.kind) {
-      case 'collect':
-        return texts.ui.next.collect
       case 'resume':
         return texts.ui.next.resume
       case 'exchange':
@@ -365,8 +396,7 @@ export function NextCallout(props: { action: NextAction; onOpen: Open; act: Act;
     }
   })()
   const go = () => {
-    if (action.kind === 'collect') void act(async () => (await api.collectHatch()).state)
-    else if (action.kind === 'resume') onOpen('maps')
+    if (action.kind === 'resume') onOpen('maps')
     else onOpen('eggs')
   }
   return (
