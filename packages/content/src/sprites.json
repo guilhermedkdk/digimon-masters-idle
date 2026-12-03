@@ -817,108 +817,6 @@
         }
       }
     },
-    "impmon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/impmon-nw-idle.webp",
-          "frameWidth": 68,
-          "frameHeight": 76,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 35,
-            "y": 76
-          },
-          "bytes": 165376
-        },
-        "hit": {
-          "file": "/sprites/digimon/impmon-nw-hit.webp",
-          "frameWidth": 76,
-          "frameHeight": 73,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 48,
-            "y": 72
-          },
-          "bytes": 177536
-        },
-        "skill": {
-          "file": "/sprites/digimon/impmon-nw-hit.webp",
-          "frameWidth": 76,
-          "frameHeight": 73,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 48,
-            "y": 72
-          },
-          "bytes": 177536
-        },
-        "fall": {
-          "file": "/sprites/digimon/impmon-nw-fall.webp",
-          "frameWidth": 109,
-          "frameHeight": 108,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 47,
-            "y": 69
-          },
-          "bytes": 376704
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/impmon-se-idle.webp",
-          "frameWidth": 67,
-          "frameHeight": 77,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 33,
-            "y": 77
-          },
-          "bytes": 165088
-        },
-        "hit": {
-          "file": "/sprites/digimon/impmon-se-hit.webp",
-          "frameWidth": 78,
-          "frameHeight": 78,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 28,
-            "y": 76
-          },
-          "bytes": 194688
-        },
-        "skill": {
-          "file": "/sprites/digimon/impmon-se-hit.webp",
-          "frameWidth": 78,
-          "frameHeight": 78,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 28,
-            "y": 76
-          },
-          "bytes": 194688
-        },
-        "fall": {
-          "file": "/sprites/digimon/impmon-se-fall.webp",
-          "frameWidth": 104,
-          "frameHeight": 76,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 57,
-            "y": 76
-          },
-          "bytes": 252928
-        }
-      }
-    },
     "greymon": {
       "nw": {
         "idle": {
@@ -946,16 +844,16 @@
           "bytes": 338976
         },
         "skill": {
-          "file": "/sprites/digimon/greymon-nw-hit.webp",
-          "frameWidth": 107,
-          "frameHeight": 99,
+          "file": "/sprites/digimon/greymon-nw-skill.webp",
+          "frameWidth": 89,
+          "frameHeight": 96,
           "frames": 8,
           "fps": 8.87,
           "anchor": {
-            "x": 63,
-            "y": 98
+            "x": 48,
+            "y": 95
           },
-          "bytes": 338976
+          "bytes": 273408
         },
         "fall": {
           "file": "/sprites/digimon/greymon-nw-fall.webp",
@@ -996,16 +894,16 @@
           "bytes": 349248
         },
         "skill": {
-          "file": "/sprites/digimon/greymon-se-hit.webp",
-          "frameWidth": 107,
-          "frameHeight": 102,
+          "file": "/sprites/digimon/greymon-se-skill.webp",
+          "frameWidth": 92,
+          "frameHeight": 97,
           "frames": 8,
           "fps": 8.87,
           "anchor": {
-            "x": 38,
-            "y": 87
+            "x": 35,
+            "y": 96
           },
-          "bytes": 349248
+          "bytes": 285568
         },
         "fall": {
           "file": "/sprites/digimon/greymon-se-fall.webp",
@@ -1048,16 +946,16 @@
           "bytes": 352000
         },
         "skill": {
-          "file": "/sprites/digimon/garurumon-nw-hit.webp",
-          "frameWidth": 125,
-          "frameHeight": 88,
+          "file": "/sprites/digimon/garurumon-nw-skill.webp",
+          "frameWidth": 130,
+          "frameHeight": 85,
           "frames": 8,
           "fps": 8.87,
           "anchor": {
-            "x": 55,
-            "y": 81
+            "x": 52,
+            "y": 72
           },
-          "bytes": 352000
+          "bytes": 353600
         },
         "fall": {
           "file": "/sprites/digimon/garurumon-nw-fall.webp",
@@ -1098,16 +996,16 @@
           "bytes": 415584
         },
         "skill": {
-          "file": "/sprites/digimon/garurumon-se-hit.webp",
-          "frameWidth": 117,
-          "frameHeight": 111,
+          "file": "/sprites/digimon/garurumon-se-skill.webp",
+          "frameWidth": 113,
+          "frameHeight": 98,
           "frames": 8,
           "fps": 8.87,
           "anchor": {
-            "x": 61,
-            "y": 91
+            "x": 64,
+            "y": 93
           },
-          "bytes": 415584
+          "bytes": 354368
         },
         "fall": {
           "file": "/sprites/digimon/garurumon-se-fall.webp",
@@ -1222,108 +1120,6 @@
             "y": 97
           },
           "bytes": 580000
-        }
-      }
-    },
-    "veedramon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/veedramon-nw-idle.webp",
-          "frameWidth": 71,
-          "frameHeight": 95,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 34,
-            "y": 95
-          },
-          "bytes": 215840
-        },
-        "hit": {
-          "file": "/sprites/digimon/veedramon-nw-hit.webp",
-          "frameWidth": 87,
-          "frameHeight": 100,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 53,
-            "y": 99
-          },
-          "bytes": 278400
-        },
-        "skill": {
-          "file": "/sprites/digimon/veedramon-nw-hit.webp",
-          "frameWidth": 87,
-          "frameHeight": 100,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 53,
-            "y": 99
-          },
-          "bytes": 278400
-        },
-        "fall": {
-          "file": "/sprites/digimon/veedramon-nw-fall.webp",
-          "frameWidth": 124,
-          "frameHeight": 113,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 29,
-            "y": 66
-          },
-          "bytes": 448384
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/veedramon-se-idle.webp",
-          "frameWidth": 71,
-          "frameHeight": 92,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 37,
-            "y": 92
-          },
-          "bytes": 209024
-        },
-        "hit": {
-          "file": "/sprites/digimon/veedramon-se-hit.webp",
-          "frameWidth": 102,
-          "frameHeight": 132,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 30,
-            "y": 104
-          },
-          "bytes": 430848
-        },
-        "skill": {
-          "file": "/sprites/digimon/veedramon-se-hit.webp",
-          "frameWidth": 102,
-          "frameHeight": 132,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 30,
-            "y": 104
-          },
-          "bytes": 430848
-        },
-        "fall": {
-          "file": "/sprites/digimon/veedramon-se-fall.webp",
-          "frameWidth": 104,
-          "frameHeight": 97,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 74,
-            "y": 97
-          },
-          "bytes": 322816
         }
       }
     },
@@ -1837,6 +1633,924 @@
         }
       }
     },
+    "metalgreymon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/metalgreymon-nw-idle.webp",
+          "frameWidth": 127,
+          "frameHeight": 112,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 63,
+            "y": 112
+          },
+          "bytes": 455168
+        },
+        "hit": {
+          "file": "/sprites/digimon/metalgreymon-nw-hit.webp",
+          "frameWidth": 137,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 75,
+            "y": 112
+          },
+          "bytes": 495392
+        },
+        "skill": {
+          "file": "/sprites/digimon/metalgreymon-nw-skill.webp",
+          "frameWidth": 139,
+          "frameHeight": 130,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 68,
+            "y": 113
+          },
+          "bytes": 578240
+        },
+        "fall": {
+          "file": "/sprites/digimon/metalgreymon-nw-fall.webp",
+          "frameWidth": 148,
+          "frameHeight": 134,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 93,
+            "y": 107
+          },
+          "bytes": 634624
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/metalgreymon-se-idle.webp",
+          "frameWidth": 125,
+          "frameHeight": 130,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 63,
+            "y": 130
+          },
+          "bytes": 520000
+        },
+        "hit": {
+          "file": "/sprites/digimon/metalgreymon-se-hit.webp",
+          "frameWidth": 146,
+          "frameHeight": 141,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 63,
+            "y": 124
+          },
+          "bytes": 658752
+        },
+        "skill": {
+          "file": "/sprites/digimon/metalgreymon-se-skill.webp",
+          "frameWidth": 133,
+          "frameHeight": 123,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 65,
+            "y": 122
+          },
+          "bytes": 523488
+        },
+        "fall": {
+          "file": "/sprites/digimon/metalgreymon-se-fall.webp",
+          "frameWidth": 140,
+          "frameHeight": 133,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 56,
+            "y": 118
+          },
+          "bytes": 595840
+        }
+      }
+    },
+    "weregarurumon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/weregarurumon-nw-idle.webp",
+          "frameWidth": 72,
+          "frameHeight": 111,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 36,
+            "y": 111
+          },
+          "bytes": 255744
+        },
+        "hit": {
+          "file": "/sprites/digimon/weregarurumon-nw-hit.webp",
+          "frameWidth": 102,
+          "frameHeight": 145,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 65,
+            "y": 144
+          },
+          "bytes": 473280
+        },
+        "skill": {
+          "file": "/sprites/digimon/weregarurumon-nw-skill.webp",
+          "frameWidth": 141,
+          "frameHeight": 124,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 72,
+            "y": 123
+          },
+          "bytes": 559488
+        },
+        "fall": {
+          "file": "/sprites/digimon/weregarurumon-nw-fall.webp",
+          "frameWidth": 94,
+          "frameHeight": 121,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 58,
+            "y": 101
+          },
+          "bytes": 363968
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/weregarurumon-se-idle.webp",
+          "frameWidth": 74,
+          "frameHeight": 123,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 37,
+            "y": 123
+          },
+          "bytes": 291264
+        },
+        "hit": {
+          "file": "/sprites/digimon/weregarurumon-se-hit.webp",
+          "frameWidth": 126,
+          "frameHeight": 173,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 40,
+            "y": 156
+          },
+          "bytes": 697536
+        },
+        "skill": {
+          "file": "/sprites/digimon/weregarurumon-se-skill.webp",
+          "frameWidth": 170,
+          "frameHeight": 143,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 56,
+            "y": 140
+          },
+          "bytes": 777920
+        },
+        "fall": {
+          "file": "/sprites/digimon/weregarurumon-se-fall.webp",
+          "frameWidth": 124,
+          "frameHeight": 162,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 33,
+            "y": 111
+          },
+          "bytes": 642816
+        }
+      }
+    },
+    "paildramon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/paildramon-nw-idle.webp",
+          "frameWidth": 101,
+          "frameHeight": 104,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 49,
+            "y": 104
+          },
+          "bytes": 336128
+        },
+        "hit": {
+          "file": "/sprites/digimon/paildramon-nw-hit.webp",
+          "frameWidth": 100,
+          "frameHeight": 120,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 60,
+            "y": 120
+          },
+          "bytes": 384000
+        },
+        "skill": {
+          "file": "/sprites/digimon/paildramon-nw-hit.webp",
+          "frameWidth": 100,
+          "frameHeight": 120,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 60,
+            "y": 120
+          },
+          "bytes": 384000
+        },
+        "fall": {
+          "file": "/sprites/digimon/paildramon-nw-fall.webp",
+          "frameWidth": 122,
+          "frameHeight": 103,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 70,
+            "y": 98
+          },
+          "bytes": 402112
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/paildramon-se-idle.webp",
+          "frameWidth": 98,
+          "frameHeight": 104,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 50,
+            "y": 104
+          },
+          "bytes": 326144
+        },
+        "hit": {
+          "file": "/sprites/digimon/paildramon-se-hit.webp",
+          "frameWidth": 104,
+          "frameHeight": 109,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 40,
+            "y": 108
+          },
+          "bytes": 362752
+        },
+        "skill": {
+          "file": "/sprites/digimon/paildramon-se-hit.webp",
+          "frameWidth": 104,
+          "frameHeight": 109,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 40,
+            "y": 108
+          },
+          "bytes": 362752
+        },
+        "fall": {
+          "file": "/sprites/digimon/paildramon-se-fall.webp",
+          "frameWidth": 127,
+          "frameHeight": 169,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 53,
+            "y": 105
+          },
+          "bytes": 686816
+        }
+      }
+    },
+    "wargrowlmon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/wargrowlmon-nw-idle.webp",
+          "frameWidth": 142,
+          "frameHeight": 159,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 67,
+            "y": 159
+          },
+          "bytes": 722496
+        },
+        "hit": {
+          "file": "/sprites/digimon/wargrowlmon-nw-hit.webp",
+          "frameWidth": 209,
+          "frameHeight": 178,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 96,
+            "y": 132
+          },
+          "bytes": 1190464
+        },
+        "skill": {
+          "file": "/sprites/digimon/wargrowlmon-nw-hit.webp",
+          "frameWidth": 209,
+          "frameHeight": 178,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 96,
+            "y": 132
+          },
+          "bytes": 1190464
+        },
+        "fall": {
+          "file": "/sprites/digimon/wargrowlmon-nw-fall.webp",
+          "frameWidth": 175,
+          "frameHeight": 155,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 113,
+            "y": 155
+          },
+          "bytes": 868000
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/wargrowlmon-se-idle.webp",
+          "frameWidth": 130,
+          "frameHeight": 140,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 70,
+            "y": 140
+          },
+          "bytes": 582400
+        },
+        "hit": {
+          "file": "/sprites/digimon/wargrowlmon-se-hit.webp",
+          "frameWidth": 207,
+          "frameHeight": 195,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 101,
+            "y": 162
+          },
+          "bytes": 1291680
+        },
+        "skill": {
+          "file": "/sprites/digimon/wargrowlmon-se-hit.webp",
+          "frameWidth": 207,
+          "frameHeight": 195,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 101,
+            "y": 162
+          },
+          "bytes": 1291680
+        },
+        "fall": {
+          "file": "/sprites/digimon/wargrowlmon-se-fall.webp",
+          "frameWidth": 174,
+          "frameHeight": 183,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 56,
+            "y": 136
+          },
+          "bytes": 1018944
+        }
+      }
+    },
+    "rapidmon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/rapidmon-nw-idle.webp",
+          "frameWidth": 86,
+          "frameHeight": 126,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 46,
+            "y": 126
+          },
+          "bytes": 346752
+        },
+        "hit": {
+          "file": "/sprites/digimon/rapidmon-nw-hit.webp",
+          "frameWidth": 115,
+          "frameHeight": 131,
+          "frames": 8,
+          "fps": 6.65,
+          "anchor": {
+            "x": 69,
+            "y": 123
+          },
+          "bytes": 482080
+        },
+        "skill": {
+          "file": "/sprites/digimon/rapidmon-nw-skill.webp",
+          "frameWidth": 153,
+          "frameHeight": 134,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 42,
+            "y": 120
+          },
+          "bytes": 656064
+        },
+        "fall": {
+          "file": "/sprites/digimon/rapidmon-nw-fall.webp",
+          "frameWidth": 118,
+          "frameHeight": 114,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 79,
+            "y": 113
+          },
+          "bytes": 430464
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/rapidmon-se-idle.webp",
+          "frameWidth": 96,
+          "frameHeight": 135,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 45,
+            "y": 135
+          },
+          "bytes": 414720
+        },
+        "hit": {
+          "file": "/sprites/digimon/rapidmon-se-hit.webp",
+          "frameWidth": 125,
+          "frameHeight": 140,
+          "frames": 8,
+          "fps": 6.65,
+          "anchor": {
+            "x": 58,
+            "y": 135
+          },
+          "bytes": 560000
+        },
+        "skill": {
+          "file": "/sprites/digimon/rapidmon-se-skill.webp",
+          "frameWidth": 139,
+          "frameHeight": 128,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 98,
+            "y": 127
+          },
+          "bytes": 569344
+        },
+        "fall": {
+          "file": "/sprites/digimon/rapidmon-se-fall.webp",
+          "frameWidth": 139,
+          "frameHeight": 148,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 44,
+            "y": 122
+          },
+          "bytes": 658304
+        }
+      }
+    },
+    "magnaangemon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/magnaangemon-nw-idle.webp",
+          "frameWidth": 108,
+          "frameHeight": 123,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 52,
+            "y": 123
+          },
+          "bytes": 425088
+        },
+        "hit": {
+          "file": "/sprites/digimon/magnaangemon-nw-hit.webp",
+          "frameWidth": 135,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 65,
+            "y": 99
+          },
+          "bytes": 488160
+        },
+        "skill": {
+          "file": "/sprites/digimon/magnaangemon-nw-hit.webp",
+          "frameWidth": 135,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 65,
+            "y": 99
+          },
+          "bytes": 488160
+        },
+        "fall": {
+          "file": "/sprites/digimon/magnaangemon-nw-fall.webp",
+          "frameWidth": 142,
+          "frameHeight": 134,
+          "frames": 8,
+          "fps": 13.33,
+          "anchor": {
+            "x": 93,
+            "y": 112
+          },
+          "bytes": 608896
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/magnaangemon-se-idle.webp",
+          "frameWidth": 110,
+          "frameHeight": 131,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 56,
+            "y": 131
+          },
+          "bytes": 461120
+        },
+        "hit": {
+          "file": "/sprites/digimon/magnaangemon-se-hit.webp",
+          "frameWidth": 130,
+          "frameHeight": 119,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 68,
+            "y": 118
+          },
+          "bytes": 495040
+        },
+        "skill": {
+          "file": "/sprites/digimon/magnaangemon-se-hit.webp",
+          "frameWidth": 130,
+          "frameHeight": 119,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 68,
+            "y": 118
+          },
+          "bytes": 495040
+        },
+        "fall": {
+          "file": "/sprites/digimon/magnaangemon-se-fall.webp",
+          "frameWidth": 142,
+          "frameHeight": 152,
+          "frames": 8,
+          "fps": 13.33,
+          "anchor": {
+            "x": 50,
+            "y": 132
+          },
+          "bytes": 690688
+        }
+      }
+    },
+    "angewomon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/angewomon-nw-idle.webp",
+          "frameWidth": 84,
+          "frameHeight": 105,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 42,
+            "y": 105
+          },
+          "bytes": 282240
+        },
+        "hit": {
+          "file": "/sprites/digimon/angewomon-nw-hit.webp",
+          "frameWidth": 111,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 63,
+            "y": 111
+          },
+          "bytes": 401376
+        },
+        "skill": {
+          "file": "/sprites/digimon/angewomon-nw-hit.webp",
+          "frameWidth": 111,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 63,
+            "y": 111
+          },
+          "bytes": 401376
+        },
+        "fall": {
+          "file": "/sprites/digimon/angewomon-nw-fall.webp",
+          "frameWidth": 118,
+          "frameHeight": 118,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 42,
+            "y": 108
+          },
+          "bytes": 445568
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/angewomon-se-idle.webp",
+          "frameWidth": 81,
+          "frameHeight": 102,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 41,
+            "y": 102
+          },
+          "bytes": 264384
+        },
+        "hit": {
+          "file": "/sprites/digimon/angewomon-se-hit.webp",
+          "frameWidth": 114,
+          "frameHeight": 106,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 48,
+            "y": 106
+          },
+          "bytes": 386688
+        },
+        "skill": {
+          "file": "/sprites/digimon/angewomon-se-hit.webp",
+          "frameWidth": 114,
+          "frameHeight": 106,
+          "frames": 8,
+          "fps": 7.09,
+          "anchor": {
+            "x": 48,
+            "y": 106
+          },
+          "bytes": 386688
+        },
+        "fall": {
+          "file": "/sprites/digimon/angewomon-se-fall.webp",
+          "frameWidth": 119,
+          "frameHeight": 117,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 78,
+            "y": 96
+          },
+          "bytes": 445536
+        }
+      }
+    },
+    "impmon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/impmon-nw-idle.webp",
+          "frameWidth": 68,
+          "frameHeight": 76,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 35,
+            "y": 76
+          },
+          "bytes": 165376
+        },
+        "hit": {
+          "file": "/sprites/digimon/impmon-nw-hit.webp",
+          "frameWidth": 76,
+          "frameHeight": 73,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 48,
+            "y": 72
+          },
+          "bytes": 177536
+        },
+        "skill": {
+          "file": "/sprites/digimon/impmon-nw-hit.webp",
+          "frameWidth": 76,
+          "frameHeight": 73,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 48,
+            "y": 72
+          },
+          "bytes": 177536
+        },
+        "fall": {
+          "file": "/sprites/digimon/impmon-nw-fall.webp",
+          "frameWidth": 109,
+          "frameHeight": 108,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 47,
+            "y": 69
+          },
+          "bytes": 376704
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/impmon-se-idle.webp",
+          "frameWidth": 67,
+          "frameHeight": 77,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 33,
+            "y": 77
+          },
+          "bytes": 165088
+        },
+        "hit": {
+          "file": "/sprites/digimon/impmon-se-hit.webp",
+          "frameWidth": 78,
+          "frameHeight": 78,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 28,
+            "y": 76
+          },
+          "bytes": 194688
+        },
+        "skill": {
+          "file": "/sprites/digimon/impmon-se-hit.webp",
+          "frameWidth": 78,
+          "frameHeight": 78,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 28,
+            "y": 76
+          },
+          "bytes": 194688
+        },
+        "fall": {
+          "file": "/sprites/digimon/impmon-se-fall.webp",
+          "frameWidth": 104,
+          "frameHeight": 76,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 57,
+            "y": 76
+          },
+          "bytes": 252928
+        }
+      }
+    },
+    "veedramon": {
+      "nw": {
+        "idle": {
+          "file": "/sprites/digimon/veedramon-nw-idle.webp",
+          "frameWidth": 71,
+          "frameHeight": 95,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 34,
+            "y": 95
+          },
+          "bytes": 215840
+        },
+        "hit": {
+          "file": "/sprites/digimon/veedramon-nw-hit.webp",
+          "frameWidth": 87,
+          "frameHeight": 100,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 53,
+            "y": 99
+          },
+          "bytes": 278400
+        },
+        "skill": {
+          "file": "/sprites/digimon/veedramon-nw-hit.webp",
+          "frameWidth": 87,
+          "frameHeight": 100,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 53,
+            "y": 99
+          },
+          "bytes": 278400
+        },
+        "fall": {
+          "file": "/sprites/digimon/veedramon-nw-fall.webp",
+          "frameWidth": 124,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 29,
+            "y": 66
+          },
+          "bytes": 448384
+        }
+      },
+      "se": {
+        "idle": {
+          "file": "/sprites/digimon/veedramon-se-idle.webp",
+          "frameWidth": 71,
+          "frameHeight": 92,
+          "frames": 8,
+          "fps": 8,
+          "anchor": {
+            "x": 37,
+            "y": 92
+          },
+          "bytes": 209024
+        },
+        "hit": {
+          "file": "/sprites/digimon/veedramon-se-hit.webp",
+          "frameWidth": 102,
+          "frameHeight": 132,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 30,
+            "y": 104
+          },
+          "bytes": 430848
+        },
+        "skill": {
+          "file": "/sprites/digimon/veedramon-se-hit.webp",
+          "frameWidth": 102,
+          "frameHeight": 132,
+          "frames": 8,
+          "fps": 8.87,
+          "anchor": {
+            "x": 30,
+            "y": 104
+          },
+          "bytes": 430848
+        },
+        "fall": {
+          "file": "/sprites/digimon/veedramon-se-fall.webp",
+          "frameWidth": 104,
+          "frameHeight": 97,
+          "frames": 8,
+          "fps": 8.89,
+          "anchor": {
+            "x": 74,
+            "y": 97
+          },
+          "bytes": 322816
+        }
+      }
+    },
     "blackgatomon": {
       "nw": {
         "idle": {
@@ -2041,210 +2755,6 @@
         }
       }
     },
-    "metalgreymon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/metalgreymon-nw-idle.webp",
-          "frameWidth": 127,
-          "frameHeight": 112,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 63,
-            "y": 112
-          },
-          "bytes": 455168
-        },
-        "hit": {
-          "file": "/sprites/digimon/metalgreymon-nw-hit.webp",
-          "frameWidth": 137,
-          "frameHeight": 113,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 75,
-            "y": 112
-          },
-          "bytes": 495392
-        },
-        "skill": {
-          "file": "/sprites/digimon/metalgreymon-nw-hit.webp",
-          "frameWidth": 137,
-          "frameHeight": 113,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 75,
-            "y": 112
-          },
-          "bytes": 495392
-        },
-        "fall": {
-          "file": "/sprites/digimon/metalgreymon-nw-fall.webp",
-          "frameWidth": 148,
-          "frameHeight": 134,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 93,
-            "y": 107
-          },
-          "bytes": 634624
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/metalgreymon-se-idle.webp",
-          "frameWidth": 125,
-          "frameHeight": 130,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 63,
-            "y": 130
-          },
-          "bytes": 520000
-        },
-        "hit": {
-          "file": "/sprites/digimon/metalgreymon-se-hit.webp",
-          "frameWidth": 146,
-          "frameHeight": 141,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 63,
-            "y": 124
-          },
-          "bytes": 658752
-        },
-        "skill": {
-          "file": "/sprites/digimon/metalgreymon-se-hit.webp",
-          "frameWidth": 146,
-          "frameHeight": 141,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 63,
-            "y": 124
-          },
-          "bytes": 658752
-        },
-        "fall": {
-          "file": "/sprites/digimon/metalgreymon-se-fall.webp",
-          "frameWidth": 140,
-          "frameHeight": 133,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 56,
-            "y": 118
-          },
-          "bytes": 595840
-        }
-      }
-    },
-    "weregarurumon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/weregarurumon-nw-idle.webp",
-          "frameWidth": 72,
-          "frameHeight": 111,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 36,
-            "y": 111
-          },
-          "bytes": 255744
-        },
-        "hit": {
-          "file": "/sprites/digimon/weregarurumon-nw-hit.webp",
-          "frameWidth": 102,
-          "frameHeight": 145,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 65,
-            "y": 144
-          },
-          "bytes": 473280
-        },
-        "skill": {
-          "file": "/sprites/digimon/weregarurumon-nw-hit.webp",
-          "frameWidth": 102,
-          "frameHeight": 145,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 65,
-            "y": 144
-          },
-          "bytes": 473280
-        },
-        "fall": {
-          "file": "/sprites/digimon/weregarurumon-nw-fall.webp",
-          "frameWidth": 94,
-          "frameHeight": 121,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 58,
-            "y": 101
-          },
-          "bytes": 363968
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/weregarurumon-se-idle.webp",
-          "frameWidth": 74,
-          "frameHeight": 123,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 37,
-            "y": 123
-          },
-          "bytes": 291264
-        },
-        "hit": {
-          "file": "/sprites/digimon/weregarurumon-se-hit.webp",
-          "frameWidth": 126,
-          "frameHeight": 173,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 40,
-            "y": 156
-          },
-          "bytes": 697536
-        },
-        "skill": {
-          "file": "/sprites/digimon/weregarurumon-se-hit.webp",
-          "frameWidth": 126,
-          "frameHeight": 173,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 40,
-            "y": 156
-          },
-          "bytes": 697536
-        },
-        "fall": {
-          "file": "/sprites/digimon/weregarurumon-se-fall.webp",
-          "frameWidth": 124,
-          "frameHeight": 162,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 33,
-            "y": 111
-          },
-          "bytes": 642816
-        }
-      }
-    },
     "aeroveedramon": {
       "nw": {
         "idle": {
@@ -2347,108 +2857,6 @@
         }
       }
     },
-    "paildramon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/paildramon-nw-idle.webp",
-          "frameWidth": 101,
-          "frameHeight": 104,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 49,
-            "y": 104
-          },
-          "bytes": 336128
-        },
-        "hit": {
-          "file": "/sprites/digimon/paildramon-nw-hit.webp",
-          "frameWidth": 100,
-          "frameHeight": 120,
-          "frames": 8,
-          "fps": 7.09,
-          "anchor": {
-            "x": 60,
-            "y": 120
-          },
-          "bytes": 384000
-        },
-        "skill": {
-          "file": "/sprites/digimon/paildramon-nw-hit.webp",
-          "frameWidth": 100,
-          "frameHeight": 120,
-          "frames": 8,
-          "fps": 7.09,
-          "anchor": {
-            "x": 60,
-            "y": 120
-          },
-          "bytes": 384000
-        },
-        "fall": {
-          "file": "/sprites/digimon/paildramon-nw-fall.webp",
-          "frameWidth": 122,
-          "frameHeight": 103,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 70,
-            "y": 98
-          },
-          "bytes": 402112
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/paildramon-se-idle.webp",
-          "frameWidth": 98,
-          "frameHeight": 104,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 50,
-            "y": 104
-          },
-          "bytes": 326144
-        },
-        "hit": {
-          "file": "/sprites/digimon/paildramon-se-hit.webp",
-          "frameWidth": 104,
-          "frameHeight": 109,
-          "frames": 8,
-          "fps": 7.09,
-          "anchor": {
-            "x": 40,
-            "y": 108
-          },
-          "bytes": 362752
-        },
-        "skill": {
-          "file": "/sprites/digimon/paildramon-se-hit.webp",
-          "frameWidth": 104,
-          "frameHeight": 109,
-          "frames": 8,
-          "fps": 7.09,
-          "anchor": {
-            "x": 40,
-            "y": 108
-          },
-          "bytes": 362752
-        },
-        "fall": {
-          "file": "/sprites/digimon/paildramon-se-fall.webp",
-          "frameWidth": 127,
-          "frameHeight": 169,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 53,
-            "y": 105
-          },
-          "bytes": 686816
-        }
-      }
-    },
     "jewelbeemon": {
       "nw": {
         "idle": {
@@ -2548,414 +2956,6 @@
             "y": 130
           },
           "bytes": 561216
-        }
-      }
-    },
-    "wargrowlmon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/wargrowlmon-nw-idle.webp",
-          "frameWidth": 142,
-          "frameHeight": 159,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 67,
-            "y": 159
-          },
-          "bytes": 722496
-        },
-        "hit": {
-          "file": "/sprites/digimon/wargrowlmon-nw-hit.webp",
-          "frameWidth": 209,
-          "frameHeight": 178,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 96,
-            "y": 132
-          },
-          "bytes": 1190464
-        },
-        "skill": {
-          "file": "/sprites/digimon/wargrowlmon-nw-hit.webp",
-          "frameWidth": 209,
-          "frameHeight": 178,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 96,
-            "y": 132
-          },
-          "bytes": 1190464
-        },
-        "fall": {
-          "file": "/sprites/digimon/wargrowlmon-nw-fall.webp",
-          "frameWidth": 175,
-          "frameHeight": 155,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 113,
-            "y": 155
-          },
-          "bytes": 868000
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/wargrowlmon-se-idle.webp",
-          "frameWidth": 130,
-          "frameHeight": 140,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 70,
-            "y": 140
-          },
-          "bytes": 582400
-        },
-        "hit": {
-          "file": "/sprites/digimon/wargrowlmon-se-hit.webp",
-          "frameWidth": 207,
-          "frameHeight": 195,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 101,
-            "y": 162
-          },
-          "bytes": 1291680
-        },
-        "skill": {
-          "file": "/sprites/digimon/wargrowlmon-se-hit.webp",
-          "frameWidth": 207,
-          "frameHeight": 195,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 101,
-            "y": 162
-          },
-          "bytes": 1291680
-        },
-        "fall": {
-          "file": "/sprites/digimon/wargrowlmon-se-fall.webp",
-          "frameWidth": 174,
-          "frameHeight": 183,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 56,
-            "y": 136
-          },
-          "bytes": 1018944
-        }
-      }
-    },
-    "rapidmon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/rapidmon-nw-idle.webp",
-          "frameWidth": 86,
-          "frameHeight": 126,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 46,
-            "y": 126
-          },
-          "bytes": 346752
-        },
-        "hit": {
-          "file": "/sprites/digimon/rapidmon-nw-hit.webp",
-          "frameWidth": 115,
-          "frameHeight": 131,
-          "frames": 8,
-          "fps": 6.65,
-          "anchor": {
-            "x": 69,
-            "y": 123
-          },
-          "bytes": 482080
-        },
-        "skill": {
-          "file": "/sprites/digimon/rapidmon-nw-hit.webp",
-          "frameWidth": 115,
-          "frameHeight": 131,
-          "frames": 8,
-          "fps": 6.65,
-          "anchor": {
-            "x": 69,
-            "y": 123
-          },
-          "bytes": 482080
-        },
-        "fall": {
-          "file": "/sprites/digimon/rapidmon-nw-fall.webp",
-          "frameWidth": 118,
-          "frameHeight": 114,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 79,
-            "y": 113
-          },
-          "bytes": 430464
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/rapidmon-se-idle.webp",
-          "frameWidth": 96,
-          "frameHeight": 135,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 45,
-            "y": 135
-          },
-          "bytes": 414720
-        },
-        "hit": {
-          "file": "/sprites/digimon/rapidmon-se-hit.webp",
-          "frameWidth": 125,
-          "frameHeight": 140,
-          "frames": 8,
-          "fps": 6.65,
-          "anchor": {
-            "x": 58,
-            "y": 135
-          },
-          "bytes": 560000
-        },
-        "skill": {
-          "file": "/sprites/digimon/rapidmon-se-hit.webp",
-          "frameWidth": 125,
-          "frameHeight": 140,
-          "frames": 8,
-          "fps": 6.65,
-          "anchor": {
-            "x": 58,
-            "y": 135
-          },
-          "bytes": 560000
-        },
-        "fall": {
-          "file": "/sprites/digimon/rapidmon-se-fall.webp",
-          "frameWidth": 139,
-          "frameHeight": 148,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 44,
-            "y": 122
-          },
-          "bytes": 658304
-        }
-      }
-    },
-    "holyangemon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/holyangemon-nw-idle.webp",
-          "frameWidth": 108,
-          "frameHeight": 123,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 52,
-            "y": 123
-          },
-          "bytes": 425088
-        },
-        "hit": {
-          "file": "/sprites/digimon/holyangemon-nw-hit.webp",
-          "frameWidth": 135,
-          "frameHeight": 113,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 65,
-            "y": 99
-          },
-          "bytes": 488160
-        },
-        "skill": {
-          "file": "/sprites/digimon/holyangemon-nw-hit.webp",
-          "frameWidth": 135,
-          "frameHeight": 113,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 65,
-            "y": 99
-          },
-          "bytes": 488160
-        },
-        "fall": {
-          "file": "/sprites/digimon/holyangemon-nw-fall.webp",
-          "frameWidth": 142,
-          "frameHeight": 134,
-          "frames": 8,
-          "fps": 13.33,
-          "anchor": {
-            "x": 93,
-            "y": 112
-          },
-          "bytes": 608896
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/holyangemon-se-idle.webp",
-          "frameWidth": 110,
-          "frameHeight": 131,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 56,
-            "y": 131
-          },
-          "bytes": 461120
-        },
-        "hit": {
-          "file": "/sprites/digimon/holyangemon-se-hit.webp",
-          "frameWidth": 130,
-          "frameHeight": 119,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 68,
-            "y": 118
-          },
-          "bytes": 495040
-        },
-        "skill": {
-          "file": "/sprites/digimon/holyangemon-se-hit.webp",
-          "frameWidth": 130,
-          "frameHeight": 119,
-          "frames": 8,
-          "fps": 8.87,
-          "anchor": {
-            "x": 68,
-            "y": 118
-          },
-          "bytes": 495040
-        },
-        "fall": {
-          "file": "/sprites/digimon/holyangemon-se-fall.webp",
-          "frameWidth": 142,
-          "frameHeight": 152,
-          "frames": 8,
-          "fps": 13.33,
-          "anchor": {
-            "x": 50,
-            "y": 132
-          },
-          "bytes": 690688
-        }
-      }
-    },
-    "angewomon": {
-      "nw": {
-        "idle": {
-          "file": "/sprites/digimon/angewomon-nw-idle.webp",
-          "frameWidth": 84,
-          "frameHeight": 105,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 42,
-            "y": 105
-          },
-          "bytes": 282240
-        },
-        "hit": {
-          "file": "/sprites/digimon/angewomon-nw-hit.webp",
-          "frameWidth": 111,
-          "frameHeight": 113,
-          "frames": 8,
-          "fps": 7.09,
-          "anchor": {
-            "x": 63,
-            "y": 111
-          },
-          "bytes": 401376
-        },
-        "skill": {
-          "file": "/sprites/digimon/angewomon-nw-hit.webp",
-          "frameWidth": 111,
-          "frameHeight": 113,
-          "frames": 8,
-          "fps": 7.09,
-          "anchor": {
-            "x": 63,
-            "y": 111
-          },
-          "bytes": 401376
-        },
-        "fall": {
-          "file": "/sprites/digimon/angewomon-nw-fall.webp",
-          "frameWidth": 118,
-          "frameHeight": 118,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 42,
-            "y": 108
-          },
-          "bytes": 445568
-        }
-      },
-      "se": {
-        "idle": {
-          "file": "/sprites/digimon/angewomon-se-idle.webp",
-          "frameWidth": 81,
-          "frameHeight": 102,
-          "frames": 8,
-          "fps": 8,
-          "anchor": {
-            "x": 41,
-            "y": 102
-          },
-          "bytes": 264384
-        },
-        "hit": {
-          "file": "/sprites/digimon/angewomon-se-hit.webp",
-          "frameWidth": 114,
-          "frameHeight": 106,
-          "frames": 8,
-          "fps": 7.09,
-          "anchor": {
-            "x": 48,
-            "y": 106
-          },
-          "bytes": 386688
-        },
-        "skill": {
-          "file": "/sprites/digimon/angewomon-se-hit.webp",
-          "frameWidth": 114,
-          "frameHeight": 106,
-          "frames": 8,
-          "fps": 7.09,
-          "anchor": {
-            "x": 48,
-            "y": 106
-          },
-          "bytes": 386688
-        },
-        "fall": {
-          "file": "/sprites/digimon/angewomon-se-fall.webp",
-          "frameWidth": 119,
-          "frameHeight": 117,
-          "frames": 8,
-          "fps": 8.89,
-          "anchor": {
-            "x": 78,
-            "y": 96
-          },
-          "bytes": 445536
         }
       }
     },
@@ -3566,30 +3566,6 @@
         "y": 73
       },
       "bytes": 107456
-    },
-    "ai": {
-      "file": "/sprites/tamers/ai.webp",
-      "frameWidth": 47,
-      "frameHeight": 83,
-      "frames": 8,
-      "fps": 8,
-      "anchor": {
-        "x": 20,
-        "y": 83
-      },
-      "bytes": 124832
-    },
-    "mako": {
-      "file": "/sprites/tamers/mako.webp",
-      "frameWidth": 51,
-      "frameHeight": 76,
-      "frames": 8,
-      "fps": 8,
-      "anchor": {
-        "x": 20,
-        "y": 76
-      },
-      "bytes": 124032
     }
   }
 }

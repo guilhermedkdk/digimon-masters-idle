@@ -205,7 +205,7 @@ Um confronto da equipe contra os inimigos, do início até um lado cair.
 _Evite_: luta, combate (é o sistema), round
 
 **Chefe** (`Boss`):
-O Champion de um mapa, enfrentado numa batalha com skills que o jogador inicia.
+O Champion de um mapa, que aparece no meio do farm numa batalha com skills.
 _Evite_: boss, chefão
 
 **Acerto** (`Settlement`):
@@ -229,20 +229,41 @@ A ação automática que cada Digimon repete no intervalo da sua ficha.
 _Evite_: auto-ataque, golpe normal
 
 **Skill** (`Skill`):
-A ação especial de uma espécie, com um efeito único. No MVP, só nas batalhas de chefe.
+A ação especial de uma espécie: um efeito no Rookie, um ou mais a partir de Champion. Só nas
+batalhas de chefe; o farm comum usa só básicos.
 _Evite_: habilidade, golpe, técnica
 
 **Efeito** (`Effect`):
 O que uma skill faz, numa de sete categorias: dano, cura, escudo, buff, debuff, controle ou DoT.
 _Evite_: status, condição
 
+**Seletor** (`target`):
+Quem um efeito atinge: o primeiro inimigo vivo, todos, a prioridade de campo, o menor EHP, o inimigo
+em cast, ou, entre aliados, o primeiro, todos, o executor e o de menor % de HP.
+_Evite_: mira, foco
+
+**EHP** (`effectiveHp`):
+O dano bruto que um executor precisa para derrubar um alvo: HP e escudo restantes, divididos pelo que
+DEF, afinidade e modificadores deixam passar.
+_Evite_: vida efetiva, HP real
+
+**ELN** (`eln`, `Scaled`):
+Como o SKI escala um efeito limitado (duração ou intensidade de buff, debuff, controle e DoT): o
+valor de referência no SKI de referência (K0) da forma, linear até 1,8 vez a referência e com teto
+suave abaixo do dobro. Dano, cura e escudo não usam ELN: são lineares no SKI.
+_Evite_: curva, hipérbole
+
 **Barra de energia** (`energy`):
 A barra da equipe que enche com os básicos e, cheia, dispara a sequência de skills.
 _Evite_: mana, fúria, gauge
 
 **Sequência de skills** (`skillSequence`):
-As skills dos slots 1, 2 e 3, uma depois da outra, quando a barra enche.
+As skills da equipe, uma depois da outra, na ordem de skills, quando a barra enche.
 _Evite_: combo, rotação
+
+**Ordem de skills** (`skillOrder`):
+A ordem em que as skills da equipe saem, outra permutação dos mesmos Digimon, independente dos slots.
+_Evite_: ordem de ataque, prioridade
 
 **Poção** (`potion`):
 O item que cura um Digimon entre as batalhas do farm.

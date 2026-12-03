@@ -55,6 +55,21 @@ test('a champion has 300 points and an ultimate at size 80 matches a rookie at s
   )
 })
 
+test('a Jogress has the form factor F = 1.5, so Paildramon has 675 points', () => {
+  // GDD 12.44 (J1): 175/190/190/120 at level 1 and size 100.
+  const paildramon = {
+    stage: 'ultimate',
+    distribution: { hp: 175 / 675, atk: 190 / 675, ski: 190 / 675, def: 120 / 675 },
+    form: 1.5,
+  } as const
+  expectStats(naturalStats({ ...paildramon, level: 1, size: 100 }), {
+    hp: 175,
+    atk: 190,
+    ski: 190,
+    def: 120,
+  })
+})
+
 test('level 51 doubles the curve base, so stats grow by 2^1.5', () => {
   const twoRootTwo = 2.8284271247461903
   expectStats(naturalStats({ ...agumon, level: 51, size: 100 }), {

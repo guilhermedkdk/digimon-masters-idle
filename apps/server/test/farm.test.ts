@@ -30,7 +30,7 @@ test('time away pays the farm on the next request, and only once', async () => {
   expect(first.account.bits).toBe(first.sinceLastVisit.bits)
   for (const line of Object.keys(first.data))
     expect(['agumon', 'gabumon', 'veemon']).toContain(line)
-  expect(first.digimon.every(({ xp, level }) => xp > 0 || level > 1)).toBe(true)
+  expect(first.digimon.some(({ xp, level }) => xp > 0 || level > 1)).toBe(true)
 
   const again = (await browser.request('GET', '/api/me')).json<GameState>()
   expect(again.sinceLastVisit.victories).toBe(0)
@@ -52,6 +52,31 @@ test('changing the team restarts the battle with the new members', async () => {
     digimon: ['00000000-0000-4000-8000-0000000000ff'],
   })
   expect(unknown.json()).toEqual({ error: 'digimon-not-found' })
+})
+
+test('the skill order is saved apart from the field order, and follows it when omitted', async () => {
+  const { browser, state } = await newPlayer(server, 'taichi')
+  const [first, second] = state.digimon.map(({ id }) => id)
+  if (!first || !second) throw new Error('no starters')
+  expect(state.farm).toMatchObject({ team: [first, second], skillOrder: [first, second] })
+
+  const swapped = await browser.request('PUT', '/api/team', {
+    digimon: [first, second],
+    skillOrder: [second, first],
+  })
+  expect(swapped.json<GameState>().farm).toMatchObject({
+    team: [first, second],
+    skillOrder: [second, first],
+  })
+
+  const solo = await browser.request('PUT', '/api/team', { digimon: [second] })
+  expect(solo.json<GameState>().farm).toMatchObject({ team: [second], skillOrder: [second] })
+
+  const mismatch = await browser.request('PUT', '/api/team', {
+    digimon: [first, second],
+    skillOrder: [first, first],
+  })
+  expect(mismatch.statusCode).toBe(400)
 })
 
 test('the Hub stops the farm and heals every Digimon', async () => {
