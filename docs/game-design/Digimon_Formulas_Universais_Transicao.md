@@ -1,7 +1,7 @@
 # Projeto Digimon — Fórmulas Universais: inventário de transição
 
-**Revisão 0.45 | 02/12/2026**  
-Referência vigente: 3.35 (INV1–INV17, capacidade, incubação, reciclagem, formação e presets), 3.34 (PROG1–PROG20, trilhas e contabilização offline), 3.33 (ECO27–ECO31, condições iniciais e armazenamento), 3.32 (ECO18–ECO26, recursos e bosses duplos de desafio), 3.31 (ECO1–ECO17, complemento de economia), 3.30 (XP acumulada, DNA/energia, grades e aprimoramento), 3.29 (curva XP e marcos evolutivos, equivalência corrigida em 3.30), 3.28 (Ultimate aprovados, Paildramon Jogress, F=1,5; detalhes de fusão em aberto). As seções anteriores preservam experiências históricas, e a decisão mais recente prevalece. Inventário de transição: regras confirmadas são distinguidas de fórmulas candidatas. Níveis ilimitados na escala de centenas de milhares foram reconfirmados; HP, ATK, SKI e DEF única confirmados para MVP, sem SPD; curva de poder, orçamento e multiplicadores evolutivos iniciais aprovados; curva de XP aprovada; crédito agregado de XP conta/Tamer descrito em 3.30; elegibilidade e calibração de recompensas continuam em aberto; mitigação aprovada (M2). Escaladores exclusivos de básicos e skills, farm sem skills, energia por ação e pausa/retomada dos temporizadores (C13, substitui reinício) foram confirmados. O arquivo `Idle_Piece_Formulas_Universais.md` contém integralmente as fórmulas históricas anteriores.
+**Revisão 0.46 | 02/12/2026**  
+Referência vigente: 3.36 (BAL1–BAL4, J1–J12, PVE1–PVE14, D52–D56 e ajustes de Impmon/boss), 3.35 (INV1–INV17, capacidade, incubação, reciclagem, formação e presets), 3.34 (PROG1–PROG20, trilhas e contabilização offline), 3.33 (ECO27–ECO31, condições iniciais e armazenamento), 3.32 (ECO18–ECO26, recursos e bosses duplos de desafio), 3.31 (ECO1–ECO17, complemento de economia), 3.30 (XP acumulada, DNA/energia, grades e aprimoramento), 3.29 (curva XP e marcos evolutivos, equivalência corrigida em 3.30), 3.28 (Ultimate aprovados, Paildramon Jogress, F=1,5; detalhes de fusão consolidados em 3.36). As seções anteriores preservam experiências históricas, e a decisão mais recente prevalece. Inventário de transição: regras confirmadas são distinguidas de fórmulas candidatas. Níveis ilimitados na escala de centenas de milhares foram reconfirmados; HP, ATK, SKI e DEF única confirmados para MVP, sem SPD; curva de poder, orçamento e multiplicadores evolutivos iniciais aprovados; curva de XP aprovada; crédito agregado de XP conta/Tamer descrito em 3.30; elegibilidade definida em BAL2/3.36; calibração de recompensas em aberto; mitigação aprovada (M2). Escaladores exclusivos de básicos e skills, farm sem skills, energia por ação e pausa/retomada dos temporizadores (C13, substitui reinício) foram confirmados. O arquivo `Idle_Piece_Formulas_Universais.md` contém integralmente as fórmulas históricas anteriores.
 
 ## 1. Arquitetura de atributos e mitigação aprovadas; funções de efeitos aprovadas como base inicial
 
@@ -766,6 +766,85 @@ Presets MVP: referências a identidades individuais, formação, ordem de skills
 
 Sem novas constantes de combate ou simulações. Próxima frente: homologação de regras e balanceamento integrado; dependência das tabelas reais PvE e homologação técnica de offline, economia, inventário e presets. Ver GDD 13.
 
+### 3.36. Revisão 0.46 — BAL, Jogress e referência de combate do Mapa 1
+
+**Estado:** regras conceituais aprovadas e fichas de referência conforme GDD 12.52. Esta seção prevalece sobre referências históricas conflitantes.
+
+#### Ajustes de homologação — BAL1–BAL4 (aprovados)
+
+- **BAL1:** todos os Digimon eclodidos começam no nível 1; starters continuam nível 5. Jogress segue sua regra própria de herança, não eclosão.
+- **BAL2:** em combate vencido, cada integrante que começou o combate vivo recebe integralmente a XP base, mesmo que seja derrotado durante a luta. Quem já estava derrotado no início não recebe XP desse combate. Conta e Tamer ativo recebem a soma dos créditos efetivos conforme XP9/XP10 e regras de offline. Não inferir XP de derrota.
+- **BAL3:** tamanho individual persistido com duas casas decimais, utilizado nos atributos e no desempate INV13. Convenção exata de arredondamento de empates de meia unidade da última casa a homologar.
+- **BAL4:** checkbox de proteção antes da tentativa de aprimoramento. Se desmarcada, exigir pop-up de confirmação antes de tentar sem proteção. Se marcada e estoque insuficiente, mostrar pop-up de aviso; não executar tentativa desprotegida silenciosamente. Se o jogador optar por prosseguir sem proteção, aplicar confirmação de tentativa desprotegida. Proteção consumida somente se impedir quebra, com regressão de um nível conforme ECO24; energia paga em cada tentativa executada. Não consumir recursos ao cancelar. Fluxo de interface e atomicidade a homologar.
+
+#### Jogress — J1–J12 (alinhamentos concluídos)
+
+- **J1:** Paildramon conserva ficha final de 12.44/3.28 e F=1,5. Orçamento natural de referência 675 no nível 1, tamanho 100%; não aplicar F novamente ao dano. Multiplicador de outras formas excepcionais a definir.
+- **J2:** fusão permanente e irreversível, os dois componentes deixam de existir como unidades utilizáveis; preservar a proveniência da fusão (incluindo grades dos componentes), sem reutilizá-los. Não há separação no MVP.
+- **J3:** Paildramon ocupa uma única posição de combate. Ocupação configurável por forma para futuras Jogress, não generalizar uma posição para todas.
+- **J4:** XP acumulada individual do resultado = média aritmética das XP acumuladas dos componentes, incluindo progresso parcial. Determinar nível pela curva universal e conservar o resto de XP parcial. Não somar níveis. XP da conta e dos Tamers não diminui nem recebe novo crédito pela operação.
+- **J5:** tamanho resultante = média aritmética dos tamanhos individuais, arredondada a duas casas decimais; não há bônus de tamanho além da fórmula natural. Ex.: 100% + 160% → 130%.
+- **J6:** grade resultante = menor grade cujo intervalo natural inclusivo contém o tamanho resultante. Não herdar automaticamente o menor grade dos componentes. Guardar grades dos componentes como proveniência; grade do resultado usado em INV13. D 80–110%, C 110,01–122%, B 122,01–135%, A 135,01–148%, S 148,01–160% (faixas de classificação de Jogress, NÃO novas faixas de eclosão). SS 160,01–170% e SSS 170,01–180% somente quando disponíveis futuramente. Ex.: SSS 180% + D 110% → 145%, A, exemplo futuro. Grade não é multiplicador de poder.
+- **J7:** ExVeemon e Stingmon, ambos Champion nível >=75, fora de combate; sem boss específico ou materiais exclusivos no MVP.
+- **J8:** custo mínimo universal em chips = custo convencional de evolução para o estágio de destino × número de componentes (pode haver requisitos adicionais em futuras fusões). Paildramon custa exatamente 180 chips (2 × 90), sem Bits nem outros materiais. Os 40 chips das duas evoluções anteriores são independentes; total de 220 chips desde os dois Rookie. Não generalizar a disponibilidade de fusões com mais de dois componentes.
+- **J9:** sucesso determinístico (100% se requisitos satisfeitos), prévia do resultado, materiais e aviso de irreversibilidade antes da confirmação.
+- **J10:** rejeitada a proposta de registro histórico adicional da XP descartada pela média. Não criar saldo ou contabilização extra dessa XP; a soma das XP dos Digimon atuais pode divergir da XP da conta/Tamers após Jogress. Preservar a XP destas duas progressões sem ajuste retroativo. Não confundir proveniência da fusão com contabilidade da XP não herdada.
+- **J11:** componentes retirados da formação, referências aos componentes nos presets invalidadas, Paildramon entregue à coleção e equipado manualmente. Não substituir automaticamente referências ou slots; validar a transação fora de combate.
+- **J12:** quantidade ilimitada de Jogress na coleção; INV7 permanece, formas idênticas não podem coexistir na mesma party. Sem limite de fusões por conta.
+
+A fusão deve ser atômica: verificar requisitos, consumir componentes e chips e entregar uma única instância. Precisão interna da XP quando a média gerar fração, tratamento de favoritos e estado de HP após a fusão ainda não especificados. Não criar regra adicional sem aprovação.
+
+#### PvE — PVE1–PVE14 (Mapa 1)
+
+- **PVE1:** inimigos e jogadores compartilham a mesma definição por forma, orçamento, distribuição, atributos, nível, tamanho, afinidade, intervalos, energia, habilidades e fórmulas. Não criar multiplicador oculto exclusivo de inimigos. Parâmetros do encontro (nível, tamanho, quantidade, passivas aplicáveis e configuração explícita) podem variar. Farm convencional permanece só com básicos e sem barra; Hunts/bosses usam combate avançado; offline mantém exclusão de bosses.
+- **PVE2:** composição, formação e ordem de skills sorteadas independentemente por padrão; conteúdo explicitamente desenhado pode sobrescrever a geração. A formação e a ordem de skills permanecem independentes, conforme C16.
+- **PVE3/PVE4:** três espécies Rookie por cada um dos três mapas convencionais do MVP, nove novas espécies no total, sem impor esse limite aos desafios/bosses. Mapa 1 (floresta): Tentomon (Vaccine), Palmon (Data), Betamon (Virus). Catálogo nominal de referência `digimons.md`; receitas do catálogo não definem regras do jogo. Spritesheets não inspecionados aqui. Mapas 2/3 e chefes ainda a definir.
+- **PVE5:** encontros convencionais sem formas repetidas, exceto exceções explicitamente desenhadas. Para as três espécies, há 7 subconjuntos não vazios, 15 formações consecutivas distintas e 51 configurações com ordens de skills independentes. Pesos das espécies dentro de cada tamanho de encontro ainda a definir/homologar.
+- **PVE6/PVE14:** antes da primeira eclosão da conta, probabilidades do farm Mapa 1 de 1/2/3 inimigos = 80%/20%/0%; após a primeira eclosão, marco permanente, 35%/50%/15%. Médias de 1,2 e 1,8 inimigo por encontro. Não exigir equipar o Digimon para alterar a distribuição. Não extrapolar a outros mapas sem aprovação.
+- **PVE7/PVE12/PVE13/PVE13.1/PVE13.2:** primeiro boss da floresta definitivo para esta referência de design: Goblimon na posição 1, Impmon na posição 2, ambos Rookie nível 5, tamanho 100%; sequência de skills Impmon → Goblimon, energia inicial 60/100 para cada lado. Substitui tamanho 90% candidato e formação/ordem provisórias. Energia pré-carregada explicitamente aprovada para esse encontro, não para todas as Hunts. Não programar derrota obrigatória. Recompensas, spawn, níveis/tamanhos dos encontros comuns e integração com tutorial ainda a calibrar; não confundir com duplas de desafio ECO25–26.
+
+#### Direção das cinco linhas — PVE8–PVE11 e Betamon
+
+| Linha Rookie → Champion → Ultimate | Identidade e habilidades qualitativas |
+|---|---|
+| Tentomon → Kabuterimon → MegaKabuterimon (AtlurKabuterimon) | Tanque; dano elétrico individual Rookie; Champion dano e supressão temporária da energia gerada pelo time inimigo; Ultimate drenagem imediata da energia acumulada mais supressão temporária. Não interromper sequência de skills já iniciada por drenagem. |
+| Palmon → Togemon → Lillymon | Suporte ofensivo. Palmon DoT leve; Togemon DoT + redução de cura recebida enquanto ativo, sem redução de escudo. Lillymon DoT que ignora escudos, redução de cura e conversão de parte da cura prejudicada em cura do próprio time. Temptation é nome sugerido, não aprovado. Distribuição de cura, overheal e números pendentes. |
+| Betamon → Seadramon → MegaSeadramon | DPS; básicos rápidos no Rookie, transição progressiva para maior dependência de SKI e dano direto na evolução. Não implica redução obrigatória de dano absoluto ao evoluir. |
+| Impmon → Devimon → Mephistomon | DoT ofensivo individual no Rookie, coletivo no Champion, foco no último inimigo vivo (backline) na aplicação do Ultimate. Enquanto Mephistomon estiver vivo e o alvo vivo sob seu DoT, apenas os próprios ataques básicos de Mephistomon redirecionam para esse alvo; demais aliados e seletores de skills não se alteram. Retorno ao alvo convencional na expiração ou derrota do alvo. |
+| Goblimon → Ogremon → Etemon | Bruiser controlador HP/ATK, intimidação por redução de ATK individual; Champion dano direto + redução individual; Ultimate redução de ATK coletiva inspirada em Love Serenade. |
+
+As identidades/linhas são diretrizes de desenvolvimento. Nenhuma ficha numérica Champion/Ultimate nova aprovada. Gottsumon e Floramon foram alternativas de boss não selecionadas; não integram Mapa 1. Impmon volta ao elenco como boss, não starter; forma de aquisição de DNA de bosses a definir, não presumir drops nem mudar as fontes econômicas já aprovadas. As cinco linhas usam as fichas compartilhadas PVE1.
+
+#### Cinco Rookie — D52–D56, D55.1–D55.3
+
+Referência de trabalho nível 1, tamanho 100%, orçamento 200 e coeficiente de básico 1; atributos HP/ATK/SKI/DEF. Tempos em segundos. As mudanças D55.1–D55.3 de Impmon e a configuração do boss receberam aprovação explícita; as demais quatro fichas são referências de continuidade da rodada, não houve ratificação nominal separada de D52–D54/D56. Não reequilibrar fichas anteriores automaticamente.
+
+| Forma | Afinidade | HP/ATK/SKI/DEF | Básico / energia | Skill | Efeito | Execução / aplicação |
+|---|---|---|---|---|---|---|
+| Tentomon (D52) | Vaccine | 75/35/35/55 | 1,8 / 12 | Super Shocker | Dano linear 180% SKI (63 brutos ref.), primeiro inimigo vivo | 1,3 / 0,8 |
+| Palmon (D53) | Data | 55/45/65/35 | 1,4 / 16 | Poison Ivy | DoT 5% HP máximo do primeiro inimigo vivo por tick de 1 s; duração ELN ref. 5 s, teto assintótico 10 s, K0=65 | 1,2 / 0,8 |
+| Betamon (D54) | Virus | 50/60/50/40 | 1,4 / 10 | Electric Shock | Dano linear 170% SKI (85 brutos ref.), primeiro inimigo vivo | 1,4 / 0,9 |
+| Impmon (D55.1–D55.3) | Virus | 50/55/70/25 | 1,5 / 15 | Night of Fire | DoT 8% HP máximo do primeiro inimigo vivo por tick de 1 s; duração ELN ref. 6 s, teto assintótico 12 s, K0=70 | 1,2 / 0,8 |
+| Goblimon (D56) | Virus | 70/65/30/35 | 2,0 / 10 | Goburi Intimidation (nome de trabalho) | Redução ATK efetivo primeiro inimigo vivo, ELN intensidade ref. 35%, teto assintótico 70%, K0=30, duração fixa 5 s; sem dano direto | 1,3 / 0,8 |
+
+D55.1 substitui 55/50/65/30 por 50/55/70/25; D55.2 substitui K0=65 por K0=70 para preservar referência; D55.3 substitui 10% por 8% HP máximo por tick. Não confundir K0 (por habilidade/forma) com constante universal. DoTs Rookie não ignoram escudo, não causam dano direto na aplicação; somente duração escala com SKI pela ELN H13. Dano por tick mitigado por DEF e afinidade, conforme H9. Cinco ticks de Palmon totalizam 25% e seis de Impmon 48% brutos de HP máximo; 92% a mais para Impmon nesse cenário completo, não dano garantido em combate.
+
+**H15 pendente de ratificação:** convenções experimentais: aplicações independentes cumulativas; primeiro tick 1 s após aplicação; tick no instante de expiração se coincidente; mitigação recalculada a cada tick; persistência após derrota do aplicador; inicialmente sem cap artificial de stacks. A cumulatividade e o modelo H9/H13 preexistentes permanecem; detalhes de concorrência, snapshot e limites devem ser homologados. Não elevar convenções experimentais a regras aprovadas.
+
+#### Notação e verificações analíticas
+
+XP acumulada mínima para nível N (N inteiro >=1): A(N)=10 Σ_{k=1}^{N−1}(k+9)² = 10[(N+8)(N+9)(2N+17)/6 − 285]. Se os componentes tiverem XP acumulada X1 e X2, X_J=(X1+X2)/2; N_J=max{N: A(N)<=X_J}; XP parcial = X_J−A(N_J). Não creditar novamente XP, não criar registro de diferença. Tamanho s_J=round((s1+s2)/2,2). Grade = primeiro intervalo natural inclusivo contendo s_J, na ordem D<C<B<A<S (SS/SSS futuros). Paildramon B=200 G(N_J)×2,25×s_J/100×1,5. Custos C_J>=n C_destino; Paildramon C_J=180. Para dois Champion iguais em nível e tamanho, orçamento somado 600 em referência vs 675 da fusão (+12,5%); três Ultimate comuns 1350 vs 1575 com Paildramon (+16,67%), não resultado de combate.
+
+PVE14: probabilidade ponderada de qualquer desfecho = Σ p_k P(desfecho|k), k=1,2,3. Antes eclosão p=(0,80;0,20;0); depois p=(0,35;0,50;0,15). E[k]=1,2 e 1,8 respectivamente. Não confundir 1−P(vitória) com derrota se empates existirem. Energia inicial específica do boss mapa 1 E_A(0)=E_B(0)=60, barra máxima 100; demais regras de carga, consumo e pausa permanecem vigentes. Não aplicar energia inicial ao farm comum. PVE1: mesma função de atributos e skill para qualquer controlador.
+
+DoT Rookie: por aplicação j, duração D_j=D_ref ELN(SKI_eff,K0,N), tick bruto = p HPmax_alvo (p=0,05 Palmon, 0,08 Impmon); aplicar os fatores universais de mitigação, afinidade e escudo. H15 experimental: ticks inteiros a partir de +1s até duração inclusiva, reavaliando mitigação, sem dano inicial. Não aplicar multiplicador SKI adicional ao tick. Goblimon: redução ATK = 0,35 ELN(SKI_eff,30,N), duração 5 s fixa, teto 0,70; usar regra vigente de debuffs não cumulativos. Fichas da rodada acima, K0 específico de habilidade. Não alterar curva ELN nem orçamento universal.
+
+#### Evidências de balanceamento e limites
+
+O histórico conversacional reportou experimentos com cinco fichas, duplas e trios, com oito Tamers e sem Tamer de controle; resultados anteriores não foram reexecutados nem auditados nesta revisão. O motor v0.38 original está disponível, mas a adaptação e os registros brutos das novas baterias não foram localizados nos arquivos acessíveis nesta consolidação. Não tratar números reportados como certificação reproduzível. O boss escolhido foi relatado com 18 vitórias, 12 derrotas e 2 empates dos jogadores em 32 configurações (8 por dupla: 2 Tamers canônicos × 2 formações × 2 sequências), incluindo 0/8 para Adventure 02, 6/8 Adventure, 8/8 Tamers e 4/8 Esperança e Luz. O responsável aceitou a dificuldade inicial de Adventure 02, considerando seu acesso posterior a Jogress; não estabelecer derrota obrigatória, nem inferir que a Jogress seja obtida antes do nível 75. Testar novamente em nível maior e com terceiro integrante. Resultados de controle e simulações de farm anteriores ficam como relatos exploratórios, não parâmetros de código.
+
+Recalcular farm com pesos de PVE14, registrando vitórias/derrotas/empates separadamente e HP persistente, poções, XP/h, Bits/h, DNA/h e evolução temporal. Homologar simetria, DoT, concorrência, precharge e ordem de skills. Calibrar bosses e drops sem reabrir economia aprovada automaticamente. Próximo recomendado: desenvolver as cinco fichas Champion e depois Ultimate destas linhas (inclusive mecânicas de energia, antissustentação e redirecionamento de básicos), então partir para o elenco do Mapa 2/3 em coordenação com a vertical de mapas e UI. A recomendação de ordem de trabalho não é aprovação de novas fichas.
+
 ## 4. Retirado ou suspenso
 
 - Multiplicador R e categorias de Raridade dos personagens: retirados.
@@ -863,3 +942,5 @@ Sem novas constantes de combate ou simulações. Próxima frente: homologação 
 - 0.44 — PROG1–PROG20 consolidados; trilhas de recompensas e contabilização offline, 50% de recompensas, 6h/dia, sem bosses, poções integrais; ver 3.34 e GDD 12.50. Sem alterações de combate.
 
 - 0.45 — INV1–INV17 aprovados; capacidade de ovos, incubação temporal independente do farm, reciclagem por grade, coleção ilimitada, conflitos de forma, presets e ECO16 revisado; ver 3.35/GDD 12.51. Nenhuma alteração de combate.
+
+- 0.46 — BAL1–BAL4, J1–J12, PVE1–PVE14 e D52–D56 de referência; Impmon revisado, boss Mapa 1 e proteção inicial; 3.36/GDD 12.52. H15 pendente. Nenhuma mudança de fórmula universal, nenhuma simulação executada nesta revisão.
