@@ -331,6 +331,36 @@ Cada item segue este formato:
 - **Sugestão do desenvolvimento:** uma recuperação parcial no descanso entre batalhas, que deixa a
   poção para o conteúdo difícil, como a ECO15 descreve.
 
+### DEV-23 · Mapas 2 e 3 e o DNA das linhas iniciais
+
+- **Origem:** conferência da 0.47 (PR #19), 2026-12-04.
+- **O que acontece:** a 0.46 põe Tentomon, Palmon e Betamon no Mapa 1, onde estavam Agumon, Gabumon e
+  V-mon, e deixa os Mapas 2 e 3 "a definir". As linhas dos grupos iniciais ficam sem mapa de DNA.
+- **O que o GDD diz:** 12.52, PVE3/PVE4: "Mapas 2/3 e chefes ainda a definir".
+- **O que o jogo faz hoje (fase 9, provisório):** o Mapa 2 recebe Agumon, Gabumon e V-mon, e o Mapa 3,
+  Patamon, Salamon e Wormmon; Guilmon e Terriermon ficam com o Hunt até os mapas novos.
+- **Pergunta:** quais espécies e chefes os Mapas 2 e 3 têm, e onde se farma DNA de cada linha inicial?
+
+### DEV-24 · Ultimate das cinco linhas novas
+
+- **Origem:** conferência da 0.47 (PR #19), 2026-12-04.
+- **O que acontece:** Kabuterimon, Togemon, Seadramon, Devimon e Ogremon não têm para onde evoluir:
+  as fichas de MegaKabuterimon, Lillymon, MegaSeadramon, Mephistomon e Etemon não existem.
+- **O que o GDD diz:** 12.54, "Próxima frente": os cinco Ultimate sem ficha aprovada.
+- **O que o jogo faz hoje (fase 9):** os cinco Champions não evoluem.
+- **Pergunta:** as fichas dos cinco Ultimate.
+
+### DEV-25 · Relógio do boss de Farm ao trocar de mapa
+
+- **Origem:** fase 9, 2026-12-04.
+- **O que acontece:** a HUNT6 pausa o relógio do mapa que o jogador deixa por pouco tempo e o zera
+  depois de 10 min fora de combate ou de 1 min offline. Guardar um relógio por mapa e por saída pede
+  estado que hoje não existe.
+- **O que o GDD diz:** 12.54, HUNT5 e HUNT6; o escopo do reset por ausência "ainda não ratificado".
+- **O que o jogo faz hoje (fase 9, provisório):** um relógio só, do mapa em farm. Trocar de mapa, ir ao
+  Hub ou ficar offline zera o relógio; o ciclo seguinte começa na primeira batalha online.
+- **Pergunta:** o relógio pausado por mapa vale o estado extra, ou zerar ao sair basta?
+
 ## Encerrados
 
 - **DEV-11 · Várias equipes salvas e o deploy de uma delas:** respondido na 0.45 (INV9, INV14), aplicado na fase 8 com as equipes salvas.

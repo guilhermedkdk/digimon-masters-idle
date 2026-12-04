@@ -96,7 +96,15 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Hunt de desafio com dois bosses no mapa de recursos                                                                                                          | 8    | `boss.test.ts` (jogo), `world.test.ts`                                                                             |
 | [x] | Equipe com formas distintas, conflito depois da evolução e presets                                                                                           | 8    | `team.test.ts`, `collection.test.ts` (servidor), `App.test.tsx`                                                    |
 | [x] | Recompensas por inimigo calibradas nas metas da 0.45 (provisório)                                                                                            | 8    | `farm.test.ts` (jogo); medição no motor (DEV-16, DEV-22)                                                           |
-| [ ] | No ar para os testers do Alfa 1                                                                                                                              | 9    |                                                                                                                    |
+| [ ] | HP derivado da Vitalidade (VIT1), com o HP salvo migrado pela fração                                                                                         | 9    |                                                                                                                    |
+| [ ] | Economia da 0.47: DNA, chips e proteções por abate (ECO34 a ECO36) e poções com o dobro de cura (ECO37)                                                      | 9    |                                                                                                                    |
+| [ ] | Experiência para quem começou a batalha vivo (BAL2) e sustentação de Esperança e Luz (D62)                                                                   | 9    |                                                                                                                    |
+| [ ] | Bosses de Farm: relógio de 10 min com 66%, DNA, ovo, bits e XP próprios (HUNT1 a HUNT6)                                                                      | 9    |                                                                                                                    |
+| [ ] | Mapa 1 da 0.46: Tentomon, Palmon e Betamon em encontros de 1 a 3, e o boss Goblimon + Impmon                                                                 | 9    |                                                                                                                    |
+| [ ] | Cinco Champions da 0.47, com supressão de energia e anticura (D57 a D61, H15 a H17)                                                                          | 9    |                                                                                                                    |
+| [ ] | Jogress da 0.46: 180 chips, média de XP, tamanho e grade pelo tamanho (J1 a J12)                                                                             | 9    |                                                                                                                    |
+| [ ] | Tamanho com duas casas (BAL3), confirmação de aprimoramento sem proteção (BAL4) e Farm e Hunt (TERM1)                                                        | 9    |                                                                                                                    |
+| [ ] | No ar para os testers do Alfa 1                                                                                                                              | 10   |                                                                                                                    |
 
 ## Conta e acesso
 
@@ -465,7 +473,9 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
 8. **Conformidade com o GDD 0.45:** economia, ovos, incubação, progressão, offline, desafio, equipe e
    presets da 0.41 à 0.45, absorvendo o PR #17; as decisões do responsável de 2026-12-03 (poções em
    sequência e oito Tamers no alfa); e a calibração provisória das recompensas por inimigo.
-9. **Alfa 1:** hospedagem e os testers jogando.
+9. **Conformidade com o GDD 0.47:** HP derivado, bosses de Farm, Mapa 1 com as cinco linhas novas,
+   Champions com supressão e anticura, Jogress, a economia aprovada por abate e as convenções BAL.
+10. **Alfa 1:** hospedagem e os testers jogando.
 
 ## Roteiro depois do MVP
 
