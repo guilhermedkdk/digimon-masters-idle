@@ -262,6 +262,20 @@ test('a new server day brings a new quota, without carrying the unused one', () 
   expect(after.offline).toEqual({ day: serverDay(dayStart) + 1, usedMs: 6 * hours })
 })
 
+test('a return after many days counts only the last three days of quota', () => {
+  // Provisional (DEV-17): one settlement simulates at most three server days, so a long absence
+  // never holds the request for long.
+  const start = { ...strong(), onlineUntil: 0, nextBattleAt: dayStart, lastSettledAt: dayStart }
+  const { victories } = settleFarm({
+    farm: start,
+    now: dayStart + 10 * 24 * hours,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(victories).toBe(3 * 6 * 720)
+})
+
 test('the resource map drops chips and protections instead of DNA', () => {
   const { dna, chips, protections } = settleFarm({
     farm: { ...strong(), map: 'cave' },

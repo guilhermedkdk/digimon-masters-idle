@@ -3,6 +3,7 @@ import {
   type Digimon,
   type Farm,
   type FarmMember,
+  formConflicts,
   hatch,
   maxHp,
   OFFLINE_QUOTA_MS,
@@ -179,6 +180,23 @@ export async function settleAccount(
         .from(digimon)
         .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, row.team)))
     : []
+  // A team saved before INV7 may repeat a form: the same tie-break as after an evolution applies.
+  const repeated = formConflicts(
+    row.team
+      .flatMap((id) => rows.filter((each) => each.id === id))
+      .map((each) => ({
+        ...toDigimon(each),
+        id: each.id,
+      })),
+  )
+  if (repeated.length) {
+    row.team = row.team.filter((id) => !repeated.includes(id))
+    row.skillOrder = row.skillOrder.filter((id) => !repeated.includes(id))
+    await tx
+      .update(farms)
+      .set({ team: row.team, skillOrder: row.skillOrder })
+      .where(eq(farms.accountId, accountId))
+  }
   const members = row.team.flatMap((id) => rows.filter((each) => each.id === id))
   const team = toFarmTeam(
     members.map((each) => ({ digimon: toDigimon(each), hp: each.hp ?? fullHp(world, each) })),

@@ -669,7 +669,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
   const lines = Object.entries(state.dna)
   const energy = state.inventory.energy
   const full = state.eggs.length >= EGG_LIMIT
-  const pickedEggs = state.eggs.filter((egg) => picked.includes(egg.id))
+  const pickedEggs = state.eggs.filter((egg) => picked.includes(egg.id) && !egg.favorite)
   return (
     <div className="screen-body eggs">
       <section>
@@ -709,6 +709,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
                 <input
                   className="energy-amount numeric"
                   type="number"
+                  step={1}
                   min={1}
                   max={amount}
                   value={toEnergy}
@@ -716,7 +717,10 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
                     species: texts.species[line] ?? '',
                   })}
                   onChange={(event) =>
-                    setEnergyOf((current) => ({ ...current, [line]: Number(event.target.value) }))
+                    setEnergyOf((current) => ({
+                      ...current,
+                      [line]: Math.floor(Number(event.target.value)),
+                    }))
                   }
                 />
                 <button
@@ -758,7 +762,10 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
             className="button button-small"
             type="button"
             onClick={async () => {
-              await act(() => api.recycleEggs(picked))
+              // Only eggs still in the list and not favorite: one may have left since it was ticked.
+              await act(() =>
+                api.recycleEggs(pickedEggs.filter((egg) => !egg.favorite).map((egg) => egg.id)),
+              )
               setPicked([])
             }}
           >

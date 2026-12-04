@@ -107,6 +107,8 @@ export const OFFLINE_QUOTA_MS = 6 * 3_600_000 // approved (PROG14): offline farm
 export const ONLINE_GRACE_MS = 2 * 60_000 // provisional (DEV-17): online until this long after a request
 export const DAY_MS = 24 * 3_600_000
 export const DAY_START_MS = 3 * 3_600_000 // provisional (DEV-17): the server day turns at 0 h in Brasília
+// Provisional (DEV-17): one settlement looks back at most this far, so a long absence stays cheap.
+export const SETTLEMENT_LOOKBACK_MS = 3 * DAY_MS
 
 export const REST_MS = 3000 // provisional: interval between farm battles, when potions are used
 // The responsible's decision (DEV-20): between battles each potion takes this long, one after

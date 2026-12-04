@@ -16,6 +16,7 @@ import {
   POTIONS,
   PROTECTION_CHANCE,
   REST_MS,
+  SETTLEMENT_LOOKBACK_MS,
 } from './balance'
 import { simulateBattle } from './battle'
 import { gainExperience } from './progression'
@@ -215,6 +216,12 @@ export function settleFarm(input: {
   let offline = { ...input.farm.offline }
   let { nextBattleAt, battleIndex, status } = input.farm
   let nextBossAt = bossTime(input.farm, map, input.seed)
+  // Farm time older than the lookback is lost, and the boss waits the same farm time.
+  const oldest = input.now - SETTLEMENT_LOOKBACK_MS
+  if (status === 'farming' && nextBattleAt < oldest) {
+    if (nextBossAt !== null) nextBossAt += oldest - nextBattleAt
+    nextBattleAt = oldest
+  }
   const report: Omit<Settlement, 'farm'> = {
     victories: 0,
     bossVictories: 0,

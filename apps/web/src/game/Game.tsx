@@ -182,7 +182,6 @@ export function Game(props: {
   const now = serverNow()
   const next = nextAction(state)
   const badge: Partial<Record<ScreenId, boolean>> = {
-    // A hatched egg is collected in the incubator panel, not on the Eggs screen.
     eggs: next.kind === 'convert' || next.kind === 'incubate',
     maps: next.kind === 'resume',
   }

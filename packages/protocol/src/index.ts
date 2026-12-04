@@ -37,11 +37,15 @@ export const tamerRequest = z.object({ tamer: id })
 export const farmRequest = z.object({ map: id })
 
 /** The automatic potion: which one the team drinks, under which percent of HP, and whether at all. */
-export const potionsRequest = z.object({
-  potion: potionKind.optional(),
-  threshold: z.number().int().min(0).max(100).optional(),
-  auto: z.boolean().optional(),
-})
+export const potionsRequest = z
+  .object({
+    potion: potionKind.optional(),
+    threshold: z.number().int().min(0).max(100).optional(),
+    auto: z.boolean().optional(),
+  })
+  .refine((settings) => Object.values(settings).some((value) => value !== undefined), {
+    message: 'change at least one setting',
+  })
 
 export const buyPotionsRequest = z.object({
   potion: potionKind,

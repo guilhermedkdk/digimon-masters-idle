@@ -263,8 +263,12 @@ Cada item segue este formato:
   - offline é o tempo depois de 2 min sem nenhuma requisição da conta, e o cliente aberto pergunta pelo
     estado a cada batalha;
   - a cota renova à meia-noite de Brasília;
-  - a metade é arredondada para baixo a cada acerto, e cada chip e proteção sai com 50% de chance.
-- **Pergunta:** horário da renovação, arredondamento e a regra de "offline".
+  - a metade é arredondada para baixo a cada acerto, e cada chip e proteção sai com 50% de chance;
+  - a batalha começada antes do fim da cota termina e conta inteira;
+  - um acerto olha no máximo 3 dias para trás, para a volta depois de muito tempo não travar a
+    requisição. Com a cota de 6 h por dia, uma ausência longa rende no máximo 18 h de farm offline.
+- **Pergunta:** horário da renovação, arredondamento, a regra de "offline" e quantos dias de cota uma
+  volta pode juntar.
 
 ### DEV-18 · Registro e nível de eclosão
 

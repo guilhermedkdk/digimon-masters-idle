@@ -185,6 +185,23 @@ test('the team takes distinct forms, and an evolution that repeats one pushes th
   expect(evolved.state.farm.skillOrder).toEqual([greymon.id])
 })
 
+test('a team saved before the rule loses its repeated form on the next request', async () => {
+  // INV7 holds for old teams too: the lower level leaves (INV13).
+  const [low, high] = await server.db
+    .insert(digimon)
+    .values([
+      { accountId, species: 'greymon', level: 21, size: 100 },
+      { accountId, species: 'greymon', level: 30, size: 100 },
+    ])
+    .returning({ id: digimon.id })
+  if (!low || !high) throw new Error('no twins')
+  await server.db.update(farms).set({ team: [low.id, high.id], skillOrder: [high.id, low.id] })
+
+  const me = await state('GET', '/api/me')
+  expect(me.farm.team).toEqual([high.id])
+  expect(me.farm.skillOrder).toEqual([high.id])
+})
+
 test('a fusion consumes both Champions out of the team and costs bits', async () => {
   await server.db.update(accounts).set({ bits: 0 })
   const parents = await server.db
