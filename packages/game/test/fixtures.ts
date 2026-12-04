@@ -1,6 +1,6 @@
 import type { Combatant, Sheet } from '../src'
 
-// Sheets from the game design, at the state it records (GDD 12.23 to 12.26).
+// Sheets from the game design, at the state it records (GDD 12.23 to 12.41).
 
 /** Approved: Vaccine bruiser, Pepper Breath for 250% SKI (candidate coefficient). */
 export const agumon: Sheet = {
@@ -11,11 +11,11 @@ export const agumon: Sheet = {
   skill: {
     executionMs: 1500,
     applicationMs: 1000,
-    effect: { kind: 'damage', target: 'firstEnemy', coefficient: 2.5 },
+    effects: [{ kind: 'damage', target: 'firstEnemy', coefficient: 2.5 }],
   },
 }
 
-/** Approved: Data debuffer, Blue Blaster cuts DEF by 20% for a duration that scales with SKI. */
+/** Approved: Data debuffer, Blue Blaster cuts DEF by 30% for a duration that scales with SKI. */
 export const gabumon: Sheet = {
   stage: 'rookie',
   affinity: 'data',
@@ -24,16 +24,18 @@ export const gabumon: Sheet = {
   skill: {
     executionMs: 1200,
     applicationMs: 800,
-    effect: {
-      kind: 'debuff',
-      target: 'firstEnemy',
-      property: 'def',
-      magnitude: {
-        scales: 'duration',
-        intensity: 0.2,
-        durationMs: { min: 2000, max: 6000, k: 65, p: 0.2 },
+    effects: [
+      {
+        kind: 'debuff',
+        target: 'firstEnemy',
+        property: 'def',
+        magnitude: {
+          scales: 'duration',
+          intensity: 0.3,
+          durationMs: { reference: 4000, k0: 65 },
+        },
       },
-    },
+    ],
   },
 }
 
@@ -46,11 +48,11 @@ export const vmon: Sheet = {
   skill: {
     executionMs: 1400,
     applicationMs: 900,
-    effect: { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 },
+    effects: [{ kind: 'damage', target: 'firstEnemy', coefficient: 1.8 }],
   },
 }
 
-/** Approved: Free support, Sticky Net slows every enemy's basics by 20% (GDD 12.26). */
+/** Approved: Free support, Sticky Net slows every enemy's basics by 30% at SKI 75 (GDD 12.41). */
 export const wormmon: Sheet = {
   stage: 'rookie',
   affinity: 'free',
@@ -59,20 +61,22 @@ export const wormmon: Sheet = {
   skill: {
     executionMs: 1200,
     applicationMs: 700,
-    effect: {
-      kind: 'debuff',
-      target: 'allEnemies',
-      property: 'basicRate',
-      magnitude: {
-        scales: 'duration',
-        intensity: 0.2,
-        durationMs: { min: 2000, max: 6000, k: 75, p: 0.2 },
+    effects: [
+      {
+        kind: 'debuff',
+        target: 'allEnemies',
+        property: 'basicRate',
+        magnitude: {
+          scales: 'intensity',
+          intensity: { reference: 0.3, k0: 75 },
+          durationMs: 4000,
+        },
       },
-    },
+    ],
   },
 }
 
-/** Candidate: Vaccine control, Terrier Tornado stuns for 1.5 s at SKI 55 (GDD 12.26). */
+/** Approved: Vaccine control, Terrier Tornado stuns for 1 s at SKI 55 (GDD 12.41). */
 export const terriermon: Sheet = {
   stage: 'rookie',
   affinity: 'vaccine',
@@ -81,11 +85,13 @@ export const terriermon: Sheet = {
   skill: {
     executionMs: 1200,
     applicationMs: 700,
-    effect: {
-      kind: 'control',
-      target: 'firstEnemy',
-      durationMs: { min: 500, max: 2500, k: 55, p: 0.2 },
-    },
+    effects: [
+      {
+        kind: 'control',
+        target: 'firstEnemy',
+        durationMs: { reference: 1000, k0: 55 },
+      },
+    ],
   },
 }
 

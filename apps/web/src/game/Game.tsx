@@ -1,0 +1,288 @@
+import { fill, type IconArt, texts, world } from '@dmi/content'
+import type { BattleLog } from '@dmi/game'
+import type { GameState } from '@dmi/protocol'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type Api, ApiError } from '../api'
+import {
+  addVisit,
+  type BattleScene,
+  type BattleView,
+  EMPTY_SESSION,
+  farmScene,
+  nextAction,
+} from '../battle/scene'
+import { ArtIcon } from '../ui'
+import {
+  ChatPanel,
+  IncubatorPanel,
+  NextCallout,
+  ResourceBar,
+  SessionEarnings,
+  TamerPanel,
+  TeamDock,
+  TopLink,
+} from './panels'
+import { type Open, type ScreenId, Screens } from './screens'
+
+const POLL_MS = 30_000
+const AFTER_BATTLE_MS = 800
+const RETRY_MS = 4000
+// Shorter than the rest before the next battle, which already shows behind it.
+const BOSS_RESULT_MS = 2500
+
+const RESULT_CLASS = {
+  victory: 'stamp',
+  defeat: 'stamp stamp-defeat',
+  impasse: 'stamp stamp-quiet',
+} as const satisfies Record<BattleLog['outcome'], string>
+
+/** Runs a request and hands back the new state, or the player-facing reason it was refused. */
+export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
+
+const MENU: { id: ScreenId; icon: IconArt; label: string }[] = [
+  { id: 'team', icon: 'team', label: texts.ui.nav.team },
+  { id: 'eggs', icon: 'eggs', label: texts.ui.nav.eggs },
+  { id: 'maps', icon: 'maps', label: texts.ui.nav.maps },
+  { id: 'collection', icon: 'collection', label: texts.ui.nav.collection },
+  { id: 'items', icon: 'items', label: texts.ui.nav.items },
+  { id: 'tamers', icon: 'tamers', label: texts.ui.nav.tamers },
+]
+
+/**
+ * The game screen: a table with the battle on its field and the team in front of the player.
+ * Whatever the player opens rises over the lower half while the battle keeps running above it;
+ * every action returns the new state, which replaces the old one.
+ */
+export function Game(props: {
+  api: Api
+  initial: GameState
+  Battle: BattleView
+  onSignedOut: () => void
+}) {
+  const { api, Battle, onSignedOut } = props
+  const [state, setState] = useState(props.initial)
+  const [offset, setOffset] = useState(props.initial.now - Date.now())
+  const [session, setSession] = useState(() =>
+    addVisit(EMPTY_SESSION, props.initial, { away: true }),
+  )
+  const [open, setOpen] = useState<{ screen: ScreenId; focus?: string | undefined } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [, setTick] = useState(0)
+
+  const serverNow = useCallback(() => Date.now() + offset, [offset])
+
+  const apply = useCallback((next: GameState) => {
+    setState(next)
+    setOffset(next.now - Date.now())
+    setSession((current) => addVisit(current, next, { away: false }))
+  }, [])
+
+  const run: Run = useCallback(
+    async (request) => {
+      try {
+        const result = await request()
+        setError(null)
+        return result
+      } catch (caught) {
+        const code = caught instanceof ApiError ? caught.code : 'unknown'
+        if (code === 'signed-out') onSignedOut()
+        setError(texts.errors[code] ?? texts.errors.unknown ?? '')
+        return null
+      }
+    },
+    [onSignedOut],
+  )
+
+  const act = useCallback(
+    async (request: () => Promise<GameState>) => {
+      const next = await run(request)
+      if (next) apply(next)
+    },
+    [run, apply],
+  )
+
+  const refresh = useCallback(() => act(() => api.me()), [act, api])
+
+  // A slow heartbeat keeps the incubator honest; the farm itself asks for the new state when each
+  // staged battle ends.
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh()
+    }, POLL_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    const clock = window.setInterval(() => setTick((tick) => tick + 1), 1000)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(interval)
+      window.clearInterval(clock)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [refresh])
+
+  const scene = useMemo(() => farmScene(state, world), [state])
+
+  const sceneRef = useRef<BattleScene | null>(null)
+  sceneRef.current = scene
+  const [bossResult, setBossResult] = useState<{
+    outcome: BattleLog['outcome']
+    until: number
+  } | null>(null)
+  const farmTimer = useRef<number | null>(null)
+  const onEnd = useCallback(
+    (key: string) => {
+      // The next state stages the next battle at once, so the boss outcome is kept apart.
+      const ended = sceneRef.current
+      if (ended?.key === key && ended.mode === 'boss') {
+        const until = ended.startsAt + ended.log.endMs + BOSS_RESULT_MS
+        setBossResult({ outcome: ended.log.outcome, until })
+      }
+      if (farmTimer.current !== null) return
+      // Ask for the next battle until the farm moves past this one; a failed request or a
+      // response from just before the battle's end would otherwise freeze the stage.
+      const settle = (delay: number) => {
+        farmTimer.current = window.setTimeout(() => {
+          farmTimer.current = null
+          if (sceneRef.current?.key !== key) return
+          void refresh()
+          settle(RETRY_MS)
+        }, delay)
+      }
+      settle(AFTER_BATTLE_MS)
+    },
+    [refresh],
+  )
+  useEffect(
+    () => () => {
+      if (farmTimer.current !== null) window.clearTimeout(farmTimer.current)
+    },
+    [],
+  )
+
+  const markSeen = useCallback(() => {
+    setSession((current) =>
+      current.entries.some((entry) => !entry.seen)
+        ? { ...current, entries: current.entries.map((entry) => ({ ...entry, seen: true })) }
+        : current,
+    )
+  }, [])
+
+  const onOpen: Open = useCallback((screen, focus) => setOpen({ screen, focus }), [])
+  const toggle = (screen: ScreenId) => setOpen(open?.screen === screen ? null : { screen })
+
+  const logout = async () => {
+    const done = await run(async () => {
+      await api.logout()
+      return true
+    })
+    if (done) onSignedOut()
+  }
+
+  const now = serverNow()
+  const next = nextAction(state)
+  const badge: Partial<Record<ScreenId, boolean>> = {
+    eggs: next.kind === 'convert' || next.kind === 'incubate',
+    maps: next.kind === 'resume',
+  }
+  const mapName = texts.maps[scene?.map ?? state.farm.map] ?? ''
+  const mapDef = world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
+
+  return (
+    <div className={`game ${open ? 'game-open' : ''}`}>
+      <header className="game-top">
+        <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
+        <SessionEarnings session={session} onOpen={onOpen} />
+        <ResourceBar state={state} />
+        <span className="top-links">
+          <TopLink label={texts.ui.nav.credits} onClick={() => toggle('credits')} />
+          <TopLink label={texts.ui.nav.logout} icon="logout" onClick={() => void logout()} />
+        </span>
+      </header>
+
+      <aside className="game-left">
+        <TamerPanel state={state} />
+        <nav className="game-menu" aria-label={texts.ui.nav.menu}>
+          {MENU.map(({ id, icon, label }) => (
+            <button
+              key={id}
+              type="button"
+              className="menu-button"
+              aria-pressed={open?.screen === id}
+              onClick={() => toggle(id)}
+            >
+              <ArtIcon name={icon} size={56} />
+              <span>{label}</span>
+              {badge[id] ? <span className="menu-badge" aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </nav>
+        <IncubatorPanel state={state} now={now} onOpen={onOpen} />
+      </aside>
+
+      <main className="game-center">
+        <section className="stage" aria-label={mapName}>
+          <div className="stage-head">
+            <h2 className="stage-map">
+              {scene?.mode === 'boss' ? `${texts.ui.battle.boss} · ${mapName}` : mapName}
+            </h2>
+            {mapDef ? (
+              <span className="chip numeric">{fill(texts.ui.battle.levels, mapDef.levels)}</span>
+            ) : null}
+            <span className="chip">
+              {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
+            </span>
+            <NextCallout action={next} onOpen={onOpen} />
+          </div>
+          <div className="stage-view">
+            <Battle scene={scene} serverNow={serverNow} onEnd={onEnd} />
+            {!scene && state.farm.status === 'stopped' ? (
+              <div className="stage-idle">
+                <p className="stage-hint">{texts.ui.battle.stoppedHint}</p>
+                <button className="button" type="button" onClick={() => onOpen('maps')}>
+                  {texts.ui.battle.resume}
+                </button>
+              </div>
+            ) : null}
+            {bossResult && now < bossResult.until ? (
+              <div className="stage-result">
+                <p className={RESULT_CLASS[bossResult.outcome]}>
+                  {texts.ui.battle[bossResult.outcome]}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        {open ? (
+          <Screens
+            key={`${open.screen}-${open.focus ?? ''}`}
+            screen={open.screen}
+            focus={open.focus}
+            session={session}
+            onSeen={markSeen}
+            state={state}
+            api={api}
+            act={act}
+            run={run}
+            now={now}
+            onOpen={onOpen}
+            onClose={() => setOpen(null)}
+          />
+        ) : (
+          <TeamDock state={state} onOpen={onOpen} />
+        )}
+
+        {error ? (
+          <p className="game-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </main>
+
+      <aside className="game-chat">
+        <ChatPanel />
+      </aside>
+    </div>
+  )
+}

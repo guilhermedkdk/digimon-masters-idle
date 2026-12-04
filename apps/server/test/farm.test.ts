@@ -1,7 +1,7 @@
 import type { GameState } from '@dmi/protocol'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { accounts, digimon, farms } from '../src/db/schema'
+import { accounts, digimon, farms, inventory } from '../src/db/schema'
 import { newPlayer, startServer, type TestServer } from './harness'
 
 let server: TestServer
@@ -27,14 +27,37 @@ test('time away pays the farm on the next request, and only once', async () => {
 
   const first = (await browser.request('GET', '/api/me')).json<GameState>()
   expect(first.sinceLastVisit.victories).toBeGreaterThan(0)
-  expect(first.account.bits).toBe(first.sinceLastVisit.bits)
-  for (const line of Object.keys(first.data))
-    expect(['agumon', 'gabumon', 'veemon']).toContain(line)
-  expect(first.digimon.every(({ xp, level }) => xp > 0 || level > 1)).toBe(true)
+  expect(first.account.bits).toBe(1000 + first.sinceLastVisit.bits)
+  for (const line of Object.keys(first.dna)) expect(['agumon', 'gabumon', 'veemon']).toContain(line)
+  expect(first.digimon.some(({ xp }) => xp > 0)).toBe(true)
+  expect(first.account.xp).toBeGreaterThan(0)
 
   const again = (await browser.request('GET', '/api/me')).json<GameState>()
   expect(again.sinceLastVisit.victories).toBe(0)
-  expect(again.data).toEqual(first.data)
+  expect(again.dna).toEqual(first.dna)
+})
+
+test('without requests the farm goes offline after two minutes and pays half from then on', async () => {
+  // PROG11 to PROG14; the two minutes are provisional (DEV-17). A strong team, so it lasts.
+  const { browser } = await newPlayer(server, 'taichi')
+  await fixSeed()
+  await server.db.update(digimon).set({ level: 40 })
+  await server.db
+    .update(inventory)
+    .set({ item: 'potion:superior', quantity: 1000 })
+    .where(eq(inventory.item, 'potion:small'))
+  await server.db.update(accounts).set({ potion: 'superior' })
+  server.advance(HOUR)
+
+  const back = (await browser.request('GET', '/api/me')).json<GameState>()
+  expect(back.sinceLastVisit.offlineMs).toBeGreaterThan(HOUR - 3 * 60_000)
+  expect(back.sinceLastVisit.offlineMs).toBeLessThanOrEqual(HOUR)
+  expect(back.offline).toEqual({ usedMs: back.sinceLastVisit.offlineMs, quotaMs: 6 * HOUR })
+
+  // The player keeps coming back every minute: the farm stays online.
+  server.advance(60_000)
+  const online = (await browser.request('GET', '/api/me')).json<GameState>()
+  expect(online.sinceLastVisit.offlineMs).toBe(0)
 })
 
 test('changing the team restarts the battle with the new members', async () => {
@@ -52,6 +75,31 @@ test('changing the team restarts the battle with the new members', async () => {
     digimon: ['00000000-0000-4000-8000-0000000000ff'],
   })
   expect(unknown.json()).toEqual({ error: 'digimon-not-found' })
+})
+
+test('the skill order is saved apart from the field order, and follows it when omitted', async () => {
+  const { browser, state } = await newPlayer(server, 'taichi')
+  const [first, second] = state.digimon.map(({ id }) => id)
+  if (!first || !second) throw new Error('no starters')
+  expect(state.farm).toMatchObject({ team: [first, second], skillOrder: [first, second] })
+
+  const swapped = await browser.request('PUT', '/api/team', {
+    digimon: [first, second],
+    skillOrder: [second, first],
+  })
+  expect(swapped.json<GameState>().farm).toMatchObject({
+    team: [first, second],
+    skillOrder: [second, first],
+  })
+
+  const solo = await browser.request('PUT', '/api/team', { digimon: [second] })
+  expect(solo.json<GameState>().farm).toMatchObject({ team: [second], skillOrder: [second] })
+
+  const mismatch = await browser.request('PUT', '/api/team', {
+    digimon: [first, second],
+    skillOrder: [first, first],
+  })
+  expect(mismatch.statusCode).toBe(400)
 })
 
 test('the Hub stops the farm and heals every Digimon', async () => {
@@ -78,24 +126,42 @@ test('a locked map refuses the farm', async () => {
   expect(locked.json()).toEqual({ error: 'map-locked' })
 })
 
-test('potions cost bits and their threshold is the player’s', async () => {
+test('a new account starts with bits and Small potions, and buys any of the five', async () => {
+  // ECO7, ECO8, ECO27 and ECO28.
   const { browser } = await newPlayer(server, 'taichi')
   await browser.request('POST', '/api/hub')
+  const start = (await browser.request('GET', '/api/me')).json<GameState>()
+  expect(start.account.bits).toBe(1000)
+  expect(start.inventory.potions).toEqual({
+    small: 20,
+    medium: 0,
+    large: 0,
+    superior: 0,
+    ultimate: 0,
+  })
 
-  const broke = await browser.request('POST', '/api/shop/potions', { quantity: 5 })
+  const broke = await browser.request('POST', '/api/shop/potions', {
+    potion: 'ultimate',
+    quantity: 2,
+  })
   expect(broke.json()).toEqual({ error: 'not-enough-bits' })
 
-  await server.db.update(accounts).set({ bits: 150 })
   const bought = (
-    await browser.request('POST', '/api/shop/potions', { quantity: 5 })
+    await browser.request('POST', '/api/shop/potions', { potion: 'medium', quantity: 2 })
   ).json<GameState>()
-  expect(bought.inventory.potions).toBe(5)
-  expect(bought.account.bits).toBe(50)
+  expect(bought.inventory.potions.medium).toBe(2)
+  expect(bought.account.bits).toBe(850)
+})
 
-  const threshold = (
-    await browser.request('PUT', '/api/potions/threshold', { threshold: 30 })
+test('the automatic potion is the player’s: which one, under which HP and whether at all', async () => {
+  // ECO9.
+  const { browser } = await newPlayer(server, 'taichi')
+  const set = (
+    await browser.request('PUT', '/api/potions', { potion: 'medium', threshold: 85, auto: false })
   ).json<GameState>()
-  expect(threshold.account.potionThreshold).toBe(30)
+  expect(set.account).toMatchObject({ potion: 'medium', potionThreshold: 85, autoPotion: false })
+  const [row] = await server.db.select().from(accounts)
+  expect(row).toMatchObject({ potion: 'medium', potionThreshold: 85, autoPotion: false })
 })
 
 test('farming stores HP between requests and a fall of the whole team stops the farm', async () => {

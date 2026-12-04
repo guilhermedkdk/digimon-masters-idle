@@ -39,13 +39,13 @@ Dependências, sem ciclo: `game` não depende de nenhum pacote nem biblioteca; `
 tipos do mundo) e Zod; `protocol` usa `game`; `server` usa `game`, `content` e `protocol`; `web` usa os
 três. `tools/assets` não é dependência de ninguém: ele escreve arquivos que `content` e `web` leem.
 
-| Pacote     | Interface (o que outros pacotes usam)                                                                                                                                                                                                                                                                                                                                                               | O que fica escondido                                                                                                                                                                                                                                                           |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `game`     | `naturalStats`, `maxHp`, `mitigation`, `affinity` e `experienceToNext` (a ficha do Digimon mostra esses números); `openMaps`; `simulateBattle` → `BattleLog`; `settleFarm` → `Settlement`; `sizeRange` e `hatchDurationMs` (a tela de ovos mostra esses números); `exchangeData`, `upgradeEgg`, `hatch`, `evolve`, `fuse`, `fightBoss`; os tipos de domínio, inclusive o formato do mundo (`World`) | Todas as fórmulas do game design, as constantes de `balance.ts` com o seu estado (aprovada, candidata, provisória), a fila de eventos da batalha, a escolha de alvo, os efeitos e o empilhamento, os sorteios, a curva de experiência e o gerador com semente (`createRandom`) |
-| `content`  | `world` (espécies com ficha, linhas, grafo de evolução, receitas, mapas, inimigos, Tamers, grupos iniciais, itens), `worldSchema` (Zod, com as referências conferidas), `texts` (pt-BR), `sprites` (o manifesto gerado)                                                                                                                                                                             | Os arquivos de dados. Um teste valida `world` contra o `worldSchema` e confere que todo grupo inicial vence o primeiro inimigo do mapa 1                                                                                                                                       |
-| `protocol` | Esquemas Zod de cada requisição e resposta, e os tipos derivados                                                                                                                                                                                                                                                                                                                                    | Nada: é contrato                                                                                                                                                                                                                                                               |
-| `server`   | As rotas HTTP em `/api`                                                                                                                                                                                                                                                                                                                                                                             | Drizzle e as migrations, a sessão, o Discord e a lista de convidados, o acerto dentro da transação, a origem das sementes                                                                                                                                                      |
-| `web`      | O site                                                                                                                                                                                                                                                                                                                                                                                              | Telas, estado do servidor, a encenação em PixiJS, o carregador de sprites                                                                                                                                                                                                      |
+| Pacote     | Interface (o que outros pacotes usam)                                                                                                                                                                                                                                                                                                                                                                                                                                                            | O que fica escondido                                                                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `game`     | `naturalStats`, `maxHp`, `eln`, `mitigation`, `affinity` e `experienceToNext` (a ficha do Digimon mostra esses números); `openMaps` e `openMilestones`; `simulateBattle` → `BattleLog`; `settleFarm` → `Settlement`; `serverDay`; `sizeRange`, `hatchDurationMs`, `upgradeCost` e `recycleEnergy` (a tela de ovos mostra esses números); `convertDna`, `upgradeEgg`, `hatch`, `evolve`, `fuse`; `hasRepeatedForm` e `formConflicts`; os tipos de domínio, inclusive o formato do mundo (`World`) | Todas as fórmulas do game design, as constantes de `balance.ts` com o seu estado (aprovada, candidata, provisória), a fila de eventos da batalha, a escolha de alvo, os efeitos e o empilhamento, os sorteios, a curva de experiência e o gerador com semente (`createRandom`) |
+| `content`  | `world` (espécies com ficha, linhas, grafo de evolução, receitas, mapas com os seus chefes, Tamers com o parceiro, grupos iniciais, chips e as trilhas de marcos), `worldSchema` (Zod, com as referências conferidas), `texts` (pt-BR), `sprites` (o manifesto gerado)                                                                                                                                                                                                                           | Os arquivos de dados. Um teste valida `world` contra o `worldSchema` e confere que todo grupo inicial vence os inimigos e o chefe do mapa 1                                                                                                                                    |
+| `protocol` | Esquemas Zod de cada requisição e resposta, e os tipos derivados                                                                                                                                                                                                                                                                                                                                                                                                                                 | Nada: é contrato                                                                                                                                                                                                                                                               |
+| `server`   | As rotas HTTP em `/api`                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Drizzle e as migrations, a sessão, o Discord e a lista de convidados, o acerto dentro da transação, a origem das sementes                                                                                                                                                      |
+| `web`      | O site                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Telas, estado do servidor, a encenação em PixiJS, o carregador de sprites                                                                                                                                                                                                      |
 
 Os nomes das funções de `game` são o ponto de partida; a fase que as implementa usa a skill
 `codebase-design` e corrige esta tabela.
@@ -61,11 +61,13 @@ interface que os testes de TDD passam.
   efeitos expiram em tempo real e o relógio dos básicos é normalizado, para a lentidão mudar só a taxa
   (fórmulas 3.10). Devolve o `BattleLog` com cada acontecimento e o desfecho. A batalha não tem nada
   aleatório, então não recebe semente.
-- `settleFarm` pega o farm (mapa, equipe com HP atual, último acerto, início da próxima batalha e o seu
-  índice), o instante atual e o mundo, e simula as batalhas que terminam no tempo contado, até o limite
-  offline. Ele aplica poções entre as batalhas, para na derrota total e devolve o farm atualizado,
-  experiência, bits, Data e drops.
-- `exchangeData`, `upgradeEgg` e `hatch` recebem a semente do sorteio. O servidor tira essa semente de
+- `settleFarm` pega o farm (mapa, equipe com HP atual, Tamer, conta, poção automática, último acerto,
+  até quando o farm está online, a cota offline gasta no dia, início da próxima batalha e o seu
+  índice), o instante atual e o mundo, e simula as batalhas que terminam até lá. A batalha que começa
+  depois de `onlineUntil` é offline: rende metade, não tem chefe e gasta a cota do dia do servidor.
+  Ele aplica as poções em rodadas entre as batalhas, para na derrota total e devolve o farm atualizado,
+  experiência, bits, DNA, drops e o tempo offline.
+- `convertDna`, `upgradeEgg` e `hatch` recebem a semente do sorteio. O servidor tira essa semente de
   `crypto` na hora da ação; o teste passa uma fixa. A grade, o resultado do aprimoramento e o tamanho
   nunca são calculados no cliente.
 - No farm, o inimigo de cada batalha e os drops do mapa 4 vêm de uma semente derivada do id do farm e do
@@ -77,7 +79,7 @@ formato mora no `content`, para o `game` seguir sem dependência. Nome, texto e 
 ### `content`: dados de referência e decisões
 
 `assets/shared/*.json` é referência, não fonte de verdade: os números do game design e as decisões da
-SPEC ganham deles. O `content` traz só o que o MVP usa (nove linhas, quatro mapas, dez Tamers) em
+SPEC ganham deles. O `content` traz só o que o MVP usa (as linhas do elenco, quatro mapas, oito Tamers) em
 TypeScript, com o estado de cada número (aprovado, candidato ou provisório) ao lado.
 
 ## Assets
@@ -89,6 +91,8 @@ TypeScript, com o estado de cada número (aprovado, candidato ou provisório) ao
   golpe, skill e queda, cada uma uma faixa WebP em `apps/web/public/sprites/`;
 - cada animação recortada pela área comum dos quadros, com a âncora nos pés, e reduzida à escala 0,7;
 - um sprite de Tamer por Tamer, de frente;
+- os ícones pintados da interface, de `assets/icones/`, em WebP de 96 px em `apps/web/public/icons/`,
+  pelo mapa `iconArt` de `packages/content/src/art.ts`;
 - o manifesto em `packages/content/src/sprites.json` (quadros, tamanho, fps, âncora e memória), lido
   pelo `content` como `sprites`. Ele é gerado: fica fora do Biome e nunca é editado à mão.
 
@@ -99,34 +103,38 @@ fica em `packages/content/src/art.ts`. O formato das folhas está em `docs/DECIS
 
 Organizado por funcionalidade em `apps/server/src/`:
 
-| Pasta   | Responsabilidade                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/`   | Esquema Drizzle (`schema.ts`) e conexão. Migrations SQL em `apps/server/drizzle/`, aplicadas ao subir. Tabelas: `accounts`, `identities`, `allowlist`, `pending_signups`, `sessions`, `tamers`, `digimon` (com o HP do farm), `eggs`, `incubations`, `inventory` (poção, proteção, chips e itens de aprimoramento), `line_data`, `farms` e `boss_wins`. As migrations ficam fora do Biome, porque o `drizzle-kit` as gera |
-| `auth/` | OAuth do Discord atrás da interface `Discord` (real em `discord.ts`, falsa nos testes), lista de convidados, sessão em cookie `httpOnly`, login de desenvolvimento                                                                                                                                                                                                                                                        |
-| `game/` | `state.ts`: o acerto da conta, a criação da conta e a leitura do estado. `routes.ts`: equipe, Tamer ativo, farm, ovos, incubadora, evolução, fusão, chefe, loja do Hub                                                                                                                                                                                                                                                    |
+| Pasta   | Responsabilidade                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db/`   | Esquema Drizzle (`schema.ts`) e conexão. Migrations SQL em `apps/server/drizzle/`, aplicadas ao subir. Tabelas: `accounts`, `identities`, `allowlist`, `pending_signups`, `sessions`, `tamers`, `digimon` (com o HP do farm), `eggs`, `incubations`, `inventory` (poções por tipo, proteção, chips e energia), `line_data` (o DNA, com o nome da época do Data), `farms` (com a cota offline do dia), `boss_wins`, `milestone_claims` e `presets`. As migrations ficam fora do Biome, porque o `drizzle-kit` as gera |
+| `auth/` | OAuth do Discord atrás da interface `Discord` (real em `discord.ts`, falsa nos testes), lista de convidados, sessão em cookie `httpOnly`, login de desenvolvimento                                                                                                                                                                                                                                                                                                                                                   |
+| `game/` | `state.ts`: o acerto da conta (com a eclosão do ovo pronto e a última visita), a criação da conta e a leitura do estado. `routes.ts`: equipe, Tamer ativo, farm, poção automática e loja, conversão de DNA, ovos, incubadora, evolução, fusão, favoritos, marcos e equipes salvas                                                                                                                                                                                                                                    |
 
 **O acerto é a peça central.** Toda requisição autenticada que lê ou muda o jogo começa acertando o farm
 da conta, numa transação que trava a linha do farm (`SELECT ... FOR UPDATE`). Assim, duas abas abertas
-não acertam o mesmo intervalo duas vezes. Só depois disso a rota faz o que veio fazer. A chocagem não
-precisa de acerto: o ovo guarda o instante de início, e o tamanho é sorteado quando o jogador recolhe
-um ovo já pronto. Não existe processo em segundo plano nem fila.
+não acertam o mesmo intervalo duas vezes. O acerto também choca o ovo cujo tempo passou, sorteando o
+tamanho ali, e grava a visita: o farm conta como online até um tempo depois da última requisição. Só
+depois disso a rota faz o que veio fazer. Não existe processo em segundo plano nem fila.
 
 A API é REST com JSON. Cada rota valida a entrada com o esquema Zod do `protocol` e devolve o tipo de
 resposta que ele declara; recusa é `{ error: <código> }` com 4xx. O cliente nunca envia resultado de
-batalha, experiência, Data, grade ou tamanho; só escolhas.
+batalha, experiência, DNA, grade ou tamanho; só escolhas.
 
 ## Cliente
 
 - React com Vite, sem biblioteca de estado: o `App` decide a tela pela resposta de `GET /api/me`
   (deslogado, fora da lista, criando conta ou jogo), e o `Game` guarda o `GameState`. Toda ação devolve
   o estado novo, que substitui o anterior.
-- O site fala com o servidor só pela interface `Api` (`src/api.ts`): `httpApi` em produção, `FakeApi`
-  nos testes.
-- Celular primeiro: o layout nasce na largura de um celular e cresce para o desktop.
+- O site fala com o servidor só pela interface `Api` (`src/api.ts`): `httpApi` em produção, uma `Api`
+  falsa nos testes.
+- PC e celular, sem scroll na página: no PC, barra de topo, menu e incubadora à esquerda, a batalha no
+  centro com a equipe em leque embaixo, e o chat (reservado) à direita, que some abaixo de 1280 px.
+  Abaixo de 1080 px, uma coluna: batalha, leque e o menu fixo embaixo. Cada tela do menu sobe sobre a
+  metade de baixo do centro, com a batalha encolhida e rodando em cima; só o corpo dela rola.
 - A batalha é um componente injetado no `App` (`Battle`): `PixiBattle` no navegador, um substituto nos
-  testes, porque o jsdom não desenha. O `PixiBattle` roda `simulateBattle` e, a cada quadro, pede a
-  `frameAt` (lógica pura e testada) a pose, o HP, a energia e os efeitos de cada lutador no instante do
-  servidor.
+  testes, porque o jsdom não desenha. A cena vem de `battle/scene.ts`: `nextFarmBattle` refaz com a
+  mesma semente a batalha que o servidor vai acertar, de farm ou de chefe. A cada quadro, o `PixiBattle` pede a `frameAt` (lógica pura e testada) a pose, o HP, a
+  energia e os efeitos de cada lutador no instante do servidor. Todo tempo vem do registro, como o
+  fim da janela de cada skill, e o cliente não recalcula nada pela ficha.
 - Leveza:
   - o carregador de sprites conta referências, carrega a textura quando um Digimon aparece e a destrói
     quando ninguém mais usa;
@@ -141,7 +149,7 @@ batalha, experiência, Data, grade ou tamanho; só escolhas.
 | `game`    | Vitest pela interface pública, em TDD. Batalhas com registro esperado; sorteios com semente fixa; fórmulas contra os exemplos numéricos do game design (Agumon, Gabumon, Blue Blaster etc.) |
 | `content` | Um teste valida o mundo inteiro contra o esquema e confere referências (todo mapa aponta para espécies existentes, toda receita e evolução para espécies do MVP, todo sprite no manifesto)  |
 | `server`  | Vitest com Fastify `inject` e um PGlite novo por teste, com as migrations reais. O Discord é trocado por um adaptador falso na seam do `auth`                                               |
-| `web`     | Vitest com Testing Library pelas telas, com a `FakeApi`; `frameAt` com registros reais; o PixiJS e a memória são conferidos no navegador                                                    |
+| `web`     | Vitest com Testing Library pelas telas, com uma `Api` falsa; `frameAt` com registros reais; o PixiJS e a memória são conferidos no navegador                                                |
 | `tools`   | O preparo roda num punhado de sprites de exemplo e confere direções, tamanho e manifesto                                                                                                    |
 
 ## Docker
@@ -154,7 +162,7 @@ batalha, experiência, Data, grade ou tamanho; só escolhas.
 
 O contexto de build dos dois Dockerfiles é a raiz do repositório, porque ambos dependem dos pacotes do
 workspace. Como a saída do preparo de assets está no repositório, nenhum build precisa de `assets/`. A
-hospedagem do Alfa 1 é decidida na fase 7.
+hospedagem do Alfa 1 é decidida na fase 8.
 
 ## Comandos
 

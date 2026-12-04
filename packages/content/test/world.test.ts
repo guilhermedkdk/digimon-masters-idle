@@ -20,11 +20,43 @@ test('the schema rejects a fusion result that a plain evolution also reaches', (
     ...world,
     evolutions: [
       ...world.evolutions,
-      { from: 'exveemon', to: 'paildramon', level: 100, chip: 'chip-physical' },
+      {
+        from: 'exveemon',
+        to: 'paildramon',
+        level: 75,
+        chip: 'chip-physical',
+        chipCost: 90,
+      },
     ],
   }
   const issues = worldSchema.safeParse(broken).error?.issues ?? []
   expect(issues.map((issue) => issue.message)).toContain('paildramon only comes from fusion')
+})
+
+test('the schema rejects a rookie skill with more than one effect', () => {
+  const { agumon } = world.species
+  if (!agumon) throw new Error('no agumon')
+  const [first] = agumon.skill.effects
+  const broken: World = {
+    ...world,
+    species: {
+      ...world.species,
+      agumon: { ...agumon, skill: { ...agumon.skill, effects: [first, first] } },
+    },
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+  expect(issues.map((issue) => issue.message)).toContain('a rookie skill has one effect')
+})
+
+test('the approved cast is the eight Rookie, eight Champion and seven Ultimate of GDD 12.44', () => {
+  const approved = Object.values(world.species).filter((each) => each.state === 'approved')
+  const count = (stage: string) => approved.filter((each) => each.stage === stage).length
+
+  expect([count('rookie'), count('champion'), count('ultimate')]).toEqual([8, 8, 7])
+  expect(world.species.paildramon?.form).toBe(1.5)
+  expect(world.recipes).toEqual([
+    { parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 75 },
+  ])
 })
 
 test('every starter group, with either Tamer, beats each line of the first map at its lowest level', () => {
@@ -52,6 +84,31 @@ test('every starter group, with either Tamer, beats each line of the first map a
         ...(passive ? { tamer: passive } : {}),
       })
       expect(log.outcome, `${group.id} with ${tamerId} against ${enemyId}`).toBe('victory')
+    }
+  }
+})
+
+test('every starter group, with either Tamer, beats the first boss at its starting level', () => {
+  const [boss] = world.maps[0]?.boss ?? []
+  const sheet = boss && world.species[boss.species]
+  if (!boss || !sheet) throw new Error('the first map needs a boss')
+
+  for (const group of world.starterGroups) {
+    for (const tamerId of group.tamers) {
+      const [first, second, third] = group.digimon.map((id) => {
+        const ally = world.species[id]
+        if (!ally) throw new Error(`unknown starter ${id}`)
+        return { sheet: ally, level: group.level, size: 100 }
+      })
+      if (!first) throw new Error(`empty group ${group.id}`)
+      const passive = world.tamers[tamerId]?.passive
+      const log = simulateBattle({
+        mode: 'boss',
+        allies: !second ? [first] : !third ? [first, second] : [first, second, third],
+        enemies: [{ sheet, level: boss.level, size: boss.size }],
+        ...(passive ? { tamer: passive } : {}),
+      })
+      expect(log.outcome, `${group.id} with ${tamerId}`).toBe('victory')
     }
   }
 })

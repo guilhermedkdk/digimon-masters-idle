@@ -28,12 +28,13 @@ export interface Digimon {
   origin: Pick<Egg, 'grade' | 'upgrade'> | null
 }
 
-/** One edge of the evolution graph: the level and the chip it asks for. */
+/** One edge of the evolution graph: the minimum level and chip cost it asks for. */
 export interface Evolution {
   from: string
   to: string
   level: number
   chip: string
+  chipCost: number
 }
 
 /** Two Champions that fuse into an Ultimate, both at least at `level`. */
@@ -56,21 +57,28 @@ export interface Basic {
   coefficient: number
 }
 
-/** Who a hostile effect lands on. */
-export type EnemyTarget = 'firstEnemy' | 'allEnemies'
+/**
+ * Who a hostile effect lands on, among living enemies: the first by slot, all of them, the first
+ * of the field priority 2 → 1 → 3, the one with the lowest effective HP against this executor,
+ * or the one casting a skill not yet applied (else the first).
+ */
+export type EnemyTarget =
+  | 'firstEnemy'
+  | 'allEnemies'
+  | 'priorityEnemy'
+  | 'lowestEhp'
+  | 'castingEnemy'
 
 /** Who a friendly effect lands on; the executor counts as an ally. */
-export type AllyTarget = 'firstAlly' | 'allAllies' | 'self'
+export type AllyTarget = 'firstAlly' | 'allAllies' | 'self' | 'lowestHpAlly'
 
 /**
- * The compressed curve of formulas 3.1.1: `min + (max − min) × x / (1 + x)`, with
- * `x = (SKI / k)^p`. It grows with SKI and never reaches `max`.
+ * A limited effect scaled by the ELN (GDD H13): `reference` at the reference SKI `k0`, the
+ * natural SKI of the form at level 1 and size 100. It never reaches twice `reference`.
  */
-export interface Curve {
-  min: number
-  max: number
-  k: number
-  p: number
+export interface Scaled {
+  reference: number
+  k0: number
 }
 
 /** What a buff raises or a debuff lowers. `basicRate` is how often basics come. */
@@ -78,52 +86,69 @@ export type Modifiable = 'atk' | 'ski' | 'def' | 'basicRate'
 
 /** SKI scales either the intensity or the duration of an effect, never both (GDD H7). */
 export type Magnitude =
-  | { scales: 'intensity'; intensity: Curve; durationMs: number }
-  | { scales: 'duration'; intensity: number; durationMs: Curve }
+  | { scales: 'intensity'; intensity: Scaled; durationMs: number }
+  | { scales: 'duration'; intensity: number; durationMs: Scaled }
 
-/** What a skill does: exactly one effect, in one of seven categories (GDD H1). */
+/** One thing a skill does, in one of seven categories (GDD H1, H14). */
 export type Effect =
-  | { kind: 'damage'; target: EnemyTarget; coefficient: number }
+  | {
+      kind: 'damage'
+      target: EnemyTarget
+      coefficient: number
+      /**
+       * When set, a hit that fells its target repeats on the next one the selector picks, its
+       * damage multiplied by `chain` each time (GDD 12.44, Sting Strike).
+       */
+      chain?: number
+    }
   | { kind: 'heal'; target: AllyTarget; coefficient: number }
   | { kind: 'shield'; target: AllyTarget; coefficient: number; durationMs: number }
   | { kind: 'buff'; target: AllyTarget; property: Modifiable; magnitude: Magnitude }
   | { kind: 'debuff'; target: EnemyTarget; property: Modifiable; magnitude: Magnitude }
   /** Stops basics and the start of skills; fixed intensity, duration by SKI. */
-  | { kind: 'control'; target: EnemyTarget; durationMs: Curve }
+  | { kind: 'control'; target: EnemyTarget; durationMs: Scaled }
   /** Each tick deals a fraction of the target's max HP, through DEF and affinity (GDD H9). */
   | {
       kind: 'dot'
       target: EnemyTarget
       fractionOfMaxHp: number
       tickMs: number
-      durationMs: Curve
+      durationMs: Scaled
     }
+  /**
+   * A buff on the executor that moves `fraction` of its natural DEF into ATK; renewing it never
+   * converts twice (GDD 12.28, Digital Hazard).
+   */
+  | { kind: 'conversion'; fraction: number; durationMs: Scaled }
 
 /**
- * The active Tamer's passive: one fixed effect for the whole team, never scaled by the
- * Tamer's level (GDD T5 to T18). `bonus` is a fraction: 0.1 means +10%.
+ * The active Tamer's passive: one fixed combat effect for the whole team, never scaled by the
+ * Tamer's level (GDD 12.35). `bonus` is a fraction: 0.1 means 10%. Two kinds cut instead of
+ * raising: `skillSpeed` shortens skill execution and application, and `basicDamageReduction`
+ * lowers the damage the team takes from enemy basics.
  */
 export type Passive = {
   kind:
     | 'atk'
-    | 'debuffDuration'
+    | 'damageVsDebuffed'
     | 'damage'
-    | 'energy'
+    | 'skillSpeed'
     | 'basicRate'
-    | 'controlDuration'
+    | 'basicDamageReduction'
     | 'heal'
     | 'shield'
-    | 'dotDuration'
-    | 'atkVsDot'
   bonus: number
 }
 
-/** A species' special action, used only in boss battles in the MVP. */
+/**
+ * A species' special action, used only in boss battles in the MVP. Its effects land together, in
+ * order; a Rookie has one, and from Champion on a skill may have more (GDD H14).
+ */
 export interface Skill {
   executionMs: number
-  /** When the effect lands, counted from the start of the execution. */
+  /** When the effects land, counted from the start of the execution. */
   applicationMs: number
-  effect: Effect
+  effects: readonly [Effect, ...Effect[]]
 }
 
 /** The part of a species that combat reads (the GDD's "ficha"). */
@@ -132,6 +157,8 @@ export interface Sheet {
   affinity: Affinity
   /** Share of the budget per stat; the four add up to 1. */
   distribution: Stats
+  /** The form factor F of the budget: 1.5 for a Jogress (J1), 1 when omitted. */
+  form?: number
   basic: Basic
   skill: Skill
 }
@@ -205,10 +232,14 @@ export type BattleEvent =
     }
   | { kind: 'control'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'dot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  | { kind: 'conversion'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'defeat'; atMs: number; fighter: FighterRef }
   /** A side's bar after a change, in tenths of a point. Boss battles only. */
   | { kind: 'energy'; atMs: number; side: Side; energy: number }
-  | { kind: 'skillStart'; atMs: number; fighter: FighterRef }
+  /** A skill begins; its window, already paced by the Tamer, ends at `endsAtMs`. */
+  | { kind: 'skillStart'; atMs: number; fighter: FighterRef; endsAtMs: number }
+  /** A stun cut the running skill: what it had not applied yet is lost, its window stays (C15). */
+  | { kind: 'interrupt'; atMs: number; fighter: FighterRef }
 
 /** HP of each fighter, in slot order. */
 export interface SideHp {
@@ -216,9 +247,12 @@ export interface SideHp {
   enemies: number[]
 }
 
-/** Everything a battle did, from the allies' point of view. */
+/**
+ * Everything a battle did, from the allies' point of view. Allies down is a defeat even when the
+ * enemies fell at the same instant (C14); no winner by the time cap is an impasse (B3).
+ */
 export interface BattleLog {
-  outcome: 'victory' | 'defeat'
+  outcome: 'victory' | 'defeat' | 'impasse'
   endMs: number
   start: {
     allies: { maxHp: number; hp: number }[]
@@ -237,22 +271,43 @@ export interface SpeciesDef extends Sheet {
   state: DesignState
 }
 
+/** One enemy of a boss encounter, with its own level and size. */
+export interface BossMember {
+  species: string
+  level: number
+  size: number
+}
+
 /** A farm map: who shows up, at which levels, what a victory gives and what opens it. */
 export interface MapDef {
   id: string
   enemies: readonly string[]
   levels: { min: number; max: number }
-  /** Farm maps give Data of the defeated line; the resource map gives chips and protections. */
-  reward: 'data' | 'items'
-  boss: { species: string; level: number } | null
+  /** Farm maps give DNA of the defeated line; the resource map gives chips and protections. */
+  reward: 'dna' | 'items'
+  /** The encounter that interrupts the farm now and then: one enemy, or two in a challenge. */
+  boss: readonly BossMember[] | null
   /** The map whose boss must fall first, and the highest Tamer level the account needs. */
   unlock: { afterBossOf: string | null; tamerLevel: number }
 }
 
-/** A Tamer the world offers, with its fixed passive. */
+/** A Tamer the world offers, with its fixed passive and its canonical partner. */
 export interface TamerDef {
   passive: Passive
+  /** The line of the egg the Tamer's track gives at level 100 (PROG6). */
+  partner: string
   state: DesignState
+}
+
+/** What a milestone of a reward track gives, claimed once and by hand (PROG2 to PROG6). */
+export interface Milestone {
+  level: number
+  bits: number
+  potions: { kind: PotionKind; count: number } | null
+  chips: number
+  protections: number
+  /** An egg of the Tamer's partner at +0, with this grade. */
+  partnerEgg: Grade | null
 }
 
 /**
@@ -275,6 +330,8 @@ export interface World {
   tamers: Readonly<Record<string, TamerDef>>
   starterGroups: readonly StarterGroup[]
   chips: readonly string[]
+  /** The account's track and the one every Tamer has (PROG2, PROG3). */
+  tracks: { account: readonly Milestone[]; tamer: readonly Milestone[] }
 }
 
 /** A team Digimon in the farm, with the HP it carries from one battle to the next. */
@@ -290,6 +347,9 @@ export interface TamerState {
   xp: number
 }
 
+/** The five potions of the MVP (ECO7). */
+export type PotionKind = 'small' | 'medium' | 'large' | 'superior' | 'ultimate'
+
 /** The team fighting without pause in one map, with or without the player around. */
 export interface Farm {
   map: string
@@ -298,14 +358,30 @@ export interface Farm {
     | readonly [FarmMember]
     | readonly [FarmMember, FarmMember]
     | readonly [FarmMember, FarmMember, FarmMember]
+  /** The team slots in the order their skills run in a boss fight (C16). */
+  skillOrder: readonly (1 | 2 | 3)[]
   tamer: TamerState
-  potions: number
-  /** A member under this fraction of its max HP drinks a potion between battles. */
+  /** The account's own progression, credited with every Digimon's reward (GDD 12.46). */
+  account: { level: number; xp: number }
+  /** The potion the whole team drinks and how many the account holds (ECO9). */
+  potion: { kind: PotionKind; stock: number }
+  /** Whether the team drinks potions between battles at all. */
+  autoPotion: boolean
+  /** A member under this fraction of its max HP drinks potions between battles. */
   potionThreshold: number
   lastSettledAt: number
+  /** Battles that start from here on are offline: half the rewards and no boss (PROG12, PROG13). */
+  onlineUntil: number
+  /** The offline farm time already spent on a server day, out of the daily quota (PROG14). */
+  offline: { day: number; usedMs: number }
   /** When the next battle starts; it replays identically until it ends. */
   nextBattleAt: number
   battleIndex: number
+  /**
+   * The map's boss takes the first battle from this instant on (B2). Null on a map without a
+   * boss, and before the first draw, which counts from the next battle.
+   */
+  nextBossAt: number | null
   /** A farm stops when the whole team falls, until the player sends it out again. */
   status: 'farming' | 'stopped'
 }
@@ -314,10 +390,13 @@ export interface Farm {
 export interface Settlement {
   farm: Farm
   victories: number
+  bossVictories: number
   defeated: boolean
   bits: number
-  data: Record<string, number>
+  dna: Record<string, number>
   chips: Record<string, number>
   protections: number
   potionsUsed: number
+  /** Farm time spent offline, which paid half (PROG13). */
+  offlineMs: number
 }

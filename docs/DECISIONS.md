@@ -1,5 +1,174 @@
 # Decisões e aprendizados
 
+### 2026-12-04 — Offline é o tempo sem requisição, e o acerto decide batalha a batalha
+
+**Armadilha:** tratar todo o tempo entre dois acertos como offline, ou como online. O servidor só
+existe nas requisições; não sabe se a aba está aberta.
+**Regra:** a conta guarda `last_seen_at`, a última requisição. A batalha que começa até 2 min depois
+dela é online; a que começa depois é offline, rende metade, não tem chefe e gasta a cota do dia
+(provisório, DEV-17). O cliente aberto pergunta pelo estado a cada batalha e a cada 30 s, e para quando
+a aba some. O cliente encena sempre como online.
+**Onde:** `settleFarm` em `packages/game/src/farm.ts`; `settleAccount` em `apps/server/src/game/state.ts`.
+
+### 2026-12-04 — As poções saem em rodadas, e o descanso estica
+
+**Armadilha:** deixar um Digimon beber tudo antes do próximo, ou uma poção por intervalo. A primeira
+esvazia o estoque num só; a segunda deixa o ferido cair (DEV-20).
+**Regra:** a cada 0,5 s, cada Digimon vivo abaixo do limiar bebe uma, na ordem dos slots, até passar do
+limiar ou acabar o estoque; o descanso dura 3 s ou as rodadas que precisar.
+**Onde:** `settleFarm` em `packages/game/src/farm.ts`.
+
+### 2026-12-04 — A 0.45 mudou o que as contas já tinham
+
+**Armadilha:** mudar o inventário só no código. Contas antigas guardavam `potion`, `upgrade:<linha>` e
+chips de elemento, e só o Tamer escolhido.
+**Regra:** a migration de dados converte: a poção vira pequena, cada item de aprimoramento vira 100 de
+energia (o que custava em Data), os chips de elemento viram o evolutivo, e toda conta recebe os oito
+Tamers. A tabela do DNA guarda o nome `line_data`: renomear pelo `drizzle-kit` pede confirmação
+interativa, e o nome no código já é `dna`.
+**Onde:** `apps/server/drizzle/0006_economy_045_data.sql`, `apps/server/src/db/schema.ts`.
+
+### 2026-12-03 — O estilo do texto do Pixi só muda quando o valor muda
+
+**Armadilha:** atribuir `text.style.stroke` a cada quadro, mesmo com um objeto fixo. O setter do Pixi 8
+guarda um proxy no lugar do objeto recebido, então a comparação de identidade nunca acerta e a textura
+do texto é medida e desenhada de novo a cada quadro.
+**Regra:** troque estilo de texto só quando o valor muda; o número flutuante guarda o tipo no `label`
+e só troca o contorno quando o tipo muda. A fonte do canvas carrega antes de os textos existirem
+(`document.fonts.load`), porque o texto é desenhado uma vez só.
+**Onde:** `apps/web/src/battle/PixiBattle.tsx`.
+
+### 2026-12-02 — A tela do jogo é uma mesa, sem scroll e sem vocabulário de carta
+
+**Decisão:** o visual Digivice (neon, `frame.svg`, Pixelify e Chakra Petch) saiu. A tela é uma mesa
+vista de cima: feltro ardósia, poços escuros com aro fino, a equipe em retângulos claros com moldura
+na cor da afinidade, dourado só no que pede ação, Saira e Saira Condensed. A regra da Pixelify de
+2026-12-01 não vale mais.
+**Armadilha:** o leque da equipe lembra carta, mas o jogo não é de carta. A interface não usa "carta",
+"card" nem "stats".
+**Regra:** a página tem `100dvh` e `overflow: hidden`; só o `.screen-scroll` rola. Coisa nova cabe na
+mesa ou entra numa tela do menu. O `DESIGN.md` do `apps/web` descreve a mesa.
+**Onde:** `apps/web/src/index.css`, `apps/web/src/layout.css`, `apps/web/src/game/`.
+
+### 2026-12-02 — O PowerShell estraga UTF-8 ao reescrever arquivo
+
+**Armadilha:** `Get-Content` e `Set-Content` do PowerShell 5.1 leem e gravam na página de código do
+sistema; um arquivo com acento volta com "Ã§" no lugar de "ç".
+**Regra:** para reescrever arquivo, use a ferramenta de edição, Python ou `[IO.File]::ReadAllText` e
+`WriteAllText` com UTF-8.
+**Onde:** qualquer script de edição em lote.
+
+### 2026-12-02 — Id de conteúdo que sai do jogo leva migration de dados
+
+**Armadilha:** tirar do conteúdo um id que o banco guarda. A conta do grupo Impmon com a Ai ativa
+ficava sem passiva, sem nome e sem retrato, e nunca liberava o segundo Tamer.
+**Regra:** id de espécie, grupo inicial ou Tamer que sai ou muda de nome ganha uma migration de dados
+no mesmo PR. O grupo Impmon foi para o Tamers, a Ai virou Takato e o Mako virou Henry, com os níveis
+mantidos.
+**Onde:** `apps/server/drizzle/0002_rename_magnaangemon.sql`, `0004_retire_impmon_group.sql`.
+
+### 2026-12-02 — A encenação lê a janela da skill do registro
+
+**Armadilha:** tirar a duração da pose de skill da ficha. O Ken encurta a janela em 20%, a pose
+passava do fim real, e dois aliados apareciam em skill ao mesmo tempo.
+**Regra:** o `skillStart` traz `endsAtMs`, já com o ritmo do Tamer, e o `frameAt` usa esse valor. Um
+atordoamento depois de a skill aplicar também corta a pose: o GDD interrompe o executor em animação
+(C15), e só o efeito já aplicado fica.
+**Onde:** `startNextSkill` em `packages/game/src/battle.ts`; `apps/web/src/battle/staging.ts`.
+
+### 2026-12-02 — O resultado do boss fica guardado à parte da cena
+
+**Armadilha:** mostrar o resultado enquanto a cena do boss está na tela. O `me()` que roda 800 ms
+depois do fim já encena a batalha seguinte, e o resultado sumia antes de ser lido.
+**Regra:** o `onEnd` de uma cena de boss guarda o resultado por `BOSS_RESULT_MS`, independente da cena.
+**Onde:** `apps/web/src/game/Game.tsx`.
+
+### 2026-12-02 — O boss intermitente é sorteado no farm, e o nulo também é um sorteio
+
+**Armadilha:** sortear o próximo boss na rota que manda a equipe ao mapa. O cliente refaz a batalha
+corrente com `nextFarmBattle` antes de o servidor guardar qualquer coisa, e uma conta parada no Hub não
+pode ter boss marcado.
+**Regra:** `farms.next_boss_at` nulo quer dizer "sorteie a partir da próxima batalha", com a semente
+`<farm>:boss:<índice>`; o motor resolve o nulo igual no servidor e no cliente, e o acerto grava o valor.
+Trocar de mapa e ir ao Hub zeram o campo; trocar equipe ou Tamer não. O boss ocupa um índice de
+batalha como qualquer outra.
+**Onde:** `bossTime` em `packages/game/src/farm.ts`; `apps/server/src/game/routes.ts`.
+
+### 2026-12-02 — Boss no menor nível do mapa, e a barra que nunca enche
+
+**Armadilha:** o Greymon nível 10 da fase 3 aparecendo sozinho no farm. Metade das duplas iniciais só
+vence perto do nível 10 da equipe, e cada derrota manda a equipe ao Hub e para o farm, inclusive
+offline. Mesmo no menor nível, a luta de boss dura menos que os ~10 s que a barra leva para encher, e
+nenhuma skill sai (DEV-03).
+**Regra:** o boss fica no menor nível do mapa até o game design definir as fichas; o teste do conteúdo
+garante que toda dupla inicial, com qualquer Tamer, vence o primeiro boss com HP cheio. Para ver uma
+skill na tela, desacelere o relógio da página com um `initScript` que reescreve `Date.now` e baixe o
+`ENERGY_CAPACITY` só na cópia local, sem commit.
+**Onde:** `packages/content/src/world.ts`, `packages/content/test/world.test.ts`.
+
+### 2026-12-02 — O AGENTS.md é a fonte; o CLAUDE.md só importa
+
+**Armadilha:** apontar o `CLAUDE.md` para o `AGENTS.md` com um link em markdown. O Claude Code não
+segue link: as regras do projeto somem da sessão. E ele só lê o `AGENTS.md` sozinho quando não existe
+`CLAUDE.md`.
+**Regra:** as regras dos dois agentes (Claude Code no desenvolvimento, Codex no game design) ficam no
+`AGENTS.md`. O `CLAUDE.md` abre com `@AGENTS.md`, que carrega o arquivo inteiro, e guarda só o que é do
+Claude. As skills de fluxo ficam em `.agents/skills/`, que o Codex descobre sozinho; o Claude Code não
+varre essa pasta e chega a elas pelos caminhos escritos no `AGENTS.md`.
+**Onde:** `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`.
+
+### 2026-12-02 — O histórico do game design é o git
+
+**Armadilha:** guardar uma cópia inteira de cada revisão do GDD. São mais de mil linhas por revisão,
+com regras já substituídas, e uma busca no repositório devolve a regra velha junto com a vigente. O
+`DMI.rar` repetia, em binário, as mesmas revisões de `archive/`.
+**Regra:** `archive/` guarda as revisões 0.1 a 0.39, de antes do repositório, e não cresce mais; o
+`.ignore` tira a pasta da busca padrão do ripgrep, que os dois agentes usam. Da 0.40 em diante, cada
+revisão é um PR que reescreve os dois documentos vigentes, e o git e a seção 14 do GDD são o
+histórico. O `.rar` saiu.
+**Onde:** `.ignore`, `docs/game-design/`.
+
+### 2026-12-01 — O Biome formata markdown e achata frontmatter
+
+**Armadilha:** o `pnpm format` (Biome 2.6.9) também formata `.md`. Num frontmatter YAML com chaves
+aninhadas, ele tira a indentação e as chaves caem para o nível de cima, o que estragou o `DESIGN.md`.
+**Regra:** os arquivos do Impeccable (`apps/web/DESIGN.md` e `apps/web/.impeccable/`) ficam fora do
+Biome; o resto dos docs segue formatado por ele.
+**Onde:** `files.includes` em `biome.json`.
+
+### 2026-12-01 — A fonte pixel só a partir de 20px
+
+**Armadilha:** usar a Pixelify Sans em números, abas e botões. Abaixo de 20px ela funde 5 com S, C com
+O e G com 8: "15 bits" vira "1S bits" e "Coleção", "Ooleção".
+**Regra:** a Pixelify fica no apelido, no resultado da batalha e em títulos grandes; números, abas,
+botões, títulos de painel e os números flutuantes do PixiJS usam a Chakra Petch.
+**Onde:** `apps/web/src/index.css`, `apps/web/src/layout.css`, `apps/web/src/battle/PixiBattle.tsx`.
+
+### 2026-12-01 — O canvas do PixiJS não acompanha o palco sozinho
+
+**Armadilha:** confiar no `resizeTo`. Ele só escuta o resize da janela; quando uma tela abre e o palco
+encolhe, o canvas fica no tamanho antigo e vaza da moldura.
+**Regra:** um `ResizeObserver` no elemento chama `app.queueResize()`, e o palco corta o que sobrar.
+**Onde:** `apps/web/src/battle/PixiBattle.tsx`, `.stage-view` em `layout.css`.
+
+### 2026-12-01 — A recompensa do chefe espera o fim da encenação
+
+**Armadilha:** aplicar o estado que `POST /api/boss` devolve. O servidor já decidiu a luta, e os bits e
+o Data aparecem nos recursos enquanto a batalha ainda está sendo encenada.
+**Regra:** o cliente só acerta o relógio com a resposta; o estado novo chega pelo `me()` que roda
+quando a encenação termina.
+**Onde:** `fightBoss` e `onEnd` em `apps/web/src/game/Game.tsx`.
+**Substituída em 2026-12-02:** o boss passou a vir no farm, encenado como as outras batalhas, e a
+rota `POST /api/boss` saiu.
+
+### 2026-12-01 — Supressão do Biome não pega atributo JSX
+
+**Armadilha:** pôr `// biome-ignore` antes de um atributo ou do `return` para manter `role="meter"`
+num `div`; o Biome acusa a supressão como sem uso.
+**Regra:** a barra segmentada é um `div` decorativo com um `<meter>` nativo escondido dentro, que é o
+que o leitor de tela lê.
+**Onde:** `Bar` em `apps/web/src/ui.tsx`.
+
 ### 2026-12-01 — O formato real das folhas de sprite
 
 **Armadilha:** a entrada de 2026-11-30 diz que `img/parado/<nome>/0..7.png` traz uma imagem por

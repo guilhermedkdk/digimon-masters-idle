@@ -8,3 +8,14 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Local agent tooling (the Impeccable skill ships a 17 MB binary)
+.claude/skills/
+.claude/agents/
+
+# Screenshots taken for the design review, rebuilt on each review
+apps/web/.impeccable/review/
+
+# Impeccable working files: the mocks shown to pick a direction and the live question server
+apps/web/.impeccable/mocks/
+apps/web/.impeccable/questions/

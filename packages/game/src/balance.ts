@@ -1,4 +1,4 @@
-import type { Grade, Stage } from './types'
+import type { Grade, PotionKind, Stage } from './types'
 
 // Every number here comes from docs/game-design/, tagged with its state there.
 // "provisional" marks a value the game design has not defined yet (docs/SPEC.md, Lacunas).
@@ -6,7 +6,10 @@ import type { Grade, Stage } from './types'
 export const BASE_BUDGET = 200 // approved (GDD 11, O1)
 export const GROWTH_K = 50 // approved (P2)
 export const GROWTH_EXPONENT = 1.5 // approved (P2)
-export const FORM_MULTIPLIER = 1 // approved for every MVP form (E6)
+
+export const ELN_LINEAR_LIMIT = 1.8 // approved (H13): F(r) = r up to here
+export const ELN_SOFT_WIDTH = 0.2 // approved (H13): how fast F bends toward its asymptote of 2
+export const ELN_LEVEL_GAIN = 0.1 // approved (H13): the most level adds on top of SKI
 
 export const MITIGATION_K0 = 40 // approved (M2)
 export const MITIGATION_DEFENSE_EXPONENT = 0.9 // approved (M2, gamma)
@@ -18,7 +21,7 @@ export const FREE_ADVANTAGE = 1.1 // approved, offensive only (GDD 12.26)
 
 export const ENERGY_CAPACITY = 1000 // approved as 100 points (D13), kept in tenths
 
-export const MAX_BATTLE_MS = 120_000 // provisional: no winner by then counts as a defeat
+export const MAX_BATTLE_MS = 120_000 // provisional (DEV-05): no winner by then is an impasse
 
 export const STAGE_MULTIPLIER = {
   rookie: 1,
@@ -40,79 +43,115 @@ export const SIZE_RANGES = {
   SSS: { min: 170, max: 180 },
 } as const satisfies Record<Grade, { min: number; max: number }>
 
-// Provisional: 10 min for D, doubling with each grade.
+// Approved for D to S (INV10). SS and SSS come after the MVP and are not extrapolated: they keep
+// S's time only because no MVP egg has them.
 export const HATCH_MS = {
-  D: 10 * 60_000,
-  C: 20 * 60_000,
-  B: 40 * 60_000,
-  A: 80 * 60_000,
-  S: 160 * 60_000,
-  SS: 320 * 60_000,
-  SSS: 640 * 60_000,
+  D: 30 * 60_000,
+  C: 80 * 60_000,
+  B: 210 * 60_000,
+  A: 540 * 60_000,
+  S: 1440 * 60_000,
+  SS: 1440 * 60_000,
+  SSS: 1440 * 60_000,
 } as const satisfies Record<Grade, number>
 
-export const DATA_PER_EXCHANGE = 100 // provisional, the responsible's example
+// Energy a recycled egg gives, by grade and whatever its upgrade (INV3, INV4). SS and SSS as S.
+export const RECYCLE_ENERGY = {
+  D: 10,
+  C: 20,
+  B: 30,
+  A: 50,
+  S: 100,
+  SS: 100,
+  SSS: 100,
+} as const satisfies Record<Grade, number>
 
-// Provisional chance of each grade in an egg exchange, in per mille (they add up to 1000).
+export const DNA_PER_EGG = 100 // approved (AQ-O1)
+export const BITS_PER_EGG = 1000 // approved (ECO11)
+
+// GDD AQ-O3: conventional MVP eggs use D through S; SS and SSS remain future grades.
 export const GRADE_ODDS = {
-  D: 400,
-  C: 280,
-  B: 180,
-  A: 90,
-  S: 40,
-  SS: 9,
-  SSS: 1,
+  D: 490,
+  C: 300,
+  B: 150,
+  A: 50,
+  S: 10,
+  SS: 0,
+  SSS: 0,
 } as const satisfies Record<Grade, number>
 
-// Provisional odds per attempt, in per mille: up to +4 nothing breaks; from +5 an attempt can
-// destroy the egg. Protection changes only the consequence of a destruction (GDD 8.3).
-export const UPGRADE_ODDS = {
-  safe: { success: 800, failure: 200, destroyed: 0 },
-  risky: { success: 500, failure: 350, destroyed: 150 },
-} as const
-export const FIRST_RISKY_UPGRADE = 5 // provisional: "around +5" was only an example
+// One attempt toward each destination +1 to +10: its energy and its odds in per mille (approved,
+// AQ-O4). Protection changes only the consequence of a break (ECO24).
+export const UPGRADE_STEPS = [
+  { energy: 10, success: 1000, failure: 0, destroyed: 0 },
+  { energy: 15, success: 950, failure: 50, destroyed: 0 },
+  { energy: 25, success: 900, failure: 100, destroyed: 0 },
+  { energy: 40, success: 850, failure: 150, destroyed: 0 },
+  { energy: 65, success: 800, failure: 200, destroyed: 0 },
+  { energy: 100, success: 710, failure: 250, destroyed: 40 },
+  { energy: 150, success: 620, failure: 300, destroyed: 80 },
+  { energy: 200, success: 530, failure: 350, destroyed: 120 },
+  { energy: 250, success: 440, failure: 400, destroyed: 160 },
+  { energy: 300, success: 350, failure: 450, destroyed: 200 },
+] as const
 
 export const FUSION_BITS = 1000 // provisional
 
-/** Experience from +level to the next: round(100 × N^1.5) (provisional). */
+/** GDD XP4: experience needed to advance from `level` to the next level. */
 export function experienceToNext(level: number): number {
-  return Math.round(100 * level ** 1.5)
+  return 10 * (level + 9) ** 2
 }
 
-export const OFFLINE_CAP_MS = 8 * 3_600_000 // provisional
-export const REST_MS = 3000 // provisional: interval between farm battles, when potions are used
-export const POTION_HEAL = 0.3 // provisional: share of max HP a potion heals
-export const DATA_PER_VICTORY = 1 // provisional
-export const CHIP_CHANCE = 50 // provisional, per mille per victory in the resource map
-export const PROTECTION_CHANCE = 30 // provisional, per mille per victory in the resource map
+export const OFFLINE_REWARD = 0.5 // approved (PROG13): offline farm pays half
+export const OFFLINE_QUOTA_MS = 6 * 3_600_000 // approved (PROG14): offline farm time per server day
+export const ONLINE_GRACE_MS = 2 * 60_000 // provisional (DEV-17): online until this long after a request
+export const DAY_MS = 24 * 3_600_000
+export const DAY_START_MS = 3 * 3_600_000 // provisional (DEV-17): the server day turns at 0 h in Brasília
+// Provisional (DEV-17): one settlement looks back at most this far, so a long absence stays cheap.
+export const SETTLEMENT_LOOKBACK_MS = 3 * DAY_MS
 
-/** Experience each surviving Digimon and the active Tamer earn per defeated enemy (provisional). */
+export const REST_MS = 3000 // provisional: interval between farm battles, when potions are used
+// The responsible's decision (DEV-20): between battles each potion takes this long, one after
+// another, until the Digimon is over the threshold.
+export const POTION_MS = 500
+
+// Price in bits and heal of each potion: absolute HP plus a share of max HP (ECO7, ECO8).
+export const POTIONS = {
+  small: { price: 30, heal: 50, share: 0 },
+  medium: { price: 75, heal: 150, share: 0 },
+  large: { price: 180, heal: 400, share: 0 },
+  superior: { price: 375, heal: 1000, share: 0 },
+  ultimate: { price: 600, heal: 0, share: 0.5 },
+} as const satisfies Record<PotionKind, { price: number; heal: number; share: number }>
+
+export const START_BITS = 1000 // approved (ECO27)
+export const START_POTIONS = 20 // approved (ECO28): Small HP Potions
+export const STARTER_ORIGIN = { grade: 'C', upgrade: 0 } as const // approved grade (AQ-O7); +0 provisional (DEV-18)
+
+// Drops per victory, in chances out of DROP_SCALE. Provisional, calibrated on the engine (DEV-16):
+// a starter pair at level 5 wins about 700 battles an hour in the forest, where three species
+// share the victories, and about 650 in the Rookie challenge.
+export const DROP_SCALE = 100_000
+export const DNA_CHANCE = 64_000 // 1 DNA of the line, about 150 an hour of one species (ECO18)
+export const CHIP_CHANCE = 4600 // about 30 chips an hour in the Rookie challenge (ECO20)
+export const PROTECTION_CHANCE = 77 // about one protection every 2 h there (ECO23)
+
+/**
+ * Experience per defeated enemy for each standing Digimon (provisional, DEV-16): about 3 levels an
+ * hour for a level-5 pair in the forest (XP8).
+ */
 export function experiencePerEnemy(enemyGrowth: number): number {
   return Math.round(10 * enemyGrowth)
 }
 
-/** Bits per defeated enemy (provisional). */
+/** Bits per defeated enemy (provisional, DEV-16): about 3,500 an hour in the forest (ECO13). */
 export function bitsPerEnemy(enemyGrowth: number): number {
   return Math.round(5 * enemyGrowth)
 }
 
-export const BOSS_COOLDOWN_MS = 3_600_000 // provisional
-export const BOSS_DATA = 50 // provisional: Data of the boss's line per victory
+export const BOSS_MEAN_INTERVAL_MS = 10 * 60_000 // provisional: mean farm time until the boss (B2)
+export const BOSS_DNA = 50 // provisional: DNA of each boss's line per victory (DEV-13)
 export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level
+export const BOSS_CHIP_CHANCE = 25_000 // provisional, out of DROP_SCALE per boss victory
 
-export const POTION_PRICE = 20 // provisional, in bits
-export const EGG_LIMIT = 50 // provisional: eggs an account keeps; the exchange stops when full
-export const SECOND_TAMER_LEVEL = 10 // provisional: the other Tamer of the starter group opens here
-
-const GRADE_ORDER = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const satisfies readonly Grade[]
-
-/** Bits an egg sells for (provisional): 10 × (grade position + 1). */
-export function eggPrice(grade: Grade): number {
-  return 10 * (GRADE_ORDER.indexOf(grade) + 1)
-}
-
-/** Bits a dismissed Digimon gives (provisional): round(20 × G(N) × E). */
-export function dismissPrice(input: { level: number; stage: Stage }): number {
-  const growth = (1 + (input.level - 1) / GROWTH_K) ** GROWTH_EXPONENT
-  return Math.round(20 * growth * STAGE_MULTIPLIER[input.stage])
-}
+export const EGG_LIMIT = 100 // approved (INV2): eggs outside the incubator

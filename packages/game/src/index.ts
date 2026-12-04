@@ -1,27 +1,35 @@
 export {
-  dismissPrice,
+  BITS_PER_EGG,
+  DNA_PER_EGG,
   EGG_LIMIT,
-  eggPrice,
   experienceToNext,
-  POTION_PRICE,
-  SECOND_TAMER_LEVEL,
+  FUSION_BITS,
+  OFFLINE_QUOTA_MS,
+  ONLINE_GRACE_MS,
+  POTIONS,
+  SIZE_RANGES,
+  START_BITS,
+  START_POTIONS,
+  STARTER_ORIGIN,
 } from './balance'
 export { simulateBattle } from './battle'
-export { type BossResult, fightBoss } from './boss'
 export { affinity, mitigation } from './damage'
 export {
-  type ExchangeResult,
-  exchangeData,
+  convertDna,
+  type DnaConversion,
   hatch,
   hatchDurationMs,
+  recycleEnergy,
   sizeRange,
   type UpgradeResult,
+  upgradeCost,
   upgradeEgg,
 } from './eggs'
 export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
-export { settleFarm } from './farm'
-export { openMaps } from './progression'
-export { growth, maxHp, naturalStats } from './stats'
+export { nextFarmBattle, serverDay, settleFarm } from './farm'
+export { openMaps, openMilestones } from './progression'
+export { eln, growth, maxHp, naturalStats } from './stats'
+export { formConflicts, hasRepeatedForm } from './team'
 export type {
   Affinity,
   AllyTarget,
@@ -29,8 +37,8 @@ export type {
   BattleEvent,
   BattleLog,
   BattleMode,
+  BossMember,
   Combatant,
-  Curve,
   DesignState,
   Digimon,
   Effect,
@@ -44,8 +52,11 @@ export type {
   Grade,
   Magnitude,
   MapDef,
+  Milestone,
   Modifiable,
   Passive,
+  PotionKind,
+  Scaled,
   Settlement,
   Sheet,
   Side,

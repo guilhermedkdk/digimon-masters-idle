@@ -1,7 +1,8 @@
-import type { BattleLog, Grade } from '@dmi/game'
+import type { Grade, PotionKind } from '@dmi/game'
 import { z } from 'zod'
 
 const id = z.string().min(1)
+const potionKind = z.enum(['small', 'medium', 'large', 'superior', 'ultimate'])
 
 /** Creates the account of a pending signup. */
 export const createAccountRequest = z.object({
@@ -13,21 +14,55 @@ export const createAccountRequest = z.object({
 /** Signs in without Discord, in local development only. */
 export const devLoginRequest = z.object({ user: id })
 
-/** The farm team, one to three Digimon in slot order. */
-export const teamRequest = z.object({ digimon: z.array(z.uuid()).min(1).max(3) })
+/**
+ * The farm team, one to three Digimon in field order, and the same Digimon in the order their
+ * skills run (C16); the skill order follows the field order when omitted.
+ */
+export const teamRequest = z
+  .object({
+    digimon: z.array(z.uuid()).min(1).max(3),
+    skillOrder: z.array(z.uuid()).min(1).max(3).optional(),
+  })
+  .refine(
+    ({ digimon, skillOrder }) =>
+      !skillOrder ||
+      (skillOrder.length === digimon.length &&
+        new Set(skillOrder).size === skillOrder.length &&
+        skillOrder.every((each) => digimon.includes(each))),
+    { message: 'the skill order is a permutation of the team' },
+  )
 
 export const tamerRequest = z.object({ tamer: id })
 
 export const farmRequest = z.object({ map: id })
 
-/** Percent of max HP under which a member drinks a potion between battles. */
-export const potionThresholdRequest = z.object({ threshold: z.number().int().min(0).max(100) })
+/** The automatic potion: which one the team drinks, under which percent of HP, and whether at all. */
+export const potionsRequest = z
+  .object({
+    potion: potionKind.optional(),
+    threshold: z.number().int().min(0).max(100).optional(),
+    auto: z.boolean().optional(),
+  })
+  .refine((settings) => Object.values(settings).some((value) => value !== undefined), {
+    message: 'change at least one setting',
+  })
 
-export const buyPotionsRequest = z.object({ quantity: z.number().int().min(1).max(1000) })
+export const buyPotionsRequest = z.object({
+  potion: potionKind,
+  quantity: z.number().int().min(1).max(1000),
+})
 
-export const exchangeRequest = z.object({ line: id, reward: z.enum(['egg', 'upgradeItem']) })
+/** DNA of one line into an egg of that line, or into as much energy. */
+export const conversionRequest = z.discriminatedUnion('reward', [
+  z.object({ line: id, reward: z.literal('egg') }),
+  z.object({ line: id, reward: z.literal('energy'), quantity: z.number().int().min(1) }),
+])
 
 export const upgradeRequest = z.object({ protect: z.boolean() })
+
+export const recycleRequest = z.object({ eggs: z.array(z.uuid()).min(1).max(100) })
+
+export const favoriteRequest = z.object({ favorite: z.boolean() })
 
 export const incubateRequest = z.object({ egg: z.uuid() })
 
@@ -35,17 +70,28 @@ export const evolveRequest = z.object({ to: id })
 
 export const fuseRequest = z.object({ first: z.uuid(), second: z.uuid() })
 
-export const bossRequest = z.object({ map: id })
+/** Claims a milestone of the account's track or of one Tamer's track. */
+export const milestoneRequest = z.object({
+  track: z.union([z.literal('account'), id]),
+  level: z.number().int().min(1),
+})
+
+export const presetRequest = z.object({ name: z.string().trim().min(1).max(20) })
 
 /** What the farm earned since the previous request of the account. */
 export interface SinceLastVisit {
   victories: number
+  bossVictories: number
   defeated: boolean
   bits: number
-  data: Record<string, number>
+  dna: Record<string, number>
   chips: Record<string, number>
   protections: number
   potionsUsed: number
+  /** Farm time spent offline, which paid half. */
+  offlineMs: number
+  /** Species of the eggs that hatched meanwhile. */
+  hatched: string[]
 }
 
 /** A Digimon of the account, with its HP in the farm. */
@@ -58,15 +104,37 @@ export interface DigimonView {
   hp: number
   maxHp: number
   origin: { grade: Grade; upgrade: number } | null
+  favorite: boolean
+}
+
+/** A saved team the player can put back in play (INV9, INV14). */
+export interface PresetView {
+  id: string
+  name: string
+  team: string[]
+  skillOrder: string[]
+  tamer: string
+  potion: PotionKind
+  potionThreshold: number
+  autoPotion: boolean
 }
 
 /** Everything the client shows, after the settlement of the request. */
 export interface GameState {
   now: number
-  account: { nickname: string; bits: number; activeTamer: string; potionThreshold: number }
+  account: {
+    nickname: string
+    level: number
+    xp: number
+    bits: number
+    activeTamer: string
+    potion: PotionKind
+    potionThreshold: number
+    autoPotion: boolean
+  }
   tamers: { id: string; level: number; xp: number }[]
   digimon: DigimonView[]
-  eggs: { id: string; line: string; grade: Grade; upgrade: number }[]
+  eggs: { id: string; line: string; grade: Grade; upgrade: number; favorite: boolean }[]
   incubator: {
     line: string
     grade: Grade
@@ -75,24 +143,34 @@ export interface GameState {
     readyAt: number
   } | null
   inventory: {
-    potions: number
+    potions: Record<PotionKind, number>
     protections: number
     chips: Record<string, number>
-    upgradeItems: Record<string, number>
+    energy: number
   }
-  data: Record<string, number>
+  dna: Record<string, number>
   farm: {
     id: string
     map: string
+    /** Digimon ids in field order: slot 1 is the front line. */
     team: string[]
+    /** The same ids in the order their skills run. */
+    skillOrder: string[]
     status: 'farming' | 'stopped'
     nextBattleAt: number
     battleIndex: number
+    /** When the map's boss takes the next battle; null before the first draw or without a boss. */
+    nextBossAt: number | null
   }
+  /** Offline farm time spent today, out of the daily quota. */
+  offline: { usedMs: number; quotaMs: number }
   /** Maps the account can farm. */
   maps: string[]
   /** When each beaten boss last fell, by map. */
   bosses: Record<string, number>
+  /** Claimed milestone levels: the account's, and each Tamer's by id. */
+  milestones: { account: number[]; tamers: Record<string, number[]> }
+  presets: PresetView[]
   sinceLastVisit: SinceLastVisit
 }
 
@@ -108,4 +186,5 @@ export type UpgradeResponse = ActionResponse<{
 
 export type HatchResponse = ActionResponse<{ digimon: string }>
 
-export type BossResponse = ActionResponse<{ victory: boolean; log: BattleLog }>
+/** An evolution, with the team members it pushed out because their form repeated (INV13). */
+export type EvolveResponse = ActionResponse<{ removed: string[] }>

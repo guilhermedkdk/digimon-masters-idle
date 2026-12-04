@@ -36,24 +36,39 @@ test('an invited Discord user signs up with a starter group and a Tamer', async 
   })
   expect(created.statusCode).toBe(201)
   const state = created.json<GameState>()
+  // ECO27, ECO28 and AQ-O7; every Tamer in the alpha (PROG10).
   expect(state.account).toEqual({
     nickname: 'taichi',
-    bits: 0,
+    level: 1,
+    xp: 0,
+    bits: 1000,
     activeTamer: 'tai',
+    potion: 'small',
     potionThreshold: 50,
+    autoPotion: true,
   })
-  expect(state.tamers).toEqual([{ id: 'tai', level: 1, xp: 0 }])
+  expect(state.inventory.potions.small).toBe(20)
+  expect(state.tamers.map(({ id }) => id)).toEqual([
+    'davis',
+    'henry',
+    'kari',
+    'ken',
+    'matt',
+    'tai',
+    'takato',
+    'tk',
+  ])
   expect(
-    state.digimon.map(({ species, level, size, hp, maxHp }) => ({
+    state.digimon.map(({ species, level, size, hp, maxHp, origin }) => ({
       species,
       level,
       size,
-      hp,
-      maxHp,
+      full: hp === maxHp,
+      origin,
     })),
   ).toEqual([
-    { species: 'agumon', level: 1, size: 100, hp: 65, maxHp: 65 },
-    { species: 'gabumon', level: 1, size: 100, hp: 60, maxHp: 60 },
+    { species: 'agumon', level: 5, size: 100, full: true, origin: { grade: 'C', upgrade: 0 } },
+    { species: 'gabumon', level: 5, size: 100, full: true, origin: { grade: 'C', upgrade: 0 } },
   ])
   expect(state.farm).toMatchObject({
     map: 'forest',
@@ -69,13 +84,6 @@ test('a Discord user not on the allowlist cannot sign up', async () => {
 
   expect(callback.headers.location).toBe('/?erro=nao-convidado')
   expect((await browser.request('GET', '/api/me')).json()).toEqual({ error: 'signed-out' })
-})
-
-test('the solo starter group starts higher', async () => {
-  const { state } = await newPlayer(server, 'ai_mako', { starterGroup: 'impmon', tamer: 'ai' })
-
-  expect(state.digimon).toHaveLength(1)
-  expect(state.digimon[0]).toMatchObject({ species: 'impmon', level: 15 })
 })
 
 test('signup refuses a Tamer outside the group and a nickname already taken', async () => {

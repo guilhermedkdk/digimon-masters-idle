@@ -1,16 +1,20 @@
 # Glossário
 
 Digimon Masters Idle: idle de navegador no mundo de Digimon. O jogador monta uma equipe de até três
-Digimon que farma sozinha nos mapas, junta Data para trocar por ovos e faz os Digimon evoluírem e se
-fundirem. Os termos estão em português, como aparecem na interface; o nome entre crases é o usado no
+Digimon que farma sozinha nos mapas, junta DNA e bits para converter em ovos e faz os Digimon evoluírem
+e se fundirem. Os termos estão em português, como aparecem na interface; o nome entre crases é o usado no
 código.
 
 ## Jogador
 
 **Conta** (`Account`):
-O registro de uma pessoa no jogo: apelido, Tamers, coleção, ovos, itens e progresso. Existe
+O registro de uma pessoa no jogo: apelido, nível, Tamers, coleção, ovos, recursos e progresso. Existe
 independente de como a pessoa entra.
 _Evite_: usuário, perfil, login
+
+**Nível da conta** (`account.level`):
+A progressão própria da conta, que cresce com a experiência de todos os Digimon que lutam.
+_Evite_: nível do jogador, rank
 
 **Forma de entrar** (`Identity`):
 Um jeito de autenticar numa conta: Discord ou Google. Uma conta pode ter várias.
@@ -43,9 +47,17 @@ _Evite_: bônus, perk, habilidade
 Um ou dois Digimon com os seus Tamers associados, entre os quais uma conta nova escolhe.
 _Evite_: starter, kit inicial
 
-**Marco** (`milestone`):
-Uma recompensa única que um Tamer libera ao chegar a um nível.
-_Evite_: conquista, achievement
+**Parceiro** (`partner`):
+O Rookie canônico de um Tamer, como o Agumon do Tai.
+_Evite_: digimon do Tamer, companheiro
+
+**Marco** (`Milestone`):
+Uma recompensa única que a conta ou um Tamer libera ao chegar a um nível, resgatada à mão.
+_Evite_: conquista, achievement, prêmio
+
+**Trilha** (`track`):
+A sequência de marcos da conta, ou a de um Tamer.
+_Evite_: passe, battle pass, caminho
 
 ## Digimon
 
@@ -64,8 +76,8 @@ Uma cópia de uma espécie que pertence a uma conta, com nível, experiência e 
 _Evite_: unidade, monstro, pet, parceiro (é o par canônico de um Tamer)
 
 **Linha** (`Line`):
-A família de evolução que começa num Rookie e leva o nome dele. Ovos e Data são de uma linha.
-_Evite_: árvore, família, cadeia
+A família de evolução que começa num Rookie e leva o nome dele. Ovos e DNA são de uma linha.
+_Evite_: árvore, cadeia, família (no GDD, família é a da energia)
 
 **Estágio** (`Stage`):
 Rookie, Champion ou Ultimate.
@@ -75,9 +87,18 @@ _Evite_: nível (é outro), forma, tier
 Todos os Digimon de uma conta.
 _Evite_: inventário, box, roster
 
+**Favorito** (`favorite`):
+A marca que protege um Digimon ou um ovo de ser descartado.
+_Evite_: fixado, travado
+
 **Equipe** (`Team`):
-Até três Digimon, em slots, que lutam e ganham experiência.
+Até três Digimon, em slots e em formas diferentes, que lutam e ganham experiência.
 _Evite_: formação, party, time
+
+**Equipe salva** (`Preset`):
+Uma equipe guardada com a ordem de skills, o Tamer e a poção automática, para pôr em jogo de uma vez.
+O GDD a chama de preset.
+_Evite_: loadout, deck
 
 **Slot** (`slot`):
 Uma das três posições da equipe. O slot 1 é a linha de frente.
@@ -110,7 +131,7 @@ O total de pontos de atributo de um Digimon, repartido pela distribuição da fi
 _Evite_: pool, total de stats
 
 **Tamanho** (`size`):
-De 80 a 180, sorteado na chocagem e fixo depois. Multiplica os quatro atributos e a escala do sprite.
+De 80 a 180, sorteado na eclosão e fixo depois. Multiplica os quatro atributos e a escala do sprite.
 _Evite_: qualidade, porcentagem, IV
 
 **Qualidade**:
@@ -136,33 +157,38 @@ O nível de um ovo, de +0 a +10, que eleva o limite inferior da faixa. Também a
 nível.
 _Evite_: refino, melhoria, nível (é do Digimon)
 
-**Destruição** (`destroyed`):
+**Quebra** (`destroyed`):
 O resultado de aprimoramento que perde o ovo.
-_Evite_: quebra
+_Evite_: destruição
 
 **Proteção** (`protection`):
-O item que troca uma destruição por uma descida de um nível de aprimoramento.
+O item que troca uma quebra por uma descida de um nível de aprimoramento.
 _Evite_: seguro, amuleto
 
-**Item de aprimoramento** (`upgradeItem`):
-O item gasto em cada tentativa de aprimoramento. Serve só para ovos da sua linha.
-_Evite_: material, pedra
+**DNA** (`dna`):
+O recurso de uma linha, ganho ao vencer Digimon dela. Vira ovo ou energia.
+_Evite_: Data (o nome até a 0.40), dados (são os JSON de referência), pontos
 
-**Data** (`lineData`):
-Pontos de uma linha, ganhos ao vencer Digimon dela. Presos à conta.
-_Evite_: dados (são os JSON de referência), energia de ovo, pontos
+**Energia** (`energy`):
+O recurso feito de DNA que paga cada tentativa de aprimoramento.
+_Evite_: material, item de aprimoramento, mana (é da batalha)
 
-**Troca de Data** (`exchange`):
-Gastar Data de uma linha por um ovo ou um item de aprimoramento dela.
-_Evite_: compra (é com bits), resgate, troca sozinha (parece troca entre jogadores)
+**Conversão** (`convertDna`):
+Gastar DNA de uma linha num ovo dela, com bits, ou em energia.
+_Evite_: troca (parece troca entre jogadores), compra (é com bits), resgate
+
+**Reciclagem** (`recycle`):
+Desfazer ovos em energia, pela grade.
+_Evite_: venda, descarte, sacrifício
 
 **Incubadora** (`Incubator`):
 O lugar onde um ovo choca. Uma conta começa com uma.
 _Evite_: chocadeira, ninho
 
-**Chocagem** (`hatching`):
-O tempo de um ovo na incubadora. Termina com o sorteio do tamanho e o nascimento do Digimon.
-_Evite_: incubação, eclosão
+**Incubação** (`hatch`):
+O tempo de um ovo na incubadora. Termina na eclosão, com o sorteio do tamanho e o nascimento do
+Digimon.
+_Evite_: chocagem
 
 ## Evolução e fusão
 
@@ -170,9 +196,9 @@ _Evite_: incubação, eclosão
 A troca permanente da espécie de um Digimon pela seguinte da linha, mantendo nível e tamanho.
 _Evite_: digievolução, digivolve, upgrade
 
-**Chip** (`chip`):
-O item exigido e gasto numa evolução.
-_Evite_: evoluter, cartão
+**Chip evolutivo** (`chip`):
+O item exigido e gasto numa evolução, por enquanto um só para todas.
+_Evite_: evoluter, cartão, chip de elemento
 
 **Fusão** (`fuse`):
 Dois Digimon Champion de uma receita viram um Ultimate.
@@ -189,32 +215,41 @@ Um conjunto de mapas com um Hub, como a Ilha File.
 _Evite_: região (nos dados, é um conjunto de áreas), zona
 
 **Hub** (`hub`):
-O lugar sem combate de uma área, onde a equipe se cura e o jogador compra poções.
+O lugar sem combate de uma área, onde a equipe se cura.
 _Evite_: cidade, base, área inicial
 
 **Mapa** (`Map`):
-Um lugar de farm de uma área, com os seus inimigos e, nos três primeiros, um chefe.
+Um lugar de farm de uma área, com os seus inimigos e o seu chefe.
 _Evite_: fase, zona, bioma (é o cenário)
+
+**Desafio** (`challenge`):
+O mapa de recursos, que rende chips e proteções e cujo chefe vem em dupla.
+_Evite_: dungeon, raid, hunt
 
 **Farm** (`Farm`):
 A equipe lutando sem parar num mapa, com o jogador presente ou não.
 _Evite_: expedição, caça, hunt, grind
+
+**Farm offline** (`offline`):
+O farm de quando o jogador não está: rende metade, não tem chefe e gasta a cota offline.
+_Evite_: AFK, idle (é o gênero)
+
+**Cota offline** (`OFFLINE_QUOTA_MS`):
+As horas de farm offline que uma conta tem por dia do servidor.
+_Evite_: limite offline, energia, stamina
 
 **Batalha** (`Battle`):
 Um confronto da equipe contra os inimigos, do início até um lado cair.
 _Evite_: luta, combate (é o sistema), round
 
 **Chefe** (`Boss`):
-O Champion de um mapa, enfrentado numa batalha com skills que o jogador inicia.
-_Evite_: boss, chefão
+O inimigo de um mapa que aparece no meio do farm online numa batalha com skills: um Champion, ou dois
+no desafio.
+_Evite_: boss, chefão, hunt (o GDD usa para o encontro)
 
 **Acerto** (`Settlement`):
 O cálculo, feito pelo servidor, de tudo o que o farm rendeu desde o último acerto.
 _Evite_: coleta, claim, sincronização, tick
-
-**Limite offline** (`offlineCap`):
-O máximo de tempo de farm que um acerto conta.
-_Evite_: teto AFK, limite de idle
 
 **Registro de batalha** (`BattleLog`):
 A sequência de acontecimentos de uma batalha no tempo.
@@ -229,31 +264,56 @@ A ação automática que cada Digimon repete no intervalo da sua ficha.
 _Evite_: auto-ataque, golpe normal
 
 **Skill** (`Skill`):
-A ação especial de uma espécie, com um efeito único. No MVP, só nas batalhas de chefe.
+A ação especial de uma espécie: um efeito no Rookie, um ou mais a partir de Champion. Só nas
+batalhas de chefe; o farm comum usa só básicos.
 _Evite_: habilidade, golpe, técnica
 
 **Efeito** (`Effect`):
 O que uma skill faz, numa de sete categorias: dano, cura, escudo, buff, debuff, controle ou DoT.
 _Evite_: status, condição
 
+**Seletor** (`target`):
+Quem um efeito atinge: o primeiro inimigo vivo, todos, a prioridade de campo, o menor EHP, o inimigo
+em cast, ou, entre aliados, o primeiro, todos, o executor e o de menor % de HP.
+_Evite_: mira, foco
+
+**EHP** (`effectiveHp`):
+O dano bruto que um executor precisa para derrubar um alvo: HP e escudo restantes, divididos pelo que
+DEF, afinidade e modificadores deixam passar.
+_Evite_: vida efetiva, HP real
+
+**ELN** (`eln`, `Scaled`):
+Como o SKI escala um efeito limitado (duração ou intensidade de buff, debuff, controle e DoT): o
+valor de referência no SKI de referência (K0) da forma, linear até 1,8 vez a referência e com teto
+suave abaixo do dobro. Dano, cura e escudo não usam ELN: são lineares no SKI.
+_Evite_: curva, hipérbole
+
 **Barra de energia** (`energy`):
 A barra da equipe que enche com os básicos e, cheia, dispara a sequência de skills.
 _Evite_: mana, fúria, gauge
 
 **Sequência de skills** (`skillSequence`):
-As skills dos slots 1, 2 e 3, uma depois da outra, quando a barra enche.
+As skills da equipe, uma depois da outra, na ordem de skills, quando a barra enche.
 _Evite_: combo, rotação
 
+**Ordem de skills** (`skillOrder`):
+A ordem em que as skills da equipe saem, outra permutação dos mesmos Digimon, independente dos slots.
+_Evite_: ordem de ataque, prioridade
+
 **Poção** (`potion`):
-O item que cura um Digimon entre as batalhas do farm.
+O item que cura um Digimon entre as batalhas do farm: pequena, média, grande, superior ou suprema.
 _Evite_: cura, recover
+
+**Poção automática** (`autoPotion`):
+A poção que a equipe inteira bebe sozinha abaixo do limiar escolhido.
+_Evite_: auto pot, cura automática
 
 **Bits** (`bits`):
 A moeda do jogo.
 _Evite_: ouro, gold, moeda
 
 **Drop** (`Drop`):
-Um item que cai numa vitória do mapa de recursos: chip ou proteção.
+O que pode cair numa vitória: DNA nos mapas de farm, chip ou proteção no desafio.
 _Evite_: loot, recompensa
 
 ## Alfa 2

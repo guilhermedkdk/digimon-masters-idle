@@ -1,27 +1,39 @@
+import { randomUUID } from 'node:crypto'
 import {
   type Digimon,
   type Farm,
   type FarmMember,
+  formConflicts,
+  hatch,
   maxHp,
+  OFFLINE_QUOTA_MS,
+  ONLINE_GRACE_MS,
   openMaps,
-  SECOND_TAMER_LEVEL,
+  POTIONS,
+  type PotionKind,
   type SpeciesDef,
+  START_BITS,
+  START_POTIONS,
+  STARTER_ORIGIN,
+  serverDay,
   settleFarm,
   type World,
 } from '@dmi/game'
 import type { DigimonView, GameState, SinceLastVisit } from '@dmi/protocol'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
   accounts,
   bossWins,
   digimon,
+  dna,
   eggs,
   farms,
   identities,
   incubations,
   inventory,
-  lineData,
+  milestoneClaims,
+  presets,
   tamers,
 } from '../db/schema'
 import { HttpError } from '../http'
@@ -30,12 +42,15 @@ type DigimonRow = typeof digimon.$inferSelect
 
 export const NOTHING_NEW: SinceLastVisit = {
   victories: 0,
+  bossVictories: 0,
   defeated: false,
   bits: 0,
-  data: {},
+  dna: {},
   chips: {},
   protections: 0,
   potionsUsed: 0,
+  offlineMs: 0,
+  hatched: [],
 }
 
 export function speciesOf(world: World, id: string): SpeciesDef {
@@ -81,16 +96,19 @@ export async function itemCount(tx: Database, accountId: string, item: string): 
   return row?.quantity ?? 0
 }
 
-export async function addData(tx: Database, accountId: string, line: string, amount: number) {
+export async function addDna(tx: Database, accountId: string, line: string, amount: number) {
   if (amount === 0) return
   await tx
-    .insert(lineData)
+    .insert(dna)
     .values({ accountId, line, amount: Math.max(0, amount) })
     .onConflictDoUpdate({
-      target: [lineData.accountId, lineData.line],
-      set: { amount: sql`greatest(0, ${lineData.amount} + ${amount})` },
+      target: [dna.accountId, dna.line],
+      set: { amount: sql`greatest(0, ${dna.amount} + ${amount})` },
     })
 }
+
+/** The inventory item of a potion kind. */
+export const potionItem = (kind: PotionKind) => `potion:${kind}`
 
 export async function addBits(tx: Database, accountId: string, amount: number) {
   if (amount === 0) return
@@ -100,22 +118,29 @@ export async function addBits(tx: Database, accountId: string, amount: number) {
     .where(eq(accounts.id, accountId))
 }
 
-/** The other Tamers of the starter group open once the active one reaches the level. */
-export async function unlockGroupTamers(tx: Database, accountId: string, world: World) {
-  const [account] = await tx.select().from(accounts).where(eq(accounts.id, accountId))
-  if (!account) return
-  const [active] = await tx
+// An egg whose time has come hatches by itself into the collection, off the team (INV12). The
+// size is drawn here, with a seed nobody saw before (docs/DECISIONS.md).
+async function hatchReady(tx: Database, accountId: string, now: number): Promise<string[]> {
+  const [ready] = await tx
     .select()
-    .from(tamers)
-    .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, account.activeTamer)))
-  const group = world.starterGroups.find(({ id }) => id === account.starterGroup)
-  if (!active || !group || active.level < SECOND_TAMER_LEVEL) return
-  if (!group.tamers.includes(account.activeTamer)) return
-  await tx
-    .insert(tamers)
-    .values(group.tamers.map((tamer) => ({ accountId, tamer })))
-    .onConflictDoNothing()
+    .from(incubations)
+    .where(and(eq(incubations.accountId, accountId), lte(incubations.readyAt, now)))
+  if (!ready) return []
+  const born = hatch({ egg: ready, seed: randomUUID() })
+  await tx.delete(incubations).where(eq(incubations.accountId, accountId))
+  await tx.insert(digimon).values({
+    accountId,
+    species: born.species,
+    level: born.level,
+    xp: born.xp,
+    size: born.size,
+    originGrade: ready.grade,
+    originUpgrade: ready.upgrade,
+  })
+  return [born.species]
 }
+
+const SLOTS = [1, 2, 3] as const
 
 function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
   const [first, second, third] = members
@@ -137,6 +162,7 @@ export async function settleAccount(
 ): Promise<SinceLastVisit> {
   const [row] = await tx.select().from(farms).where(eq(farms.accountId, accountId)).for('update')
   if (!row) throw new Error(`account ${accountId} has no farm`)
+  const hatched = await hatchReady(tx, accountId, now)
   const [account] = await tx.select().from(accounts).where(eq(accounts.id, accountId))
   const [tamer] = account
     ? await tx
@@ -145,6 +171,8 @@ export async function settleAccount(
         .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, account.activeTamer)))
     : []
   if (!account || !tamer) throw new Error(`account ${accountId} has no active Tamer`)
+  // This request is the player showing up; the farm was online until a while after the last one.
+  await tx.update(accounts).set({ lastSeenAt: now }).where(eq(accounts.id, accountId))
 
   const rows = row.team.length
     ? await tx
@@ -152,6 +180,23 @@ export async function settleAccount(
         .from(digimon)
         .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, row.team)))
     : []
+  // A team saved before INV7 may repeat a form: the same tie-break as after an evolution applies.
+  const repeated = formConflicts(
+    row.team
+      .flatMap((id) => rows.filter((each) => each.id === id))
+      .map((each) => ({
+        ...toDigimon(each),
+        id: each.id,
+      })),
+  )
+  if (repeated.length) {
+    row.team = row.team.filter((id) => !repeated.includes(id))
+    row.skillOrder = row.skillOrder.filter((id) => !repeated.includes(id))
+    await tx
+      .update(farms)
+      .set({ team: row.team, skillOrder: row.skillOrder })
+      .where(eq(farms.accountId, accountId))
+  }
   const members = row.team.flatMap((id) => rows.filter((each) => each.id === id))
   const team = toFarmTeam(
     members.map((each) => ({ digimon: toDigimon(each), hp: each.hp ?? fullHp(world, each) })),
@@ -159,22 +204,32 @@ export async function settleAccount(
   if (!team) {
     await tx
       .update(farms)
-      .set({ status: 'stopped', settledAt: now })
+      .set({ status: 'stopped', settledAt: now, nextBossAt: null })
       .where(eq(farms.accountId, accountId))
-    return NOTHING_NEW
+    return { ...NOTHING_NEW, hatched }
   }
+  const skillOrder = row.skillOrder.flatMap((id) => {
+    const slot = SLOTS[members.findIndex((member) => member.id === id)]
+    return slot ? [slot] : []
+  })
 
-  const potions = await itemCount(tx, accountId, 'potion')
+  const stock = await itemCount(tx, accountId, potionItem(account.potion))
   const result = settleFarm({
     farm: {
       map: row.map,
       team,
+      skillOrder,
       tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
-      potions,
+      account: { level: account.level, xp: account.xp },
+      potion: { kind: account.potion, stock },
+      autoPotion: account.autoPotion,
       potionThreshold: account.potionThreshold / 100,
       lastSettledAt: row.settledAt,
+      onlineUntil: (account.lastSeenAt ?? row.settledAt) + ONLINE_GRACE_MS,
+      offline: { day: row.offlineDay, usedMs: row.offlineUsedMs },
       nextBattleAt: row.nextBattleAt,
       battleIndex: row.battleIndex,
+      nextBossAt: row.nextBossAt,
       status: row.status,
     },
     now,
@@ -200,26 +255,41 @@ export async function settleAccount(
     .set({ level: result.farm.tamer.level, xp: result.farm.tamer.xp })
     .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, tamer.tamer)))
   await tx
+    .update(accounts)
+    .set({ level: result.farm.account.level, xp: result.farm.account.xp })
+    .where(eq(accounts.id, accountId))
+  await tx
     .update(farms)
     .set({
       status: result.farm.status,
       settledAt: result.farm.lastSettledAt,
       nextBattleAt: result.farm.nextBattleAt,
       battleIndex: result.farm.battleIndex,
+      nextBossAt: result.farm.nextBossAt,
+      offlineDay: result.farm.offline.day,
+      offlineUsedMs: result.farm.offline.usedMs,
     })
     .where(eq(farms.accountId, accountId))
+  // The first win opens the maps behind this boss; later ones only move its date.
+  if (result.bossVictories > 0) {
+    await tx
+      .insert(bossWins)
+      .values({ accountId, map: row.map, lastWinAt: now })
+      .onConflictDoUpdate({
+        target: [bossWins.accountId, bossWins.map],
+        set: { lastWinAt: now },
+      })
+  }
 
-  await addItem(tx, accountId, 'potion', -result.potionsUsed)
+  await addItem(tx, accountId, potionItem(account.potion), -result.potionsUsed)
   await addItem(tx, accountId, 'protection', result.protections)
   for (const [chip, count] of Object.entries(result.chips))
     await addItem(tx, accountId, `chip:${chip}`, count)
-  for (const [line, amount] of Object.entries(result.data))
-    await addData(tx, accountId, line, amount)
+  for (const [line, amount] of Object.entries(result.dna)) await addDna(tx, accountId, line, amount)
   await addBits(tx, accountId, result.bits)
-  await unlockGroupTamers(tx, accountId, world)
 
-  const { victories, defeated, bits, data, chips, protections, potionsUsed } = result
-  return { victories, defeated, bits, data, chips, protections, potionsUsed }
+  const { farm: _, ...report } = result
+  return { ...report, hatched }
 }
 
 /** Everything the client shows, read after the request's own work. */
@@ -254,8 +324,17 @@ export async function readState(
     .from(incubations)
     .where(eq(incubations.accountId, accountId))
   const items = await tx.select().from(inventory).where(eq(inventory.accountId, accountId))
-  const data = await tx.select().from(lineData).where(eq(lineData.accountId, accountId))
+  const dnaRows = await tx.select().from(dna).where(eq(dna.accountId, accountId))
   const wins = await tx.select().from(bossWins).where(eq(bossWins.accountId, accountId))
+  const claims = await tx
+    .select()
+    .from(milestoneClaims)
+    .where(eq(milestoneClaims.accountId, accountId))
+  const presetRows = await tx
+    .select()
+    .from(presets)
+    .where(eq(presets.accountId, accountId))
+    .orderBy(asc(presets.seq))
 
   const countsWith = (prefix: string) =>
     Object.fromEntries(
@@ -264,21 +343,40 @@ export async function readState(
         .map(({ item, quantity }) => [item.slice(prefix.length), quantity]),
     )
   const highestTamerLevel = Math.max(1, ...tamerRows.map(({ level }) => level))
+  const count = (item: string) => items.find((each) => each.item === item)?.quantity ?? 0
+  const claimed = (track: string) =>
+    claims.filter((each) => each.track === track).map(({ level }) => level)
 
   return {
     now,
     account: {
       nickname: account.nickname,
+      level: account.level,
+      xp: account.xp,
       bits: account.bits,
       activeTamer: account.activeTamer,
+      potion: account.potion,
       potionThreshold: account.potionThreshold,
+      autoPotion: account.autoPotion,
     },
     tamers: tamerRows.map(({ tamer, level, xp }) => ({ id: tamer, level, xp })),
     digimon: digimonRows.map((row): DigimonView => {
       const full = fullHp(world, row)
-      return { id: row.id, ...toDigimon(row), hp: row.hp ?? full, maxHp: full }
+      return {
+        id: row.id,
+        ...toDigimon(row),
+        hp: row.hp ?? full,
+        maxHp: full,
+        favorite: row.favorite,
+      }
     }),
-    eggs: eggRows.map(({ id, line, grade, upgrade }) => ({ id, line, grade, upgrade })),
+    eggs: eggRows.map(({ id, line, grade, upgrade, favorite }) => ({
+      id,
+      line,
+      grade,
+      upgrade,
+      favorite,
+    })),
     incubator: incubation
       ? {
           line: incubation.line,
@@ -289,21 +387,29 @@ export async function readState(
         }
       : null,
     inventory: {
-      potions: items.find(({ item }) => item === 'potion')?.quantity ?? 0,
-      protections: items.find(({ item }) => item === 'protection')?.quantity ?? 0,
+      potions: Object.fromEntries(
+        (Object.keys(POTIONS) as PotionKind[]).map((kind) => [kind, count(potionItem(kind))]),
+      ) as Record<PotionKind, number>,
+      protections: count('protection'),
       chips: countsWith('chip:'),
-      upgradeItems: countsWith('upgrade:'),
+      energy: count('energy'),
     },
-    data: Object.fromEntries(
-      data.filter(({ amount }) => amount > 0).map(({ line, amount }) => [line, amount]),
+    dna: Object.fromEntries(
+      dnaRows.filter(({ amount }) => amount > 0).map(({ line, amount }) => [line, amount]),
     ),
     farm: {
       id: farm.id,
       map: farm.map,
       team: farm.team,
+      skillOrder: farm.skillOrder,
       status: farm.status,
       nextBattleAt: farm.nextBattleAt,
       battleIndex: farm.battleIndex,
+      nextBossAt: farm.nextBossAt,
+    },
+    offline: {
+      usedMs: farm.offlineDay === serverDay(now) ? farm.offlineUsedMs : 0,
+      quotaMs: OFFLINE_QUOTA_MS,
     },
     maps: openMaps({
       maps: world.maps,
@@ -311,13 +417,30 @@ export async function readState(
       tamerLevel: highestTamerLevel,
     }),
     bosses: Object.fromEntries(wins.map(({ map, lastWinAt }) => [map, lastWinAt])),
+    milestones: {
+      account: claimed('account'),
+      tamers: Object.fromEntries(tamerRows.map(({ tamer }) => [tamer, claimed(tamer)])),
+    },
+    presets: presetRows.map(
+      ({ id, name, team, skillOrder, tamer, potion, potionThreshold, autoPotion }) => ({
+        id,
+        name,
+        team,
+        skillOrder,
+        tamer,
+        potion,
+        potionThreshold,
+        autoPotion,
+      }),
+    ),
     sinceLastVisit,
   }
 }
 
 /**
- * A new account from a pending signup: the chosen starter group and Tamer, and a farm already
- * running in the first map.
+ * A new account from a pending signup: the chosen starter group and Tamer active, the other
+ * Tamers too in the alpha, the starting bits and potions, and a farm already running in the first
+ * map.
  */
 export async function createAccount(
   tx: Database,
@@ -338,7 +461,13 @@ export async function createAccount(
 
   const [account] = await tx
     .insert(accounts)
-    .values({ nickname: input.nickname, starterGroup: group.id, activeTamer: input.tamer })
+    .values({
+      nickname: input.nickname,
+      starterGroup: group.id,
+      activeTamer: input.tamer,
+      bits: START_BITS,
+      lastSeenAt: now,
+    })
     .returning({ id: accounts.id })
   if (!account) throw new Error('account insert returned nothing')
   await tx.insert(identities).values({
@@ -346,7 +475,12 @@ export async function createAccount(
     providerUserId: input.providerUserId,
     accountId: account.id,
   })
-  await tx.insert(tamers).values({ accountId: account.id, tamer: input.tamer })
+  // The alpha opens every Tamer from the start (PROG10; the responsible's decision). At launch the
+  // account gets only the chosen one.
+  await tx
+    .insert(tamers)
+    .values(Object.keys(world.tamers).map((tamer) => ({ accountId: account.id, tamer })))
+  await addItem(tx, account.id, potionItem('small'), START_POTIONS)
   const starters = await tx
     .insert(digimon)
     .values(
@@ -355,6 +489,8 @@ export async function createAccount(
         species,
         level: group.level,
         size: 100,
+        originGrade: STARTER_ORIGIN.grade,
+        originUpgrade: STARTER_ORIGIN.upgrade,
       })),
     )
     .returning({ id: digimon.id })
@@ -362,6 +498,7 @@ export async function createAccount(
     accountId: account.id,
     map: firstMap.id,
     team: starters.map(({ id }) => id),
+    skillOrder: starters.map(({ id }) => id),
     status: 'farming',
     settledAt: now,
     nextBattleAt: now,

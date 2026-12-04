@@ -1,6 +1,7 @@
-import type { GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
+import type { EvolveResponse, GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { accounts, digimon, eggs, inventory, lineData } from '../src/db/schema'
+import { accounts, digimon, dna, eggs, farms, inventory, tamers } from '../src/db/schema'
 import { type Browser, newPlayer, startServer, type TestServer } from './harness'
 
 let server: TestServer
@@ -24,90 +25,105 @@ afterEach(async () => {
 const state = async (method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, body?: object) =>
   (await browser.request(method, url, body)).json<GameState>()
 
-test('Data of a line buys an egg of that line or an upgrade item', async () => {
-  const broke = await browser.request('POST', '/api/exchange', { line: 'agumon', reward: 'egg' })
-  expect(broke.json()).toEqual({ error: 'not-enough-data' })
+const addEggs = (values: { grade: 'D' | 'B' | 'A'; upgrade?: number }[]) =>
+  server.db
+    .insert(eggs)
+    .values(values.map((each) => ({ accountId, line: 'agumon', ...each })))
+    .returning({ id: eggs.id })
 
-  await server.db.insert(lineData).values({ accountId, line: 'agumon', amount: 250 })
-  const egg = await state('POST', '/api/exchange', { line: 'agumon', reward: 'egg' })
+test('DNA buys an egg of its line with bits, or turns into energy', async () => {
+  // GDD AQ-O1, AQ-O2, ECO11 and ECO12; a new account holds 1,000 bits (ECO27).
+  const broke = await browser.request('POST', '/api/conversion', { line: 'agumon', reward: 'egg' })
+  expect(broke.json()).toEqual({ error: 'not-enough-dna' })
+
+  await server.db.insert(dna).values({ accountId, line: 'agumon', amount: 250 })
+  const egg = await state('POST', '/api/conversion', { line: 'agumon', reward: 'egg' })
   expect(egg.eggs).toEqual([expect.objectContaining({ line: 'agumon', upgrade: 0 })])
-  expect(egg.data).toEqual({ agumon: 150 })
+  expect(egg.dna).toEqual({ agumon: 150 })
+  expect(egg.account.bits).toBe(0)
 
-  const item = await state('POST', '/api/exchange', { line: 'agumon', reward: 'upgradeItem' })
-  expect(item.inventory.upgradeItems).toEqual({ agumon: 1 })
-  expect(item.data).toEqual({ agumon: 50 })
+  const noBits = await browser.request('POST', '/api/conversion', { line: 'agumon', reward: 'egg' })
+  expect(noBits.json()).toEqual({ error: 'not-enough-bits' })
+
+  const energy = await state('POST', '/api/conversion', {
+    line: 'agumon',
+    reward: 'energy',
+    quantity: 50,
+  })
+  expect(energy.dna).toEqual({ agumon: 100 })
+  expect(energy.inventory.energy).toBe(50)
 })
 
-test('an upgrade spends the line item, and protection must be in stock to ask for it', async () => {
-  const [egg] = await server.db
-    .insert(eggs)
-    .values({ accountId, line: 'agumon', grade: 'D' })
-    .returning({ id: eggs.id })
+test('a full egg inventory refuses an egg before spending anything', async () => {
+  // GDD INV2 and INV17: 100 eggs outside the incubator.
+  await addEggs(Array.from({ length: 100 }, () => ({ grade: 'D' as const })))
+  await server.db.insert(dna).values({ accountId, line: 'agumon', amount: 100 })
+
+  const full = await browser.request('POST', '/api/conversion', { line: 'agumon', reward: 'egg' })
+  expect(full.json()).toEqual({ error: 'egg-limit' })
+  expect((await state('GET', '/api/me')).dna).toEqual({ agumon: 100 })
+})
+
+test('an upgrade spends the energy of its step, and protection must be in stock', async () => {
+  const [egg] = await addEggs([{ grade: 'D' }])
   if (!egg) throw new Error('no egg')
 
-  const noItem = await browser.request('POST', `/api/eggs/${egg.id}/upgrade`, { protect: false })
-  expect(noItem.json()).toEqual({ error: 'no-upgrade-item' })
+  const noEnergy = await browser.request('POST', `/api/eggs/${egg.id}/upgrade`, { protect: false })
+  expect(noEnergy.json()).toEqual({ error: 'not-enough-energy' })
 
-  await server.db.insert(inventory).values({ accountId, item: 'upgrade:agumon', quantity: 1 })
+  await server.db.insert(inventory).values({ accountId, item: 'energy', quantity: 10 })
   const noProtection = await browser.request('POST', `/api/eggs/${egg.id}/upgrade`, {
     protect: true,
   })
   expect(noProtection.json()).toEqual({ error: 'no-protection' })
 
+  // Toward +1 always works and costs 10 (AQ-O4).
   const tried = (
     await browser.request('POST', `/api/eggs/${egg.id}/upgrade`, { protect: false })
   ).json<UpgradeResponse>()
-  // Up to +4 nothing breaks: the egg is at +1 or still at +0.
-  expect(['success', 'failure']).toContain(tried.result.outcome)
-  expect(tried.state.eggs[0]?.upgrade).toBe(tried.result.outcome === 'success' ? 1 : 0)
-  expect(tried.state.inventory.upgradeItems).toEqual({})
+  expect(tried.result.outcome).toBe('success')
+  expect(tried.state.eggs[0]?.upgrade).toBe(1)
+  expect(tried.state.inventory.energy).toBe(0)
 })
 
-test('the incubator hatches after the grade time, with a size from the egg range', async () => {
-  const [egg] = await server.db
-    .insert(eggs)
-    .values({ accountId, line: 'gabumon', grade: 'D' })
-    .returning({ id: eggs.id })
+test('recycled eggs give energy by grade, and a favorite stays out of it', async () => {
+  // GDD INV3, INV4 and INV8: D +2 gives 10 and B gives 30, whatever the upgrade.
+  const [d, b] = await addEggs([{ grade: 'D', upgrade: 2 }, { grade: 'B' }])
+  if (!d || !b) throw new Error('no eggs')
+  await state('PUT', `/api/eggs/${b.id}/favorite`, { favorite: true })
+
+  const kept = await browser.request('POST', '/api/eggs/recycle', { eggs: [d.id, b.id] })
+  expect(kept.json()).toEqual({ error: 'favorite' })
+
+  await state('PUT', `/api/eggs/${b.id}/favorite`, { favorite: false })
+  const recycled = await state('POST', '/api/eggs/recycle', { eggs: [d.id, b.id] })
+  expect(recycled.eggs).toEqual([])
+  expect(recycled.inventory.energy).toBe(40)
+})
+
+test('an egg in the incubator hatches by itself after its grade time', async () => {
+  // GDD INV10 to INV12: D takes 30 min; the Digimon goes to the collection, off the team.
+  const [egg] = await addEggs([{ grade: 'D' }])
   if (!egg) throw new Error('no egg')
 
   const started = await state('POST', '/api/incubator', { egg: egg.id })
   expect(started.eggs).toEqual([])
-  expect(started.incubator).toMatchObject({ line: 'gabumon', readyAt: server.now() + 10 * 60_000 })
-
+  expect(started.incubator).toMatchObject({ line: 'agumon', readyAt: server.now() + 30 * 60_000 })
   const busy = await browser.request('POST', '/api/incubator', { egg: egg.id })
   expect(busy.json()).toEqual({ error: 'incubator-busy' })
-  const early = await browser.request('POST', '/api/incubator/collect')
-  expect(early.json()).toEqual({ error: 'not-ready' })
 
-  server.advance(10 * 60_000)
-  const hatched = (await browser.request('POST', '/api/incubator/collect')).json<HatchResponse>()
-  const born = hatched.state.digimon.find(({ id }) => id === hatched.result.digimon)
-  expect(born).toMatchObject({ species: 'gabumon', level: 1, origin: { grade: 'D', upgrade: 0 } })
+  server.advance(30 * 60_000)
+  const hatched = await state('GET', '/api/me')
+  const born = hatched.digimon.find(({ origin }) => origin?.grade === 'D')
+  expect(born).toMatchObject({ species: 'agumon', level: 1, origin: { grade: 'D', upgrade: 0 } })
   expect(born?.size).toBeGreaterThanOrEqual(80)
   expect(born?.size).toBeLessThanOrEqual(110)
-  expect(hatched.state.incubator).toBeNull()
+  expect(hatched.incubator).toBeNull()
+  expect(hatched.sinceLastVisit.hatched).toEqual(['agumon'])
+  expect(hatched.farm.team).not.toContain(born?.id)
 })
 
-test('cancelling the incubator gives the egg back, and eggs sell for bits', async () => {
-  const [egg] = await server.db
-    .insert(eggs)
-    .values({ accountId, line: 'gabumon', grade: 'B', upgrade: 3 })
-    .returning({ id: eggs.id })
-  if (!egg) throw new Error('no egg')
-  await state('POST', '/api/incubator', { egg: egg.id })
-
-  const cancelled = await state('DELETE', '/api/incubator')
-  expect(cancelled.incubator).toBeNull()
-  const [back] = cancelled.eggs
-  expect(back).toMatchObject({ line: 'gabumon', grade: 'B', upgrade: 3 })
-
-  const sold = await state('POST', `/api/eggs/${back?.id}/sell`)
-  expect(sold.eggs).toEqual([])
-  // Provisional: 10 × (position of B + 1) = 30 bits.
-  expect(sold.account.bits).toBe(30)
-})
-
-test('evolving needs the level and the chip, and spends the chip', async () => {
+test('evolving needs the level and the chips, and spends the chips', async () => {
   const me = await state('GET', '/api/me')
   const agumon = me.digimon.find(({ species }) => species === 'agumon')
   if (!agumon) throw new Error('no agumon')
@@ -115,19 +131,22 @@ test('evolving needs the level and the chip, and spends the chip', async () => {
   const low = await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
   expect(low.json()).toEqual({ error: 'level-too-low' })
 
-  await server.db.update(digimon).set({ level: 40 })
+  await server.db.update(digimon).set({ level: 20 })
   const noChip = await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, {
     to: 'greymon',
   })
   expect(noChip.json()).toEqual({ error: 'missing-chip' })
 
-  await server.db.insert(inventory).values({ accountId, item: 'chip:chip-fire', quantity: 1 })
-  const evolved = await state('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
-  expect(evolved.digimon.find(({ id }) => id === agumon.id)).toMatchObject({
+  await server.db.insert(inventory).values({ accountId, item: 'chip:evolution', quantity: 20 })
+  const evolved = (
+    await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
+  ).json<EvolveResponse>()
+  expect(evolved.state.digimon.find(({ id }) => id === agumon.id)).toMatchObject({
     species: 'greymon',
-    level: 40,
+    level: 20,
   })
-  expect(evolved.inventory.chips).toEqual({})
+  expect(evolved.state.inventory.chips).toEqual({})
+  expect(evolved.result.removed).toEqual([])
 
   const wrong = await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, {
     to: 'garurumon',
@@ -135,7 +154,56 @@ test('evolving needs the level and the chip, and spends the chip', async () => {
   expect(wrong.json()).toEqual({ error: 'no-such-evolution' })
 })
 
+test('the team takes distinct forms, and an evolution that repeats one pushes the lower out', async () => {
+  // GDD INV7 and INV13.
+  const me = await state('GET', '/api/me')
+  const agumon = me.digimon.find(({ species }) => species === 'agumon')
+  const [greymon] = await server.db
+    .insert(digimon)
+    .values({ accountId, species: 'greymon', level: 30, size: 100 })
+    .returning({ id: digimon.id })
+  if (!agumon || !greymon) throw new Error('no team')
+
+  const team = await state('PUT', '/api/team', { digimon: [agumon.id, greymon.id] })
+  expect(team.farm.team).toEqual([agumon.id, greymon.id])
+  const [twin] = await server.db
+    .insert(digimon)
+    .values({ accountId, species: 'greymon', level: 10, size: 100 })
+    .returning({ id: digimon.id })
+  const repeated = await browser.request('PUT', '/api/team', {
+    digimon: [greymon.id, twin?.id],
+  })
+  expect(repeated.json()).toEqual({ error: 'repeated-form' })
+
+  await server.db.update(digimon).set({ level: 20 }).where(eq(digimon.id, agumon.id))
+  await server.db.insert(inventory).values({ accountId, item: 'chip:evolution', quantity: 20 })
+  const evolved = (
+    await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
+  ).json<EvolveResponse>()
+  expect(evolved.result.removed).toEqual([agumon.id])
+  expect(evolved.state.farm.team).toEqual([greymon.id])
+  expect(evolved.state.farm.skillOrder).toEqual([greymon.id])
+})
+
+test('a team saved before the rule loses its repeated form on the next request', async () => {
+  // INV7 holds for old teams too: the lower level leaves (INV13).
+  const [low, high] = await server.db
+    .insert(digimon)
+    .values([
+      { accountId, species: 'greymon', level: 21, size: 100 },
+      { accountId, species: 'greymon', level: 30, size: 100 },
+    ])
+    .returning({ id: digimon.id })
+  if (!low || !high) throw new Error('no twins')
+  await server.db.update(farms).set({ team: [low.id, high.id], skillOrder: [high.id, low.id] })
+
+  const me = await state('GET', '/api/me')
+  expect(me.farm.team).toEqual([high.id])
+  expect(me.farm.skillOrder).toEqual([high.id])
+})
+
 test('a fusion consumes both Champions out of the team and costs bits', async () => {
+  await server.db.update(accounts).set({ bits: 0 })
   const parents = await server.db
     .insert(digimon)
     .values([
@@ -163,32 +231,53 @@ test('a fusion consumes both Champions out of the team and costs bits', async ()
   expect(fused.state.account.bits).toBe(500)
 })
 
-test('a team member cannot be fused or dismissed; anyone else can be dismissed for bits', async () => {
+test('a Digimon can be a favorite, and the MVP has no way to release one', async () => {
+  // GDD INV8 and INV16.
   const me = await state('GET', '/api/me')
   const [member] = me.farm.team
-  const inTeam = await browser.request('POST', `/api/digimon/${member}/dismiss`)
-  expect(inTeam.json()).toEqual({ error: 'in-team' })
+  const marked = await state('PUT', `/api/digimon/${member}/favorite`, { favorite: true })
+  expect(marked.digimon.find(({ id }) => id === member)?.favorite).toBe(true)
 
-  const [extra] = await server.db
-    .insert(digimon)
-    .values({ accountId, species: 'patamon', level: 1, size: 100 })
-    .returning({ id: digimon.id })
-  const dismissed = await state('POST', `/api/digimon/${extra?.id}/dismiss`)
-  expect(dismissed.digimon.some(({ id }) => id === extra?.id)).toBe(false)
-  // Provisional: round(20 × G(1) × 1) = 20 bits.
-  expect(dismissed.account.bits).toBe(20)
+  const release = await browser.request('POST', `/api/digimon/${member}/dismiss`)
+  expect(release.statusCode).toBe(404)
 })
 
-test('cancelling the incubator never takes the eggs past the limit', async () => {
-  const [hatching] = await server.db
-    .insert(eggs)
-    .values({ accountId, line: 'agumon', grade: 'D' })
-    .returning({ id: eggs.id })
-  await state('POST', '/api/incubator', { egg: hatching?.id })
-  await server.db
-    .insert(eggs)
-    .values(Array.from({ length: 50 }, () => ({ accountId, line: 'agumon', grade: 'D' as const })))
+test('milestones are claimed once, by hand, when the level reaches them', async () => {
+  // GDD PROG2 to PROG6: the account's 10 gives 20 Small potions; Tai's 100 an A egg of Agumon.
+  const early = await browser.request('POST', '/api/milestones', { track: 'account', level: 10 })
+  expect(early.json()).toEqual({ error: 'milestone-closed' })
 
-  const cancel = await browser.request('DELETE', '/api/incubator')
-  expect(cancel.json()).toEqual({ error: 'egg-limit' })
+  await server.db.update(accounts).set({ level: 10 })
+  const claimed = await state('POST', '/api/milestones', { track: 'account', level: 10 })
+  expect(claimed.inventory.potions.small).toBe(40)
+  expect(claimed.milestones.account).toEqual([10])
+  const twice = await browser.request('POST', '/api/milestones', { track: 'account', level: 10 })
+  expect(twice.json()).toEqual({ error: 'milestone-closed' })
+
+  await server.db.update(tamers).set({ level: 100 }).where(eq(tamers.tamer, 'tai'))
+  const egg = await state('POST', '/api/milestones', { track: 'tai', level: 100 })
+  expect(egg.eggs).toEqual([expect.objectContaining({ line: 'agumon', grade: 'A', upgrade: 0 })])
+  expect(egg.milestones.tamers.tai).toEqual([100])
+})
+
+test('a preset saves the team and its settings and puts them back in play', async () => {
+  // GDD INV9 and INV14.
+  const me = await state('GET', '/api/me')
+  const saved = await state('POST', '/api/presets', { name: 'Farm' })
+  expect(saved.presets).toEqual([
+    expect.objectContaining({ name: 'Farm', team: me.farm.team, tamer: 'tai', potion: 'small' }),
+  ])
+
+  const [first] = me.farm.team
+  await state('PUT', '/api/team', { digimon: [first] })
+  await state('PUT', '/api/potions', { potion: 'medium', threshold: 80, auto: false })
+  const [preset] = saved.presets
+  const applied = await state('POST', `/api/presets/${preset?.id}/apply`)
+  expect(applied.farm.team).toEqual(me.farm.team)
+  expect(applied.account).toMatchObject({ potion: 'small', potionThreshold: 50, autoPotion: true })
+
+  const gone = await state('DELETE', `/api/presets/${preset?.id}`)
+  expect(gone.presets).toEqual([])
+  const [farm] = await server.db.select().from(farms)
+  expect(farm?.team).toEqual(me.farm.team)
 })

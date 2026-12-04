@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest'
-import { settleFarm } from '../src'
+import { nextFarmBattle, serverDay, settleFarm, type World } from '../src'
+import { agumon } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 
 // A level-30 Agumon (129 HP) fells a level-1 Gabumon with its first basic, at 2 s, after taking
 // one hit of 45 × (1 − 0.585) × 1.2 = 22.4 → 22. With 3 s of rest, battles end at 2, 7, 12 s…
 
-test('battles that ended since the last settlement pay Data, bits and experience', () => {
+test('battles that ended since the last settlement pay DNA, bits and experience', () => {
   const { farm: after, ...report } = settleFarm({
     farm: farm(),
     now: 10_000,
@@ -16,12 +17,14 @@ test('battles that ended since the last settlement pay Data, bits and experience
   // Two battles ended (2 s and 7 s); the third, from 10 s, has not finished.
   expect(report).toEqual({
     victories: 2,
+    bossVictories: 0,
     defeated: false,
     bits: 10,
-    data: { gabumon: 2 },
+    dna: expect.any(Object),
     chips: {},
     protections: 0,
     potionsUsed: 0,
+    offlineMs: 0,
   })
   expect(after).toMatchObject({
     nextBattleAt: 10_000,
@@ -30,7 +33,28 @@ test('battles that ended since the last settlement pay Data, bits and experience
     status: 'farming',
     team: [{ digimon: { level: 30, xp: 20 }, hp: 129 - 44 }],
     tamer: { level: 1, xp: 20 },
+    account: { level: 1, xp: 20 },
   })
+})
+
+test('the Tamer and the account earn the reward once for every Digimon standing', () => {
+  // GDD 12.46: x for each eligible Digimon, n·x for the active Tamer and for the account.
+  const { farm: after } = settleFarm({
+    farm: farm({
+      team: [
+        { digimon: digimon('agumon', 30), hp: 129 },
+        { digimon: digimon('agumon', 30), hp: 129 },
+      ],
+    }),
+    now: 10_000,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  // Two victories of 10 experience each.
+  expect(after.team.map((member) => member.digimon.xp)).toEqual([20, 20])
+  expect(after.tamer.xp).toBe(40)
+  expect(after.account.xp).toBe(40)
 })
 
 test('settling in steps gives the same result as settling once', () => {
@@ -43,17 +67,96 @@ test('settling in steps gives the same result as settling once', () => {
 })
 
 test('a potion is used between battles once HP falls under the threshold', () => {
-  // After three battles Agumon has 63 of 129 HP, under 50%; a potion heals 30% (39).
+  // After three battles Agumon has 63 of 129 HP, under 50%; a Small HP Potion heals 50 (ECO7).
   const { farm: after, potionsUsed } = settleFarm({
-    farm: farm({ potions: 5 }),
+    farm: farm({ potion: { kind: 'small', stock: 5 } }),
     now: 13_000,
     world: testWorld,
     seed: 'farm-1',
   })
 
   expect(potionsUsed).toBe(1)
-  expect(after.potions).toBe(4)
-  expect(after.team[0]?.hp).toBe(102)
+  expect(after.potion).toEqual({ kind: 'small', stock: 4 })
+  expect(after.team[0]?.hp).toBe(113)
+})
+
+test('a Digimon drinks one potion after another until it is over the threshold', () => {
+  // The responsible's decision (DEV-20): one potion every 0.5 s between battles. A level-200
+  // Agumon at 100 HP needs more than ten Small potions to pass 90%, so it drinks the whole stock
+  // in ten turns and the rest grows from 3 s to 5 s.
+  const { farm: after, potionsUsed } = settleFarm({
+    farm: farm({
+      team: [{ digimon: digimon('agumon', 200), hp: 100 }],
+      potion: { kind: 'small', stock: 10 },
+      potionThreshold: 0.9,
+    }),
+    now: 3000,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(potionsUsed).toBe(10)
+  expect(after.potion.stock).toBe(0)
+  expect(after.nextBattleAt).toBe(2000 + 5000)
+})
+
+test('a short stock is shared, one potion per Digimon each turn', () => {
+  const { farm: after } = settleFarm({
+    farm: farm({
+      team: [
+        { digimon: digimon('agumon', 200), hp: 100 },
+        { digimon: digimon('agumon', 200), hp: 100 },
+      ],
+      potion: { kind: 'small', stock: 3 },
+      potionThreshold: 0.9,
+    }),
+    now: 2500,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  // Both drink in the first turn; only the front one, which took the hits, drinks in the second.
+  expect(after.team[1]?.hp).toBe(150)
+  expect(after.potion.stock).toBe(0)
+})
+
+test('with the automatic potion off, nobody drinks', () => {
+  const { potionsUsed } = settleFarm({
+    farm: farm({ potion: { kind: 'small', stock: 5 }, autoPotion: false }),
+    now: 13_000,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(potionsUsed).toBe(0)
+})
+
+test('an impasse earns nothing and the farm goes on to the next battle', () => {
+  // Two walls with no ATK never finish each other: the battle stops at the 120 s cap.
+  const wall = { ...agumon, distribution: { hp: 0.5, atk: 0, ski: 0, def: 0.5 } }
+  const world: World = {
+    ...testWorld,
+    species: { ...testWorld.species, wall: { ...wall, line: 'wall', state: 'approved' } },
+    maps: [
+      {
+        id: 'stalemate',
+        enemies: ['wall'],
+        levels: { min: 1, max: 1 },
+        reward: 'dna',
+        boss: null,
+        unlock: { afterBossOf: null, tamerLevel: 1 },
+      },
+    ],
+  }
+  const { farm: after, ...report } = settleFarm({
+    farm: farm({ map: 'stalemate', team: [{ digimon: digimon('wall', 1), hp: 100 }] }),
+    now: 130_000,
+    world,
+    seed: 'farm-1',
+  })
+
+  expect(report).toMatchObject({ victories: 0, defeated: false, bits: 0, dna: {} })
+  expect(after).toMatchObject({ status: 'farming', battleIndex: 1, nextBattleAt: 123_000 })
 })
 
 test('a fallen Digimon stays out and earns nothing until the Hub', () => {
@@ -81,7 +184,7 @@ test('when the whole team falls, it goes back to the Hub healed and the farm sto
     seed: 'farm-1',
   })
 
-  expect(report).toMatchObject({ victories: 0, defeated: true, data: {}, bits: 0 })
+  expect(report).toMatchObject({ victories: 0, defeated: true, dna: {}, bits: 0 })
   expect(after.status).toBe('stopped')
   expect(after.team[0]?.hp).toBe(65)
 })
@@ -94,40 +197,119 @@ test('a stopped farm yields nothing', () => {
   expect(result.farm).toEqual({ ...stopped, lastSettledAt: 60_000 })
 })
 
-test('only 8 hours count, and the next battle starts at the settlement', () => {
-  // A level-200 Agumon only takes 1 damage per battle; each battle cycle takes 5 s, so battles
-  // ending by 8 h are 2 s + 5 s × k for k = 0…5759.
-  const hours = 3_600_000
-  const { farm: after, victories } = settleFarm({
-    farm: farm({ team: [{ digimon: digimon('agumon', 200), hp: 10_000 }], potions: 1_000 }),
-    now: 20 * hours,
+// A level-200 Agumon wins every battle in 2 s and drinks a Superior potion now and then; each
+// cycle takes 5 s (2 s of battle, 3 s of rest), so an hour holds 720 battles.
+const strong = () =>
+  farm({
+    team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+    potion: { kind: 'superior', stock: 1_000 },
+  })
+const hours = 3_600_000
+const dayStart = 3 * hours // provisional (DEV-17): the server day turns at 0 h in Brasília
+
+test('offline battles pay half and spend the offline quota', () => {
+  // PROG13: half of XP, bits and DNA; the halves add up inside the settlement.
+  const online = settleFarm({ farm: strong(), now: hours, world: testWorld, seed: 'farm-1' })
+  const offline = settleFarm({
+    farm: { ...strong(), onlineUntil: 0 },
+    now: hours,
     world: testWorld,
     seed: 'farm-1',
   })
 
-  expect(victories).toBe(5760)
-  expect(after.nextBattleAt).toBe(20 * hours)
-  expect(after.lastSettledAt).toBe(20 * hours)
+  expect(online).toMatchObject({ victories: 720, bits: 3600, offlineMs: 0 })
+  expect(offline).toMatchObject({ victories: 720, bits: 1800, offlineMs: hours })
+  // DNA drops on 64% of the victories (provisional, DEV-16): about 460 an hour, half offline.
+  const found = online.dna.gabumon ?? 0
+  expect(found).toBeGreaterThan(400)
+  expect(found).toBeLessThan(520)
+  expect(offline.dna.gabumon).toBe(Math.floor(found / 2))
+  expect(offline.farm.team[0]?.digimon.xp).toBe((online.farm.team[0]?.digimon.xp ?? 0) / 2)
+  expect(offline.farm.offline).toEqual({ day: serverDay(0), usedMs: hours })
 })
 
-test('the resource map drops chips and protections instead of Data', () => {
-  const { data, chips, protections } = settleFarm({
-    farm: farm({
-      map: 'cave',
-      team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-      potions: 1_000,
-    }),
+test('after six offline hours the farm waits, and the time past the quota is lost', () => {
+  // PROG14: 6 h a day. From 0 h of a server day, the farm runs 6 h and waits; the player is back
+  // at 10 h, and the next battle starts then.
+  const start = { ...strong(), onlineUntil: 0, nextBattleAt: dayStart, lastSettledAt: dayStart }
+  const {
+    farm: after,
+    victories,
+    offlineMs,
+  } = settleFarm({
+    farm: start,
+    now: dayStart + 10 * hours,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(victories).toBe(6 * 720)
+  expect(offlineMs).toBe(6 * hours)
+  expect(after.nextBattleAt).toBe(dayStart + 10 * hours)
+})
+
+test('a new server day brings a new quota, without carrying the unused one', () => {
+  // PROG18: 6 h on the first day, then 6 h more from the turn of the next day.
+  const start = { ...strong(), onlineUntil: 0, nextBattleAt: dayStart, lastSettledAt: dayStart }
+  const { victories, farm: after } = settleFarm({
+    farm: start,
+    now: dayStart + 30 * hours,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(victories).toBe(12 * 720)
+  expect(after.offline).toEqual({ day: serverDay(dayStart) + 1, usedMs: 6 * hours })
+})
+
+test('a return after many days counts only the last three days of quota', () => {
+  // Provisional (DEV-17): one settlement simulates at most three server days, so a long absence
+  // never holds the request for long.
+  const start = { ...strong(), onlineUntil: 0, nextBattleAt: dayStart, lastSettledAt: dayStart }
+  const { victories } = settleFarm({
+    farm: start,
+    now: dayStart + 10 * 24 * hours,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(victories).toBe(3 * 6 * 720)
+})
+
+test('the resource map drops chips and protections instead of DNA', () => {
+  const { dna, chips, protections } = settleFarm({
+    farm: { ...strong(), map: 'cave' },
     now: 3_600_000,
     world: testWorld,
     seed: 'farm-1',
   })
 
-  // 720 battles in an hour; provisional chances of 5% for a chip and 3% for a protection.
+  // 720 battles in an hour at the provisional chances (DEV-16): a chip in 4.6% of them, about 33,
+  // and a protection in 0.077%, about one every two hours.
   const chipCount = Object.values(chips).reduce((sum, count) => sum + count, 0)
-  expect(data).toEqual({})
+  expect(dna).toEqual({})
   expect(Object.keys(chips).every((chip) => testWorld.chips.includes(chip))).toBe(true)
-  expect(chipCount).toBeGreaterThan(20)
-  expect(chipCount).toBeLessThan(55)
-  expect(protections).toBeGreaterThan(8)
-  expect(protections).toBeLessThan(38)
+  expect(chipCount).toBeGreaterThan(18)
+  expect(chipCount).toBeLessThan(50)
+  expect(protections).toBeLessThan(5)
+})
+
+test('the next farm battle is the one the settlement will apply', () => {
+  const start = farm()
+  const next = nextFarmBattle({ farm: start, world: testWorld, seed: 'farm-1' })
+
+  expect(next).toMatchObject({
+    startsAt: 0,
+    index: 0,
+    enemies: [{ species: 'gabumon', level: 1, size: 100 }],
+    log: { outcome: 'victory', endMs: 2000 },
+  })
+  const settled = settleFarm({ farm: start, now: 2000, world: testWorld, seed: 'farm-1' })
+  expect(settled.farm.team[0]?.hp).toBe(next?.log.end.allies[0])
+})
+
+test('a stopped farm has no next battle', () => {
+  expect(
+    nextFarmBattle({ farm: farm({ status: 'stopped' }), world: testWorld, seed: 'farm-1' }),
+  ).toBeNull()
 })

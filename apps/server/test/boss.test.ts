@@ -1,6 +1,6 @@
-import type { BossResponse, GameState } from '@dmi/protocol'
+import type { GameState } from '@dmi/protocol'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { digimon, tamers } from '../src/db/schema'
+import { digimon, farms, tamers } from '../src/db/schema'
 import { type Browser, newPlayer, startServer, type TestServer } from './harness'
 
 let server: TestServer
@@ -9,57 +9,72 @@ let browser: Browser
 beforeEach(async () => {
   server = await startServer()
   browser = (await newPlayer(server, 'taichi')).browser
-  await browser.request('POST', '/api/hub')
 })
 
 afterEach(async () => {
   await server.close()
 })
 
-test('beating the forest boss pays Data, records the win and starts the cooldown', async () => {
-  await server.db.update(digimon).set({ level: 50 })
+const me = async () => (await browser.request('GET', '/api/me')).json<GameState>()
 
-  const fight = (await browser.request('POST', '/api/boss', { map: 'forest' })).json<BossResponse>()
-  expect(fight.result.victory).toBe(true)
-  // Boss mode runs the energy bar, even when the boss falls before it fills.
-  expect(fight.result.log.events.some((event) => event.kind === 'energy')).toBe(true)
+// A fixed seed, with the boss taking the battle that starts now.
+const bossNow = (map: string) =>
+  server.db.update(farms).set({
+    id: '00000000-0000-4000-8000-000000000001',
+    map,
+    nextBattleAt: server.now(),
+    nextBossAt: server.now(),
+  })
+
+test('the forest boss shows up in the farm, pays DNA and opens the next maps', async () => {
+  await server.db.update(digimon).set({ level: 50 })
+  await server.db.update(tamers).set({ level: 10 })
+  await bossNow('forest')
+  const start = server.now()
+  server.advance(60_000)
+
+  const state = await me()
+  expect(state.sinceLastVisit.bossVictories).toBe(1)
   // The forest boss is Greymon, of the Agumon line.
-  expect(fight.state.data).toEqual({ agumon: 50 })
-  expect(fight.state.bosses).toEqual({ forest: server.now() })
-  expect(fight.state.account.bits).toBeGreaterThan(0)
-
-  const again = await browser.request('POST', '/api/boss', { map: 'forest' })
-  expect(again.json()).toEqual({ error: 'boss-cooldown' })
-  server.advance(3_600_000)
-  expect((await browser.request('POST', '/api/boss', { map: 'forest' })).statusCode).toBe(200)
-})
-
-test('a lost boss battle changes nothing but the attempt', async () => {
-  const fight = (await browser.request('POST', '/api/boss', { map: 'forest' })).json<BossResponse>()
-
-  expect(fight.result.victory).toBe(false)
-  expect(fight.state.data).toEqual({})
-  expect(fight.state.bosses).toEqual({})
-})
-
-test('the next maps open with the boss down and the Tamer level reached', async () => {
-  await server.db.update(digimon).set({ level: 50 })
-  await browser.request('POST', '/api/boss', { map: 'forest' })
-  await server.db.update(tamers).set({ level: 10 })
-
-  const state = (await browser.request('GET', '/api/me')).json<GameState>()
+  expect(state.dna.agumon).toBeGreaterThanOrEqual(50)
+  expect(state.bosses).toEqual({ forest: server.now() })
   expect(state.maps).toEqual(['forest', 'wind', 'cave'])
-  const locked = await browser.request('POST', '/api/boss', { map: 'earth' })
-  expect(locked.json()).toEqual({ error: 'map-locked' })
+  expect(state.farm).toMatchObject({ status: 'farming', map: 'forest' })
+  expect(state.farm.nextBossAt).toBeGreaterThan(start)
 })
 
-test('the other Tamer of the starter group joins at level 10 of the active one', async () => {
-  await server.db.update(tamers).set({ level: 10 })
+test('losing to the boss sends the team back to the Hub', async () => {
+  // A level-5 pair cannot beat the earth boss, a level-16 Growlmon.
+  await bossNow('earth')
+  server.advance(5 * 60_000)
 
-  const state = (await browser.request('GET', '/api/me')).json<GameState>()
-  expect(state.tamers.map(({ id }) => id)).toEqual(['matt', 'tai'])
-  const switched = (await browser.request('PUT', '/api/tamer', { tamer: 'matt' })).json<GameState>()
-  expect(switched.account.activeTamer).toBe('matt')
-  const stranger = await browser.request('PUT', '/api/tamer', { tamer: 'davis' })
+  const state = await me()
+  expect(state.sinceLastVisit).toMatchObject({ bossVictories: 0, defeated: true })
+  expect(state.farm).toMatchObject({ status: 'stopped', nextBossAt: null })
+  expect(state.bosses).toEqual({})
+  expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
+})
+
+test('the boss time is drawn once from the farm and drawn again in a new map', async () => {
+  const drawn = (await me()).farm.nextBossAt
+  expect(drawn).toBeGreaterThanOrEqual(server.now())
+  expect((await me()).farm.nextBossAt).toBe(drawn)
+
+  await browser.request('POST', '/api/hub')
+  const sent = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
+  expect(sent.farm.nextBossAt).toBeNull()
+  expect((await me()).farm.nextBossAt).toBeGreaterThanOrEqual(server.now())
+})
+
+test('the alpha opens every Tamer from the start, and any of them can be active', async () => {
+  // PROG10, in the test profile the responsible chose for the alpha.
+  await browser.request('POST', '/api/hub')
+  const state = await me()
+  expect(state.tamers).toHaveLength(8)
+  const switched = (
+    await browser.request('PUT', '/api/tamer', { tamer: 'davis' })
+  ).json<GameState>()
+  expect(switched.account.activeTamer).toBe('davis')
+  const stranger = await browser.request('PUT', '/api/tamer', { tamer: 'ai' })
   expect(stranger.json()).toEqual({ error: 'tamer-not-found' })
 })

@@ -1,0 +1,384 @@
+---
+name: Digimon Masters Idle
+description: Uma mesa vista de cima, com a batalha sobre um feltro, a equipe na mão do jogador e as ferramentas espalhadas em volta.
+colors:
+  felt: "#23303f"
+  felt-deep: "#18222e"
+  felt-hi: "#2c3d50"
+  well: "rgb(0 0 0 / 0.16)"
+  raised: "#2b3a4c"
+  raised-hi: "#34485f"
+  raised-lo: "#1d2938"
+  screen: "#1f2b39"
+  rim: "rgb(255 255 255 / 0.14)"
+  rim-strong: "rgb(255 255 255 / 0.32)"
+  ink: "#f4f1e8"
+  ink-dim: "#b5bdc8"
+  stock: "#f7f4ec"
+  stock-ink: "#1d2430"
+  stock-dim: "#5d6474"
+  stock-rule: "#d9d2c0"
+  gold: "#f2c230"
+  gold-hi: "#f7d35e"
+  gold-deep: "#c99a12"
+  ink-on-gold: "#1d2430"
+  hp: "#4fd98a"
+  hp-low: "#ff5f6d"
+  xp: "#3d8bfd"
+  energy: "#f2c230"
+  danger: "#ff6b6b"
+  vaccine: "#1e6fd9"
+  data: "#2e9e4f"
+  virus: "#7b3fb5"
+  free: "#c98a1a"
+  canvas-track: "#141c26"
+  float-damage: "#d7262e"
+  floor-forest: "#3fbf6a"
+  floor-wind: "#4aa8e8"
+  floor-earth: "#d99a4a"
+  floor-cave: "#9a7ae0"
+  floor-default: "#6fa0c8"
+typography:
+  display:
+    fontFamily: "Saira Condensed, Saira, system-ui, sans-serif"
+    fontSize: "56px"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "0.06em"
+  headline:
+    fontFamily: "Saira Condensed, Saira, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "0.02em"
+  title:
+    fontFamily: "Saira Condensed, Saira, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "0.02em"
+  numeric:
+    fontFamily: "Saira Condensed, Saira, system-ui, sans-serif"
+    fontSize: "24px"
+    fontWeight: 800
+    lineHeight: 1.05
+    fontFeature: "tnum"
+  button:
+    fontFamily: "Saira Condensed, Saira, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 700
+    lineHeight: 1.4
+    letterSpacing: "0.05em"
+  label:
+    fontFamily: "Saira Condensed, Saira, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 700
+    lineHeight: 1.4
+    letterSpacing: "0.16em"
+  body:
+    fontFamily: "Saira, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.4
+  caption:
+    fontFamily: "Saira, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.4
+rounded:
+  bar: "4px"
+  badge: "6px"
+  control-sm: "10px"
+  control: "12px"
+  object: "14px"
+  surface: "16px"
+  rise: "22px"
+  pill: "999px"
+spacing:
+  space-1: "4px"
+  space-2: "8px"
+  space-3: "12px"
+  space-4: "16px"
+  space-5: "24px"
+  gutter: "20px"
+  page-inline: "32px"
+components:
+  button:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    typography: "{typography.button}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "40px"
+  button-hover:
+    backgroundColor: "{colors.raised-hi}"
+  button-primary:
+    backgroundColor: "{colors.gold}"
+    textColor: "{colors.ink-on-gold}"
+    typography: "{typography.button}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "40px"
+  button-primary-hover:
+    backgroundColor: "{colors.gold-hi}"
+  button-small:
+    rounded: "{rounded.control-sm}"
+    padding: "4px 12px"
+    height: "32px"
+  input:
+    backgroundColor: "rgb(0 0 0 / 0.25)"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control-sm}"
+    padding: "8px 12px"
+    height: "40px"
+  chip:
+    textColor: "{colors.ink-dim}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.pill}"
+    padding: "3px 10px"
+  chip-on:
+    textColor: "{colors.gold-hi}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.pill}"
+    padding: "3px 10px"
+  panel:
+    backgroundColor: "{colors.well}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.surface}"
+    padding: "14px"
+  panel-title:
+    textColor: "{colors.ink-dim}"
+    typography: "{typography.label}"
+  menu-button:
+    backgroundColor: "{colors.raised-hi}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.surface}"
+    padding: "4px"
+  member:
+    backgroundColor: "{colors.stock}"
+    textColor: "{colors.stock-ink}"
+    rounded: "{rounded.object}"
+    padding: "7px"
+    width: "190px"
+    height: "262px"
+  digimon-tile:
+    backgroundColor: "{colors.stock}"
+    textColor: "{colors.stock-ink}"
+    rounded: "{rounded.control}"
+    padding: "8px 6px"
+  resource:
+    backgroundColor: "rgb(0 0 0 / 0.25)"
+    textColor: "{colors.ink}"
+    typography: "{typography.numeric}"
+    rounded: "{rounded.pill}"
+    padding: "4px 16px 4px 4px"
+  screen:
+    backgroundColor: "{colors.screen}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.rise}"
+  grade:
+    backgroundColor: "{colors.gold}"
+    textColor: "{colors.ink-on-gold}"
+    rounded: "{rounded.badge}"
+    padding: "3px 7px"
+  bar:
+    backgroundColor: "rgb(255 255 255 / 0.1)"
+    rounded: "{rounded.bar}"
+    height: "8px"
+---
+
+# Design System: Digimon Masters Idle
+
+## Overview
+
+**Creative North Star: "A Mesa"**
+
+O jogo é uma mesa vista de cima. A batalha corre num feltro de ardósia no centro; a equipe em jogo fica na frente do jogador como três retângulos de retrato em leque, sobrepostos como uma mão; e toda ferramenta (menu, incubadora, recursos, chat) está espalhada em volta do campo. A tela nunca rola: o que o jogador abre sobe como um painel sobre a metade de baixo, e a batalha encolhe acima dele e continua rodando.
+
+A densidade é de mesa de jogo, não de formulário. O chão é escuro e quieto (feltro com um grão quase invisível); os painéis são poços escuros com um único aro fino; os objetos que representam Digimon são de papel claro, emoldurados pela cor da afinidade, e projetam sombra como coisas pousadas sobre o feltro. Os ícones de menu e de recurso são pintados e brilhantes, sobre botões elevados e arredondados. Um único dourado marca o que se pode fazer, o que acabou de ser ganho e o que foi escolhido. Uma família tipográfica, Saira, carrega tudo.
+
+O mundo substituiu o Digivice neon (ciano, magenta, moldura SVG chanfrada, fonte pixel) e não guarda nada dele. Também recusa o vocabulário de jogo de cartas: os retângulos mostram Digimon, e o jogo não é um jogo de cartas.
+
+**Key Characteristics:**
+- Feltro de ardósia com degradê radial e grão, sem grade e sem brilho neon.
+- Painéis como poços escuros e quietos com aro de 1px; objetos claros que projetam sombra suave.
+- Retângulos de Digimon em papel claro com moldura grossa na cor da afinidade, em leque.
+- Dourado só para ação principal, ganho novo, selo e marca de escolha.
+- Saira Condensed para nomes, números, rótulos e botões; Saira para texto corrido.
+- Tela sem rolagem; menus sobem por baixo enquanto a batalha segue viva acima.
+- Resultados carimbados na mesa, inclinados, que ficam até o jogador seguir.
+
+## Colors
+
+Ardósia escura em degraus tonais, papel claro para os Digimon, um dourado de ação e quatro cores de afinidade que só emolduram.
+
+### Primary
+- **Dourado de Mesa** (`gold`): botão principal (em degradê de `gold-hi` para `gold`, borda `gold-deep`), ganho da sessão no topo, selos (grade do ovo, número do slot de skill, "Em breve" do chat), ponto de aviso do menu, anel de foco, seleção de texto, `accent-color` e o miolo do checkbox marcado. Também marca o escolhido por linha ou sublinhado, nunca por preenchimento de superfície: chip ativo, aba de equipe selecionada, Tamer ativo, Digimon escolhido na coleção.
+- **Dourado Claro** (`gold-hi`): topo do degradê e hover do botão principal; texto do chip ativo e do ganho novo no registro.
+- **Dourado Fundo** (`gold-deep`): borda do botão principal e do chip ativo sobre papel.
+- **Tinta no Dourado** (`ink-on-gold`): todo texto sobre dourado.
+
+### Secondary
+As quatro afinidades. Pintam a moldura dos retângulos de Digimon, o selo de nível dentro deles e o tom do fundo do retrato (misturado a 28% com branco), e nada mais na interface.
+- **Azul Vacina** (`vaccine`): afinidade Vaccine; no canvas, o contorno do número de escudo.
+- **Verde Data** (`data`): afinidade Data; no canvas, o contorno do número de cura.
+- **Roxo Vírus** (`virus`): afinidade Virus.
+- **Âmbar Livre** (`free`): afinidade Free e o padrão de qualquer retângulo sem afinidade.
+
+### Tertiary
+Cores de estado, sempre num papel fixo.
+- **Verde Vida** (`hp`) e **Vermelho Vida Baixa** (`hp-low`): barra de HP, que fica vermelha abaixo de 30%; no canvas, o HP dos aliados (o do inimigo é `gold`). `hp-low` também tinge o carimbo de derrota.
+- **Azul Experiência** (`xp`): barra de XP do Tamer e dos Digimon.
+- **Energia** (`energy`): energia da equipe e barras de progresso (Data e incubação); mesmo valor do dourado.
+- **Perigo** (`danger`): texto e borda de erro.
+
+### Neutral
+- **Feltro** (`felt`), **Feltro Fundo** (`felt-deep`) e **Feltro Claro** (`felt-hi`): o chão. Degradê radial a partir de 45% × 40% (`felt-hi` ao centro, `felt` a 55%, `felt-deep` na borda) sob um grão de anéis brancos a 1,8%; fixo na rolagem. `felt-deep` também é o fundo da raiz e a base das sobreposições da batalha.
+- **Poço** (`well`): fundo de painel e do campo de batalha, preto a 16% sobre o feltro.
+- **Elevado** (`raised`, `raised-hi`, `raised-lo`): superfície de botão (`raised`, hover `raised-hi`) e o degradê de 160° dos botões do menu (`raised-hi` para `raised-lo`).
+- **Painel que Sobe** (`screen`): fundo sólido do painel de menu aberto.
+- **Aro** (`rim`) e **Aro Forte** (`rim-strong`): o traço de 1px de todo painel, botão, chip e linha; o forte para hover, campo de texto, checkbox e bordas tracejadas de espaço vago.
+- **Tinta** (`ink`) e **Tinta Apagada** (`ink-dim`): texto principal; rótulos, títulos de painel, texto secundário.
+- **Papel** (`stock`), **Tinta no Papel** (`stock-ink`), **Papel Apagado** (`stock-dim`) e **Régua do Papel** (`stock-rule`): o corpo claro dos retângulos de Digimon e das escolhas da criação de conta; texto, rótulo e borda sobre ele. Os trilhos e réguas internos do papel usam tons vizinhos de `stock-rule` (trilho de barra `#e2ddd0`, linha tracejada `#d4cebd`).
+
+### Canvas da batalha
+- **Trilho do Canvas** (`canvas-track`): o poço sob toda barra desenhada no PixiJS e os vãos de 1px da barra de energia segmentada.
+- **Número de Dano** (`float-damage`): contorno de 5px dos números de dano. Todo número flutuante é branco, em Saira Condensed 800 de 24px; só o contorno muda (dano, cura em `data`, escudo em `vaccine`).
+- **Pisos** (`floor-forest`, `floor-wind`, `floor-earth`, `floor-cave`, `floor-default`): o tom do campo impresso no feltro, uma elipse a 10% e outra interna a 22%, dentro de um anel branco a 16%.
+
+### Named Rules
+**The Gold Marks Rule.** O dourado só marca ação principal, ganho novo, selo e a escolha feita. No máximo um botão dourado por painel ou por linha de lista: o que faz o jogo avançar. Botão secundário nunca é dourado, e o escolhido ganha dourado no traço (aro, sublinhado, contorno), nunca na superfície inteira.
+
+**The Affinity Frame Rule.** Retângulo de Digimon é emoldurado pela cor da sua afinidade, sempre. As quatro cores de afinidade não aparecem em botão, painel ou texto da interface.
+
+**The Lit Until Seen Rule.** Ganho novo fica aceso em dourado (fundo e aro dourados no bloco de ganhos, anel interno de 1px a 60% e valor em `gold-hi` na linha do registro) até o jogador abrir o registro.
+
+## Typography
+
+**Display Font:** Saira Condensed 700 e 800 (com Saira e system-ui)
+**Body Font:** Saira 400 e 600 (com system-ui)
+
+**Character:** Uma família só, auto-hospedada por `@fontsource`. A versão condensada, pesada e em caixa alta, é a voz do jogo: nomes, números, botões e rótulos, densa o bastante para caber num leque de 190px. A Saira normal fica para as frases que o jogador lê.
+
+### Hierarchy
+- **Display** (Condensed 800, 56px, 1.1, 0.06em, maiúsculas): o carimbo de resultado sobre o campo; 28px no carimbo de desfecho do ovo.
+- **Headline** (Condensed 800, 28px, 1, maiúsculas): título do painel que sobe e nome do mapa sobre o campo (este com sombra de texto de 6px a 40%); 22px no chat, nos mapas e no celular.
+- **Title** (Condensed 800, 18px, 1, 0.02em, maiúsculas): nome de Digimon, de grupo e de Tamer em lista; 19px no retângulo da mão, 16px em abas e na coleção.
+- **Numeric** (Condensed 800, 24px, 1.05, tabular): valor de recurso, apelido do Tamer; 22px no ganho da sessão e na quantidade de item; 26px nos atributos da ficha (que perdeu o título próprio: o nome está no retângulo); 17px nos atributos do retângulo.
+- **Button** (Condensed 700, 17px, 0.05em, maiúsculas): texto de botão; 15px no pequeno, 20px nas ações Editar e Trocar e na entrada com Discord; 16px nos botões do menu.
+- **Label** (Condensed 700, 13px, 0.16em, maiúsculas): título de painel e subtítulo de seção, em `ink-dim`; 11px com 0.08 a 0.12em nos rótulos de medidor, afinidade, recurso e selo.
+- **Body** (Saira 400, 15px, 1.4): texto corrido; até 36ch na entrada, 62ch nos créditos, 24ch no aviso do chat.
+- **Caption** (Saira 600, 13px): chips, subtítulo do ganho, nome do Tamer, avisos curtos; 12px em `.small`.
+
+### Named Rules
+**The One Family Rule.** Saira Condensed para nome, número, rótulo e botão; Saira para frase. Nenhuma outra família entra, nem no canvas.
+
+**The Tabular Rule.** Todo número que muda (recursos, HP, XP, totais, atributos) usa algarismos tabulares.
+
+## Layout
+
+**Sem rolagem de página.** A mesa ocupa `100dvh` com `overflow: hidden`; só o miolo do painel que sobe rola (`overscroll-behavior: contain`).
+
+**Monitor (acima de 1280px):** grade de três colunas, 260px | flexível | 304px, com 20px de intervalo e 20px × 32px de margem. Uma barra de topo de 64px atravessa a esquerda e o centro: logo (58px de altura), ganho da sessão, recursos em pílula alinhados à direita e os links Créditos e Sair. A coluna da esquerda empilha o Tamer, o menu em duas colunas (Equipe, Ovos, Mapas, Coleção, Itens, Tamers; botões de 76 a 104px de altura conforme a altura da tela) e a incubadora, que ocupa o resto. O centro tem o campo de batalha em cima e, embaixo, uma faixa de 290px com o leque da equipe e uma coluna de 220px com Editar e Trocar. A coluna da direita, de altura total, é o chat, reservado com o selo "Em breve".
+
+**Painel que sobe:** abrir um menu troca o centro para campo de `clamp(180px, 30dvh, 264px)` em cima e o painel embaixo, que desce até a borda da janela (margem inferior negativa de 20px). O campo encolhe e continua rodando.
+
+**Até 1399px:** somem o subtítulo do ganho e os rótulos dos recursos (só ícone e valor). **Até 1279px:** a coluna do chat some e a esquerda cai para 240px.
+
+**Celular (até 1080px):** uma coluna, na ordem topo, centro, esquerda. O logo some; o topo quebra em ganho e links numa linha e os três recursos espalhados na seguinte. O centro é o campo, o leque (212px de altura) e Editar e Trocar lado a lado. Embaixo, uma faixa fixa com fundo `felt-deep` a 96%, aro superior e área segura: a incubadora em linha (slot de 44px e estado) e o menu de seis botões de 58px. O painel do Tamer some. Com um menu aberto, o campo fica em `clamp(140px, 22dvh, 200px)`.
+
+**Ritmo:** a escala `space-1` a `space-5` (4, 8, 12, 16, 24px) dentro dos painéis; 16px entre blocos de coluna e entre linhas do centro; 8 a 10px entre linhas de lista e entre botões do menu; 8px de intervalo geral no celular.
+
+## Elevation & Depth
+
+Híbrido, pela regra da mesa: o que é parte do tampo é plano, o que está pousado sobre ele projeta sombra. Painéis, campo e linhas de lista são poços sem sombra, separados do feltro só pelo tom e pelo aro de 1px. Retângulos de Digimon, botões do menu, o painel que sobe, ícones pintados e o logo projetam sombras pretas difusas, sempre com desfoque e deslocadas para baixo, como luz vinda de cima.
+
+### Shadow Vocabulary
+- **Objeto na mão** (`box-shadow: 0 14px 26px rgb(0 0 0 / 0.45)`): retângulos de Digimon no leque.
+- **Escolha erguida** (`box-shadow: 0 10px 22px rgb(0 0 0 / 0.35)`, com `translate: 0 -4px`): grupo ou Tamer escolhido na criação de conta.
+- **Botão de menu** (`box-shadow: 0 6px 12px rgb(0 0 0 / 0.3)`): botões do menu em repouso; somem no celular.
+- **Botão afundado** (`box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.35)`): o botão do menu cujo painel está aberto.
+- **Painel que sobe** (`box-shadow: 0 -12px 40px rgb(0 0 0 / 0.4)`): sombra para cima, sobre o leque que ele cobre.
+- **Ícone pintado** (`filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.3))`) e **logo** (`filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35))`).
+- **Sombra no campo** (elipse preta a 35% sob cada Digimon no canvas).
+- **Marcas de traço sem sombra:** sublinhado da aba (`inset 0 -3px 0 gold`) e anel de linha nova (`inset 0 0 0 1px rgb(242 194 48 / 0.6)`).
+
+### Named Rules
+**The Resting Object Rule.** Só projeta sombra o que está pousado sobre a mesa ou erguido dela. Poço não tem sombra; nenhuma sombra é dura, deslocada sem desfoque ou colorida.
+
+## Shapes
+
+Cantos generosos e macios em toda parte, crescendo com o tamanho: 4px nas barras, 5 a 6px em selos e checkbox, 10px em botão pequeno, campo e link do topo, 12px em botão e linha de lista, 14px nos retângulos de Digimon e nos objetos da criação de conta, 16px em painel, campo e botão do menu, 22px nos cantos de cima do painel que sobe (18px no celular), e pílula para chips e recursos. Bordas são de 1px, exceto nos objetos de papel: moldura de 6px nos retângulos da mão e da ficha (4px no celular e na coleção). Espaço vago é desenhado com borda tracejada de 2px em `rim-strong`, no leque e na incubadora. Os retângulos do leque ficam retos; só o carimbo de resultado é inclinado, em −6°.
+
+## Components
+
+### Buttons
+Peças elevadas e macias, em caixa alta condensada.
+- **Shape:** cantos de 12px, borda `rim` de 1px, altura mínima de 40px, ícone e rótulo com 8px de intervalo.
+- **Padrão:** fundo `raised`, texto `ink`; hover clareia para `raised-hi` com borda `rim-strong`; ao apertar desce 1px. Transições de 120ms ease-out.
+- **Primário:** degradê de `gold-hi` para `gold`, borda `gold-deep`, texto `ink-on-gold`; hover sólido em `gold-hi`.
+- **Pequeno:** 32px, cantos de 10px, 15px, sem quebra. **Quieto:** fundo transparente. **Desabilitado:** 40% de opacidade.
+- **Ações da mão (Editar, Trocar):** 60px de altura (44px no celular), 20px, ícone pintado à esquerda.
+- **Foco:** anel global de 2px em `gold` com 2px de afastamento.
+
+### Chips
+- **Style:** pílula transparente com aro `rim`, texto Caption em `ink-dim`; faixa de nível e estado ao lado do nome do mapa, "Na equipe", escolha de material na fusão.
+- **State:** ativo (`chip-on` ou `aria-pressed`) acende aro `gold` e texto `gold-hi`. Sobre papel, o ativo vira pílula cheia em `gold` com borda `gold-deep`.
+
+### Cards / Containers
+- **Painel (poço):** fundo `well`, aro `rim`, cantos de 16px, 14px de preenchimento, título opcional em Label `ink-dim`.
+- **Linha de lista:** placa com aro `rim`, cantos de 12px e branco a 4%; aro dourado para o Tamer ativo e aro dourado a 60% para a troca de Data pronta.
+- **Ficha:** quatro blocos lado a lado. O retângulo do Digimon, o mesmo da mão (196px, retrato de 112px). Os dados em linhas de rótulo e valor com régua `rim`: nível, estágio, linha, afinidade, ovo de origem e experiência. O tamanho como régua de 80 a 180%: a grade do ovo de origem num quadrado à esquerda ("—" no inicial), a faixa que a grade permitia na cor da afinidade, um marcador de papel com aro da afinidade e o valor à direita. Os atributos em quatro caixas 2 × 2 (aro `rim`, cantos de 10px, valor de 26px) ao lado do losango: HP em cima, ATK à direita, DEF embaixo e SKI à esquerda, cada eixo cheio na maior fatia daquele atributo no jogo, preenchido na afinidade. No celular, retângulo e dados lado a lado, e tamanho, atributos e losango embaixo.
+- **Objetos de papel:** `stock` com moldura grossa (afinidade nos Digimon, `stock-rule` na criação de conta) e texto `stock-ink`.
+
+### Inputs / Fields
+- **Campo de texto:** preto a 25%, aro `rim-strong`, cantos de 10px, 40px de altura.
+- **Checkbox:** 20px, mesmo poço e aro, cantos de 6px; marcado mostra um quadrado `gold` de 10px com cantos de 3px.
+- **Range:** largura total, tingido pelo `accent-color` dourado.
+- **Erro:** texto `danger`; o aviso sobre o campo é uma placa de borda `danger` e fundo vinho escuro, centrada no topo.
+
+### Navigation
+- **Menu:** botões elevados em degradê de 160° com ícone pintado (40 a 56px) sobre o rótulo de 16px; hover ergue 2px e acende o aro; o aberto afunda (`raised-hi` com sombra interna). Um ponto `gold` de 12px no canto marca novidade.
+- **Links do topo:** Créditos e Sair (este com ícone de linha), Label de 14px em `ink-dim`, sem borda; hover em `ink` sobre branco a 6%.
+- **Abas da equipe:** nome e retrato, cantos só em cima; a selecionada ganha branco a 6%, texto `ink` e sublinhado `gold` de 3px.
+- **Celular:** o menu vira a fileira de seis botões de 58px no rodapé, rótulos de 11px, ícones de 32px, sem sombra.
+
+### A mão (leque da equipe)
+A assinatura do mundo. Três retratos retos de 190 × 262px, centralizados na faixa e sobrepostos com 132px de passo, o do meio por cima. Com o ponteiro ou o foco no leque, os laterais se afastam 24px e o retrato sob o ponteiro sobe 22px e vem para a frente (180ms, `ease-out` da casa). Cada retrato: moldura de 6px na cor da afinidade, papel `stock`, selo de nível na cor da afinidade, nome em Title, etiqueta de afinidade, retrato de 92px sobre fundo radial do branco para a afinidade, tamanho no canto, medidores de HP e XP (barras de 7px sobre trilho de papel) e, sob uma régua tracejada, ATK, SKI e DEF. Digimon caído fica cinza a 60%. Espaço vazio é um retângulo tracejado com "Vago". No celular: 128 × 190px, 100px de passo, sem etiqueta de afinidade nem tamanho.
+
+### Barras
+Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`); o preenchimento cresce da esquerda em 240ms. O tom diz o que é: HP (`hp`, `hp-low` abaixo de 30%), XP (`xp`), energia e progresso (`energy`). No canvas, o HP flutua sobre cada Digimon em 56px com trilho `canvas-track`; no boss, as barras de energia das equipes são segmentadas, 7px de preenchimento para 1px de vão.
+
+### Recursos e ganhos
+Recursos (Bits, Poções, Proteções) são pílulas pretas a 25% com aro `rim`: ícone pintado de 40px, rótulo de 11px e valor Numeric. O ganho da sessão fica à esquerda: ícone, total em `gold` Condensed 22px e subtítulo em Caption; quando há ganho não visto, o bloco inteiro acende com aro dourado a 45% e fundo dourado a 7%.
+
+### Painel que sobe
+Fundo `screen`, aro branco a 18% sem borda inferior, cantos de 22px em cima, sombra para cima. Entra subindo 48px com fade em 240ms. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.
+
+### Carimbo
+O resultado é carimbado na mesa: Display em caixa alta dentro de uma borda de 4px da cor do texto, cantos de 10px, inclinado em −6°, entrando de 160% de escala em 220ms. Vitória em `gold`, derrota em `hp-low`, impasse em `ink-dim`. Fica até o jogador seguir.
+
+### Ícones
+Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/icones` pelo `pnpm assets`, 96px de origem, `iconArt` em `packages/content`) para menu, recursos, ganhos, ações da mão, incubadora e cabeçalho de painel, sempre decorativos e com sombra suave. **Ícones de linha** do pixelarticons (voltar, fechar, entrar, sair), em máscara na cor do texto e 20px, só para utilidades.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** manter a mesa em `100dvh` sem rolagem; só o miolo do painel que sobe rola.
+- **Do** abrir todo menu como painel que sobe sobre a metade de baixo do centro, com o campo encolhido acima e a batalha rodando.
+- **Do** emoldurar todo Digimon mostrado como objeto (mão, coleção, ficha) na cor da afinidade: vaccine, data, virus, free.
+- **Do** reservar o dourado para ação principal, ganho novo, selo e a marca do escolhido; um botão dourado por painel ou por linha.
+- **Do** usar Saira Condensed com algarismos tabulares para todo número, e Saira só para frases.
+- **Do** dar sombra difusa só ao que está pousado sobre a mesa ou erguido dela; painéis ficam planos.
+- **Do** marcar espaço vago com borda tracejada de 2px em `rim-strong`.
+- **Do** usar ícone pintado para menu, recurso e ação, e ícone de linha do pixelarticons só para voltar, fechar, entrar e sair.
+- **Do** zerar transições e animações sob `prefers-reduced-motion`.
+
+### Don't:
+- **Don't** escrever "carta", "card" ou "stats" em texto de interface: os retângulos mostram Digimon, e os números são "Atributos".
+- **Don't** trazer de volta nada do Digivice: ciano, magenta, brilho neon, moldura SVG chanfrada, grade de fundo, fonte pixel.
+- **Don't** abrir menu como página nova ou modal que esconde o campo.
+- **Don't** pintar botão secundário de dourado nem encher de dourado a superfície de algo escolhido.
+- **Don't** usar as cores de afinidade fora das molduras, dos selos de nível e do canvas.
+- **Don't** projetar sombra dura, sem desfoque ou colorida, nem sombra sob painel ou linha de lista.
+- **Don't** usar emoji ou caractere Unicode como ícone.

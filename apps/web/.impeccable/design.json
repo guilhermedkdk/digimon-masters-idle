@@ -1,0 +1,828 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T19:46:16.587Z",
+  "title": "Design System: Digimon Masters Idle",
+  "extensions": {
+    "colorMeta": {
+      "felt": {
+        "role": "neutral",
+        "displayName": "Feltro",
+        "canonical": "#23303f",
+        "oklch": "oklch(30.4% 0.032 252.4)",
+        "tonalRamp": [
+          "#030c18",
+          "#192635",
+          "#364353",
+          "#546374",
+          "#758496",
+          "#97a7b9",
+          "#bbcbde",
+          "#e4f0fe"
+        ]
+      },
+      "felt-deep": {
+        "role": "neutral",
+        "displayName": "Feltro Fundo",
+        "canonical": "#18222e",
+        "oklch": "oklch(24.8% 0.027 253.4)",
+        "tonalRamp": [
+          "#040c16",
+          "#1c2632",
+          "#384350",
+          "#576271",
+          "#778493",
+          "#9aa6b6",
+          "#bdcbdb",
+          "#e4f0fe"
+        ]
+      },
+      "felt-hi": {
+        "role": "neutral",
+        "displayName": "Feltro Claro",
+        "canonical": "#2c3d50",
+        "oklch": "oklch(35.4% 0.040 251.7)",
+        "tonalRamp": [
+          "#010b1b",
+          "#162638",
+          "#324457",
+          "#516378",
+          "#71849a",
+          "#93a7be",
+          "#b7cce3",
+          "#e3f0ff"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Poço",
+        "canonical": "rgb(0 0 0 / 0.16)"
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Elevado",
+        "canonical": "#2b3a4c",
+        "oklch": "oklch(34.3% 0.037 253.4)",
+        "tonalRamp": [
+          "#020b1a",
+          "#182637",
+          "#344356",
+          "#526376",
+          "#738499",
+          "#95a7bd",
+          "#b9cbe2",
+          "#e4f0fe"
+        ]
+      },
+      "raised-hi": {
+        "role": "neutral",
+        "displayName": "Elevado Claro",
+        "canonical": "#34485f",
+        "oklch": "oklch(39.5% 0.047 252.4)",
+        "tonalRamp": [
+          "#000b1e",
+          "#13263b",
+          "#30445a",
+          "#4e637b",
+          "#6f859e",
+          "#91a7c2",
+          "#b4cce7",
+          "#e4f0fe"
+        ]
+      },
+      "raised-lo": {
+        "role": "neutral",
+        "displayName": "Elevado Fundo",
+        "canonical": "#1d2938",
+        "oklch": "oklch(27.7% 0.033 254.4)",
+        "tonalRamp": [
+          "#030b18",
+          "#1a2635",
+          "#364353",
+          "#556274",
+          "#758496",
+          "#98a7ba",
+          "#bbcbdf",
+          "#e5f0fe"
+        ]
+      },
+      "screen": {
+        "role": "neutral",
+        "displayName": "Painel que Sobe",
+        "canonical": "#1f2b39",
+        "oklch": "oklch(28.5% 0.031 252.7)",
+        "tonalRamp": [
+          "#030c18",
+          "#1a2634",
+          "#364352",
+          "#556373",
+          "#768495",
+          "#98a7b8",
+          "#bbcbdd",
+          "#e4f0fe"
+        ]
+      },
+      "rim": {
+        "role": "neutral",
+        "displayName": "Aro",
+        "canonical": "rgb(255 255 255 / 0.14)"
+      },
+      "rim-strong": {
+        "role": "neutral",
+        "displayName": "Aro Forte",
+        "canonical": "rgb(255 255 255 / 0.32)"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#f4f1e8",
+        "oklch": "oklch(95.8% 0.012 91.5)",
+        "tonalRamp": [
+          "#0d0b06",
+          "#27251e",
+          "#44423b",
+          "#646159",
+          "#85827a",
+          "#a8a59c",
+          "#ccc9c0",
+          "#f1eee5"
+        ]
+      },
+      "ink-dim": {
+        "role": "neutral",
+        "displayName": "Tinta Apagada",
+        "canonical": "#b5bdc8",
+        "oklch": "oklch(79.5% 0.018 256.3)",
+        "tonalRamp": [
+          "#070b13",
+          "#1f262e",
+          "#3c434c",
+          "#5b626c",
+          "#7c838d",
+          "#9ea6b0",
+          "#c2cad5",
+          "#e7effb"
+        ]
+      },
+      "stock": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#f7f4ec",
+        "oklch": "oklch(96.7% 0.011 89.7)",
+        "tonalRamp": [
+          "#0d0b06",
+          "#27251f",
+          "#44423b",
+          "#64615a",
+          "#85827b",
+          "#a8a59d",
+          "#ccc9c1",
+          "#f1eee6"
+        ]
+      },
+      "stock-ink": {
+        "role": "neutral",
+        "displayName": "Tinta no Papel",
+        "canonical": "#1d2430",
+        "oklch": "oklch(25.9% 0.025 261.1)",
+        "tonalRamp": [
+          "#060b16",
+          "#1e2531",
+          "#3b4250",
+          "#596270",
+          "#7a8392",
+          "#9ca6b5",
+          "#c0cada",
+          "#e6effe"
+        ]
+      },
+      "stock-dim": {
+        "role": "neutral",
+        "displayName": "Papel Apagado",
+        "canonical": "#5d6474",
+        "oklch": "oklch(50.3% 0.027 266.7)",
+        "tonalRamp": [
+          "#060b17",
+          "#1f2532",
+          "#3b4251",
+          "#5a6171",
+          "#7b8293",
+          "#9da5b7",
+          "#c1c9db",
+          "#e7efff"
+        ]
+      },
+      "stock-rule": {
+        "role": "neutral",
+        "displayName": "Régua do Papel",
+        "canonical": "#d9d2c0",
+        "oklch": "oklch(86.4% 0.026 89.2)",
+        "tonalRamp": [
+          "#0f0b01",
+          "#2a2517",
+          "#474233",
+          "#676151",
+          "#888271",
+          "#aba593",
+          "#d0c9b7",
+          "#f5eedc"
+        ]
+      },
+      "gold": {
+        "role": "primary",
+        "displayName": "Dourado de Mesa",
+        "canonical": "#f2c230",
+        "oklch": "oklch(83.4% 0.158 89.0)",
+        "tonalRamp": [
+          "#100a00",
+          "#2f2301",
+          "#523f02",
+          "#785d01",
+          "#a07d07",
+          "#ca9f06",
+          "#f3c331",
+          "#ffedc1"
+        ]
+      },
+      "gold-hi": {
+        "role": "primary",
+        "displayName": "Dourado Claro",
+        "canonical": "#f7d35e",
+        "oklch": "oklch(87.6% 0.140 92.1)",
+        "tonalRamp": [
+          "#100b00",
+          "#2e2400",
+          "#504002",
+          "#765f02",
+          "#9d7f00",
+          "#c4a11f",
+          "#eac650",
+          "#ffeebb"
+        ]
+      },
+      "gold-deep": {
+        "role": "primary",
+        "displayName": "Dourado Fundo",
+        "canonical": "#c99a12",
+        "oklch": "oklch(71.1% 0.142 86.0)",
+        "tonalRamp": [
+          "#110a00",
+          "#312300",
+          "#543e02",
+          "#7a5c02",
+          "#a37c01",
+          "#cc9d1a",
+          "#f2c24d",
+          "#ffedc6"
+        ]
+      },
+      "ink-on-gold": {
+        "role": "primary",
+        "displayName": "Tinta no Dourado",
+        "canonical": "#1d2430",
+        "oklch": "oklch(25.9% 0.025 261.1)",
+        "tonalRamp": [
+          "#060b16",
+          "#1e2531",
+          "#3b4250",
+          "#596270",
+          "#7a8392",
+          "#9ca6b5",
+          "#c0cada",
+          "#e6effe"
+        ]
+      },
+      "hp": {
+        "role": "tertiary",
+        "displayName": "Verde Vida",
+        "canonical": "#4fd98a",
+        "oklch": "oklch(79.1% 0.165 154.6)",
+        "tonalRamp": [
+          "#001005",
+          "#012e16",
+          "#00502a",
+          "#017540",
+          "#049b57",
+          "#31c275",
+          "#60e898",
+          "#c6ffd7"
+        ]
+      },
+      "hp-low": {
+        "role": "tertiary",
+        "displayName": "Vermelho Vida Baixa",
+        "canonical": "#ff5f6d",
+        "oklch": "oklch(69.7% 0.194 18.6)",
+        "tonalRamp": [
+          "#1e0003",
+          "#4c000f",
+          "#7f0220",
+          "#b50833",
+          "#de4053",
+          "#fe717a",
+          "#ffb2b2",
+          "#ffe8e8"
+        ]
+      },
+      "xp": {
+        "role": "tertiary",
+        "displayName": "Azul Experiência",
+        "canonical": "#3d8bfd",
+        "oklch": "oklch(64.7% 0.186 258.3)",
+        "tonalRamp": [
+          "#000923",
+          "#002253",
+          "#013d8a",
+          "#005ac7",
+          "#307eef",
+          "#6aa5fe",
+          "#a9cbfe",
+          "#e6effe"
+        ]
+      },
+      "energy": {
+        "role": "tertiary",
+        "displayName": "Energia",
+        "canonical": "#f2c230",
+        "oklch": "oklch(83.4% 0.158 89.0)",
+        "tonalRamp": [
+          "#100a00",
+          "#2f2301",
+          "#523f02",
+          "#785d01",
+          "#a07d07",
+          "#ca9f06",
+          "#f3c331",
+          "#ffedc1"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Perigo",
+        "canonical": "#ff6b6b",
+        "oklch": "oklch(71.2% 0.181 22.8)",
+        "tonalRamp": [
+          "#1f0002",
+          "#4c010a",
+          "#7f0217",
+          "#b11d2c",
+          "#d9484c",
+          "#fe7371",
+          "#feb3ae",
+          "#fee9e7"
+        ]
+      },
+      "vaccine": {
+        "role": "secondary",
+        "displayName": "Azul Vacina",
+        "canonical": "#1e6fd9",
+        "oklch": "oklch(55.5% 0.179 257.4)",
+        "tonalRamp": [
+          "#000a22",
+          "#002352",
+          "#013e88",
+          "#015cc3",
+          "#317feb",
+          "#68a6ff",
+          "#a8cbfe",
+          "#e5efff"
+        ]
+      },
+      "data": {
+        "role": "secondary",
+        "displayName": "Verde Data",
+        "canonical": "#2e9e4f",
+        "oklch": "oklch(61.9% 0.153 149.1)",
+        "tonalRamp": [
+          "#001003",
+          "#002e0f",
+          "#035020",
+          "#007631",
+          "#299a4c",
+          "#54bf6e",
+          "#7ae491",
+          "#c8ffd1"
+        ]
+      },
+      "virus": {
+        "role": "secondary",
+        "displayName": "Roxo Vírus",
+        "canonical": "#7b3fb5",
+        "oklch": "oklch(50.2% 0.180 303.9)",
+        "tonalRamp": [
+          "#130025",
+          "#350059",
+          "#58138d",
+          "#783cb2",
+          "#9a60d8",
+          "#be84fe",
+          "#d7b9ff",
+          "#f2eafe"
+        ]
+      },
+      "free": {
+        "role": "secondary",
+        "displayName": "Âmbar Livre",
+        "canonical": "#c98a1a",
+        "oklch": "oklch(68.0% 0.137 74.8)",
+        "tonalRamp": [
+          "#130900",
+          "#342001",
+          "#5a3b02",
+          "#835703",
+          "#ae7505",
+          "#d7972e",
+          "#fdbb59",
+          "#feebd2"
+        ]
+      },
+      "canvas-track": {
+        "role": "neutral",
+        "displayName": "Trilho do Canvas",
+        "canonical": "#141c26",
+        "oklch": "oklch(22.3% 0.023 254.3)",
+        "tonalRamp": [
+          "#050c15",
+          "#1d2630",
+          "#3a434e",
+          "#59626e",
+          "#798390",
+          "#9ca6b4",
+          "#bfcad8",
+          "#e4f0fe"
+        ]
+      },
+      "float-damage": {
+        "role": "tertiary",
+        "displayName": "Número de Dano",
+        "canonical": "#d7262e",
+        "oklch": "oklch(56.9% 0.210 25.4)",
+        "tonalRamp": [
+          "#1f0001",
+          "#4c0106",
+          "#800210",
+          "#b8001b",
+          "#e5373a",
+          "#fe736b",
+          "#ffb3ab",
+          "#fee9e6"
+        ]
+      },
+      "floor-forest": {
+        "role": "tertiary",
+        "displayName": "Piso Floresta",
+        "canonical": "#3fbf6a",
+        "oklch": "oklch(71.5% 0.166 150.8)",
+        "tonalRamp": [
+          "#001003",
+          "#002e11",
+          "#015023",
+          "#057537",
+          "#039c4b",
+          "#42c16c",
+          "#6ce78f",
+          "#c7ffd3"
+        ]
+      },
+      "floor-wind": {
+        "role": "tertiary",
+        "displayName": "Piso Vento",
+        "canonical": "#4aa8e8",
+        "oklch": "oklch(70.3% 0.129 241.7)",
+        "tonalRamp": [
+          "#000c18",
+          "#012840",
+          "#01466d",
+          "#04679c",
+          "#268ac8",
+          "#50aeee",
+          "#95d1fe",
+          "#e1f1fe"
+        ]
+      },
+      "floor-earth": {
+        "role": "tertiary",
+        "displayName": "Piso Terra",
+        "canonical": "#d99a4a",
+        "oklch": "oklch(73.2% 0.122 70.2)",
+        "tonalRamp": [
+          "#140800",
+          "#361f01",
+          "#5d3900",
+          "#875501",
+          "#b0741b",
+          "#d59746",
+          "#fcbb6c",
+          "#ffebd5"
+        ]
+      },
+      "floor-cave": {
+        "role": "tertiary",
+        "displayName": "Piso Caverna",
+        "canonical": "#9a7ae0",
+        "oklch": "oklch(65.3% 0.150 296.5)",
+        "tonalRamp": [
+          "#100028",
+          "#2f0060",
+          "#4c2786",
+          "#6b49ab",
+          "#8c6cd0",
+          "#af8ff7",
+          "#cebdff",
+          "#f0ebfe"
+        ]
+      },
+      "floor-default": {
+        "role": "tertiary",
+        "displayName": "Piso Padrão",
+        "canonical": "#6fa0c8",
+        "oklch": "oklch(68.6% 0.079 243.9)",
+        "tonalRamp": [
+          "#000c19",
+          "#002742",
+          "#144669",
+          "#36668b",
+          "#5788af",
+          "#7aabd3",
+          "#9dd0fa",
+          "#e1f1ff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Carimbo",
+        "purpose": "Resultado de batalha carimbado sobre o campo; 28px no desfecho do ovo."
+      },
+      "headline": {
+        "displayName": "Título de painel",
+        "purpose": "Título do painel que sobe e nome do mapa sobre o campo."
+      },
+      "title": {
+        "displayName": "Nome",
+        "purpose": "Nome de Digimon, grupo e Tamer, em caixa alta."
+      },
+      "numeric": {
+        "displayName": "Número",
+        "purpose": "Valores de recurso, ganho, atributos e apelido; sempre tabular."
+      },
+      "button": {
+        "displayName": "Botão",
+        "purpose": "Texto de botão em caixa alta condensada."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Título de painel e subtítulo de seção em ink-dim."
+      },
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Frases corridas em Saira."
+      },
+      "caption": {
+        "displayName": "Legenda",
+        "purpose": "Chips, subtítulo do ganho, nome do Tamer, avisos curtos."
+      }
+    },
+    "shadows": [
+      {
+        "name": "object-in-hand",
+        "value": "0 14px 26px rgb(0 0 0 / 0.45)",
+        "purpose": "Retângulos de Digimon no leque."
+      },
+      {
+        "name": "choice-lifted",
+        "value": "0 10px 22px rgb(0 0 0 / 0.35)",
+        "purpose": "Grupo ou Tamer escolhido na criação de conta, erguido 4px."
+      },
+      {
+        "name": "menu-button",
+        "value": "0 6px 12px rgb(0 0 0 / 0.3)",
+        "purpose": "Botões do menu em repouso; sem sombra no celular."
+      },
+      {
+        "name": "menu-button-pressed",
+        "value": "inset 0 2px 8px rgb(0 0 0 / 0.35)",
+        "purpose": "Botão do menu cujo painel está aberto."
+      },
+      {
+        "name": "screen-rise",
+        "value": "0 -12px 40px rgb(0 0 0 / 0.4)",
+        "purpose": "Painel que sobe sobre a metade de baixo."
+      },
+      {
+        "name": "painted-icon",
+        "value": "drop-shadow(0 3px 2px rgb(0 0 0 / 0.3))",
+        "purpose": "Filtro de todo ícone pintado."
+      },
+      {
+        "name": "logo",
+        "value": "drop-shadow(0 6px 10px rgb(0 0 0 / 0.35))",
+        "purpose": "Filtro do logo no topo e na criação de conta."
+      },
+      {
+        "name": "tab-underline",
+        "value": "inset 0 -3px 0 #f2c230",
+        "purpose": "Aba de equipe selecionada."
+      },
+      {
+        "name": "new-line-ring",
+        "value": "inset 0 0 0 1px rgb(242 194 48 / 0.6)",
+        "purpose": "Linha do registro ainda não vista."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Curva da casa para barras, leque, carimbo e painel que sobe."
+      },
+      {
+        "name": "state",
+        "value": "120ms ease-out",
+        "purpose": "Hover e aperto de botão, chip e botão do menu."
+      },
+      {
+        "name": "lift",
+        "value": "160-180ms var(--ease-out)",
+        "purpose": "Leque se abrindo e Digimon erguido; escolha erguida na criação."
+      },
+      {
+        "name": "stamp-in",
+        "value": "220ms var(--ease-out), de scale 1.6 e opacidade 0",
+        "purpose": "Entrada do carimbo de resultado."
+      },
+      {
+        "name": "screen-rise",
+        "value": "240ms var(--ease-out), de translate 0 48px e opacidade 0",
+        "purpose": "Painel de menu subindo enquanto o campo encolhe."
+      },
+      {
+        "name": "bar-fill",
+        "value": "transform 240ms var(--ease-out)",
+        "purpose": "Preenchimento das barras crescendo da esquerda."
+      },
+      {
+        "name": "callout-in",
+        "value": "240ms var(--ease-out), de translate 0 -6px",
+        "purpose": "Aviso da próxima ação sobre o campo."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0ms em toda transição e animação",
+        "purpose": "prefers-reduced-motion: reduce; o idle dos sprites para."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width: 1080px"
+      },
+      {
+        "name": "no-chat",
+        "value": "max-width: 1279px"
+      },
+      {
+        "name": "compact-top",
+        "value": "max-width: 1399px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Peça elevada padrão: ação secundária, navegação dentro de painel.",
+      "html": "<button class=\"ds-btn\">Voltar a farmar</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--rim, rgb(255 255 255 / 0.14)); border-radius: 12px; background: var(--raised, #2b3a4c); color: var(--ink, #f4f1e8); font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 17px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: border-color 120ms ease-out, background 120ms ease-out, translate 120ms ease-out; } .ds-btn:hover { border-color: var(--rim-strong, rgb(255 255 255 / 0.32)); background: var(--raised-hi, #34485f); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--gold, #f2c230); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A ação que faz o jogo avançar; no máximo um por painel ou linha.",
+      "html": "<button class=\"ds-btn-primary\">Chocar</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--gold-deep, #c99a12); border-radius: 12px; background: linear-gradient(var(--gold-hi, #f7d35e), var(--gold, #f2c230)); color: var(--ink-on-gold, #1d2430); font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 17px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: background 120ms ease-out, translate 120ms ease-out; } .ds-btn-primary:hover { background: var(--gold-hi, #f7d35e); } .ds-btn-primary:active { translate: 0 1px; } .ds-btn-primary:focus-visible { outline: 2px solid var(--gold, #f2c230); outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Apelido e entrada de desenvolvimento.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Apelido\">",
+      "css": ".ds-input { min-height: 40px; padding: 8px 12px; border: 1px solid var(--rim-strong, rgb(255 255 255 / 0.32)); border-radius: 10px; background: rgb(0 0 0 / 0.25); color: var(--ink, #f4f1e8); font-family: var(--text, 'Saira', system-ui, sans-serif); font-size: 15px; } .ds-input:focus-visible { outline: 2px solid var(--gold, #f2c230); outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Faixa de nível, estado e escolha; o ativo acende em dourado.",
+      "html": "<span class=\"ds-chip\">Nv. 1–5</span> <button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\">Na equipe</button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--rim, rgb(255 255 255 / 0.14)); border-radius: 999px; background: transparent; color: var(--ink-dim, #b5bdc8); font-family: var(--text, 'Saira', system-ui, sans-serif); font-size: 13px; font-weight: 600; white-space: nowrap; } button.ds-chip { cursor: pointer; } .ds-chip-on { border-color: var(--gold, #f2c230); color: var(--gold-hi, #f7d35e); } .ds-chip:focus-visible { outline: 2px solid var(--gold, #f2c230); outline-offset: 2px; }"
+    },
+    {
+      "name": "Painel (poço)",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Área quieta da mesa com aro fino e título opcional.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-panel-title\">Incubadora</h2><p>Vazia. Coloque um ovo pela tela de Ovos.</p></section>",
+      "css": ".ds-panel { padding: 14px; border: 1px solid var(--rim, rgb(255 255 255 / 0.14)); border-radius: 16px; background: var(--well, rgb(0 0 0 / 0.16)); color: var(--ink, #f4f1e8); font-family: var(--text, 'Saira', system-ui, sans-serif); font-size: 15px; } .ds-panel-title { margin: 0 0 10px; color: var(--ink-dim, #b5bdc8); font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }"
+    },
+    {
+      "name": "Botão do menu",
+      "kind": "nav",
+      "refersTo": "menu-button",
+      "description": "Porta para um painel; ícone pintado sobre rótulo, ponto dourado de novidade.",
+      "html": "<button class=\"ds-menu\" aria-pressed=\"false\"><span class=\"ds-menu-icon\"></span>Mapas<span class=\"ds-menu-badge\"></span></button>",
+      "css": ".ds-menu { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; width: 124px; height: 96px; padding: 4px; border: 1px solid var(--rim, rgb(255 255 255 / 0.14)); border-radius: 16px; background: linear-gradient(160deg, var(--raised-hi, #34485f), var(--raised-lo, #1d2938)); box-shadow: 0 6px 12px rgb(0 0 0 / 0.3); color: var(--ink, #f4f1e8); font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 16px; font-weight: 700; letter-spacing: 0.06em; line-height: 1; text-transform: uppercase; cursor: pointer; transition: translate 120ms ease-out, border-color 120ms ease-out; } .ds-menu-icon { width: 48px; height: 48px; border-radius: 12px; background: radial-gradient(circle at 40% 35%, #7fe0c0, #2e9e4f); filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.3)); } .ds-menu:hover { border-color: var(--rim-strong, rgb(255 255 255 / 0.32)); translate: 0 -2px; } .ds-menu[aria-pressed=\"true\"] { background: var(--raised-hi, #34485f); box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.35); } .ds-menu:focus-visible { outline: 2px solid var(--gold, #f2c230); outline-offset: 2px; } .ds-menu-badge { position: absolute; top: 8px; right: 10px; width: 12px; height: 12px; border: 2px solid var(--raised-lo, #1d2938); border-radius: 50%; background: var(--gold, #f2c230); }"
+    },
+    {
+      "name": "Retrato da mão",
+      "kind": "custom",
+      "refersTo": "member",
+      "description": "Um Digimon da equipe em papel claro, emoldurado pela cor da afinidade.",
+      "html": "<button class=\"ds-member\" data-affinity=\"data\"><span class=\"ds-member-head\"><span class=\"ds-member-level\">Nv. 3</span><span class=\"ds-member-name\">Gabumon</span><span class=\"ds-member-aff\">Data</span></span><span class=\"ds-member-art\"></span><span class=\"ds-member-meter\">HP <b>64/64</b><span class=\"ds-bar\"><span style=\"--ratio:1\"></span></span></span><span class=\"ds-member-meter\">XP <b>22%</b><span class=\"ds-bar ds-bar-xp\"><span style=\"--ratio:0.22\"></span></span></span></button>",
+      "css": ".ds-member { --c: var(--free, #c98a1a); display: grid; grid-template-rows: auto 92px auto auto; gap: 5px; width: 190px; padding: 7px; border: 6px solid var(--c); border-radius: 14px; background: var(--stock, #f7f4ec); box-shadow: 0 14px 26px rgb(0 0 0 / 0.45); color: var(--stock-ink, #1d2430); text-align: left; cursor: pointer; transition: translate 180ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-member[data-affinity=\"vaccine\"] { --c: var(--vaccine, #1e6fd9); } .ds-member[data-affinity=\"data\"] { --c: var(--data, #2e9e4f); } .ds-member[data-affinity=\"virus\"] { --c: var(--virus, #7b3fb5); } .ds-member:hover { translate: 0 -22px; } .ds-member:focus-visible { outline: 2px solid var(--gold, #f2c230); outline-offset: 2px; } .ds-member-head { display: flex; align-items: center; gap: 6px; } .ds-member-level { padding: 3px 6px; border-radius: 5px; background: var(--c); color: #fff; font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 14px; font-weight: 800; line-height: 1; } .ds-member-name { font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 19px; font-weight: 800; line-height: 1; text-transform: uppercase; } .ds-member-aff { margin-left: auto; padding: 3px 5px; border: 1px solid #c9c3b3; border-radius: 4px; color: var(--stock-dim, #5d6474); font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; } .ds-member-art { border-radius: 8px; background: radial-gradient(circle at 50% 75%, #fff, color-mix(in oklab, var(--c) 28%, #fff)); } .ds-member-meter { display: grid; grid-template-columns: 22px auto minmax(0, 1fr); align-items: center; gap: 6px; color: var(--stock-dim, #5d6474); font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; } .ds-member-meter b { color: var(--stock-ink, #1d2430); font-size: 14px; font-weight: 800; letter-spacing: 0; font-variant-numeric: tabular-nums; } .ds-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: #e2ddd0; overflow: hidden; } .ds-bar > span { position: absolute; inset: 0; border-radius: 4px; background: var(--hp, #4fd98a); transform: scaleX(var(--ratio, 0)); transform-origin: left; } .ds-bar-xp > span { background: var(--xp, #3d8bfd); }"
+    },
+    {
+      "name": "Recurso",
+      "kind": "chip",
+      "refersTo": "resource",
+      "description": "Pílula do topo com ícone pintado, rótulo e valor tabular.",
+      "html": "<div class=\"ds-resource\"><span class=\"ds-resource-icon\"></span><span class=\"ds-resource-label\">Bits</span><span class=\"ds-resource-value\">143</span></div>",
+      "css": ".ds-resource { display: inline-grid; grid-template: \"icon label\" auto \"icon value\" auto / auto auto; align-items: center; column-gap: 8px; padding: 4px 16px 4px 4px; border: 1px solid var(--rim, rgb(255 255 255 / 0.14)); border-radius: 999px; background: rgb(0 0 0 / 0.25); color: var(--ink, #f4f1e8); } .ds-resource-icon { grid-area: icon; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #eee, #8a8f99); } .ds-resource-label { grid-area: label; align-self: end; color: var(--ink-dim, #b5bdc8); font-family: var(--text, 'Saira', system-ui, sans-serif); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; line-height: 1; text-transform: uppercase; } .ds-resource-value { grid-area: value; align-self: start; font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 24px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Carimbo",
+      "kind": "custom",
+      "refersTo": "stamp",
+      "description": "Resultado de batalha ou desfecho de ovo, carimbado e inclinado na mesa.",
+      "html": "<p class=\"ds-stamp\">Vitória</p>",
+      "css": ".ds-stamp { display: inline-block; margin: 24px; padding: 2px 18px; border: 4px solid currentColor; border-radius: 10px; color: var(--gold, #f2c230); font-family: var(--head, 'Saira Condensed', 'Saira', system-ui, sans-serif); font-size: 56px; font-weight: 800; letter-spacing: 0.06em; line-height: 1.1; text-transform: uppercase; rotate: -6deg; animation: ds-stamp-in 220ms cubic-bezier(0.16, 1, 0.3, 1); } @keyframes ds-stamp-in { from { scale: 1.6; opacity: 0; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Mesa",
+    "overview": "O jogo é uma mesa vista de cima. A batalha corre num feltro de ardósia no centro; a equipe em jogo fica na frente do jogador como três retângulos de retrato em leque, sobrepostos como uma mão; e toda ferramenta (menu, incubadora, recursos, chat) está espalhada em volta do campo. A tela nunca rola: o que o jogador abre sobe como um painel sobre a metade de baixo, e a batalha encolhe acima dele e continua rodando.\n\nA densidade é de mesa de jogo, não de formulário. O chão é escuro e quieto (feltro com um grão quase invisível); os painéis são poços escuros com um único aro fino; os objetos que representam Digimon são de papel claro, emoldurados pela cor da afinidade, e projetam sombra como coisas pousadas sobre o feltro. Os ícones de menu e de recurso são pintados e brilhantes, sobre botões elevados e arredondados. Um único dourado marca o que se pode fazer, o que acabou de ser ganho e o que foi escolhido. Uma família tipográfica, Saira, carrega tudo.\n\nO mundo substituiu o Digivice neon (ciano, magenta, moldura SVG chanfrada, fonte pixel) e não guarda nada dele. Também recusa o vocabulário de jogo de cartas: os retângulos mostram Digimon, e o jogo não é um jogo de cartas.",
+    "keyCharacteristics": [
+      "Feltro de ardósia com degradê radial e grão, sem grade e sem brilho neon.",
+      "Painéis como poços escuros e quietos com aro de 1px; objetos claros que projetam sombra suave.",
+      "Retângulos de Digimon em papel claro com moldura grossa na cor da afinidade, em leque.",
+      "Dourado só para ação principal, ganho novo, selo e marca de escolha.",
+      "Saira Condensed para nomes, números, rótulos e botões; Saira para texto corrido.",
+      "Tela sem rolagem; menus sobem por baixo enquanto a batalha segue viva acima.",
+      "Resultados carimbados na mesa, inclinados, que ficam até o jogador seguir."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Marks Rule",
+        "body": "O dourado só marca ação principal, ganho novo, selo e a escolha feita. No máximo um botão dourado por painel ou por linha de lista: o que faz o jogo avançar. Botão secundário nunca é dourado, e o escolhido ganha dourado no traço (aro, sublinhado, contorno), nunca na superfície inteira.",
+        "section": "colors"
+      },
+      {
+        "name": "The Affinity Frame Rule",
+        "body": "Retângulo de Digimon é emoldurado pela cor da sua afinidade, sempre. As quatro cores de afinidade não aparecem em botão, painel ou texto da interface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lit Until Seen Rule",
+        "body": "Ganho novo fica aceso em dourado (fundo e aro dourados no bloco de ganhos, anel interno de 1px a 60% e valor em `gold-hi` na linha do registro) até o jogador abrir o registro.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Saira Condensed para nome, número, rótulo e botão; Saira para frase. Nenhuma outra família entra, nem no canvas.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Todo número que muda (recursos, HP, XP, totais, atributos) usa algarismos tabulares.",
+        "section": "typography"
+      },
+      {
+        "name": "The Resting Object Rule",
+        "body": "Só projeta sombra o que está pousado sobre a mesa ou erguido dela. Poço não tem sombra; nenhuma sombra é dura, deslocada sem desfoque ou colorida.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** manter a mesa em `100dvh` sem rolagem; só o miolo do painel que sobe rola.",
+      "**Do** abrir todo menu como painel que sobe sobre a metade de baixo do centro, com o campo encolhido acima e a batalha rodando.",
+      "**Do** emoldurar todo Digimon mostrado como objeto (mão, coleção, ficha) na cor da afinidade: vaccine, data, virus, free.",
+      "**Do** reservar o dourado para ação principal, ganho novo, selo e a marca do escolhido; um botão dourado por painel ou por linha.",
+      "**Do** usar Saira Condensed com algarismos tabulares para todo número, e Saira só para frases.",
+      "**Do** dar sombra difusa só ao que está pousado sobre a mesa ou erguido dela; painéis ficam planos.",
+      "**Do** marcar espaço vago com borda tracejada de 2px em `rim-strong`.",
+      "**Do** usar ícone pintado para menu, recurso e ação, e ícone de linha do pixelarticons só para voltar, fechar, entrar e sair.",
+      "**Do** zerar transições e animações sob `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "**Don't** escrever \"carta\", \"card\" ou \"stats\" em texto de interface: os retângulos mostram Digimon, e os números são \"Atributos\".",
+      "**Don't** trazer de volta nada do Digivice: ciano, magenta, brilho neon, moldura SVG chanfrada, grade de fundo, fonte pixel.",
+      "**Don't** abrir menu como página nova ou modal que esconde o campo.",
+      "**Don't** pintar botão secundário de dourado nem encher de dourado a superfície de algo escolhido.",
+      "**Don't** usar as cores de afinidade fora das molduras, dos selos de nível e do canvas.",
+      "**Don't** projetar sombra dura, sem desfoque ou colorida, nem sombra sob painel ou linha de lista.",
+      "**Don't** usar emoji ou caractere Unicode como ícone."
+    ]
+  }
+}
