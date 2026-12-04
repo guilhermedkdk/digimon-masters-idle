@@ -41,7 +41,7 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 **provisório** e está nas Lacunas. Furo, ambiguidade ou valor que falta vira item em
 `docs/GAME-DESIGN-FEEDBACK.md`, que o game design responde numa revisão.
 
-**Revisão seguida:** GDD e fórmulas 0.45, conferidas na fase 8 (2026-12-03).
+**Revisão seguida:** GDD e fórmulas 0.47, conferidas na fase 9 (2026-12-04).
 
 **Decisões do responsável** (2026-12-03), à espera da ratificação do game design:
 
