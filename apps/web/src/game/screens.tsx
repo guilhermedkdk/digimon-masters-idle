@@ -674,15 +674,15 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
     <div className="screen-body eggs">
       <section>
         <h3 className="subhead">{texts.ui.eggs.dna}</h3>
-        <p className="muted">{texts.ui.eggs.exchangeHint}</p>
-        <ul className="data-exchange">
+        <p className="muted">{texts.ui.eggs.conversionHint}</p>
+        <ul className="dna-conversion">
           {lines.map(([line, amount]) => {
             const toEnergy = Math.min(amount, energyOf[line] ?? amount)
             return (
-              <li key={line} className={amount >= DNA_PER_EGG ? 'data-ready' : ''}>
+              <li key={line} className={amount >= DNA_PER_EGG ? 'dna-ready' : ''}>
                 <Portrait species={line} height={36} />
                 <span className="team-name">{texts.species[line]}</span>
-                <span className="data-progress">
+                <span className="dna-progress">
                   <span className="bar">
                     <span
                       style={
@@ -701,7 +701,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
                   className="button button-small button-primary"
                   type="button"
                   disabled={amount < DNA_PER_EGG || state.account.bits < BITS_PER_EGG || full}
-                  onClick={() => act(() => api.exchangeEgg(line))}
+                  onClick={() => act(() => api.convertToEgg(line))}
                 >
                   <ArtIcon name="egg" size={20} />
                   {texts.ui.eggs.buyEgg}
@@ -723,7 +723,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
                   className="button button-small"
                   type="button"
                   disabled={toEnergy < 1}
-                  onClick={() => act(() => api.exchangeEnergy(line, toEnergy))}
+                  onClick={() => act(() => api.convertToEnergy(line, toEnergy))}
                 >
                   {texts.ui.eggs.toEnergy}
                 </button>
@@ -871,7 +871,7 @@ function ItemsScreen({ state, act, api }: ScreenProps) {
         {lines.length ? (
           <ul className="item-grid">
             {lines.map(([line, amount]) => (
-              <li key={line} className={amount >= DNA_PER_EGG ? 'data-ready' : ''}>
+              <li key={line} className={amount >= DNA_PER_EGG ? 'dna-ready' : ''}>
                 <Portrait species={line} height={36} />
                 <span>
                   {fill(texts.ui.resources.lineDna, { species: texts.species[line] ?? '' })}

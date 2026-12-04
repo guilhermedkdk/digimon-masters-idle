@@ -49,7 +49,7 @@ export const buyPotionsRequest = z.object({
 })
 
 /** DNA of one line into an egg of that line, or into as much energy. */
-export const exchangeRequest = z.discriminatedUnion('reward', [
+export const conversionRequest = z.discriminatedUnion('reward', [
   z.object({ line: id, reward: z.literal('egg') }),
   z.object({ line: id, reward: z.literal('energy'), quantity: z.number().int().min(1) }),
 ])

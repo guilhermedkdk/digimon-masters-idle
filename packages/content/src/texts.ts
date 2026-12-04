@@ -227,7 +227,7 @@ const ui = {
   },
   next: {
     incubate: 'A incubadora está livre',
-    exchange: 'Você tem DNA e bits para um ovo de {line}',
+    convert: 'Você tem DNA e bits para um ovo de {line}',
     resume: 'A equipe está parada no Hub',
     go: 'Ir',
   },
@@ -291,7 +291,7 @@ const ui = {
     buyEgg: 'Ovo',
     toEnergy: 'Energia',
     energyAmount: 'Quanto DNA de {species} vira energia',
-    exchangeHint:
+    conversionHint:
       '100 de DNA e 1.000 bits viram um ovo da linha, com grade sorteada. Cada DNA também vira 1 de energia, que aprimora qualquer ovo.',
     list: 'Seus ovos',
     capacity: '{count} de {limit}',
@@ -331,7 +331,7 @@ const ui = {
     farming: 'Farmando aqui',
     boss: '{species} aparece no farm',
     bossDown: '{species} já derrotado',
-    challenge: 'Hunt de desafio: {species}',
+    challenge: 'Chefes do desafio: {species}',
     locked: 'Abre com o chefe de {map} e um Tamer no nível {level}',
     lockedLevel: 'Abre com um Tamer no nível {level}',
     rewardDna: 'Rende DNA',

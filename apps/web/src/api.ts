@@ -31,8 +31,8 @@ export interface Api {
     auto?: boolean
   }): Promise<GameState>
   buyPotions(potion: PotionKind, quantity: number): Promise<GameState>
-  exchangeEgg(line: string): Promise<GameState>
-  exchangeEnergy(line: string, quantity: number): Promise<GameState>
+  convertToEgg(line: string): Promise<GameState>
+  convertToEnergy(line: string, quantity: number): Promise<GameState>
   upgradeEgg(id: string, protect: boolean): Promise<UpgradeResponse>
   recycleEggs(ids: string[]): Promise<GameState>
   setEggFavorite(id: string, favorite: boolean): Promise<GameState>
@@ -86,9 +86,9 @@ export const httpApi: Api = {
   hub: () => call('POST', '/api/hub'),
   setPotions: (settings) => call('PUT', '/api/potions', settings),
   buyPotions: (potion, quantity) => call('POST', '/api/shop/potions', { potion, quantity }),
-  exchangeEgg: (line) => call('POST', '/api/exchange', { line, reward: 'egg' }),
-  exchangeEnergy: (line, quantity) =>
-    call('POST', '/api/exchange', { line, reward: 'energy', quantity }),
+  convertToEgg: (line) => call('POST', '/api/conversion', { line, reward: 'egg' }),
+  convertToEnergy: (line, quantity) =>
+    call('POST', '/api/conversion', { line, reward: 'energy', quantity }),
   upgradeEgg: (id, protect) => call('POST', `/api/eggs/${id}/upgrade`, { protect }),
   recycleEggs: (ids) => call('POST', '/api/eggs/recycle', { eggs: ids }),
   setEggFavorite: (id, favorite) => call('PUT', `/api/eggs/${id}/favorite`, { favorite }),

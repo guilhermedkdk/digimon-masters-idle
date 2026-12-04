@@ -385,8 +385,8 @@ export function NextCallout(props: { action: NextAction; onOpen: Open }) {
     switch (action.kind) {
       case 'resume':
         return texts.ui.next.resume
-      case 'exchange':
-        return fill(texts.ui.next.exchange, { line: texts.species[action.line] ?? '' })
+      case 'convert':
+        return fill(texts.ui.next.convert, { line: texts.species[action.line] ?? '' })
       case 'incubate':
         return texts.ui.next.incubate
       default: {

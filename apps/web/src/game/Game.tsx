@@ -183,7 +183,7 @@ export function Game(props: {
   const next = nextAction(state)
   const badge: Partial<Record<ScreenId, boolean>> = {
     // A hatched egg is collected in the incubator panel, not on the Eggs screen.
-    eggs: next.kind === 'exchange' || next.kind === 'incubate',
+    eggs: next.kind === 'convert' || next.kind === 'incubate',
     maps: next.kind === 'resume',
   }
   const mapName = texts.maps[scene?.map ?? state.farm.map] ?? ''

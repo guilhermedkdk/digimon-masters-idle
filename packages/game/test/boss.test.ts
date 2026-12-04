@@ -1,13 +1,5 @@
 import { expect, test } from 'vitest'
-import {
-  type Farm,
-  maxHp,
-  nextFarmBattle,
-  type Sheet,
-  settleFarm,
-  simulateBattle,
-  type World,
-} from '../src'
+import { maxHp, nextFarmBattle, type Sheet, settleFarm, simulateBattle, type World } from '../src'
 import { agumon, fighter, gabumon, quiet, virusTarget } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 

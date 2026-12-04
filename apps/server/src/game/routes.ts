@@ -16,9 +16,9 @@ import {
 } from '@dmi/game'
 import {
   buyPotionsRequest,
+  conversionRequest,
   type EvolveResponse,
   evolveRequest,
-  exchangeRequest,
   farmRequest,
   favoriteRequest,
   fuseRequest,
@@ -237,27 +237,27 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.post('/api/exchange', (request) =>
+  app.post('/api/conversion', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      const exchange = exchangeRequest.parse(request.body)
+      const conversion = conversionRequest.parse(request.body)
       // A full egg inventory refuses before anything is spent (INV17).
-      if (exchange.reward === 'egg' && (await eggCount(tx, accountId)) >= EGG_LIMIT) {
+      if (conversion.reward === 'egg' && (await eggCount(tx, accountId)) >= EGG_LIMIT) {
         throw new HttpError(409, 'egg-limit')
       }
       const [row] = await tx
         .select({ amount: dna.amount })
         .from(dna)
-        .where(and(eq(dna.accountId, accountId), eq(dna.line, exchange.line)))
+        .where(and(eq(dna.accountId, accountId), eq(dna.line, conversion.line)))
       const held = row?.amount ?? 0
       const bits = (await account(tx, accountId)).bits
-      const result = convertDna({ ...exchange, dna: held, bits, seed: randomUUID() })
+      const result = convertDna({ ...conversion, dna: held, bits, seed: randomUUID() })
       if (result.kind === 'refused') {
         throw new HttpError(
           409,
           result.reason === 'notEnoughDna' ? 'not-enough-dna' : 'not-enough-bits',
         )
       }
-      await addDna(tx, accountId, exchange.line, result.dna - held)
+      await addDna(tx, accountId, conversion.line, result.dna - held)
       if (result.kind === 'egg') {
         await addBits(tx, accountId, result.bits - bits)
         await tx.insert(eggs).values({ accountId, ...result.egg })

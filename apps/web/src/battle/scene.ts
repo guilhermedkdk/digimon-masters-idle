@@ -115,7 +115,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
 /** The one thing worth doing now, in priority order, and where it is done. */
 export type NextAction =
   | { kind: 'resume' }
-  | { kind: 'exchange'; line: string }
+  | { kind: 'convert'; line: string }
   | { kind: 'incubate' }
   | { kind: 'nothing' }
 
@@ -123,7 +123,7 @@ export function nextAction(state: GameState): NextAction {
   if (state.farm.status === 'stopped') return { kind: 'resume' }
   const line = Object.entries(state.dna).find(([, amount]) => amount >= DNA_PER_EGG)?.[0]
   if (line && state.account.bits >= BITS_PER_EGG && state.eggs.length < EGG_LIMIT) {
-    return { kind: 'exchange', line }
+    return { kind: 'convert', line }
   }
   if (!state.incubator && state.eggs.length > 0) return { kind: 'incubate' }
   return { kind: 'nothing' }

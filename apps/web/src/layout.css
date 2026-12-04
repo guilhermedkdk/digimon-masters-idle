@@ -1069,10 +1069,9 @@
   justify-self: start;
 }
 
-.data-lines,
 .log-entries,
 .egg-list,
-.data-exchange,
+.dna-conversion,
 .tamer-list,
 .map-list,
 .digimon-grid,
@@ -1085,7 +1084,7 @@
 
 /* One row on the panel: a dark slab with a hairline rim. */
 .skill-order li,
-.data-exchange li,
+.dna-conversion li,
 .egg-list li,
 .item-grid li,
 .tamer-list li,
@@ -1410,12 +1409,12 @@
   font-weight: 800;
 }
 
-.data-exchange {
+.dna-conversion {
   display: grid;
   gap: 8px;
 }
 
-.data-exchange li {
+.dna-conversion li {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) minmax(120px, 180px) auto 76px auto;
   align-items: center;
@@ -1423,13 +1422,13 @@
   padding: 8px 12px;
 }
 
-.data-progress {
+.dna-progress {
   display: grid;
   gap: 4px;
   font-size: 13px;
 }
 
-.data-ready {
+.dna-ready {
   border-color: rgb(242 194 48 / 0.6);
 }
 
@@ -1937,21 +1936,21 @@
     height: 120px;
   }
 
-  .data-exchange li {
+  .dna-conversion li {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 12px;
   }
 
-  .data-exchange .team-name {
+  .dna-conversion .team-name {
     flex: 1;
   }
 
-  .data-progress {
+  .dna-progress {
     width: 100%;
   }
 
-  .data-exchange .button {
+  .dna-conversion .button {
     flex: 1;
   }
 

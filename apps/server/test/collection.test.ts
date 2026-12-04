@@ -33,19 +33,19 @@ const addEggs = (values: { grade: 'D' | 'B' | 'A'; upgrade?: number }[]) =>
 
 test('DNA buys an egg of its line with bits, or turns into energy', async () => {
   // GDD AQ-O1, AQ-O2, ECO11 and ECO12; a new account holds 1,000 bits (ECO27).
-  const broke = await browser.request('POST', '/api/exchange', { line: 'agumon', reward: 'egg' })
+  const broke = await browser.request('POST', '/api/conversion', { line: 'agumon', reward: 'egg' })
   expect(broke.json()).toEqual({ error: 'not-enough-dna' })
 
   await server.db.insert(dna).values({ accountId, line: 'agumon', amount: 250 })
-  const egg = await state('POST', '/api/exchange', { line: 'agumon', reward: 'egg' })
+  const egg = await state('POST', '/api/conversion', { line: 'agumon', reward: 'egg' })
   expect(egg.eggs).toEqual([expect.objectContaining({ line: 'agumon', upgrade: 0 })])
   expect(egg.dna).toEqual({ agumon: 150 })
   expect(egg.account.bits).toBe(0)
 
-  const noBits = await browser.request('POST', '/api/exchange', { line: 'agumon', reward: 'egg' })
+  const noBits = await browser.request('POST', '/api/conversion', { line: 'agumon', reward: 'egg' })
   expect(noBits.json()).toEqual({ error: 'not-enough-bits' })
 
-  const energy = await state('POST', '/api/exchange', {
+  const energy = await state('POST', '/api/conversion', {
     line: 'agumon',
     reward: 'energy',
     quantity: 50,
@@ -59,7 +59,7 @@ test('a full egg inventory refuses an egg before spending anything', async () =>
   await addEggs(Array.from({ length: 100 }, () => ({ grade: 'D' as const })))
   await server.db.insert(dna).values({ accountId, line: 'agumon', amount: 100 })
 
-  const full = await browser.request('POST', '/api/exchange', { line: 'agumon', reward: 'egg' })
+  const full = await browser.request('POST', '/api/conversion', { line: 'agumon', reward: 'egg' })
   expect(full.json()).toEqual({ error: 'egg-limit' })
   expect((await state('GET', '/api/me')).dna).toEqual({ agumon: 100 })
 })
