@@ -48,11 +48,12 @@ test('the schema rejects a rookie skill with more than one effect', () => {
   expect(issues.map((issue) => issue.message)).toContain('a rookie skill has one effect')
 })
 
-test('the approved cast is the eight Rookie, eight Champion and seven Ultimate of GDD 12.44', () => {
+test('the approved cast is the 13 Rookie, 13 Champion and seven Ultimate of GDD 0.47', () => {
+  // GDD 12.44 for the starter lines, 12.52 and 12.53 for the five lines of Map 1.
   const approved = Object.values(world.species).filter((each) => each.state === 'approved')
   const count = (stage: string) => approved.filter((each) => each.stage === stage).length
 
-  expect([count('rookie'), count('champion'), count('ultimate')]).toEqual([8, 8, 7])
+  expect([count('rookie'), count('champion'), count('ultimate')]).toEqual([13, 13, 7])
   expect(world.species.paildramon?.form).toBe(1.5)
   expect(world.recipes).toEqual([
     { parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 75 },
@@ -88,29 +89,50 @@ test('every starter group, with either Tamer, beats each line of the first map a
   }
 })
 
-test('every starter group, with either Tamer, beats the first boss at its starting level', () => {
-  const [boss] = world.maps[0]?.boss ?? []
-  const sheet = boss && world.species[boss.species]
-  if (!boss || !sheet) throw new Error('the first map needs a boss')
-
-  for (const group of world.starterGroups) {
-    for (const tamerId of group.tamers) {
-      const [first, second, third] = group.digimon.map((id) => {
-        const ally = world.species[id]
-        if (!ally) throw new Error(`unknown starter ${id}`)
-        return { sheet: ally, level: group.level, size: 100 }
-      })
-      if (!first) throw new Error(`empty group ${group.id}`)
-      const passive = world.tamers[tamerId]?.passive
-      const log = simulateBattle({
-        mode: 'boss',
-        allies: !second ? [first] : !third ? [first, second] : [first, second, third],
-        enemies: [{ sheet, level: boss.level, size: boss.size }],
-        ...(passive ? { tamer: passive } : {}),
-      })
-      expect(log.outcome, `${group.id} with ${tamerId}`).toBe('victory')
-    }
+test('the first boss falls to every starter group in some of its eight setups, at level 5', () => {
+  // PVE13: Goblimon and Impmon at level 5, both bars at 60, enemy skills Impmon → Goblimon. The
+  // design reports wins in 8, 8, 6 and 4 of the eight setups (two Tamers, two formations, two skill
+  // orders) and asks for no forced defeat; the engine gives 8, 7, 6 and 4.
+  const map = world.maps[0]
+  const setup = map?.bossSetup
+  if (!map?.boss || !setup) throw new Error('the first map needs a boss with its setup')
+  const sheet = (id: string) => {
+    const each = world.species[id]
+    if (!each) throw new Error(`unknown species ${id}`)
+    return each
   }
+  const [goblimon, impmon] = map.boss.map(({ species, level, size }) => ({
+    sheet: sheet(species),
+    level,
+    size,
+  }))
+  if (!goblimon || !impmon) throw new Error('the first boss is a pair')
+
+  const wins = world.starterGroups.map((group) => {
+    const [a, b] = group.digimon.map((id) => ({ sheet: sheet(id), level: group.level, size: 100 }))
+    if (!a || !b) throw new Error(`group ${group.id} is a pair`)
+    let count = 0
+    for (const tamerId of group.tamers) {
+      for (const allies of [[a, b] as const, [b, a] as const]) {
+        for (const skillOrder of [[1, 2] as const, [2, 1] as const]) {
+          const passive = world.tamers[tamerId]?.passive
+          const log = simulateBattle({
+            mode: 'boss',
+            allies,
+            enemies: [goblimon, impmon],
+            skillOrder,
+            startEnergy: setup.energy,
+            enemySkillOrder: setup.skillOrder,
+            ...(passive ? { tamer: passive } : {}),
+          })
+          if (log.outcome === 'victory') count += 1
+        }
+      }
+    }
+    return [group.id, count] as const
+  })
+
+  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 7, tamers: 6, light: 4 })
 })
 
 test('every species, map, Tamer, group and chip has a name', () => {

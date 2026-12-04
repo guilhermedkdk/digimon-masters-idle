@@ -46,6 +46,7 @@ test('an invited Discord user signs up with a starter group and a Tamer', async 
     potion: 'small',
     potionThreshold: 50,
     autoPotion: true,
+    firstHatchAt: null,
   })
   expect(state.inventory.potions.small).toBe(20)
   expect(state.tamers.map(({ id }) => id)).toEqual([

@@ -15,6 +15,7 @@ export function sampleState(): GameState {
       potion: 'small',
       potionThreshold: 30,
       autoPotion: true,
+      firstHatchAt: null,
     },
     tamers: [{ id: 'tai', level: 3, xp: 10 }],
     digimon: [

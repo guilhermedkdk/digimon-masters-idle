@@ -13,7 +13,7 @@ test("the farm stages the map's boss once its time has come", () => {
   expect(farmScene(state, world)).toMatchObject({
     mode: 'boss',
     allies: [{ species: 'agumon' }],
-    enemies: [{ species: 'greymon' }],
+    enemies: [{ species: 'goblimon' }, { species: 'impmon' }],
   })
 })
 

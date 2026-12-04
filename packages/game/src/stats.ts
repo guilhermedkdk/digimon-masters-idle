@@ -52,5 +52,5 @@ export function eln(scaled: Scaled, executor: { ski: number; level: number }): n
   const r = (Math.max(0, executor.ski) / (scaled.k0 * g)) * (1 + ELN_LEVEL_GAIN * (1 - 1 / g))
   const f =
     r <= ELN_LINEAR_LIMIT ? r : 2 - ELN_SOFT_WIDTH / (1 + (r - ELN_LINEAR_LIMIT) / ELN_SOFT_WIDTH)
-  return scaled.reference * f
+  return Math.max(scaled.minimum ?? 0, scaled.reference * f)
 }

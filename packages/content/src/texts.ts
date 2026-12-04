@@ -20,7 +20,6 @@ const species: Names = {
   angemon: 'Angemon',
   gatomon: 'Gatomon',
   blackgatomon: 'BlackGatomon',
-  icedevimon: 'IceDevimon',
   metalgreymon: 'MetalGreymon',
   weregarurumon: 'WereGarurumon',
   aeroveedramon: 'AeroVeedramon',
@@ -31,10 +30,16 @@ const species: Names = {
   magnaangemon: 'MagnaAngemon',
   angewomon: 'Angewomon',
   ladydevimon: 'LadyDevimon',
-  mephistomon: 'Mephistomon',
   palmon: 'Palmon',
   hawkmon: 'Hawkmon',
   tentomon: 'Tentomon',
+  betamon: 'Betamon',
+  goblimon: 'Goblimon',
+  kabuterimon: 'Kabuterimon',
+  togemon: 'Togemon',
+  seadramon: 'Seadramon',
+  devimon: 'Devimon',
+  ogremon: 'Ogremon',
 }
 
 const maps: Names = {

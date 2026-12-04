@@ -179,9 +179,10 @@ Cada item segue este formato:
 - **O que o GDD diz:** seção 13, item 2: oito Rookie, oito Champion e sete Ultimate (seis
   convencionais e o Paildramon). D33 a D36: quatro duplas iniciais; o Impmon solo saiu. D49: o
   Dinobeemon saiu.
-- **O que o jogo faz hoje:** tem também Veedramon, AeroVeedramon, JewelBeemon, BlackGatomon,
-  LadyDevimon e a linha do Impmon, com fichas provisórias, além de Palmon, Hawkmon e Tentomon como
-  inimigos do mapa 4.
+- **O que o jogo faz hoje (fase 9):** tem também Veedramon, AeroVeedramon, JewelBeemon, BlackGatomon
+  e LadyDevimon, com fichas provisórias, e o Hawkmon como inimigo do mapa 4. A linha do Impmon, o
+  Palmon e o Tentomon ganharam fichas na 0.46 e na 0.47; IceDevimon e Mephistomon saíram, e quem tinha
+  essas formas virou Devimon.
 - **Pergunta:** essas espécies ficam no MVP como conteúdo provisório (inimigos, ramos extras) ou
   saem?
 
@@ -335,8 +336,17 @@ Cada item segue este formato:
   ou o preço das poções, a receita, ou uma recuperação entre batalhas?
 - **Sugestão do desenvolvimento:** uma recuperação parcial no descanso entre batalhas, que deixa a
   poção para o conteúdo difícil, como a ECO15 descreve.
-- **Na 0.47:** a ECO37 dobra a cura das poções e a VIT1 dobra o HP. O desenvolvimento mede de novo no
-  fim da fase 9, com o Mapa 1 novo.
+- **Na 0.47:** a ECO37 dobra a cura das poções e a VIT1 dobra o HP.
+- **Medida da fase 9 (2026-12-04), no motor:** cada dupla inicial no nível 5, com o primeiro Tamer, as
+  20 Small HP Potion do kit e limiar de 50%, farmando uma hora no Mapa 1 novo, seis sementes. Todas
+  caem em todas as sementes: Adventure depois de uns 8 abates, Adventure 02 e Tamers de 5 a 11,
+  Esperança e Luz de 2 a 4, quase sempre sem gastar as poções, porque uma batalha leva mais da metade
+  do HP. Os encontros de dois inimigos (20% antes da primeira eclosão) derrubam a dupla mesmo com
+  inimigos no nível 1. Com um inimigo por vez, a dupla vai de 3 (Esperança e Luz) a 38 (Adventure)
+  abates. Um Betamon no nível 5 tira 47 de um Patamon de 112 a cada 1,4 s.
+- **Pergunta acrescida:** o começo do Mapa 1 precisa de um nível de inimigo, de um encontro ou de uma
+  recuperação que deixe a dupla inicial farmar. Hoje, quem cria a conta volta ao Hub em menos de um
+  minuto.
 
 ### DEV-23 · Mapas 2 e 3 e o DNA das linhas iniciais
 
@@ -344,8 +354,9 @@ Cada item segue este formato:
 - **O que acontece:** a 0.46 põe Tentomon, Palmon e Betamon no Mapa 1, onde estavam Agumon, Gabumon e
   V-mon, e deixa os Mapas 2 e 3 "a definir". As linhas dos grupos iniciais ficam sem mapa de DNA.
 - **O que o GDD diz:** 12.52, PVE3/PVE4: "Mapas 2/3 e chefes ainda a definir".
-- **O que o jogo faz hoje (fase 9, provisório):** o Mapa 2 recebe Agumon, Gabumon e V-mon, e o Mapa 3,
-  Patamon, Salamon e Wormmon; Guilmon e Terriermon ficam com o Hunt até os mapas novos.
+- **O que o jogo faz hoje (fase 9, provisório):** o Mapa 2 tem Agumon, Gabumon, V-mon e Wormmon, com
+  o Greymon de boss, e o Mapa 3 tem Patamon, Salamon, Guilmon e Terriermon, com o Growlmon. Quatro
+  linhas por mapa, para nenhuma linha inicial ficar sem DNA.
 - **Pergunta:** quais espécies e chefes os Mapas 2 e 3 têm, e onde se farma DNA de cada linha inicial?
 
 ### DEV-24 · Ultimate das cinco linhas novas

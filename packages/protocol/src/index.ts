@@ -133,6 +133,8 @@ export interface GameState {
     potion: PotionKind
     potionThreshold: number
     autoPotion: boolean
+    /** When the account's first egg hatched; the farm meets more enemies from then on (PVE14). */
+    firstHatchAt: number | null
   }
   tamers: { id: string; level: number; xp: number }[]
   digimon: DigimonView[]

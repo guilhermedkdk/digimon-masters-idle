@@ -102,14 +102,48 @@ export function serverDay(at: number): number {
 
 const dayStart = (day: number) => day * DAY_MS + DAY_START_MS
 
-// One farm battle: the living members against the boss when it shows up, or else an enemy drawn
-// from the seed and the battle index. The generator comes back positioned after the enemy draws,
-// for the drops of a victory.
+// The enemies of a common battle: how many by the map's weights, distinct species in a drawn
+// formation, each at its own level (PVE5, PVE6, PVE14).
+function commonEnemies(map: MapDef, hatched: boolean, random: Random): BossMember[] {
+  const weights = map.encounters
+    ? hatched
+      ? map.encounters.afterHatch
+      : map.encounters.beforeHatch
+    : [1]
+  let roll = random.integer(
+    1,
+    weights.reduce((sum, weight) => sum + weight, 0),
+  )
+  let count = 1
+  for (const [index, weight] of weights.entries()) {
+    roll -= weight
+    if (roll <= 0) {
+      count = index + 1
+      break
+    }
+  }
+  const pool = [...map.enemies]
+  const enemies: BossMember[] = []
+  while (enemies.length < count && pool.length) {
+    const [species = ''] = pool.splice(random.integer(0, pool.length - 1), 1)
+    const level = random.integer(map.levels.min, map.levels.max)
+    enemies.push({ species, level, size: 100 })
+  }
+  return enemies
+}
+
+const hatchedBy = (farm: Pick<Farm, 'firstHatchAt'>, at: number) =>
+  farm.firstHatchAt !== null && at >= farm.firstHatchAt
+
+// One farm battle: the living members against the boss when it shows up, or else common enemies
+// drawn from the seed and the battle index. The generator comes back positioned after the enemy
+// draws, for the drops of a victory.
 function farmBattle(input: {
   world: World
   map: MapDef
   farm: { team: readonly FarmMember[] } & Pick<Farm, 'skillOrder'>
   boss: boolean
+  hatched: boolean
   passive: Passive | undefined
   seed: string
   index: number
@@ -141,18 +175,27 @@ function farmBattle(input: {
       })),
     )
     if (!enemies) throw new Error(`Map ${input.map.id} has an empty boss`)
-    const log = simulateBattle({ mode: 'boss', allies, enemies, ...tamer, skillOrder })
+    const setup = input.map.bossSetup
+    const log = simulateBattle({
+      mode: 'boss',
+      allies,
+      enemies,
+      ...tamer,
+      skillOrder,
+      ...(setup ? { startEnergy: setup.energy, enemySkillOrder: setup.skillOrder } : {}),
+    })
     return { mode: 'boss' as const, fighters, random, enemies: boss, log }
   }
-  const species = input.map.enemies[random.integer(0, input.map.enemies.length - 1)] ?? ''
-  const level = random.integer(input.map.levels.min, input.map.levels.max)
-  const log = simulateBattle({
-    mode: 'farm',
-    allies,
-    enemies: [{ sheet: speciesOf(input.world, species), level, size: 100 }],
-    ...tamer,
-  })
-  const enemies: BossMember[] = [{ species, level, size: 100 }]
+  const enemies = commonEnemies(input.map, input.hatched, random)
+  const team = toTeam(
+    enemies.map(({ species, level, size }) => ({
+      sheet: speciesOf(input.world, species),
+      level,
+      size,
+    })),
+  )
+  if (!team) throw new Error(`Map ${input.map.id} has no enemies`)
+  const log = simulateBattle({ mode: 'farm', allies, enemies: team, ...tamer })
   return { mode: 'farm' as const, fighters, random, enemies, log }
 }
 
@@ -174,6 +217,7 @@ export function nextFarmBattle(input: { farm: Farm; world: World; seed: string }
     map,
     farm: input.farm,
     boss: bossRolls(input.farm, map, true) && bossShowsUp(input.farm.battleIndex, input.seed),
+    hatched: hatchedBy(input.farm, input.farm.nextBattleAt),
     passive: input.world.tamers[input.farm.tamer.id]?.passive,
     seed: input.seed,
     index: input.farm.battleIndex,
@@ -276,6 +320,7 @@ export function settleFarm(input: {
       map,
       farm: { team, skillOrder: input.farm.skillOrder },
       boss: rolls && bossShowsUp(battleIndex, input.seed),
+      hatched: hatchedBy(input.farm, nextBattleAt),
       passive,
       seed: input.seed,
       index: battleIndex,

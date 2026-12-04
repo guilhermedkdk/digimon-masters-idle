@@ -79,10 +79,16 @@ export type AllyTarget = 'firstAlly' | 'allAllies' | 'self' | 'lowestHpAlly'
 export interface Scaled {
   reference: number
   k0: number
+  /** A floor under the scaled value, as the 1 s of D57 and D58. */
+  minimum?: number
 }
 
-/** What a buff raises or a debuff lowers. `basicRate` is how often basics come. */
-export type Modifiable = 'atk' | 'ski' | 'def' | 'basicRate'
+/**
+ * What a buff raises or a debuff lowers. `basicRate` is how often basics come, `energyGain` the
+ * energy a fighter's basics add to its side's bar (H16) and `healReceived` the healing skills give
+ * it (H17).
+ */
+export type Modifiable = 'atk' | 'ski' | 'def' | 'basicRate' | 'energyGain' | 'healReceived'
 
 /** SKI scales either the intensity or the duration of an effect, never both (GDD H7). */
 export type Magnitude =
@@ -289,6 +295,16 @@ export interface MapDef {
   stage: Exclude<Stage, 'ultimate'>
   /** The encounter that interrupts the farm now and then: one to three enemies. */
   boss: readonly BossMember[] | null
+  /**
+   * How the boss fight starts when the design sets it: the energy both bars hold and the enemy
+   * slots in the order their skills run (PVE13).
+   */
+  bossSetup?: { energy: number; skillOrder: readonly (1 | 2 | 3)[] }
+  /**
+   * Weights of a common encounter with one, two or three enemies, before and after the account's
+   * first hatch (PVE6, PVE14). A map without them meets one enemy at a time.
+   */
+  encounters?: { beforeHatch: readonly number[]; afterHatch: readonly number[] }
   /** The map whose boss must fall first, and the highest Tamer level the account needs. */
   unlock: { afterBossOf: string | null; tamerLevel: number }
 }
@@ -372,6 +388,8 @@ export interface Farm {
   /** A member under this fraction of its max HP drinks potions between battles. */
   potionThreshold: number
   lastSettledAt: number
+  /** When the account's first egg hatched, which changes the encounters for good (PVE14). */
+  firstHatchAt: number | null
   /** Battles that start from here on are offline: half the rewards and no boss (PROG12, PROG13). */
   onlineUntil: number
   /** The offline farm time already spent on a server day, out of the daily quota (PROG14). */

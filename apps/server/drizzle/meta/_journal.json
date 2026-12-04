@@ -71,6 +71,20 @@
       "when": 1796394919186,
       "tag": "0009_vit_hp",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796395635600,
+      "tag": "0010_first_hatch",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796395636678,
+      "tag": "0011_map1_047_data",
+      "breakpoints": true
     }
   ]
 }

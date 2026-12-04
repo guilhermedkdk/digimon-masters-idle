@@ -29,3 +29,10 @@ test('past r = 1.8 the soft cap bends toward, and never reaches, twice the refer
   expect(eln(blueBlaster, { ski: 65 * 1.8, level: 1 })).toBeCloseTo(7200, 9)
   expect(eln(blueBlaster, { ski: 65_000, level: 1 })).toBeLessThan(8000)
 })
+
+test('a scaled effect with a minimum never goes under it', () => {
+  // D57 and D58: max(1 s, 5 s × F(r)).
+  const electroShocker = { reference: 5000, k0: 50, minimum: 1000 }
+  expect(eln(electroShocker, { ski: 5, level: 1 })).toBe(1000)
+  expect(eln(electroShocker, { ski: 50, level: 1 })).toBeCloseTo(5000, 9)
+})

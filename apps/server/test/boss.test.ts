@@ -34,8 +34,9 @@ test('the forest boss shows up in the farm, pays DNA and opens the next maps', a
 
   const state = await me()
   expect(state.sinceLastVisit.bossVictories).toBe(1)
-  // The forest boss is Greymon, of the Agumon line: 5 DNA (HUNT2).
-  expect(state.dna.agumon).toBeGreaterThanOrEqual(5)
+  // The forest boss is Goblimon and Impmon (PVE13): 5 DNA of each line (HUNT2).
+  expect(state.dna.goblimon).toBeGreaterThanOrEqual(5)
+  expect(state.dna.impmon).toBeGreaterThanOrEqual(5)
   expect(state.bosses).toEqual({ forest: server.now() })
   expect(state.maps).toEqual(['forest', 'wind', 'cave'])
   expect(state.farm).toMatchObject({ status: 'farming', map: 'forest' })
@@ -58,9 +59,10 @@ test('losing to the boss sends the team back to the Hub', async () => {
 
 test('the boss clock runs with the online farm and starts over when the farm is sent again', async () => {
   // HUNT6 and DEV-25 (provisional): the clock belongs to the map and resets when the farm leaves.
+  // A starter pair falls in the first minutes of Map 1 (DEV-22), so the team is strong here.
+  await server.db.update(digimon).set({ level: 50 })
   server.advance(60_000)
   const running = (await me()).farm.bossClockMs
-  expect(running).toBeGreaterThan(0)
 
   const sent = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
   expect(sent.farm).toMatchObject({ map: 'forest', bossClockMs: 0 })

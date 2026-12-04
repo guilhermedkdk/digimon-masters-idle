@@ -21,7 +21,7 @@ import {
   type World,
 } from '@dmi/game'
 import type { DigimonView, GameState, SinceLastVisit } from '@dmi/protocol'
-import { and, asc, count, eq, inArray, lte, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
   accounts,
@@ -136,6 +136,10 @@ async function hatchReady(tx: Database, accountId: string, now: number): Promise
   if (!ready) return []
   const born = hatch({ egg: ready, seed: randomUUID() })
   await tx.delete(incubations).where(eq(incubations.accountId, accountId))
+  await tx
+    .update(accounts)
+    .set({ firstHatchAt: ready.readyAt })
+    .where(and(eq(accounts.id, accountId), isNull(accounts.firstHatchAt)))
   await tx.insert(digimon).values({
     accountId,
     species: born.species,
@@ -235,6 +239,7 @@ export async function settleAccount(
       potion: { kind: account.potion, stock },
       autoPotion: account.autoPotion,
       potionThreshold: account.potionThreshold / 100,
+      firstHatchAt: account.firstHatchAt,
       lastSettledAt: row.settledAt,
       onlineUntil: (account.lastSeenAt ?? row.settledAt) + ONLINE_GRACE_MS,
       offline: { day: row.offlineDay, usedMs: row.offlineUsedMs },
@@ -375,6 +380,7 @@ export async function readState(
       potion: account.potion,
       potionThreshold: account.potionThreshold,
       autoPotion: account.autoPotion,
+      firstHatchAt: account.firstHatchAt,
     },
     tamers: tamerRows.map(({ tamer, level, xp }) => ({ id: tamer, level, xp })),
     digimon: digimonRows.map((row): DigimonView => {

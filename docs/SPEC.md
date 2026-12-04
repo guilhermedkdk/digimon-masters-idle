@@ -98,10 +98,10 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Recompensas por inimigo calibradas nas metas da 0.45 (provisório)                                                                                            | 8    | `farm.test.ts` (jogo); medição no motor (DEV-16, DEV-22)                                                           |
 | [x] | HP derivado da Vitalidade (VIT1), com o HP salvo migrado pela fração                                                                                         | 9    | `stats.test.ts`, `progression.test.ts`; migration `0009_vit_hp`                                                    |
 | [x] | Economia da 0.47: DNA, chips e proteções por abate (ECO34 a ECO36) e poções com o dobro de cura (ECO37)                                                      | 9    | `farm.test.ts`                                                                                                     |
-| [ ] | Experiência para quem começou a batalha vivo (BAL2) e sustentação de Esperança e Luz (D62)                                                                   | 9    |                                                                                                                    |
+| [x] | Experiência para quem começou a batalha vivo (BAL2) e sustentação de Esperança e Luz (D62)                                                                   | 9    | `farm.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                  |
 | [x] | Bosses de Farm: relógio de 10 min com 66%, DNA, ovo, bits e XP próprios (HUNT1 a HUNT6)                                                                      | 9    | `boss.test.ts` (motor e servidor)                                                                                  |
-| [ ] | Mapa 1 da 0.46: Tentomon, Palmon e Betamon em encontros de 1 a 3, e o boss Goblimon + Impmon                                                                 | 9    |                                                                                                                    |
-| [ ] | Cinco Champions da 0.47, com supressão de energia e anticura (D57 a D61, H15 a H17)                                                                          | 9    |                                                                                                                    |
+| [x] | Mapa 1 da 0.46: Tentomon, Palmon e Betamon em encontros de 1 a 3, e o boss Goblimon + Impmon                                                                 | 9    | `farm.test.ts`, `effects.test.ts` (jogo), `world.test.ts`, `boss.test.ts` (servidor)                               |
+| [x] | Cinco Champions da 0.47, com supressão de energia e anticura (D57 a D61, H15 a H17)                                                                          | 9    | `effects.test.ts`, `eln.test.ts`, `world.test.ts`                                                                  |
 | [ ] | Jogress da 0.46: 180 chips, média de XP, tamanho e grade pelo tamanho (J1 a J12)                                                                             | 9    |                                                                                                                    |
 | [ ] | Tamanho com duas casas (BAL3), confirmação de aprimoramento sem proteção (BAL4) e Farm e Hunt (TERM1)                                                        | 9    |                                                                                                                    |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                              | 10   |                                                                                                                    |
@@ -319,17 +319,25 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 
 A área do MVP é a Ilha File: o Hub, três mapas de farm e um mapa de recursos.
 
-| Mapa | Cenário (`assets/mapas/`) | Linhas (DNA e ovos)         | Chefe               | Abre com        |
-| ---- | ------------------------- | --------------------------- | ------------------- | --------------- |
-| Hub  | `mainCity`                | —                           | —                   | conta nova      |
-| 1    | Floresta (`plantBiome`)   | Agumon, Gabumon, V-mon      | Greymon             | conta nova      |
-| 2    | Vento (`windBiome`)       | Patamon, Salamon, Wormmon   | Angemon             | chefe do mapa 1 |
-| 3    | Terra (`earthBiome`)      | Guilmon, Terriermon, Impmon | Growlmon            | chefe do mapa 2 |
-| 4    | Caverna (`caveBiome`)     | Palmon, Hawkmon, Tentomon   | Greymon + Garurumon | chefe do mapa 1 |
+| Mapa | Cenário (`assets/mapas/`) | Linhas (DNA e ovos)                   | Chefe               | Abre com        |
+| ---- | ------------------------- | ------------------------------------- | ------------------- | --------------- |
+| Hub  | `mainCity`                | —                                     | —                   | conta nova      |
+| 1    | Floresta (`plantBiome`)   | Tentomon, Palmon, Betamon             | Goblimon + Impmon   | conta nova      |
+| 2    | Vento (`windBiome`)       | Agumon, Gabumon, V-mon, Wormmon       | Greymon             | chefe do mapa 1 |
+| 3    | Terra (`earthBiome`)      | Patamon, Salamon, Guilmon, Terriermon | Growlmon            | chefe do mapa 2 |
+| 4    | Caverna (`caveBiome`)     | Palmon, Hawkmon, Tentomon             | Greymon + Garurumon | chefe do mapa 1 |
 
-Os mapas também pedem nível de Tamer (Lacunas).
+Os mapas também pedem nível de Tamer (Lacunas). O Mapa 1 segue a 0.46 (PVE3); os Mapas 2 e 3 são
+provisórios e levam as oito linhas iniciais, para cada uma ter de onde vir DNA (DEV-23).
 
-- Nos mapas 1 a 3, os inimigos do farm são os Rookies das três linhas do mapa.
+- Nos mapas de Farm, os inimigos são Rookies das linhas do mapa, sem forma repetida no encontro, cada
+  um no seu nível, numa formação sorteada (PVE5).
+- **Encontros do Mapa 1:** 1, 2 ou 3 inimigos com 80, 20 e 0% até a primeira eclosão da conta, e 35, 50
+  e 15% dali em diante, para sempre (PVE6, PVE14). Os outros mapas trazem um inimigo por vez.
+- **Boss do Mapa 1:** Goblimon na posição 1 e Impmon na 2, nível 5 e tamanho 100, com as duas barras
+  começando em 60 de 100 e as skills inimigas na ordem Impmon → Goblimon (PVE13). Nas oito montagens
+  de cada dupla inicial (dois Tamers, duas formações e duas ordens), o motor dá 8, 7, 6 e 4 vitórias
+  para Adventure, Adventure 02, Tamers e Esperança e Luz; o GDD relata 8, 8, 6 e 4.
 - **Boss de Farm:** aparece no meio do farm online. Cada mapa tem um relógio de tempo de farm online;
   a cada 10 min completos, a batalha seguinte rola 66% para o boss, e acertando ou errando um ciclo novo
   começa (HUNT5). A batalha do boss não conta no relógio, e offline não há boss (PROG12). A batalha usa
@@ -345,8 +353,8 @@ Os mapas também pedem nível de Tamer (Lacunas).
 
 ## Conteúdo do MVP
 
-O elenco aprovado do game design tem oito Rookie, oito Champion e sete Ultimate (GDD 12.41 a 12.44),
-com as fichas em `packages/content/src/world.ts`. As espécies em itálico são provisórias, vêm de
+O elenco aprovado do game design tem 13 Rookie, 13 Champion e sete Ultimate (GDD 12.41 a 12.44, D52 a
+D61), com as fichas em `packages/content/src/world.ts`. As espécies em itálico são provisórias, vêm de
 `assets/shared/especies.json` e esperam a resposta do DEV-09. Afinidades das fichas aprovadas; nomes e
 grafo de evolução dos dados, com as exceções do game design e das decisões.
 
@@ -360,7 +368,11 @@ grafo de evolução dos dados, com as exceções do game design e das decisões.
 | Terriermon | Terriermon (Vaccine) | Gargomon (Vaccine)                | Rapidmon (Vaccine)                             |
 | Patamon    | Patamon (Data)       | Angemon (Vaccine)                 | MagnaAngemon (Vaccine)                         |
 | Salamon    | Salamon (Vaccine)    | Gatomon (Vaccine), _BlackGatomon_ | Angewomon (Vaccine), _LadyDevimon_             |
-| _Impmon_   | _Impmon_             | _IceDevimon_                      | _Mephistomon_                                  |
+| Tentomon   | Tentomon (Vaccine)   | Kabuterimon (Vaccine)             | — (DEV-24)                                     |
+| Palmon     | Palmon (Data)        | Togemon (Data)                    | — (DEV-24)                                     |
+| Betamon    | Betamon (Virus)      | Seadramon (Data)                  | — (DEV-24)                                     |
+| Impmon     | Impmon (Virus)       | Devimon (Virus)                   | — (DEV-24)                                     |
+| Goblimon   | Goblimon (Virus)     | Ogremon (Virus)                   | — (DEV-24)                                     |
 
 - Nos dados, V-mon e Wormmon aparecem como Vaccine e Virus; vale o Free do game design.
 - Nos dados, os ids da linha do Wormmon estão trocados: `dinohumon` tem o nome Stingmon (Champion) e
@@ -368,6 +380,9 @@ grafo de evolução dos dados, com as exceções do game design e das decisões.
   e o conteúdo usa ids pelos nomes. Paildramon só sai pela fusão.
 - O GDD chama de MagnaAngemon o que os dados chamam de HolyAngemon; o id do conteúdo segue o GDD e a
   arte continua a dos dados.
+- Esperança e Luz usam os coeficientes de cura e escudo da D62, 1,5 vez os da D47.
+- Kabuterimon suprime metade da energia que o alvo gera (H16); Togemon corta metade da cura que o alvo
+  recebe enquanto o veneno dura (H17). As cinco linhas do Mapa 1 ainda não têm Ultimate.
 
 ## Interface
 
@@ -433,8 +448,8 @@ o game design decidir.
 | DoT                              | Continua depois que o aplicador cai; DEF e HP máximo lidos a cada tick                                                                                                                                                                                                                                              |
 | Combinação de buff e debuff      | Na mesma propriedade vale o mais forte de cada direção, e os dois se multiplicam: `base × (1 + buff) × (1 − debuff)`                                                                                                                                                                                                |
 | Duração calculada                | Durações da ELN arredondadas para milissegundo inteiro                                                                                                                                                                                                                                                              |
-| Inimigos no farm                 | Um Rookie por batalha, sorteado entre as linhas do mapa pela semente da batalha; tamanho 100                                                                                                                                                                                                                        |
-| Nível dos inimigos               | Mapa 1: 1 a 5, chefe 1. Mapa 2: 6 a 15, chefe 6. Mapa 3: 16 a 30, chefe 16. Mapa 4: 10 a 20. O chefe fica no menor nível do mapa para que uma equipe recém-chegada o vença (GAME-DESIGN-FEEDBACK DEV-03)                                                                                                            |
+| Inimigos no farm                 | Espécies sorteadas por igual entre as linhas do mapa, sem repetir no encontro; tamanho 100; os pesos por espécie da PVE5 estão em aberto                                                                                                                                                                            |
+| Nível dos inimigos               | Cada inimigo comum sorteia o seu: Mapa 1, 1 a 5; Mapa 2, 6 a 15; Mapa 3, 16 a 30; Mapa 4, 10 a 20. Chefe dos Mapas 2 e 3 no menor nível do mapa, 6 e 16 (DEV-03, DEV-23)                                                                                                                                            |
 | Nível de Tamer dos mapas         | Maior nível de Tamer da conta: mapa 2 pede 10, mapa 3 pede 25, mapa 4 pede 5                                                                                                                                                                                                                                        |
 | Intervalo entre batalhas         | 3 s, ou o tempo da sequência de poções mais longa                                                                                                                                                                                                                                                                   |
 | Poção                            | Uma a cada 0,5 s, em rodadas, até passar do limiar (decisão do responsável, DEV-20); limiar padrão de 50%; na falta de estoque, cada rodada segue a ordem dos slots                                                                                                                                                 |
@@ -446,6 +461,7 @@ o game design decidir.
 | Convidados                       | Lista de IDs do Discord na tabela `allowlist`, mantida pelo responsável; quem já tem conta continua entrando                                                                                                                                                                                                        |
 | Mapa 4                           | Na Hunt de desafio, cada chefe paga como dez inimigos do seu nível e rola dez vezes as chances de chip e de proteção (HUNT4 deixa os drops em aberto)                                                                                                                                                               |
 | Ovo de boss com bolsa cheia      | Se perde; o registro do farm só mostra os ovos que entraram (DEV-26)                                                                                                                                                                                                                                                |
+| Mapas 2 e 3                      | Mapa 2 com Agumon, Gabumon, V-mon e Wormmon e o Greymon; Mapa 3 com Patamon, Salamon, Guilmon e Terriermon e o Growlmon (DEV-23)                                                                                                                                                                                    |
 | Fusão                            | Custa 1.000 bits; média de tamanho e de nível arredondada para baixo                                                                                                                                                                                                                                                |
 | Farm offline                     | Offline começa 2 min depois da última requisição; a cota renova à meia-noite de Brasília; a metade é arredondada para baixo a cada acerto e cada chip ou proteção sai com 50%; a batalha começada antes do fim da cota termina e conta inteira; um acerto olha no máximo 3 dias para trás (DEV-17)                  |
 | Sessão                           | 30 dias                                                                                                                                                                                                                                                                                                             |

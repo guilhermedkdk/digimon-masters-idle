@@ -5,7 +5,11 @@ const id = z.string().min(1)
 const positiveMs = z.number().int().positive()
 const fraction = z.number().min(0).max(1)
 
-const scaled = z.object({ reference: z.number().min(0), k0: z.number().positive() })
+const scaled = z.object({
+  reference: z.number().min(0),
+  k0: z.number().positive(),
+  minimum: z.number().min(0).exactOptional(),
+})
 
 const enemyTarget = z.enum([
   'firstEnemy',
@@ -15,7 +19,7 @@ const enemyTarget = z.enum([
   'castingEnemy',
 ])
 const allyTarget = z.enum(['firstAlly', 'allAllies', 'self', 'lowestHpAlly'])
-const modifiable = z.enum(['atk', 'ski', 'def', 'basicRate'])
+const modifiable = z.enum(['atk', 'ski', 'def', 'basicRate', 'energyGain', 'healReceived'])
 const magnitude = z.discriminatedUnion('scales', [
   z.object({ scales: z.literal('intensity'), intensity: scaled, durationMs: positiveMs }),
   z.object({ scales: z.literal('duration'), intensity: fraction, durationMs: scaled }),
@@ -110,6 +114,21 @@ const map = z.object({
     .min(1)
     .max(3)
     .nullable(),
+  bossSetup: z
+    .object({
+      energy: z.number().int().min(0).max(1000),
+      skillOrder: z
+        .array(z.union([z.literal(1), z.literal(2), z.literal(3)]))
+        .min(1)
+        .max(3),
+    })
+    .exactOptional(),
+  encounters: z
+    .object({
+      beforeHatch: z.array(z.number().int().min(0)).min(1).max(3),
+      afterHatch: z.array(z.number().int().min(0)).min(1).max(3),
+    })
+    .exactOptional(),
   unlock: z.object({ afterBossOf: id.nullable(), tamerLevel: z.number().int().min(1) }),
 })
 

@@ -320,3 +320,55 @@ test('a stopped farm has no next battle', () => {
     nextFarmBattle({ farm: farm({ status: 'stopped' }), world: testWorld, seed: 'farm-1' }),
   ).toBeNull()
 })
+
+test('a map with encounter weights meets one to three distinct enemies, more after the first hatch', () => {
+  // PVE6 and PVE14: 80/20/0% before the account's first hatch, 35/50/15% after.
+  const world: World = {
+    ...testWorld,
+    species: {
+      ...testWorld.species,
+      target: { ...agumon, line: 'target', state: 'approved' },
+    },
+    maps: [
+      {
+        id: 'woods',
+        enemies: ['agumon', 'gabumon', 'target'],
+        levels: { min: 1, max: 5 },
+        reward: 'dna',
+        stage: 'rookie',
+        boss: null,
+        encounters: { beforeHatch: [80, 20, 0], afterHatch: [35, 50, 15] },
+        unlock: { afterBossOf: null, tamerLevel: 1 },
+      },
+    ],
+  }
+  const sizes = (firstHatchAt: number | null) => {
+    const counts = [0, 0, 0]
+    for (let battleIndex = 0; battleIndex < 400; battleIndex++) {
+      const next = nextFarmBattle({
+        farm: farm({
+          map: 'woods',
+          team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+          battleIndex,
+          firstHatchAt,
+        }),
+        world,
+        seed: 'farm-1',
+      })
+      const species = next?.enemies.map((enemy) => enemy.species) ?? []
+      expect(new Set(species).size).toBe(species.length)
+      counts[species.length - 1] = (counts[species.length - 1] ?? 0) + 1
+    }
+    return counts
+  }
+
+  const [one = 0, two = 0, three = 0] = sizes(null)
+  expect(three).toBe(0)
+  expect(two).toBeGreaterThan(50)
+  expect(two).toBeLessThan(110)
+  expect(one).toBe(400 - two)
+  const [, twoAfter = 0, threeAfter = 0] = sizes(0)
+  expect(twoAfter).toBeGreaterThan(160)
+  expect(threeAfter).toBeGreaterThan(35)
+  expect(threeAfter).toBeLessThan(90)
+})

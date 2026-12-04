@@ -32,6 +32,8 @@ export const accounts = pgTable('accounts', {
   autoPotion: boolean().notNull().default(true),
   // The last request; the farm counts as offline from a while after it (PROG11).
   lastSeenAt: epochMs('last_seen_at'),
+  // The account's first hatch, a lasting milestone for the encounters of the farm (PVE14).
+  firstHatchAt: epochMs('first_hatch_at'),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 

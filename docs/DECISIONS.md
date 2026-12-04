@@ -1,5 +1,14 @@
 # Decisões e aprendizados
 
+### 2026-12-04 — A primeira eclosão é um instante, não um flag
+
+**Armadilha:** guardar "já chocou" como booleano. O acerto simula batalhas de antes e de depois da
+eclosão no mesmo pedido, e o cliente encena a batalha seguinte sozinho.
+**Regra:** a conta guarda `first_hatch_at`, o `readyAt` do primeiro ovo. Cada batalha usa os pesos de
+depois da eclosão quando começa nesse instante ou depois (PVE14); o estado leva o instante ao cliente.
+A migration marca o instante da migração para quem já tinha mais Digimon que a dupla inicial.
+**Onde:** `commonEnemies` em `packages/game/src/farm.ts`; `hatchReady` em `apps/server/src/game/state.ts`.
+
 ### 2026-12-04 — O boss de Farm é uma rolagem da batalha, não um instante guardado
 
 **Armadilha:** guardar um flag "boss pendente" depois da rolagem do HUNT5. O cliente encena a batalha
