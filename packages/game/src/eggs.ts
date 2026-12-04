@@ -90,12 +90,12 @@ export function recycleEnergy(eggs: readonly Pick<Egg, 'grade'>[]): number {
   return eggs.reduce((sum, egg) => sum + RECYCLE_ENERGY[egg.grade], 0)
 }
 
-/** Energy one attempt to raise an egg from +`upgrade` costs (AQ-O4). */
 /** The chance, from 0 to 1, that the next attempt on an egg at +`upgrade` breaks it unprotected. */
 export function breakChance(upgrade: number): number {
   return (UPGRADE_STEPS[upgrade]?.destroyed ?? 0) / 1000
 }
 
+/** Energy one attempt to raise an egg from +`upgrade` costs (AQ-O4). */
 export function upgradeCost(upgrade: number): number {
   const step = UPGRADE_STEPS[upgrade]
   if (!step) throw new Error(`No upgrade from +${upgrade}`)

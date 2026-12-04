@@ -15,6 +15,28 @@ test('the schema rejects a map that points at a missing species', () => {
   expect(issues.map((issue) => issue.message)).toContain('unknown enemy nobody')
 })
 
+test('the schema rejects a boss setup or encounter weights the farm cannot play', () => {
+  const broken: World = {
+    ...world,
+    maps: world.maps.map((map, index) =>
+      index === 0
+        ? {
+            ...map,
+            bossSetup: { energy: 600, skillOrder: [1, 1] },
+            encounters: { beforeHatch: [0, 0, 0], afterHatch: [1] },
+          }
+        : map,
+    ),
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+  expect(issues.map((issue) => issue.message)).toEqual(
+    expect.arrayContaining([
+      'the boss skill order lists each boss once',
+      'encounter weights add up to more than zero',
+    ]),
+  )
+})
+
 test('the schema rejects a fusion result that a plain evolution also reaches', () => {
   const broken: World = {
     ...world,

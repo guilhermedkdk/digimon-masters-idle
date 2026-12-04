@@ -17,6 +17,21 @@ test("the farm stages the map's boss once its time has come", () => {
   })
 })
 
+test('an egg ready before the battle counts as the first hatch, as the server will record it', () => {
+  // PVE14: the server hatches the egg on the next request and dates the hatch at its readyAt.
+  const waiting = sampleState()
+  const readyAt = waiting.farm.nextBattleAt - 1
+  waiting.incubator = { line: 'agumon', grade: 'C', upgrade: 0, startedAt: 0, readyAt }
+  const hatched = sampleState()
+  hatched.account.firstHatchAt = readyAt
+  const before = sampleState()
+
+  const enemies = (state: typeof waiting) =>
+    farmScene(state, world)?.enemies.map(({ species }) => species)
+  expect(enemies(hatched)).not.toEqual(enemies(before))
+  expect(enemies(waiting)).toEqual(enemies(hatched))
+})
+
 test('only the earnings found on opening the game count as time away', () => {
   const opened = addVisit(EMPTY_SESSION, sampleState(), { away: true })
   const later = addVisit(opened, { ...sampleState(), now: NOW + 5000 }, { away: false })

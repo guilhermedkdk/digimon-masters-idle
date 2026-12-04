@@ -260,6 +260,20 @@ export const worldSchema = z
         if (!world.species[boss.species])
           issue(`unknown boss ${boss.species}`, ['maps', index, 'boss'])
       }
+      // The battle refuses a skill order that is not a permutation of the boss slots.
+      const order = each.bossSetup?.skillOrder
+      if (
+        order &&
+        (order.length !== (each.boss?.length ?? 0) ||
+          new Set(order).size !== order.length ||
+          order.some((slot) => slot > order.length))
+      ) {
+        issue('the boss skill order lists each boss once', ['maps', index, 'bossSetup'])
+      }
+      for (const weights of Object.values(each.encounters ?? {})) {
+        if (weights.reduce((sum, weight) => sum + weight, 0) <= 0)
+          issue('encounter weights add up to more than zero', ['maps', index, 'encounters'])
+      }
       const after = each.unlock.afterBossOf
       if (after !== null && !world.maps.find((other) => other.id === after)?.boss) {
         issue(`map ${after} has no boss to beat`, ['maps', index, 'unlock'])

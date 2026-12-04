@@ -83,7 +83,8 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
       },
       autoPotion: state.account.autoPotion,
       potionThreshold: state.account.potionThreshold / 100,
-      firstHatchAt: state.account.firstHatchAt,
+      // The next request hatches a ready egg and dates the first hatch at its readyAt.
+      firstHatchAt: state.account.firstHatchAt ?? state.incubator?.readyAt ?? null,
       lastSettledAt: state.now,
       // The player watching is online; only the battle itself matters here.
       onlineUntil: Number.POSITIVE_INFINITY,

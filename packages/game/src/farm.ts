@@ -306,6 +306,8 @@ export function settleFarm(input: {
   while (status === 'farming' && nextBattleAt < input.now) {
     const online = nextBattleAt < input.farm.onlineUntil
     if (!online) {
+      // Time away resets the cycle even when the spent quota leaves no battle to fight (HUNT6).
+      bossClockMs = 0
       const day = serverDay(nextBattleAt)
       if (day !== offline.day) offline = { day, usedMs: 0 }
       if (offline.usedMs >= OFFLINE_QUOTA_MS) {

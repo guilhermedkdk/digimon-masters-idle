@@ -6,8 +6,12 @@
 eclosão no mesmo pedido, e o cliente encena a batalha seguinte sozinho.
 **Regra:** a conta guarda `first_hatch_at`, o `readyAt` do primeiro ovo. Cada batalha usa os pesos de
 depois da eclosão quando começa nesse instante ou depois (PVE14); o estado leva o instante ao cliente.
-A migration marca o instante da migração para quem já tinha mais Digimon que a dupla inicial.
-**Onde:** `commonEnemies` em `packages/game/src/farm.ts`; `hatchReady` em `apps/server/src/game/state.ts`.
+Enquanto o instante é nulo, o cliente usa o `readyAt` do ovo na incubadora: o servidor só choca no
+pedido seguinte, mas data a eclosão nesse `readyAt`, e a encenação precisa chegar à mesma batalha. A
+migration marca o instante da migração para quem tem Digimon criado depois da conta (os iniciais
+nascem na mesma transação dela).
+**Onde:** `commonEnemies` em `packages/game/src/farm.ts`; `hatchReady` em `apps/server/src/game/state.ts`;
+`farmScene` em `apps/web/src/battle/scene.ts`.
 
 ### 2026-12-04 — O boss de Farm é uma rolagem da batalha, não um instante guardado
 
@@ -25,8 +29,10 @@ confirmação interativa, por isso foram duas migrations.
 
 **Armadilha:** zerar o HP das contas ou deixar o valor antigo, que passaria a ser meia barra.
 **Regra:** a migration dobra o HP guardado, o que mantém a fração; o servidor limita o HP ao máximo ao
-carregar o farm, porque `round(2 × VIT)` pode ficar 1 abaixo de `2 × round(VIT)`.
-**Onde:** `apps/server/drizzle/0009_vit_hp.sql`; `settleAccount` em `apps/server/src/game/state.ts`.
+carregar o farm e ao ler o estado, porque `round(2 × VIT)` pode ficar 1 abaixo de `2 × round(VIT)` e
+um Digimon fora da equipe guarda o HP antigo.
+**Onde:** `apps/server/drizzle/0009_vit_hp.sql`; `settleAccount` e `readState` em
+`apps/server/src/game/state.ts`.
 
 ### 2026-12-04 — Offline é o tempo sem requisição, e o acerto decide batalha a batalha
 

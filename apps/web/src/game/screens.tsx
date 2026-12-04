@@ -632,13 +632,15 @@ function CollectionScreen(props: ScreenProps) {
                 type="button"
                 className="chip"
                 aria-pressed={fusion.includes(each.id)}
-                onClick={() =>
+                onClick={() => {
+                  // A confirmation answers one pair; a new pick asks again.
+                  setConfirming(false)
                   setFusion((current) =>
                     current.includes(each.id)
                       ? current.filter((id) => id !== each.id)
                       : [...current, each.id].slice(-2),
                   )
-                }
+                }}
               >
                 {texts.species[each.species]} {fill(texts.ui.team.level, { level: each.level })}
               </button>

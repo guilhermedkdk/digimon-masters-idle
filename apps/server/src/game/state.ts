@@ -388,7 +388,8 @@ export async function readState(
       return {
         id: row.id,
         ...toDigimon(row),
-        hp: row.hp ?? full,
+        // Off the team, HP stored before VIT1 or a species migration can exceed the new max.
+        hp: Math.min(row.hp ?? full, full),
         maxHp: full,
         favorite: row.favorite,
       }

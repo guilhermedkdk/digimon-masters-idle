@@ -302,3 +302,14 @@ test('a preset saves the team and its settings and puts them back in play', asyn
   const [farm] = await server.db.select().from(farms)
   expect(farm?.team).toEqual(me.farm.team)
 })
+
+test('a Digimon off the team never shows more HP than its max', async () => {
+  // VIT1 doubled the stored HP and 0011 turned some Ultimates into Champions with a lower max.
+  const me = await state('GET', '/api/me')
+  const [first] = me.farm.team
+  await state('PUT', '/api/team', { digimon: [first] })
+  await server.db.update(digimon).set({ hp: 10_000 })
+
+  const after = await state('GET', '/api/me')
+  expect(after.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
+})

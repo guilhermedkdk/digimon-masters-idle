@@ -231,6 +231,20 @@ test('offline the boss never shows up, and the clock starts over', () => {
   expect(away.farm.bossClockMs).toBe(0)
 })
 
+test('time away resets the clock even when the offline quota of the day is spent', () => {
+  const start = farm({
+    map: 'lair',
+    bossClockMs: CYCLE - 1,
+    onlineUntil: 0,
+    // The server day turns at 3 h UTC, so the first hour of the epoch is still day -1.
+    offline: { day: -1, usedMs: 6 * 3_600_000 },
+  })
+  const away = settleFarm({ farm: start, now: 3_600_000, world: testWorld, seed: 'farm-1' })
+
+  expect(away.victories).toBe(0)
+  expect(away.farm.bossClockMs).toBe(0)
+})
+
 test('two bosses fight together in a Hunt, and each pays as ten enemies', () => {
   // GDD 12.48: the Hunt brings two enemies, each at 130%; its rewards are provisional (HUNT4).
   const world: World = {
