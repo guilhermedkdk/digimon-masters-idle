@@ -102,14 +102,19 @@ function createFighter(combatant: Combatant, side: Side, index: number): Fighter
   }
 }
 
-function createSide(team: Team, side: Side, skillOrder?: readonly (1 | 2 | 3)[]): SideState {
+function createSide(
+  team: Team,
+  side: Side,
+  skillOrder: readonly (1 | 2 | 3)[] | undefined,
+  energy: number,
+): SideState {
   const fighters = team.map((combatant, index) => createFighter(combatant, side, index))
   const order = skillOrder ?? fighters.map((fighter) => fighter.ref.slot)
   const inOrder = order.flatMap((slot) => fighters.filter((fighter) => fighter.ref.slot === slot))
   if (order.length !== fighters.length || new Set(inOrder).size !== fighters.length) {
     throw new Error(`The skill order ${order.join(',')} is not a permutation of the team`)
   }
-  return { fighters, skillOrder: inOrder, energy: 0, queue: null, current: null }
+  return { fighters, skillOrder: inOrder, energy, queue: null, current: null }
 }
 
 function isAlive(fighter: Fighter): boolean {
@@ -140,9 +145,14 @@ export function simulateBattle(input: {
    * field formation (C16). Field order when omitted, as for the enemies.
    */
   skillOrder?: readonly (1 | 2 | 3)[]
+  /** The enemy slots in the order their skills run; field order when omitted. */
+  enemySkillOrder?: readonly (1 | 2 | 3)[]
+  /** The energy both bars hold at the start, in tenths, when the encounter precharges them. */
+  startEnergy?: number
 }): BattleLog {
-  const allies = createSide(input.allies, 'ally', input.skillOrder)
-  const enemies = createSide(input.enemies, 'enemy')
+  const startEnergy = input.startEnergy ?? 0
+  const allies = createSide(input.allies, 'ally', input.skillOrder, startEnergy)
+  const enemies = createSide(input.enemies, 'enemy', input.enemySkillOrder, startEnergy)
   const sides = [allies, enemies]
   const start = {
     allies: allies.fighters.map(({ maxHp, hp }) => ({ maxHp, hp })),
@@ -150,6 +160,10 @@ export function simulateBattle(input: {
   }
   const events: BattleEvent[] = []
   let now = 0
+  if (startEnergy > 0) {
+    events.push({ kind: 'energy', atMs: 0, side: 'ally', energy: startEnergy })
+    events.push({ kind: 'energy', atMs: 0, side: 'enemy', energy: startEnergy })
+  }
 
   const sideOf = (fighter: Fighter) => (fighter.ref.side === 'ally' ? allies : enemies)
   const opponentsOf = (fighter: Fighter) => (fighter.ref.side === 'ally' ? enemies : allies)
@@ -289,7 +303,8 @@ export function simulateBattle(input: {
 
   function gainEnergy(fighter: Fighter) {
     const side = sideOf(fighter)
-    side.energy += fighter.sheet.basic.energy
+    // Suppression cuts what this fighter adds, never what the bar already holds (H16).
+    side.energy += modified(fighter, 'energyGain', fighter.sheet.basic.energy)
     events.push({ kind: 'energy', atMs: now, side: fighter.ref.side, energy: side.energy })
     if (side.energy < ENERGY_CAPACITY) return
     // The whole bar is spent at once; any excess is lost (provisional).
@@ -350,9 +365,16 @@ export function simulateBattle(input: {
       }
       case 'heal':
         for (const target of allyTargets(source, effect.target)) {
+          // Anticure cuts the heal after the executor's own bonuses (H17).
           const amount = Math.min(
             target.maxHp - target.hp,
-            Math.round(ski * effect.coefficient * (1 + bonus(source, 'heal'))),
+            Math.round(
+              modified(
+                target,
+                'healReceived',
+                ski * effect.coefficient * (1 + bonus(source, 'heal')),
+              ),
+            ),
           )
           target.hp += amount
           events.push({

@@ -1,0 +1,1 @@
+ALTER TABLE "farms" DROP COLUMN "next_boss_at";

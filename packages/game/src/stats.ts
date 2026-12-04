@@ -5,6 +5,7 @@ import {
   ELN_SOFT_WIDTH,
   GROWTH_EXPONENT,
   GROWTH_K,
+  HP_PER_VIT,
   STAGE_MULTIPLIER,
 } from './balance'
 import type { Scaled, Sheet, Stage, Stats } from './types'
@@ -31,14 +32,14 @@ export function naturalStats(input: {
     STAGE_MULTIPLIER[input.stage] *
     (input.size / 100) *
     (input.form ?? 1)
-  const { hp, atk, ski, def } = input.distribution
-  return { hp: budget * hp, atk: budget * atk, ski: budget * ski, def: budget * def }
+  const { vit, atk, ski, def } = input.distribution
+  return { vit: budget * vit, atk: budget * atk, ski: budget * ski, def: budget * def }
 }
 
-/** Natural HP rounded to a whole number, at least 1: the HP a Digimon has at full health. */
+/** Twice the natural VIT, rounded, at least 1: the HP a Digimon has at full health (VIT1). */
 export function maxHp(input: { sheet: Sheet; level: number; size: number }): number {
   const stats = naturalStats({ ...input.sheet, level: input.level, size: input.size })
-  return Math.max(1, Math.round(stats.hp))
+  return Math.max(1, Math.round(HP_PER_VIT * stats.vit))
 }
 
 /**
@@ -51,5 +52,5 @@ export function eln(scaled: Scaled, executor: { ski: number; level: number }): n
   const r = (Math.max(0, executor.ski) / (scaled.k0 * g)) * (1 + ELN_LEVEL_GAIN * (1 - 1 / g))
   const f =
     r <= ELN_LINEAR_LIMIT ? r : 2 - ELN_SOFT_WIDTH / (1 + (r - ELN_LINEAR_LIMIT) / ELN_SOFT_WIDTH)
-  return scaled.reference * f
+  return Math.max(scaled.minimum ?? 0, scaled.reference * f)
 }

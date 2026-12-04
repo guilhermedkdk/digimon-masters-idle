@@ -219,16 +219,21 @@ O lugar sem combate de uma área, onde a equipe se cura.
 _Evite_: cidade, base, área inicial
 
 **Mapa** (`Map`):
-Um lugar de farm de uma área, com os seus inimigos e o seu chefe.
+Um lugar de uma área onde a equipe farma, com os seus inimigos e o seu chefe: um mapa de Farm ou uma
+Hunt.
 _Evite_: fase, zona, bioma (é o cenário)
 
-**Desafio** (`challenge`):
-O mapa de recursos, que rende chips e proteções e cujo chefe vem em dupla.
-_Evite_: dungeon, raid, hunt
+**Mapa de Farm** (`reward: 'dna'`):
+O mapa convencional, que rende experiência, bits e DNA.
+_Evite_: mapa convencional, mapa de DNA
+
+**Hunt** (`reward: 'items'`):
+O mapa de recursos, que rende chips e proteções no lugar do DNA.
+_Evite_: desafio, dungeon, raid
 
 **Farm** (`Farm`):
-A equipe lutando sem parar num mapa, com o jogador presente ou não.
-_Evite_: expedição, caça, hunt, grind
+A equipe lutando sem parar num mapa, de Farm ou Hunt, com o jogador presente ou não.
+_Evite_: expedição, caça, grind
 
 **Farm offline** (`offline`):
 O farm de quando o jogador não está: rende metade, não tem chefe e gasta a cota offline.
@@ -243,9 +248,9 @@ Um confronto da equipe contra os inimigos, do início até um lado cair.
 _Evite_: luta, combate (é o sistema), round
 
 **Chefe** (`Boss`):
-O inimigo de um mapa que aparece no meio do farm online numa batalha com skills: um Champion, ou dois
-no desafio.
-_Evite_: boss, chefão, hunt (o GDD usa para o encontro)
+O encontro de um mapa que aparece no meio do farm online, numa batalha com skills: o chefe de Farm,
+num mapa de Farm, ou o chefe da Hunt.
+_Evite_: boss (o GDD diz "boss de Farm"), chefão
 
 **Acerto** (`Settlement`):
 O cálculo, feito pelo servidor, de tudo o que o farm rendeu desde o último acerto.
@@ -313,7 +318,7 @@ A moeda do jogo.
 _Evite_: ouro, gold, moeda
 
 **Drop** (`Drop`):
-O que pode cair numa vitória: DNA nos mapas de farm, chip ou proteção no desafio.
+O que pode cair numa vitória: DNA nos mapas de Farm, chip ou proteção na Hunt, e ovo do chefe de Farm.
 _Evite_: loot, recompensa
 
 ## Alfa 2

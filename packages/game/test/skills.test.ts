@@ -30,7 +30,7 @@ test('a hybrid skill applies every effect at once, damage first, support even af
         ),
         { hp: 40 },
       ),
-      fighter(quiet(agumon), { hp: 60 }),
+      fighter(quiet(agumon), { hp: 125 }),
     ],
     enemies: [fighter(virusTarget, { hp: 20 })],
   })
@@ -47,7 +47,7 @@ test('a hybrid skill applies every effect at once, damage first, support even af
     },
     { kind: 'defeat', atMs: 3000, fighter: enemy(1) },
     { kind: 'heal', atMs: 3000, source: ally(1), target: ally(1), amount: 18, hp: 58 },
-    { kind: 'heal', atMs: 3000, source: ally(1), target: ally(2), amount: 5, hp: 65 },
+    { kind: 'heal', atMs: 3000, source: ally(1), target: ally(2), amount: 5, hp: 130 },
   ])
   expect(log.outcome).toBe('victory')
 })
@@ -73,10 +73,10 @@ test('the field priority picks slot 2, then 1, then 3, after the area damage res
       .filter(at(3000))
       .flatMap((event) => (event.kind === 'hit' ? [[event.target.slot, event.hp]] : [])),
   ).toEqual([
-    [1, 129],
+    [1, 279],
     [2, 0],
-    [3, 129],
-    [1, 108],
+    [3, 279],
+    [1, 258],
   ])
 })
 
@@ -175,7 +175,7 @@ test('Digital Hazard moves half of natural DEF into ATK while it lasts, and rene
   // on the Virus target deal 60 × 0.6 = 36 and, converted, 80 × 0.6 = 48.
   const berserk = (energy: number): Sheet => ({
     ...caster({ kind: 'conversion', fraction: 0.5, durationMs: { reference: 4000, k0: 35 } }),
-    distribution: { hp: 0.325, atk: 0.3, ski: 0.175, def: 0.2 },
+    distribution: { vit: 0.325, atk: 0.3, ski: 0.175, def: 0.2 },
     basic: { intervalMs: 2000, energy, coefficient: 1 },
   })
   const run = (energy: number) =>

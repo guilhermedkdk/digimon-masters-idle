@@ -17,7 +17,7 @@ import type {
 // until the game design writes them (docs/SPEC.md, Lacunas; GAME-DESIGN-FEEDBACK DEV-09).
 
 interface Points {
-  hp: number
+  vit: number
   atk: number
   ski: number
   def: number
@@ -36,13 +36,13 @@ function species(input: {
   skill?: Skill
   state: DesignState
 }): SpeciesDef {
-  const { hp, atk, ski, def } = input.points
-  const total = hp + atk + ski + def
+  const { vit, atk, ski, def } = input.points
+  const total = vit + atk + ski + def
   return {
     line: input.line,
     stage: input.stage,
     affinity: input.affinity,
-    distribution: { hp: hp / total, atk: atk / total, ski: ski / total, def: def / total },
+    distribution: { vit: vit / total, atk: atk / total, ski: ski / total, def: def / total },
     ...(input.form === undefined ? {} : { form: input.form }),
     basic: { coefficient: 1, ...(input.basic ?? { intervalMs: 2000, energy: 100 }) },
     skill:
@@ -67,8 +67,8 @@ const milestone = (level: number, reward: Partial<Omit<Milestone, 'level'>>): Mi
   ...reward,
 })
 
-const points = (hp: number, atk: number, ski: number, def: number): Points => ({
-  hp,
+const points = (vit: number, atk: number, ski: number, def: number): Points => ({
+  vit,
   atk,
   ski,
   def,
@@ -162,7 +162,7 @@ const speciesList = {
     affinity: 'data',
     points: points(50, 35, 80, 35),
     basic: { intervalMs: 1400, energy: 160 },
-    skill: skill(1300, 900, { kind: 'heal', target: 'lowestHpAlly', coefficient: 0.6 }),
+    skill: skill(1300, 900, { kind: 'heal', target: 'lowestHpAlly', coefficient: 0.9 }),
     state: 'approved',
   }),
   // Sacred Protection (GDD 12.28): a shield of 70% SKI on the first ally for 5 s.
@@ -175,7 +175,7 @@ const speciesList = {
     skill: skill(1200, 700, {
       kind: 'shield',
       target: 'firstAlly',
-      coefficient: 0.7,
+      coefficient: 1.05,
       durationMs: 5000,
     }),
     state: 'approved',
@@ -273,7 +273,7 @@ const speciesList = {
       1500,
       1000,
       { kind: 'damage', target: 'firstEnemy', coefficient: 1 },
-      { kind: 'heal', target: 'allAllies', coefficient: 0.35 },
+      { kind: 'heal', target: 'allAllies', coefficient: 0.525 },
     ),
     state: 'approved',
   }),
@@ -288,7 +288,7 @@ const speciesList = {
       1300,
       800,
       { kind: 'damage', target: 'firstEnemy', coefficient: 1.2 },
-      { kind: 'shield', target: 'allAllies', coefficient: 0.35, durationMs: 5000 },
+      { kind: 'shield', target: 'allAllies', coefficient: 0.525, durationMs: 5000 },
     ),
     state: 'approved',
   }),
@@ -435,20 +435,6 @@ const speciesList = {
 
   // Provisional species outside the approved cast, from the data (DEV-09).
 
-  impmon: species({
-    line: 'impmon',
-    stage: 'rookie',
-    affinity: 'virus',
-    points: points(47, 48, 66, 39),
-    skill: skill(1200, 800, {
-      kind: 'dot',
-      target: 'firstEnemy',
-      fractionOfMaxHp: 0.02,
-      tickMs: 1000,
-      durationMs: { reference: 4000, k0: 66 },
-    }),
-    state: 'provisional',
-  }),
   veedramon: species({
     line: 'veemon',
     stage: 'champion',
@@ -461,13 +447,6 @@ const speciesList = {
     stage: 'champion',
     affinity: 'virus',
     points: points(48, 60, 48, 44),
-    state: 'provisional',
-  }),
-  icedevimon: species({
-    line: 'impmon',
-    stage: 'champion',
-    affinity: 'virus',
-    points: points(45, 47, 64, 44),
     state: 'provisional',
   }),
   aeroveedramon: species({
@@ -491,22 +470,8 @@ const speciesList = {
     points: points(45, 52, 60, 43),
     state: 'provisional',
   }),
-  mephistomon: species({
-    line: 'impmon',
-    stage: 'ultimate',
-    affinity: 'virus',
-    points: points(47, 46, 66, 41),
-    state: 'provisional',
-  }),
 
-  // Resource map: rookies with no egg in the MVP.
-  palmon: species({
-    line: 'palmon',
-    stage: 'rookie',
-    affinity: 'data',
-    points: points(47, 42, 58, 53),
-    state: 'provisional',
-  }),
+  // Resource map: a rookie outside the approved cast (DEV-09).
   hawkmon: species({
     line: 'hawkmon',
     stage: 'rookie',
@@ -514,39 +479,216 @@ const speciesList = {
     points: points(48, 40, 66, 46),
     state: 'provisional',
   }),
+
+  // Map 1 of GDD 0.46 (D52 to D56, Impmon by D55.1 to D55.3) and its Champions of 0.47 (D57 to
+  // D61). D52 to D54 and D56 are continuity references the design did not ratify one by one.
+
+  // Super Shocker: 180% SKI on the first enemy.
   tentomon: species({
     line: 'tentomon',
     stage: 'rookie',
     affinity: 'vaccine',
-    points: points(46, 63, 38, 53),
-    state: 'provisional',
+    points: points(75, 35, 35, 55),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(1300, 800, { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 }),
+    state: 'approved',
+  }),
+  // Poison Ivy: 5% of max HP a second on the first enemy, 5 s at the reference SKI.
+  palmon: species({
+    line: 'palmon',
+    stage: 'rookie',
+    affinity: 'data',
+    points: points(55, 45, 65, 35),
+    basic: { intervalMs: 1400, energy: 160 },
+    skill: skill(1200, 800, {
+      kind: 'dot',
+      target: 'firstEnemy',
+      fractionOfMaxHp: 0.05,
+      tickMs: 1000,
+      durationMs: { reference: 5000, k0: 65 },
+    }),
+    state: 'approved',
+  }),
+  // Electric Shock: 170% SKI on the first enemy.
+  betamon: species({
+    line: 'betamon',
+    stage: 'rookie',
+    affinity: 'virus',
+    points: points(50, 60, 50, 40),
+    basic: { intervalMs: 1400, energy: 100 },
+    skill: skill(1400, 900, { kind: 'damage', target: 'firstEnemy', coefficient: 1.7 }),
+    state: 'approved',
+  }),
+  // Night of Fire: 8% of max HP a second on the first enemy, 6 s at the reference SKI.
+  impmon: species({
+    line: 'impmon',
+    stage: 'rookie',
+    affinity: 'virus',
+    points: points(50, 55, 70, 25),
+    basic: { intervalMs: 1500, energy: 150 },
+    skill: skill(1200, 800, {
+      kind: 'dot',
+      target: 'firstEnemy',
+      fractionOfMaxHp: 0.08,
+      tickMs: 1000,
+      durationMs: { reference: 6000, k0: 70 },
+    }),
+    state: 'approved',
+  }),
+  // Goburi Intimidation: ATK −35% on the first enemy at the reference SKI, for 5 s.
+  goblimon: species({
+    line: 'goblimon',
+    stage: 'rookie',
+    affinity: 'virus',
+    points: points(70, 65, 30, 35),
+    basic: { intervalMs: 2000, energy: 100 },
+    skill: skill(1300, 800, {
+      kind: 'debuff',
+      target: 'firstEnemy',
+      property: 'atk',
+      magnitude: { scales: 'intensity', intensity: { reference: 0.35, k0: 30 }, durationMs: 5000 },
+    }),
+    state: 'approved',
+  }),
+  // Electro Shocker: 160% SKI, and the target adds half the energy for 5 s, at least 1 s (H16).
+  kabuterimon: species({
+    line: 'tentomon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(110, 60, 50, 80),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(
+      1500,
+      1000,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.6 },
+      {
+        kind: 'debuff',
+        target: 'firstEnemy',
+        property: 'energyGain',
+        magnitude: {
+          scales: 'duration',
+          intensity: 0.5,
+          durationMs: { reference: 5000, k0: 50, minimum: 1000 },
+        },
+      },
+    ),
+    state: 'approved',
+  }),
+  // Needle Spray: 8% of max HP a second and half the healing received while it lasts (H17).
+  togemon: species({
+    line: 'palmon',
+    stage: 'champion',
+    affinity: 'data',
+    points: points(80, 65, 105, 50),
+    basic: { intervalMs: 1600, energy: 150 },
+    skill: skill(
+      1400,
+      900,
+      {
+        kind: 'dot',
+        target: 'firstEnemy',
+        fractionOfMaxHp: 0.08,
+        tickMs: 1000,
+        durationMs: { reference: 5000, k0: 105, minimum: 1000 },
+      },
+      {
+        kind: 'debuff',
+        target: 'firstEnemy',
+        property: 'healReceived',
+        magnitude: {
+          scales: 'duration',
+          intensity: 0.5,
+          durationMs: { reference: 5000, k0: 105, minimum: 1000 },
+        },
+      },
+    ),
+    state: 'approved',
+  }),
+  // Ice Arrow: 200% SKI on the first enemy.
+  seadramon: species({
+    line: 'betamon',
+    stage: 'champion',
+    affinity: 'data',
+    points: points(80, 75, 95, 50),
+    basic: { intervalMs: 1600, energy: 200 },
+    skill: skill(1500, 1000, { kind: 'damage', target: 'firstEnemy', coefficient: 2 }),
+    state: 'approved',
+  }),
+  // Death Claw: 8% of max HP a second on every enemy, 6 s at the reference SKI.
+  devimon: species({
+    line: 'impmon',
+    stage: 'champion',
+    affinity: 'virus',
+    points: points(75, 80, 110, 35),
+    basic: { intervalMs: 1600, energy: 150 },
+    skill: skill(1500, 1000, {
+      kind: 'dot',
+      target: 'allEnemies',
+      fractionOfMaxHp: 0.08,
+      tickMs: 1000,
+      durationMs: { reference: 6000, k0: 110 },
+    }),
+    state: 'approved',
+  }),
+  // Pummel Whack: 140% SKI, then ATK −30% at the reference SKI for 5 s.
+  ogremon: species({
+    line: 'goblimon',
+    stage: 'champion',
+    affinity: 'virus',
+    points: points(105, 100, 50, 45),
+    basic: { intervalMs: 2100, energy: 100 },
+    skill: skill(
+      1500,
+      900,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.4 },
+      {
+        kind: 'debuff',
+        target: 'firstEnemy',
+        property: 'atk',
+        magnitude: {
+          scales: 'intensity',
+          intensity: { reference: 0.3, k0: 50 },
+          durationMs: 5000,
+        },
+      },
+    ),
+    state: 'approved',
   }),
 } satisfies Record<string, SpeciesDef>
 
-// Provisional: each boss is a Champion at the lowest level of its map, so a team that just
-// arrived can beat it when it shows up in the farm.
+// Map 1 follows GDD 0.46 (PVE3, PVE6, PVE13, PVE14). Maps 2 and 3 are provisional (DEV-23): they
+// take the eight starter lines, so each has a source of DNA, with a Champion boss at the lowest
+// level of the map.
 const maps: MapDef[] = [
   {
     id: 'forest',
-    enemies: ['agumon', 'gabumon', 'veemon'],
+    enemies: ['tentomon', 'palmon', 'betamon'],
     levels: { min: 1, max: 5 },
     reward: 'dna',
-    boss: [{ species: 'greymon', level: 1, size: 100 }],
+    stage: 'rookie',
+    encounters: { beforeHatch: [80, 20, 0], afterHatch: [35, 50, 15] },
+    boss: [
+      { species: 'goblimon', level: 5, size: 100 },
+      { species: 'impmon', level: 5, size: 100 },
+    ],
+    bossSetup: { energy: 600, skillOrder: [2, 1] },
     unlock: { afterBossOf: null, tamerLevel: 1 },
   },
   {
     id: 'wind',
-    enemies: ['patamon', 'salamon', 'wormmon'],
+    enemies: ['agumon', 'gabumon', 'veemon', 'wormmon'],
     levels: { min: 6, max: 15 },
     reward: 'dna',
-    boss: [{ species: 'angemon', level: 6, size: 100 }],
+    stage: 'rookie',
+    boss: [{ species: 'greymon', level: 6, size: 100 }],
     unlock: { afterBossOf: 'forest', tamerLevel: 10 },
   },
   {
     id: 'earth',
-    enemies: ['guilmon', 'terriermon', 'impmon'],
+    enemies: ['patamon', 'salamon', 'guilmon', 'terriermon'],
     levels: { min: 16, max: 30 },
     reward: 'dna',
+    stage: 'rookie',
     boss: [{ species: 'growlmon', level: 16, size: 100 }],
     unlock: { afterBossOf: 'wind', tamerLevel: 25 },
   },
@@ -555,6 +697,7 @@ const maps: MapDef[] = [
     enemies: ['palmon', 'hawkmon', 'tentomon'],
     levels: { min: 10, max: 20 },
     reward: 'items',
+    stage: 'rookie',
     // GDD 12.48: the Rookie challenge Hunt, two Champions at the next evolution's level and 130%.
     boss: [
       { species: 'greymon', level: 20, size: 130 },
@@ -618,10 +761,22 @@ export const world: World = {
     { from: 'gatomon', to: 'angewomon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'blackgatomon', to: 'angewomon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'blackgatomon', to: 'ladydevimon', level: 75, chip: 'evolution', chipCost: 90 },
-    { from: 'impmon', to: 'icedevimon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'icedevimon', to: 'mephistomon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'tentomon', to: 'kabuterimon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'palmon', to: 'togemon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'betamon', to: 'seadramon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'impmon', to: 'devimon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'goblimon', to: 'ogremon', level: 20, chip: 'evolution', chipCost: 20 },
   ],
-  recipes: [{ parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 75 }],
+  // J7 and J8: both Champions at level 75, and twice the 90 chips of an Ultimate evolution.
+  recipes: [
+    {
+      parents: ['exveemon', 'stingmon'],
+      result: 'paildramon',
+      level: 75,
+      chip: 'evolution',
+      chipCost: 180,
+    },
+  ],
   maps,
   tamers,
   starterGroups,

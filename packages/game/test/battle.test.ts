@@ -6,11 +6,12 @@ test('a farm duel trades basic attacks until one side falls', () => {
   // By hand, level 1 and size 100:
   // Agumon hits Gabumon: 65 ATK × (1 − 0.9·30/70) × 1/1.2 (Vaccine on Data) = 33.27 → 33.
   // Gabumon hits Agumon: 45 ATK × (1 − 0.9·35/75) × 1.2 (Data on Vaccine) = 31.32 → 31.
-  // Gabumon swings every 1.5 s, Agumon every 2 s, both after a full interval.
+  // Gabumon swings every 1.5 s, Agumon every 2 s, both after a full interval. Both enter at half
+  // of their max HP, twice the VIT (VIT1), so the duel stays short.
   const log = simulateBattle({
     mode: 'farm',
-    allies: [fighter(agumon)],
-    enemies: [fighter(gabumon)],
+    allies: [fighter(agumon, { hp: 65 })],
+    enemies: [fighter(gabumon, { hp: 60 })],
   })
 
   const ally = { side: 'ally', slot: 1 } as const
@@ -24,7 +25,7 @@ test('a farm duel trades basic attacks until one side falls', () => {
   ])
   expect(log.outcome).toBe('victory')
   expect(log.endMs).toBe(4000)
-  expect(log.start).toEqual({ allies: [{ maxHp: 65, hp: 65 }], enemies: [{ maxHp: 60, hp: 60 }] })
+  expect(log.start).toEqual({ allies: [{ maxHp: 130, hp: 65 }], enemies: [{ maxHp: 120, hp: 60 }] })
   expect(log.end).toEqual({ allies: [3], enemies: [0] })
 })
 
@@ -32,16 +33,16 @@ test('enemies hit slot 1 first, then the next living slot; on a tie both basics 
   // Gabumon on Gabumon: 45 × (1 − 0.9·30/70) = 27.64 → 28. Agumon enters with 1 HP.
   const log = simulateBattle({
     mode: 'farm',
-    allies: [fighter(agumon, { hp: 1 }), fighter(gabumon)],
-    enemies: [fighter(gabumon)],
+    allies: [fighter(agumon, { hp: 1 }), fighter(gabumon, { hp: 60 })],
+    enemies: [fighter(gabumon, { hp: 60 })],
   })
 
   const front = { side: 'ally', slot: 1 } as const
   const back = { side: 'ally', slot: 2 } as const
   const enemy = { side: 'enemy', slot: 1 } as const
   expect(log.start.allies).toEqual([
-    { maxHp: 65, hp: 1 },
-    { maxHp: 60, hp: 60 },
+    { maxHp: 130, hp: 1 },
+    { maxHp: 120, hp: 60 },
   ])
   expect(log.events).toEqual([
     { kind: 'hit', atMs: 1500, source: back, target: enemy, cause: 'basic', damage: 28, hp: 32 },
@@ -136,7 +137,7 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
       target: { side: 'enemy', slot: 1 },
       cause: 'skill',
       damage: 61,
-      hp: 89,
+      hp: 300 - 61,
     },
   ])
 
@@ -167,7 +168,7 @@ test('an executor that falls mid-skill loses its effect, and its window stays re
   // fells Gabumon (1 HP) between its start at 7.5 s and its application at 8.3 s.
   const slowEnemy = {
     ...virusTarget,
-    distribution: { hp: 0.75, atk: 0.05, ski: 0, def: 0.2 },
+    distribution: { vit: 0.75, atk: 0.05, ski: 0, def: 0.2 },
     basic: { ...virusTarget.basic, intervalMs: 8000 },
   }
   const log = simulateBattle({
@@ -206,7 +207,7 @@ test('a stun on the executor cancels its pending effect and keeps its window res
   const stunner = {
     ...terriermon,
     affinity: 'virus' as const,
-    distribution: { hp: 0.6, atk: 0, ski: 0.2, def: 0.2 },
+    distribution: { vit: 0.6, atk: 0, ski: 0.2, def: 0.2 },
     basic: { intervalMs: 7400, energy: 1000, coefficient: 1 },
     skill: { ...terriermon.skill, executionMs: 1000, applicationMs: 500 },
   }
@@ -254,7 +255,7 @@ test('simultaneous allied basics go fastest first and move on once their target 
   const log = simulateBattle({
     mode: 'farm',
     allies: [fighter(agumon), fighter(quickAgumon)],
-    enemies: [fighter(gabumon), fighter(gabumon)],
+    enemies: [fighter(gabumon, { hp: 60 }), fighter(gabumon, { hp: 60 })],
   })
 
   const alliedHitsAt2s = log.events.flatMap((event) =>
@@ -322,7 +323,7 @@ test('a battle with no winner after 120 s ends in an impasse, never a defeat', (
   // A sheet with no ATK deals no damage, so two of them never finish each other.
   const punchingBag = {
     ...agumon,
-    distribution: { hp: 0.5, atk: 0, ski: 0, def: 0.5 },
+    distribution: { vit: 0.5, atk: 0, ski: 0, def: 0.5 },
   }
   const log = simulateBattle({
     mode: 'farm',
@@ -333,7 +334,7 @@ test('a battle with no winner after 120 s ends in an impasse, never a defeat', (
   // B3: no automatic defeat by time; the 120 s cap is provisional (DEV-05).
   expect(log.outcome).toBe('impasse')
   expect(log.endMs).toBe(120_000)
-  expect(log.end).toEqual({ allies: [100], enemies: [100] })
+  expect(log.end).toEqual({ allies: [200], enemies: [200] })
 })
 
 test('a stun landing at the instant of a due basic holds that basic until the stun ends', () => {

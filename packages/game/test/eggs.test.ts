@@ -35,7 +35,7 @@ test('recycling eggs gives energy by grade, whatever their upgrade', () => {
   )
 })
 
-test('a hatched rookie starts at level 1 with a whole size drawn from the egg range', () => {
+test('a hatched rookie starts at level 1 with a size in hundredths drawn from the egg range', () => {
   const egg = { line: 'agumon', grade: 'SSS', upgrade: 0 } as const
   const sizes = Array.from(
     { length: 2000 },
@@ -49,9 +49,10 @@ test('a hatched rookie starts at level 1 with a whole size drawn from the egg ra
     size: sizes[1],
     origin: { grade: 'SSS', upgrade: 0 },
   })
-  expect(sizes.every((size) => Number.isInteger(size) && size >= 170 && size <= 180)).toBe(true)
-  // Uniform over 11 values: both ends show up and the mean sits near 175 (formulas 1.1).
-  expect(new Set(sizes)).toEqual(new Set([170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180]))
+  // BAL3: two decimals, uniform over the range (formulas 1.1); the mean sits near 175.
+  const hundredths = (size: number) => Math.abs(size * 100 - Math.round(size * 100)) < 1e-9
+  expect(sizes.every((size) => hundredths(size) && size >= 170 && size <= 180)).toBe(true)
+  expect(sizes.some((size) => !Number.isInteger(size))).toBe(true)
   const mean = sizes.reduce((sum, size) => sum + size, 0) / sizes.length
   expect(mean).toBeGreaterThan(174.5)
   expect(mean).toBeLessThan(175.5)

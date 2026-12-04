@@ -73,7 +73,7 @@ test('a stun pauses the basic clock and resumes it where it stopped', () => {
 })
 
 test('damage over time ticks each second through DEF and affinity, the last tick at expiry', () => {
-  // 2% of 150 HP = 3 raw, × 0.5 for DEF 50, × 1.2 for Vaccine on Virus = 1.8 → 2. With SKI 35
+  // 2% of 300 HP (VIT1) = 6 raw, × 0.5 for DEF 50, × 1.2 for Vaccine on Virus = 3.6 → 4. With SKI 35
   // and k = 35 the curve gives 4 s, so ticks land at 4, 5, 6 and 7 s (formulas 3.1.2).
   const log = simulateBattle({
     mode: 'boss',
@@ -96,10 +96,10 @@ test('damage over time ticks each second through DEF and affinity, the last tick
     event.kind === 'hit' && event.cause === 'dot' ? [[event.atMs, event.damage]] : [],
   )
   expect(ticks.filter(([atMs = 0]) => atMs <= 8000 && atMs % 1000 === 0)).toEqual([
-    [4000, 2],
-    [5000, 2],
-    [6000, 2],
-    [7000, 2],
+    [4000, 4],
+    [5000, 4],
+    [6000, 4],
+    [7000, 4],
   ])
 })
 
@@ -108,7 +108,7 @@ test('a shield absorbs damage after DEF and affinity', () => {
   // 100 ATK × (1 − 0.9·35/75) / 1.2 (Virus on Vaccine) = 48.3 → 48: 21 absorbed, 27 lost.
   const bruiser: Sheet = {
     ...virusTarget,
-    distribution: { hp: 0.3, atk: 0.5, ski: 0, def: 0.2 },
+    distribution: { vit: 0.3, atk: 0.5, ski: 0, def: 0.2 },
     basic: { ...virusTarget.basic, intervalMs: 4000 },
   }
   const log = simulateBattle({
@@ -127,21 +127,22 @@ test('a shield absorbs damage after DEF and affinity', () => {
   expect(log.events.find((event) => event.kind === 'hit' && event.atMs === 4000)).toMatchObject({
     damage: 48,
     absorbed: 21,
-    hp: 38,
+    hp: 130 - 27,
   })
 })
 
 test('healing never goes past max HP', () => {
   const log = simulateBattle({
     mode: 'boss',
-    allies: [fighter(caster({ kind: 'heal', target: 'self', coefficient: 1 }), { hp: 50 })],
+    allies: [fighter(caster({ kind: 'heal', target: 'self', coefficient: 1 }), { hp: 120 })],
     enemies: [fighter(virusTarget)],
   })
 
   expect(log.events.find((event) => event.kind === 'heal')).toMatchObject({
+    // A heal of 35 SKI on 120 of 130 HP (VIT1) gives only the 10 missing.
     atMs: 3000,
-    amount: 15,
-    hp: 65,
+    amount: 10,
+    hp: 130,
   })
 })
 
@@ -179,4 +180,82 @@ test('a buff raises the stat only while it lasts', () => {
     [7500, 59],
     [9500, 39],
   ])
+})
+
+test('suppression halves the energy the target adds, not what the bar holds', () => {
+  // H16: Electro Shocker style, 50% for 5 s at the reference SKI, from 3 s on. The enemy adds 100
+  // per basic at 2, 4 and 6 s: 100, then 50 and 50.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [
+      fighter(
+        caster({
+          kind: 'debuff',
+          target: 'firstEnemy',
+          property: 'energyGain',
+          magnitude: {
+            scales: 'duration',
+            intensity: 0.5,
+            durationMs: { reference: 5000, k0: 35, minimum: 1000 },
+          },
+        }),
+      ),
+    ],
+    enemies: [fighter({ ...virusTarget, basic: { ...virusTarget.basic, energy: 100 } })],
+  })
+
+  const enemyBar = log.events.flatMap((event) =>
+    event.kind === 'energy' && event.side === 'enemy' ? [[event.atMs, event.energy]] : [],
+  )
+  expect(enemyBar.slice(0, 3)).toEqual([
+    [2000, 100],
+    [4000, 150],
+    [6000, 200],
+  ])
+})
+
+test('anticure cuts the heal a skill gives its target', () => {
+  // H17: the enemy lands 50% anticure at 3 s for 5 s; the ally heals itself at 5 s for 35 SKI,
+  // and gets half, 17.5 → 18.
+  const curse: Sheet = caster({
+    kind: 'debuff',
+    target: 'firstEnemy',
+    property: 'healReceived',
+    magnitude: { scales: 'duration', intensity: 0.5, durationMs: { reference: 5000, k0: 35 } },
+  })
+  const healer: Sheet = {
+    ...caster({ kind: 'heal', target: 'self', coefficient: 1 }),
+    basic: { intervalMs: 2000, energy: 500, coefficient: 0 },
+  }
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(healer, { hp: 100 })],
+    enemies: [fighter(curse)],
+  })
+
+  expect(log.events.find((event) => event.kind === 'heal')).toMatchObject({
+    atMs: 5000,
+    amount: 18,
+    hp: 118,
+  })
+})
+
+test('a precharged boss fight starts both bars full to the setup, and enemies cast in their order', () => {
+  // PVE13: 60 of 100 energy on both sides, and the enemy skills run slot 2 → slot 1.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quiet(agumon))],
+    enemies: [fighter(quiet(agumon)), fighter(quiet(agumon))],
+    startEnergy: 600,
+    enemySkillOrder: [2, 1],
+  })
+
+  expect(log.events.slice(0, 2)).toEqual([
+    { kind: 'energy', atMs: 0, side: 'ally', energy: 600 },
+    { kind: 'energy', atMs: 0, side: 'enemy', energy: 600 },
+  ])
+  const casts = log.events.flatMap((event) =>
+    event.kind === 'skillStart' && event.fighter.side === 'enemy' ? [event.fighter.slot] : [],
+  )
+  expect(casts.slice(0, 2)).toEqual([2, 1])
 })

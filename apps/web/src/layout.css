@@ -1190,7 +1190,7 @@
 
 .size-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 4.2ch;
+  grid-template-columns: 40px minmax(0, 1fr) 7ch;
   align-items: center;
   gap: 12px;
 }
@@ -1247,7 +1247,7 @@
 .size-scale {
   display: flex;
   justify-content: space-between;
-  margin: 4px calc(4.2ch + 12px) 0 52px;
+  margin: 4px calc(7ch + 12px) 0 52px;
   color: var(--ink-dim);
   font-size: 11px;
 }
@@ -2047,6 +2047,12 @@
   border: 1px solid var(--gold);
   border-radius: 12px;
   background: var(--raised-lo);
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .tamer-account {

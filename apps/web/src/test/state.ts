@@ -15,6 +15,7 @@ export function sampleState(): GameState {
       potion: 'small',
       potionThreshold: 30,
       autoPotion: true,
+      firstHatchAt: null,
     },
     tamers: [{ id: 'tai', level: 3, xp: 10 }],
     digimon: [
@@ -58,7 +59,7 @@ export function sampleState(): GameState {
       status: 'farming',
       nextBattleAt: NOW - 1000,
       battleIndex: 0,
-      nextBossAt: null,
+      bossClockMs: 0,
     },
     offline: { usedMs: 0, quotaMs: 6 * 3_600_000 },
     maps: ['forest'],
@@ -75,6 +76,7 @@ export function sampleState(): GameState {
       protections: 0,
       potionsUsed: 0,
       offlineMs: 0,
+      eggs: [],
       hatched: [],
     },
   }

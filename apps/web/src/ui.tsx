@@ -1,8 +1,8 @@
-import { type IconArt, sprites } from '@dmi/content'
+import { type IconArt, sprites, texts } from '@dmi/content'
 import close from 'pixelarticons/svg/close.svg?url'
 import login from 'pixelarticons/svg/login.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
-import { type CSSProperties, type ReactNode, useId } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react'
 
 const ICONS = {
   close,
@@ -126,6 +126,48 @@ const numbers = new Intl.NumberFormat('pt-BR')
 /** A whole number with pt-BR grouping. */
 export function formatNumber(value: number): string {
   return numbers.format(Math.round(value))
+}
+
+const sizes = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+
+/** A Digimon's size, with its two decimals when it has them (BAL3): "130,5%". */
+export function formatSize(size: number): string {
+  return `${sizes.format(size)}%`
+}
+
+/**
+ * A question that holds an action until the player confirms it, with what the action does in its
+ * body.
+ */
+export function Confirm(props: {
+  title: string
+  confirm: string
+  onConfirm: () => void
+  onCancel: () => void
+  children: ReactNode
+}) {
+  // It opens under the button that asked, often below the fold on a phone; the safe answer takes
+  // the focus so Enter never confirms by accident.
+  const box = useRef<HTMLDivElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    cancel.current?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <div className="notice" role="alertdialog" aria-label={props.title} ref={box}>
+      <p className="subhead">{props.title}</p>
+      {props.children}
+      <div className="notice-actions">
+        <button className="button" type="button" onClick={props.onCancel} ref={cancel}>
+          {texts.ui.confirm.cancel}
+        </button>
+        <button className="button button-primary" type="button" onClick={props.onConfirm}>
+          {props.confirm}
+        </button>
+      </div>
+    </div>
+  )
 }
 
 /** A duration as "1 h 20 min", "4 min 05 s" or "12 s". */

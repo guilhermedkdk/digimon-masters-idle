@@ -1,7 +1,10 @@
+import type { Grade } from '@dmi/game'
 import {
   bigint,
   boolean,
   integer,
+  jsonb,
+  numeric,
   pgTable,
   primaryKey,
   smallint,
@@ -9,6 +12,16 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+
+/** A parent of a Jogress as it was when fused (J2). */
+export interface FusionParent {
+  species: string
+  level: number
+  xp: number
+  size: number
+  grade: Grade | null
+  upgrade: number | null
+}
 
 // Game instants (settlements, battles, hatching) are epoch milliseconds, the unit packages/game
 // works in.
@@ -32,6 +45,8 @@ export const accounts = pgTable('accounts', {
   autoPotion: boolean().notNull().default(true),
   // The last request; the farm counts as offline from a while after it (PROG11).
   lastSeenAt: epochMs('last_seen_at'),
+  // The account's first hatch, a lasting milestone for the encounters of the farm (PVE14).
+  firstHatchAt: epochMs('first_hatch_at'),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -94,11 +109,14 @@ export const digimon = pgTable('digimon', {
   species: text().notNull(),
   level: integer().notNull(),
   xp: bigint({ mode: 'number' }).notNull().default(0),
-  size: smallint().notNull(),
+  // Two decimals (BAL3).
+  size: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
   originGrade: text({ enum: GRADES }),
   originUpgrade: smallint(),
   // Current HP between farm battles; null means full.
   hp: integer(),
+  // The two parents of a Jogress, kept as they were (J2); null for anything else.
+  provenance: jsonb().$type<FusionParent[]>(),
   favorite: boolean().notNull().default(false),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
@@ -169,8 +187,8 @@ export const farms = pgTable('farms', {
   settledAt: epochMs('settled_at').notNull(),
   nextBattleAt: epochMs('next_battle_at').notNull(),
   battleIndex: integer().notNull().default(0),
-  // Null until the settlement draws it from the next battle.
-  nextBossAt: epochMs('next_boss_at'),
+  // Online farm time on this map toward the next boss roll (HUNT5).
+  bossClockMs: bigint({ mode: 'number' }).notNull().default(0),
   // The server day and the offline farm time spent on it, out of the daily quota (PROG14).
   offlineDay: integer().notNull().default(0),
   offlineUsedMs: bigint({ mode: 'number' }).notNull().default(0),

@@ -5,7 +5,11 @@ const id = z.string().min(1)
 const positiveMs = z.number().int().positive()
 const fraction = z.number().min(0).max(1)
 
-const scaled = z.object({ reference: z.number().min(0), k0: z.number().positive() })
+const scaled = z.object({
+  reference: z.number().min(0),
+  k0: z.number().positive(),
+  minimum: z.number().min(0).exactOptional(),
+})
 
 const enemyTarget = z.enum([
   'firstEnemy',
@@ -15,7 +19,7 @@ const enemyTarget = z.enum([
   'castingEnemy',
 ])
 const allyTarget = z.enum(['firstAlly', 'allAllies', 'self', 'lowestHpAlly'])
-const modifiable = z.enum(['atk', 'ski', 'def', 'basicRate'])
+const modifiable = z.enum(['atk', 'ski', 'def', 'basicRate', 'energyGain', 'healReceived'])
 const magnitude = z.discriminatedUnion('scales', [
   z.object({ scales: z.literal('intensity'), intensity: scaled, durationMs: positiveMs }),
   z.object({ scales: z.literal('duration'), intensity: fraction, durationMs: scaled }),
@@ -66,8 +70,8 @@ const species = z.object({
   stage,
   affinity: z.enum(['vaccine', 'data', 'virus', 'free']),
   distribution: z
-    .object({ hp: fraction, atk: fraction, ski: fraction, def: fraction })
-    .refine(({ hp, atk, ski, def }) => Math.abs(hp + atk + ski + def - 1) < 1e-9, {
+    .object({ vit: fraction, atk: fraction, ski: fraction, def: fraction })
+    .refine(({ vit, atk, ski, def }) => Math.abs(vit + atk + ski + def - 1) < 1e-9, {
       message: 'the distribution adds up to 1',
     }),
   form: z.number().positive().exactOptional(),
@@ -98,6 +102,7 @@ const map = z.object({
     .object({ min: z.number().int().min(1), max: z.number().int().min(1) })
     .refine(({ min, max }) => min <= max, { message: 'min level at most max level' }),
   reward: z.enum(['dna', 'items']),
+  stage: z.enum(['rookie', 'champion']),
   boss: z
     .array(
       z.object({
@@ -109,6 +114,21 @@ const map = z.object({
     .min(1)
     .max(3)
     .nullable(),
+  bossSetup: z
+    .object({
+      energy: z.number().int().min(0).max(1000),
+      skillOrder: z
+        .array(z.union([z.literal(1), z.literal(2), z.literal(3)]))
+        .min(1)
+        .max(3),
+    })
+    .exactOptional(),
+  encounters: z
+    .object({
+      beforeHatch: z.array(z.number().int().min(0)).min(1).max(3),
+      afterHatch: z.array(z.number().int().min(0)).min(1).max(3),
+    })
+    .exactOptional(),
   unlock: z.object({ afterBossOf: id.nullable(), tamerLevel: z.number().int().min(1) }),
 })
 
@@ -145,7 +165,13 @@ export const worldSchema = z
       }),
     ),
     recipes: z.array(
-      z.object({ parents: z.tuple([id, id]), result: id, level: z.number().int().min(1) }),
+      z.object({
+        parents: z.tuple([id, id]),
+        result: id,
+        level: z.number().int().min(1),
+        chip: id,
+        chipCost: z.number().int().min(0),
+      }),
     ),
     maps: z.array(map).min(1),
     tamers: z.record(
@@ -212,6 +238,8 @@ export const worldSchema = z
     })
 
     world.recipes.forEach((recipe, index) => {
+      if (!world.chips.includes(recipe.chip))
+        issue(`unknown chip ${recipe.chip}`, ['recipes', index])
       if (recipe.parents.some((parent) => stageOf(parent) !== 'champion')) {
         issue('both parents are champions', ['recipes', index])
       }
@@ -231,6 +259,20 @@ export const worldSchema = z
       for (const boss of each.boss ?? []) {
         if (!world.species[boss.species])
           issue(`unknown boss ${boss.species}`, ['maps', index, 'boss'])
+      }
+      // The battle refuses a skill order that is not a permutation of the boss slots.
+      const order = each.bossSetup?.skillOrder
+      if (
+        order &&
+        (order.length !== (each.boss?.length ?? 0) ||
+          new Set(order).size !== order.length ||
+          order.some((slot) => slot > order.length))
+      ) {
+        issue('the boss skill order lists each boss once', ['maps', index, 'bossSetup'])
+      }
+      for (const weights of Object.values(each.encounters ?? {})) {
+        if (weights.reduce((sum, weight) => sum + weight, 0) <= 0)
+          issue('encounter weights add up to more than zero', ['maps', index, 'encounters'])
       }
       const after = each.unlock.afterBossOf
       if (after !== null && !world.maps.find((other) => other.id === after)?.boss) {

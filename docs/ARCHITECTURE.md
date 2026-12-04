@@ -63,15 +63,18 @@ interface que os testes de TDD passam.
   aleatório, então não recebe semente.
 - `settleFarm` pega o farm (mapa, equipe com HP atual, Tamer, conta, poção automática, último acerto,
   até quando o farm está online, a cota offline gasta no dia, início da próxima batalha e o seu
-  índice), o instante atual e o mundo, e simula as batalhas que terminam até lá. A batalha que começa
-  depois de `onlineUntil` é offline: rende metade, não tem chefe e gasta a cota do dia do servidor.
-  Ele aplica as poções em rodadas entre as batalhas, para na derrota total e devolve o farm atualizado,
-  experiência, bits, DNA, drops e o tempo offline.
+  índice, o relógio do chefe e a primeira eclosão da conta), o instante atual e o mundo, e simula as
+  batalhas que terminam até lá. A batalha que começa depois de `onlineUntil` é offline: rende metade,
+  não tem chefe, zera o relógio do chefe e gasta a cota do dia do servidor. O relógio soma o tempo das
+  batalhas comuns online; cheio, a batalha seguinte sorteia o chefe e o zera. Ele aplica as poções em
+  rodadas entre as batalhas, para na derrota total e devolve o farm atualizado, experiência, bits, DNA,
+  drops, os ovos do chefe e o tempo offline. O servidor grava só os ovos que cabem no limite.
 - `convertDna`, `upgradeEgg` e `hatch` recebem a semente do sorteio. O servidor tira essa semente de
   `crypto` na hora da ação; o teste passa uma fixa. A grade, o resultado do aprimoramento e o tamanho
   nunca são calculados no cliente.
-- No farm, o inimigo de cada batalha e os drops do mapa 4 vêm de uma semente derivada do id do farm e do
-  índice da batalha. Qualquer batalha e o que ela rendeu podem ser refeitos.
+- No farm, os inimigos de cada batalha (de 1 a 3, pelos pesos do mapa antes e depois da primeira
+  eclosão), o sorteio do chefe e os drops vêm de sementes derivadas do id do farm e do índice da
+  batalha. Qualquer batalha e o que ela rendeu podem ser refeitos.
 
 O `game` define o formato do mundo em tipos TypeScript e só conhece ids; o esquema Zod que valida esse
 formato mora no `content`, para o `game` seguir sem dependência. Nome, texto e imagem ficam no `content`.
@@ -103,11 +106,11 @@ fica em `packages/content/src/art.ts`. O formato das folhas está em `docs/DECIS
 
 Organizado por funcionalidade em `apps/server/src/`:
 
-| Pasta   | Responsabilidade                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/`   | Esquema Drizzle (`schema.ts`) e conexão. Migrations SQL em `apps/server/drizzle/`, aplicadas ao subir. Tabelas: `accounts`, `identities`, `allowlist`, `pending_signups`, `sessions`, `tamers`, `digimon` (com o HP do farm), `eggs`, `incubations`, `inventory` (poções por tipo, proteção, chips e energia), `line_data` (o DNA, com o nome da época do Data), `farms` (com a cota offline do dia), `boss_wins`, `milestone_claims` e `presets`. As migrations ficam fora do Biome, porque o `drizzle-kit` as gera |
-| `auth/` | OAuth do Discord atrás da interface `Discord` (real em `discord.ts`, falsa nos testes), lista de convidados, sessão em cookie `httpOnly`, login de desenvolvimento                                                                                                                                                                                                                                                                                                                                                   |
-| `game/` | `state.ts`: o acerto da conta (com a eclosão do ovo pronto e a última visita), a criação da conta e a leitura do estado. `routes.ts`: equipe, Tamer ativo, farm, poção automática e loja, conversão de DNA, ovos, incubadora, evolução, fusão, favoritos, marcos e equipes salvas                                                                                                                                                                                                                                    |
+| Pasta   | Responsabilidade                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db/`   | Esquema Drizzle (`schema.ts`) e conexão. Migrations SQL em `apps/server/drizzle/`, aplicadas ao subir. Tabelas: `accounts`, `identities`, `allowlist`, `pending_signups`, `sessions`, `tamers`, `digimon` (com o HP do farm e os pais da Jogress), `eggs`, `incubations`, `inventory` (poções por tipo, proteção, chips e energia), `line_data` (o DNA, com o nome da época do Data), `farms` (com o relógio do chefe e a cota offline do dia), `boss_wins`, `milestone_claims` e `presets`. As migrations ficam fora do Biome, porque o `drizzle-kit` as gera |
+| `auth/` | OAuth do Discord atrás da interface `Discord` (real em `discord.ts`, falsa nos testes), lista de convidados, sessão em cookie `httpOnly`, login de desenvolvimento                                                                                                                                                                                                                                                                                                                                                                                             |
+| `game/` | `state.ts`: o acerto da conta (com a eclosão do ovo pronto e a última visita), a criação da conta e a leitura do estado. `routes.ts`: equipe, Tamer ativo, farm, poção automática e loja, conversão de DNA, ovos, incubadora, evolução, fusão, favoritos, marcos e equipes salvas                                                                                                                                                                                                                                                                              |
 
 **O acerto é a peça central.** Toda requisição autenticada que lê ou muda o jogo começa acertando o farm
 da conta, numa transação que trava a linha do farm (`SELECT ... FOR UPDATE`). Assim, duas abas abertas

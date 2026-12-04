@@ -88,25 +88,13 @@ Cada item segue este formato:
   vitória rende 50 de Data da linha, 10 vezes a experiência e os bits de um inimigo do mesmo nível, 25%
   de chance de um chip, e a primeira abre o mapa seguinte. Poções valem no intervalo seguinte, como no
   farm.
-- **Pergunta:** frequência e relógio do encontro; espécies, níveis e fichas por mapa, com HP e dano
-  que deixem a barra encher e as skills saírem; drops; o que acontece com HP, efeitos e poções na
-  entrada e na saída. A vitória sobre o boss intermitente pode continuar abrindo o mapa seguinte?
+- **Respondido em parte:** a 0.46 e a 0.47 definem o boss do Mapa 1 (PVE), o relógio (HUNT5, HUNT6) e
+  as recompensas do boss de Farm (HUNT2 a HUNT4), aplicados na fase 9. Na fase 9, o boss de Farm rende
+  5 DNA da linha, 5% de ovo, 5× bits e 3× experiência; a Hunt de desafio segue com o provisório acima.
+- **Pergunta:** o que ainda falta: os drops e a frequência do boss de Hunt (HUNT4, HUNT5), os bosses
+  dos Mapas 2 e 3, e se a vitória sobre o boss de Farm continua abrindo o mapa seguinte.
 - **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
   não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
-
-### DEV-04 · Jogress: aquisição, herança e custo
-
-- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
-- **O que acontece:** a 0.40 aprova F = 1,5 e a ficha do Paildramon e adia como a Jogress acontece.
-  O jogo já tem uma fusão provisória que a 12.44 não sustenta.
-- **O que o GDD diz:** 12.44 e seção 13, item 6: herança de nível, XP, tamanho e grade, consumo dos
-  componentes, custo e ocupação de slots adiados, "resolver antes da implementação da
-  aquisição/fusão".
-- **O que o jogo faz hoje:** ExVeemon + Stingmon, ambos no nível da evolução para Ultimate, mais
-  1.000 bits, viram Paildramon; os dois são consumidos; tamanho e nível são a média, arredondada para
-  baixo. Desde a fase 7, a ficha do Paildramon tem `F = 1,5` (J1).
-- **Pergunta:** as regras de aquisição da Jogress. Até elas chegarem, o alfa mantém a fusão provisória
-  (com F = 1,5) ou a desliga?
 
 ### DEV-05 · Batalha sem fim no acerto do farm
 
@@ -177,9 +165,10 @@ Cada item segue este formato:
 - **O que o GDD diz:** seção 13, item 2: oito Rookie, oito Champion e sete Ultimate (seis
   convencionais e o Paildramon). D33 a D36: quatro duplas iniciais; o Impmon solo saiu. D49: o
   Dinobeemon saiu.
-- **O que o jogo faz hoje:** tem também Veedramon, AeroVeedramon, JewelBeemon, BlackGatomon,
-  LadyDevimon e a linha do Impmon, com fichas provisórias, além de Palmon, Hawkmon e Tentomon como
-  inimigos do mapa 4.
+- **O que o jogo faz hoje (fase 9):** tem também Veedramon, AeroVeedramon, JewelBeemon, BlackGatomon
+  e LadyDevimon, com fichas provisórias, e o Hawkmon como inimigo do mapa 4. A linha do Impmon, o
+  Palmon e o Tentomon ganharam fichas na 0.46 e na 0.47; IceDevimon e Mephistomon saíram, e quem tinha
+  essas formas virou Devimon.
 - **Pergunta:** essas espécies ficam no MVP como conteúdo provisório (inimigos, ramos extras) ou
   saem?
 
@@ -212,7 +201,8 @@ Cada item segue este formato:
   Angemon, Growlmon), e a Hunt de desafio tem dois Champion.
 - **O que o GDD diz:** nada sobre DNA de Champion ou Ultimate.
 - **O que o jogo faz hoje (provisório):** inimigo e boss dão DNA da linha, isto é, do Rookie de onde
-  vem a espécie (o Greymon dá DNA de Agumon).
+  vem a espécie (o Greymon dá DNA de Agumon). Na fase 9, o boss de Farm dá 5 por integrante (HUNT2),
+  e os de Champion dos Mapas 2 e 3 continuam dando DNA da linha.
 - **Pergunta:** Champion e Ultimate dão DNA de quê? Existe ovo de Champion?
 
 ### DEV-14 · Pontos de partida da progressão
@@ -223,10 +213,11 @@ Cada item segue este formato:
   (XP5).
 - **O que o GDD diz:** 12.46, "níveis iniciais, XP inicial dos starters, [...] elegibilidade de
   derrotados (XP7), [...] excedentes e precisão ainda exigem regras".
-- **O que o jogo faz hoje (fase 8, provisório):** iniciais no nível 5 com 0 de XP no nível; conta e
-  Tamers no nível 1; quem caiu não ganha XP e não conta no n·x da conta e do Tamer; o excedente passa
-  para o nível seguinte.
-- **Pergunta:** confirmar ou trocar cada um desses pontos.
+- **O que o jogo faz hoje (fase 9, provisório):** iniciais no nível 5 com 0 de XP no nível; conta e
+  Tamers no nível 1; o excedente passa para o nível seguinte. A XP de quem caiu veio na BAL2 e a
+  eclosão no nível 1 na BAL1, aplicadas.
+- **Pergunta:** confirmar ou trocar a XP inicial dos iniciais, o nível inicial da conta e dos Tamers
+  e o excedente.
 
 ### DEV-15 · Chip genérico ou por elemento
 
@@ -247,9 +238,10 @@ Cada item segue este formato:
   inimigo, e esses valores dependem de quantas vitórias por hora uma equipe faz, que depende das
   fichas e do PvE.
 - **O que o GDD diz:** XP10 e ECO19: valores por inimigo e probabilidades "a calibrar com PvE".
-- **O que o jogo faz hoje (fase 8, provisório):** valores calibrados pela simulação do motor com as
-  duplas iniciais (Lacunas da SPEC, Recompensa por inimigo).
-- **Pergunta:** quais valores por inimigo o PvE aprova?
+- **O que o jogo faz hoje (fase 9, provisório):** DNA, chip e proteção seguem a 0.47 (ECO34 a ECO36).
+  Experiência e bits continuam calibrados pela simulação do motor (Lacunas da SPEC).
+- **Pergunta:** a ECO33 (bits por nível) fica ratificada, e qual é a experiência base por inimigo
+  (HUNT3: "XP base por inimigo ainda não calibrada")?
 
 ### DEV-17 · Farm offline: os detalhes que faltam
 
@@ -330,7 +322,72 @@ Cada item segue este formato:
   ou o preço das poções, a receita, ou uma recuperação entre batalhas?
 - **Sugestão do desenvolvimento:** uma recuperação parcial no descanso entre batalhas, que deixa a
   poção para o conteúdo difícil, como a ECO15 descreve.
+- **Na 0.47:** a ECO37 dobra a cura das poções e a VIT1 dobra o HP.
+- **Medida da fase 9 (2026-12-04), no motor:** cada dupla inicial no nível 5, com o primeiro Tamer, as
+  20 Small HP Potion do kit e limiar de 50%, farmando uma hora no Mapa 1 novo, seis sementes. Todas
+  caem em todas as sementes: Adventure depois de uns 8 abates, Adventure 02 e Tamers de 5 a 11,
+  Esperança e Luz de 2 a 4, quase sempre sem gastar as poções, porque uma batalha leva mais da metade
+  do HP. Os encontros de dois inimigos (20% antes da primeira eclosão) derrubam a dupla mesmo com
+  inimigos no nível 1. Com um inimigo por vez, a dupla vai de 3 (Esperança e Luz) a 38 (Adventure)
+  abates. Um Betamon no nível 5 tira 47 de um Patamon de 112 a cada 1,4 s.
+- **Pergunta acrescida:** o começo do Mapa 1 precisa de um nível de inimigo, de um encontro ou de uma
+  recuperação que deixe a dupla inicial farmar. Hoje, quem cria a conta volta ao Hub em menos de um
+  minuto.
+
+### DEV-23 · Mapas 2 e 3 e o DNA das linhas iniciais
+
+- **Origem:** conferência da 0.47 (PR #19), 2026-12-04.
+- **O que acontece:** a 0.46 põe Tentomon, Palmon e Betamon no Mapa 1, onde estavam Agumon, Gabumon e
+  V-mon, e deixa os Mapas 2 e 3 "a definir". As linhas dos grupos iniciais ficam sem mapa de DNA.
+- **O que o GDD diz:** 12.52, PVE3/PVE4: "Mapas 2/3 e chefes ainda a definir".
+- **O que o jogo faz hoje (fase 9, provisório):** o Mapa 2 tem Agumon, Gabumon, V-mon e Wormmon, com
+  o Greymon de boss, e o Mapa 3 tem Patamon, Salamon, Guilmon e Terriermon, com o Growlmon. Quatro
+  linhas por mapa, para nenhuma linha inicial ficar sem DNA.
+- **Pergunta:** quais espécies e chefes os Mapas 2 e 3 têm, e onde se farma DNA de cada linha inicial?
+
+### DEV-24 · Ultimate das cinco linhas novas
+
+- **Origem:** conferência da 0.47 (PR #19), 2026-12-04.
+- **O que acontece:** Kabuterimon, Togemon, Seadramon, Devimon e Ogremon não têm para onde evoluir:
+  as fichas de MegaKabuterimon, Lillymon, MegaSeadramon, Mephistomon e Etemon não existem.
+- **O que o GDD diz:** 12.54, "Próxima frente": os cinco Ultimate sem ficha aprovada.
+- **O que o jogo faz hoje (fase 9):** os cinco Champions não evoluem.
+- **Pergunta:** as fichas dos cinco Ultimate.
+
+### DEV-25 · Relógio do boss de Farm ao trocar de mapa
+
+- **Origem:** fase 9, 2026-12-04.
+- **O que acontece:** a HUNT6 pausa o relógio do mapa que o jogador deixa por pouco tempo e o zera
+  depois de 10 min fora de combate ou de 1 min offline. Guardar um relógio por mapa e por saída pede
+  estado que hoje não existe.
+- **O que o GDD diz:** 12.54, HUNT5 e HUNT6; o escopo do reset por ausência "ainda não ratificado".
+- **O que o jogo faz hoje (fase 9, provisório):** um relógio só, do mapa em farm. Trocar de mapa, ir ao
+  Hub ou ficar offline zera o relógio; o ciclo seguinte começa na primeira batalha online.
+- **Pergunta:** o relógio pausado por mapa vale o estado extra, ou zerar ao sair basta?
+
+### DEV-26 · Ovo de boss com a bolsa cheia
+
+- **Origem:** fase 9, 2026-12-04.
+- **O que acontece:** o boss de Farm pode derrubar um ovo direto (HUNT2), e a bolsa guarda 100 ovos
+  fora da incubadora (INV2).
+- **O que o GDD diz:** HUNT2: "tratamento de drop direto com bolsa cheia ainda pendente".
+- **O que o jogo faz hoje (fase 9, provisório):** o ovo que não cabe se perde, e o registro do farm só
+  mostra os que entraram.
+- **Pergunta:** o ovo se perde, vira DNA da espécie, ou espera numa fila até abrir vaga?
+
+### DEV-27 · Detalhes da Jogress e da BAL4 que o GDD deixa em aberto
+
+- **Origem:** fase 9, 2026-12-04.
+- **O que acontece:** a 12.52 deixa sem regra a fração da média de XP, os favoritos e o HP do
+  resultado, o preset que perde todos os integrantes e o empate de meia unidade no tamanho (BAL3). A
+  BAL4 pede confirmação para toda tentativa sem proteção, mas até o +4 a tentativa não quebra.
+- **O que o GDD diz:** 12.52, fim da J12 e BAL3 e BAL4: "ainda não especificados", "a homologar".
+- **O que o jogo faz hoje (fase 9, provisório):** a média de XP perde o meio ponto; o resultado nasce
+  com HP cheio e sem favorito; o preset que fica vazio é apagado; o meio centésimo segue o
+  arredondamento do JavaScript; a confirmação só aparece do +5 em diante.
+- **Pergunta:** confirmar ou trocar cada um.
 
 ## Encerrados
 
+- **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
 - **DEV-11 · Várias equipes salvas e o deploy de uma delas:** respondido na 0.45 (INV9, INV14), aplicado na fase 8 com as equipes salvas.

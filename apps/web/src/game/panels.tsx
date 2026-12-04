@@ -9,6 +9,7 @@ import {
   Bar,
   formatDuration,
   formatNumber,
+  formatSize,
   Icon,
   Panel,
   Portrait,
@@ -220,6 +221,19 @@ export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () 
                     {fill(texts.ui.log.hatched, { species: texts.species[species] ?? species })}.{' '}
                   </span>
                 ))}
+                {entry.eggs.length ? (
+                  <span className="lit">
+                    {entry.eggs
+                      .map((egg) =>
+                        fill(texts.ui.log.egg, {
+                          grade: egg.grade,
+                          species: texts.species[egg.line] ?? egg.line,
+                        }),
+                      )
+                      .join('. ')}
+                    .{' '}
+                  </span>
+                ) : null}
                 {entry.victories > 0 || entry.bossVictories > 0
                   ? earningsParts(entry)
                       .map((part) => part.text)
@@ -439,7 +453,7 @@ export function DigimonFace({
         </span>
       </span>
       <span className="member-art">
-        <span className="member-size numeric">{digimon.size}%</span>
+        <span className="member-size numeric">{formatSize(digimon.size)}</span>
         <Portrait species={digimon.species} height={artHeight} animate={!fallen} />
       </span>
       <span className="member-meter">

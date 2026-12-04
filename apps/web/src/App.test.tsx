@@ -131,14 +131,14 @@ test('a boss that fell while away shows in the farm log', async () => {
 
 test('the boss result stays on the stage after the farm moves on to the next battle', async () => {
   const boss = sampleState()
-  boss.farm.nextBossAt = boss.farm.nextBattleAt
+  boss.farm.bossClockMs = 10 * 60_000
   const outcome = farmScene(boss, world)?.log.outcome
   const after = sampleState()
   after.farm = {
     ...after.farm,
     battleIndex: 1,
     nextBattleAt: NOW + 3000,
-    nextBossAt: NOW + 600_000,
+    bossClockMs: 0,
   }
   const me = vi.fn<Api['me']>().mockResolvedValueOnce(boss).mockResolvedValue(after)
   render(<App api={fakeApi({ me })} Battle={Instant} />)

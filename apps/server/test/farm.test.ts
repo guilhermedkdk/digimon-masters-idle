@@ -28,7 +28,8 @@ test('time away pays the farm on the next request, and only once', async () => {
   const first = (await browser.request('GET', '/api/me')).json<GameState>()
   expect(first.sinceLastVisit.victories).toBeGreaterThan(0)
   expect(first.account.bits).toBe(1000 + first.sinceLastVisit.bits)
-  for (const line of Object.keys(first.dna)) expect(['agumon', 'gabumon', 'veemon']).toContain(line)
+  for (const line of Object.keys(first.dna))
+    expect(['tentomon', 'palmon', 'betamon']).toContain(line)
   expect(first.digimon.some(({ xp }) => xp > 0)).toBe(true)
   expect(first.account.xp).toBeGreaterThan(0)
 

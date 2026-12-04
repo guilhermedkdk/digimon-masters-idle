@@ -50,6 +50,48 @@
       "when": 1796266908633,
       "tag": "0006_economy_045_data",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796394916953,
+      "tag": "0007_farm_boss_clock",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796394918071,
+      "tag": "0008_retire_next_boss_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796394919186,
+      "tag": "0009_vit_hp",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796395635600,
+      "tag": "0010_first_hatch",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796395636678,
+      "tag": "0011_map1_047_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796396046535,
+      "tag": "0012_jogress_size",
+      "breakpoints": true
     }
   ]
 }

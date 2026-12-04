@@ -57,6 +57,7 @@ import {
   addBits,
   addDna,
   addItem,
+  eggCount,
   itemCount,
   potionItem,
   readState,
@@ -106,11 +107,6 @@ async function ownedEgg(tx: Database, accountId: string, id: string) {
 
 // Presets the account can keep; the quantity belongs to the interface (INV9), provisional.
 const PRESET_LIMIT = 5
-
-async function eggCount(tx: Database, accountId: string): Promise<number> {
-  const [row] = await tx.select({ value: count() }).from(eggs).where(eq(eggs.accountId, accountId))
-  return row?.value ?? 0
-}
 
 // The species of the given Digimon, in the given order; refuses ids the account does not own.
 async function speciesOfTeam(tx: Database, accountId: string, ids: readonly string[]) {
@@ -199,7 +195,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
       await tx
         .update(farms)
-        .set({ map, status: 'farming', nextBattleAt: now, nextBossAt: null })
+        .set({ map, status: 'farming', nextBattleAt: now, bossClockMs: 0 })
         .where(eq(farms.accountId, accountId))
     }),
   )
@@ -209,7 +205,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     stateOnly(request, async ({ tx, accountId }) => {
       await tx
         .update(farms)
-        .set({ status: 'stopped', nextBossAt: null })
+        .set({ status: 'stopped', bossClockMs: 0 })
         .where(eq(farms.accountId, accountId))
       await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
     }),
@@ -365,44 +361,80 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     return { state, result }
   })
 
+  // A Jogress takes its parents out of the team and of every preset (J11); the new Digimon joins
+  // the collection and the player puts it in the team by hand.
   app.post('/api/fusion', async (request): Promise<HatchResponse> => {
     const { first, second } = fuseRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId, world }) => {
       if (first === second) throw new HttpError(409, 'same-digimon')
-      const rows = [
+      const [a, b] = [
         await ownedDigimon(tx, accountId, first),
         await ownedDigimon(tx, accountId, second),
       ]
-      const team = (await farmOf(tx, accountId)).team
-      if (rows.some(({ id }) => team.includes(id))) throw new HttpError(409, 'in-team')
-      const [a, b] = rows
-      if (!a || !b) throw new HttpError(404, 'digimon-not-found')
       const recipe = world.recipes.find(
         ({ parents: [x, y] }) =>
           (x === a.species && y === b.species) || (x === b.species && y === a.species),
       )
       if (!recipe) throw new HttpError(409, 'no-recipe')
+      const chipItem = `chip:${recipe.chip}`
       const fused = fuse({
         first: toDigimon(a),
         second: toDigimon(b),
         recipe,
-        bits: (await account(tx, accountId)).bits,
+        chips: await itemCount(tx, accountId, chipItem),
       })
       if (fused.kind === 'refused') {
-        throw new HttpError(
-          409,
-          fused.reason === 'notEnoughBits' ? 'not-enough-bits' : 'level-too-low',
-        )
+        throw new HttpError(409, fused.reason === 'missingChip' ? 'missing-chip' : 'level-too-low')
       }
-      await tx.delete(digimon).where(inArray(digimon.id, [a.id, b.id]))
-      await tx.update(accounts).set({ bits: fused.bits }).where(eq(accounts.id, accountId))
+      const parents = [a.id, b.id]
+      const farm = await farmOf(tx, accountId)
+      if (parents.some((id) => farm.team.includes(id))) {
+        const team = farm.team.filter((id) => !parents.includes(id))
+        await tx
+          .update(farms)
+          .set({
+            team,
+            skillOrder: farm.skillOrder.filter((id) => !parents.includes(id)),
+            ...(team.length ? {} : { status: 'stopped' as const, bossClockMs: 0 }),
+          })
+          .where(eq(farms.accountId, accountId))
+      }
+      // Provisional: a preset left with nobody goes away.
+      for (const preset of await tx
+        .select()
+        .from(presets)
+        .where(eq(presets.accountId, accountId))) {
+        if (!parents.some((id) => preset.team.includes(id))) continue
+        const team = preset.team.filter((id) => !parents.includes(id))
+        if (!team.length) {
+          await tx.delete(presets).where(eq(presets.id, preset.id))
+          continue
+        }
+        await tx
+          .update(presets)
+          .set({ team, skillOrder: preset.skillOrder.filter((id) => !parents.includes(id)) })
+          .where(eq(presets.id, preset.id))
+      }
+      await tx.delete(digimon).where(inArray(digimon.id, parents))
+      await addItem(tx, accountId, chipItem, -recipe.chipCost)
       const [row] = await tx
         .insert(digimon)
         .values({
           accountId,
           species: fused.digimon.species,
           level: fused.digimon.level,
+          xp: fused.digimon.xp,
           size: fused.digimon.size,
+          originGrade: fused.digimon.origin?.grade ?? null,
+          originUpgrade: fused.digimon.origin?.upgrade ?? null,
+          provenance: [a, b].map((parent) => ({
+            species: parent.species,
+            level: parent.level,
+            xp: parent.xp,
+            size: parent.size,
+            grade: parent.originGrade,
+            upgrade: parent.originUpgrade,
+          })),
         })
         .returning({ id: digimon.id })
       if (!row) throw new Error('fusion insert returned nothing')

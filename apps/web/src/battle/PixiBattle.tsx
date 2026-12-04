@@ -187,7 +187,8 @@ function drawFrame(app: Application, refs: FrameRefs) {
     actor.shadow.clear()
     actor.shadow.ellipse(0, 0, 26 * scale, 8 * scale).fill({ color: 0x000000, alpha: 0.35 })
 
-    const top = -(loaded ? loaded.strip.anchor.y : 60) * scale - 10
+    // A back-row enemy on the short stage of an open screen would lift its bar off the canvas.
+    const top = Math.max(-(loaded ? loaded.strip.anchor.y : 60) * scale - 10, 4 - y)
     const barWidth = 56
     const ratio = staged.maxHp > 0 ? staged.hp / staged.maxHp : 0
     actor.hp.clear()

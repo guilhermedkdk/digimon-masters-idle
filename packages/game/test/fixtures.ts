@@ -6,7 +6,7 @@ import type { Combatant, Sheet } from '../src'
 export const agumon: Sheet = {
   stage: 'rookie',
   affinity: 'vaccine',
-  distribution: { hp: 0.325, atk: 0.325, ski: 0.175, def: 0.175 },
+  distribution: { vit: 0.325, atk: 0.325, ski: 0.175, def: 0.175 },
   basic: { intervalMs: 2000, energy: 100, coefficient: 1 },
   skill: {
     executionMs: 1500,
@@ -19,7 +19,7 @@ export const agumon: Sheet = {
 export const gabumon: Sheet = {
   stage: 'rookie',
   affinity: 'data',
-  distribution: { hp: 0.3, atk: 0.225, ski: 0.325, def: 0.15 },
+  distribution: { vit: 0.3, atk: 0.225, ski: 0.325, def: 0.15 },
   basic: { intervalMs: 1500, energy: 150, coefficient: 1 },
   skill: {
     executionMs: 1200,
@@ -43,7 +43,7 @@ export const gabumon: Sheet = {
 export const vmon: Sheet = {
   stage: 'rookie',
   affinity: 'free',
-  distribution: { hp: 0.275, atk: 0.275, ski: 0.25, def: 0.2 },
+  distribution: { vit: 0.275, atk: 0.275, ski: 0.25, def: 0.2 },
   basic: { intervalMs: 1800, energy: 120, coefficient: 1 },
   skill: {
     executionMs: 1400,
@@ -56,7 +56,7 @@ export const vmon: Sheet = {
 export const wormmon: Sheet = {
   stage: 'rookie',
   affinity: 'free',
-  distribution: { hp: 0.25, atk: 0.2, ski: 0.375, def: 0.175 },
+  distribution: { vit: 0.25, atk: 0.2, ski: 0.375, def: 0.175 },
   basic: { intervalMs: 1500, energy: 140, coefficient: 1 },
   skill: {
     executionMs: 1200,
@@ -80,7 +80,7 @@ export const wormmon: Sheet = {
 export const terriermon: Sheet = {
   stage: 'rookie',
   affinity: 'vaccine',
-  distribution: { hp: 0.275, atk: 0.2, ski: 0.275, def: 0.25 },
+  distribution: { vit: 0.275, atk: 0.2, ski: 0.275, def: 0.25 },
   basic: { intervalMs: 1200, energy: 120, coefficient: 1 },
   skill: {
     executionMs: 1200,
@@ -107,7 +107,7 @@ export function quiet(sheet: Sheet): Sheet {
 export const virusTarget: Sheet = {
   ...agumon,
   affinity: 'virus',
-  distribution: { hp: 0.75, atk: 0, ski: 0, def: 0.25 },
+  distribution: { vit: 0.75, atk: 0, ski: 0, def: 0.25 },
   basic: { ...agumon.basic, energy: 0 },
 }
 

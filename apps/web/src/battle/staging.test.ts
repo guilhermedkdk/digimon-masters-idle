@@ -3,18 +3,18 @@ import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
 import { frameAt } from './staging'
 
-function fighter(species: string): Combatant {
+function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
   if (!sheet) throw new Error(`unknown species ${species}`)
-  return { sheet, level: 1, size: 100 }
+  return { sheet, level: 1, size: 100, ...(hp === undefined ? {} : { hp }) }
 }
 
-// The farm duel of the game tests: Gabumon hits Agumon for 31 at 1.5 s and 3 s; Agumon hits back
-// for 33 at 2 s and 4 s, felling Gabumon at 4 s.
+// The farm duel of the game tests, at half HP (VIT1 doubled it): Gabumon hits Agumon for 31 at
+// 1.5 s and 3 s; Agumon hits back for 33 at 2 s and 4 s, felling Gabumon at 4 s.
 const duel = simulateBattle({
   mode: 'farm',
-  allies: [fighter('agumon')],
-  enemies: [fighter('gabumon')],
+  allies: [fighter('agumon', 65)],
+  enemies: [fighter('gabumon', 60)],
 })
 const ally = { side: 'ally', slot: 1 } as const
 const enemy = { side: 'enemy', slot: 1 } as const
@@ -23,8 +23,8 @@ test('before anything happens every fighter idles at full HP', () => {
   const frame = frameAt({ log: duel, atMs: 500 })
 
   expect(frame.fighters).toEqual([
-    { ref: ally, hp: 65, maxHp: 65, pose: 'idle', poseStartedAt: 0, marks: [] },
-    { ref: enemy, hp: 60, maxHp: 60, pose: 'idle', poseStartedAt: 0, marks: [] },
+    { ref: ally, hp: 65, maxHp: 130, pose: 'idle', poseStartedAt: 0, marks: [] },
+    { ref: enemy, hp: 60, maxHp: 120, pose: 'idle', poseStartedAt: 0, marks: [] },
   ])
   expect(frame.energy).toEqual({ ally: 0, enemy: 0 })
   expect(frame.floats).toEqual([])

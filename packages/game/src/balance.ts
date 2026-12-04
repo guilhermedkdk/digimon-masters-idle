@@ -1,9 +1,12 @@
 import type { Grade, PotionKind, Stage } from './types'
 
+type MapStage = Exclude<Stage, 'ultimate'>
+
 // Every number here comes from docs/game-design/, tagged with its state there.
 // "provisional" marks a value the game design has not defined yet (docs/SPEC.md, Lacunas).
 
 export const BASE_BUDGET = 200 // approved (GDD 11, O1)
+export const HP_PER_VIT = 2 // approved (VIT1): max HP is twice the VIT
 export const GROWTH_K = 50 // approved (P2)
 export const GROWTH_EXPONENT = 1.5 // approved (P2)
 
@@ -95,7 +98,16 @@ export const UPGRADE_STEPS = [
   { energy: 300, success: 350, failure: 450, destroyed: 200 },
 ] as const
 
-export const FUSION_BITS = 1000 // provisional
+// J6: a Jogress takes the lowest grade whose range holds its size, by the upper bound of each.
+export const JOGRESS_GRADES = [
+  ['D', 110],
+  ['C', 122],
+  ['B', 135],
+  ['A', 148],
+  ['S', 160],
+  ['SS', 170],
+  ['SSS', 180],
+] as const satisfies readonly (readonly [Grade, number])[]
 
 /** GDD XP4: experience needed to advance from `level` to the next level. */
 export function experienceToNext(level: number): number {
@@ -115,12 +127,12 @@ export const REST_MS = 3000 // provisional: interval between farm battles, when 
 // another, until the Digimon is over the threshold.
 export const POTION_MS = 500
 
-// Price in bits and heal of each potion: absolute HP plus a share of max HP (ECO7, ECO8).
+// Price in bits and heal of each potion: absolute HP plus a share of max HP (ECO7, ECO8, ECO37).
 export const POTIONS = {
-  small: { price: 30, heal: 50, share: 0 },
-  medium: { price: 75, heal: 150, share: 0 },
-  large: { price: 180, heal: 400, share: 0 },
-  superior: { price: 375, heal: 1000, share: 0 },
+  small: { price: 30, heal: 100, share: 0 },
+  medium: { price: 75, heal: 300, share: 0 },
+  large: { price: 180, heal: 800, share: 0 },
+  superior: { price: 375, heal: 2000, share: 0 },
   ultimate: { price: 600, heal: 0, share: 0.5 },
 } as const satisfies Record<PotionKind, { price: number; heal: number; share: number }>
 
@@ -128,13 +140,19 @@ export const START_BITS = 1000 // approved (ECO27)
 export const START_POTIONS = 20 // approved (ECO28): Small HP Potions
 export const STARTER_ORIGIN = { grade: 'C', upgrade: 0 } as const // approved grade (AQ-O7); +0 provisional (DEV-18)
 
-// Drops per victory, in chances out of DROP_SCALE. Provisional, calibrated on the engine (DEV-16):
-// a starter pair at level 5 wins about 700 battles an hour in the forest, where three species
-// share the victories, and about 650 in the Rookie challenge.
+// Drops per victory, in chances out of DROP_SCALE.
 export const DROP_SCALE = 100_000
-export const DNA_CHANCE = 64_000 // 1 DNA of the line, about 150 an hour of one species (ECO18)
-export const CHIP_CHANCE = 4600 // about 30 chips an hour in the Rookie challenge (ECO20)
-export const PROTECTION_CHANCE = 77 // about one protection every 2 h there (ECO23)
+// ECO34: each enemy of a farm map drops 1, 2 or 3 DNA of its line, never none.
+export const DNA_ODDS = [
+  { amount: 1, chance: 60_000 },
+  { amount: 2, chance: 30_000 },
+  { amount: 3, chance: 10_000 },
+] as const
+// ECO35 and ECO36: independent chip and protection rolls per enemy, by the Hunt's stage.
+export const HUNT_DROPS = {
+  rookie: { chip: 15_000, protection: 300 },
+  champion: { chip: 25_000, protection: 400 },
+} as const satisfies Record<MapStage, { chip: number; protection: number }>
 
 /**
  * Experience per defeated enemy for each standing Digimon (provisional, DEV-16): about 3 levels an
@@ -149,9 +167,13 @@ export function bitsPerEnemy(enemyGrowth: number): number {
   return Math.round(5 * enemyGrowth)
 }
 
-export const BOSS_MEAN_INTERVAL_MS = 10 * 60_000 // provisional: mean farm time until the boss (B2)
-export const BOSS_DNA = 50 // provisional: DNA of each boss's line per victory (DEV-13)
-export const BOSS_REWARD_MULTIPLIER = 10 // provisional: a boss pays like ten enemies of its level
-export const BOSS_CHIP_CHANCE = 25_000 // provisional, out of DROP_SCALE per boss victory
+// HUNT5: every 10 full minutes of online farm, the boss of a farm map shows up on a 66% roll.
+export const BOSS_CYCLE_MS = 10 * 60_000
+export const BOSS_CHANCE = 66_000 // out of DROP_SCALE
+// HUNT2 and HUNT3: each member of a farm map's boss pays 5 DNA of its line, a 5% roll for an egg
+// of it, five times the bits and three times the experience of a common enemy of its level.
+export const FARM_BOSS = { dna: 5, eggChance: 5000, bits: 5, experience: 3 } as const
+// Provisional (HUNT4, DEV-03): a Hunt's boss pays like ten enemies of its level, drops included.
+export const HUNT_BOSS_MULTIPLIER = 10
 
 export const EGG_LIMIT = 100 // approved (INV2): eggs outside the incubator

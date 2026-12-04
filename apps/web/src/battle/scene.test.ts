@@ -7,13 +7,29 @@ test("the farm stages the map's boss once its time has come", () => {
   const state = sampleState()
   expect(farmScene(state, world)?.mode).toBe('farm')
 
-  state.farm.nextBossAt = state.farm.nextBattleAt
+  // A full cycle of the boss clock, and the sample farm's roll hits (HUNT5).
+  state.farm.bossClockMs = 10 * 60_000
   // Gabumon has fallen: Agumon faces the forest boss alone.
   expect(farmScene(state, world)).toMatchObject({
     mode: 'boss',
     allies: [{ species: 'agumon' }],
-    enemies: [{ species: 'greymon' }],
+    enemies: [{ species: 'goblimon' }, { species: 'impmon' }],
   })
+})
+
+test('an egg ready before the battle counts as the first hatch, as the server will record it', () => {
+  // PVE14: the server hatches the egg on the next request and dates the hatch at its readyAt.
+  const waiting = sampleState()
+  const readyAt = waiting.farm.nextBattleAt - 1
+  waiting.incubator = { line: 'agumon', grade: 'C', upgrade: 0, startedAt: 0, readyAt }
+  const hatched = sampleState()
+  hatched.account.firstHatchAt = readyAt
+  const before = sampleState()
+
+  const enemies = (state: typeof waiting) =>
+    farmScene(state, world)?.enemies.map(({ species }) => species)
+  expect(enemies(hatched)).not.toEqual(enemies(before))
+  expect(enemies(waiting)).toEqual(enemies(hatched))
 })
 
 test('only the earnings found on opening the game count as time away', () => {
