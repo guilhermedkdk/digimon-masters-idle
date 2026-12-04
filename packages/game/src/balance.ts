@@ -98,7 +98,16 @@ export const UPGRADE_STEPS = [
   { energy: 300, success: 350, failure: 450, destroyed: 200 },
 ] as const
 
-export const FUSION_BITS = 1000 // provisional
+// J6: a Jogress takes the lowest grade whose range holds its size, by the upper bound of each.
+export const JOGRESS_GRADES = [
+  ['D', 110],
+  ['C', 122],
+  ['B', 135],
+  ['A', 148],
+  ['S', 160],
+  ['SS', 170],
+  ['SSS', 180],
+] as const satisfies readonly (readonly [Grade, number])[]
 
 /** GDD XP4: experience needed to advance from `level` to the next level. */
 export function experienceToNext(level: number): number {

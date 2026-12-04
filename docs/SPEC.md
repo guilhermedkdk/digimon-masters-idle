@@ -93,17 +93,17 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Progressão: experiência para conta e Tamer por integrante, nível de conta, iniciais no nível 5 e trilhas de marcos                                           | 8    | `farm.test.ts` (jogo), `progression.test.ts`, `account.test.ts`, `collection.test.ts`, `App.test.tsx`              |
 | [x] | Oito Tamers desde a criação da conta (perfil de teste do alfa)                                                                                               | 8    | `account.test.ts`, `boss.test.ts` (servidor)                                                                       |
 | [x] | Farm offline a 50% com cota diária de 6 h, e bosses só online                                                                                                | 8    | `farm.test.ts` (jogo e servidor), `boss.test.ts` (jogo)                                                            |
-| [x] | Hunt de desafio com dois bosses no mapa de recursos                                                                                                          | 8    | `boss.test.ts` (jogo), `world.test.ts`                                                                             |
+| [x] | Hunt com dois chefes no mapa de recursos                                                                                                                     | 8    | `boss.test.ts` (jogo), `world.test.ts`                                                                             |
 | [x] | Equipe com formas distintas, conflito depois da evolução e presets                                                                                           | 8    | `team.test.ts`, `collection.test.ts` (servidor), `App.test.tsx`                                                    |
 | [x] | Recompensas por inimigo calibradas nas metas da 0.45 (provisório)                                                                                            | 8    | `farm.test.ts` (jogo); medição no motor (DEV-16, DEV-22)                                                           |
 | [x] | HP derivado da Vitalidade (VIT1), com o HP salvo migrado pela fração                                                                                         | 9    | `stats.test.ts`, `progression.test.ts`; migration `0009_vit_hp`                                                    |
 | [x] | Economia da 0.47: DNA, chips e proteções por abate (ECO34 a ECO36) e poções com o dobro de cura (ECO37)                                                      | 9    | `farm.test.ts`                                                                                                     |
 | [x] | Experiência para quem começou a batalha vivo (BAL2) e sustentação de Esperança e Luz (D62)                                                                   | 9    | `farm.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                  |
-| [x] | Bosses de Farm: relógio de 10 min com 66%, DNA, ovo, bits e XP próprios (HUNT1 a HUNT6)                                                                      | 9    | `boss.test.ts` (motor e servidor)                                                                                  |
-| [x] | Mapa 1 da 0.46: Tentomon, Palmon e Betamon em encontros de 1 a 3, e o boss Goblimon + Impmon                                                                 | 9    | `farm.test.ts`, `effects.test.ts` (jogo), `world.test.ts`, `boss.test.ts` (servidor)                               |
+| [x] | Chefes de Farm: relógio de 10 min com 66%, DNA, ovo, bits e XP próprios (HUNT1 a HUNT6)                                                                      | 9    | `boss.test.ts` (motor e servidor)                                                                                  |
+| [x] | Mapa 1 da 0.46: Tentomon, Palmon e Betamon em encontros de 1 a 3, e o chefe Goblimon + Impmon                                                                | 9    | `farm.test.ts`, `effects.test.ts` (jogo), `world.test.ts`, `boss.test.ts` (servidor)                               |
 | [x] | Cinco Champions da 0.47, com supressão de energia e anticura (D57 a D61, H15 a H17)                                                                          | 9    | `effects.test.ts`, `eln.test.ts`, `world.test.ts`                                                                  |
-| [ ] | Jogress da 0.46: 180 chips, média de XP, tamanho e grade pelo tamanho (J1 a J12)                                                                             | 9    |                                                                                                                    |
-| [ ] | Tamanho com duas casas (BAL3), confirmação de aprimoramento sem proteção (BAL4) e Farm e Hunt (TERM1)                                                        | 9    |                                                                                                                    |
+| [x] | Jogress da 0.46: 180 chips, média de XP, tamanho e grade pelo tamanho (J1 a J12)                                                                             | 9    | `evolution.test.ts`, `collection.test.ts` (servidor); prévia conferida no navegador                                |
+| [x] | Tamanho com duas casas (BAL3), confirmação de aprimoramento sem proteção (BAL4) e Farm e Hunt (TERM1)                                                        | 9    | `eggs.test.ts` (BAL3); BAL4 e TERM1 conferidos no navegador                                                        |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                              | 10   |                                                                                                                    |
 
 ## Conta e acesso
@@ -236,7 +236,7 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - O acerto acontece em toda requisição da conta. Ele simula as batalhas do tempo passado desde o último
   acerto e aplica o que elas renderam.
 - **Offline** (PROG11 a PROG20): a batalha que começa depois de um tempo sem requisição da conta é
-  offline. Ela rende metade (experiência, bits, DNA, chips e proteções), não tem boss e gasta a cota de
+  offline. Ela rende metade (experiência, bits, DNA, chips e proteções), não tem chefe e gasta a cota de
   6 h de farm offline por dia do servidor, que não acumula. Acabada a cota, o farm espera o dia seguinte
   ou a volta do jogador; o tempo de espera não rende. As poções gastam igual, e a derrota para o farm.
 - Ao voltar depois de um tempo, o jogo mostra um resumo do que o farm rendeu, com o tempo offline.
@@ -279,6 +279,8 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   o resultado. Sucesso sobe um nível e eleva o limite inferior da faixa em um passo. Falha mantém o
   nível. Quebra perde o ovo; com proteção, desce um nível (nunca abaixo de +0). A proteção é escolhida
   antes da tentativa e só é gasta quando impede uma quebra (ECO24). Em +10, o tamanho é o teto da grade.
+  Tentar sem proteção quando a tentativa pode quebrar pede confirmação, com a chance de quebra; com a
+  proteção marcada e nenhuma no estoque, a tela avisa antes e só segue com a mesma confirmação (BAL4).
 
   | Destino | Energia | Sucesso | Falha | Quebra |
   | ------- | ------- | ------- | ----- | ------ |
@@ -307,10 +309,17 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   ECO21 e ECO22).
 - Caminhos diferentes podem levar à mesma espécie, e o caminho não dá bônus.
 - Estágios do MVP: Rookie, Champion e Ultimate.
-- **Fusão (Jogress):** dois Digimon Champion de uma receita, ambos no nível da evolução para Ultimate,
-  mais um custo em bits, viram um Ultimate. Os dois são consumidos. Tamanho e nível do resultado são a
-  média dos dois (provisório; o GDD deixa a herança em aberto, E7), e a ficha do resultado tem `F = 1,5`
-  (J1): o Paildramon soma 675 pontos no nível 1.
+- **Fusão (Jogress):** dois Champion de uma receita, ambos no nível 75, viram um Ultimate por 180
+  chips evolutivos, sem bits (J7, J8); dá certo sempre e é para sempre (J2, J9). A tela mostra antes o
+  nível, o tamanho, a grade e o custo, e avisa que os dois deixam de existir. O resultado:
+  - experiência acumulada desde o nível 1 pela média das dos dois, com o nível pela curva universal e
+    o resto como progresso (J4); conta e Tamers não ganham nem perdem nada;
+  - tamanho pela média, com duas casas (J5), e grade pela menor faixa da Jogress que contém o tamanho:
+    D até 110%, C até 122%, B até 135%, A até 148%, S até 160% (J6);
+  - ficha com `F = 1,5` (J1): o Paildramon soma 675 pontos no nível 1.
+
+  Os dois saem da equipe e dos presets (J11), e o servidor guarda de onde vieram (J2). O novo entra na
+  coleção, e o jogador o põe na equipe.
 - Receita do MVP: ExVeemon + Stingmon → Paildramon, a única Jogress do elenco (GDD 12.44). Paildramon
   só sai por fusão.
 - Fusões de três ou mais Digimon (DigiXros, como a do Shoutmon) ficam para depois do MVP.
@@ -334,22 +343,22 @@ provisórios e levam as oito linhas iniciais, para cada uma ter de onde vir DNA 
   um no seu nível, numa formação sorteada (PVE5).
 - **Encontros do Mapa 1:** 1, 2 ou 3 inimigos com 80, 20 e 0% até a primeira eclosão da conta, e 35, 50
   e 15% dali em diante, para sempre (PVE6, PVE14). Os outros mapas trazem um inimigo por vez.
-- **Boss do Mapa 1:** Goblimon na posição 1 e Impmon na 2, nível 5 e tamanho 100, com as duas barras
+- **Chefe do Mapa 1:** Goblimon na posição 1 e Impmon na 2, nível 5 e tamanho 100, com as duas barras
   começando em 60 de 100 e as skills inimigas na ordem Impmon → Goblimon (PVE13). Nas oito montagens
   de cada dupla inicial (dois Tamers, duas formações e duas ordens), o motor dá 8, 7, 6 e 4 vitórias
   para Adventure, Adventure 02, Tamers e Esperança e Luz; o GDD relata 8, 8, 6 e 4.
-- **Boss de Farm:** aparece no meio do farm online. Cada mapa tem um relógio de tempo de farm online;
-  a cada 10 min completos, a batalha seguinte rola 66% para o boss, e acertando ou errando um ciclo novo
-  começa (HUNT5). A batalha do boss não conta no relógio, e offline não há boss (PROG12). A batalha usa
+- **Chefe de Farm:** aparece no meio do farm online. Cada mapa tem um relógio de tempo de farm online;
+  a cada 10 min completos, a batalha seguinte rola 66% para o chefe, e acertando ou errando um ciclo novo
+  começa (HUNT5). A batalha do chefe não conta no relógio, e offline não há chefe (PROG12). A batalha usa
   a barra de energia e as skills (B1). A equipe entra com o HP que tinha, e quem caiu fica fora (B5).
-  Cada integrante do boss rende 5 DNA da própria linha, 5% de chance de um ovo dela (grade pelas
+  Cada integrante do chefe rende 5 DNA da própria linha, 5% de chance de um ovo dela (grade pelas
   chances universais, +0), 5 vezes os bits e 3 vezes a experiência de um inimigo do seu nível, sem chip
   nem proteção (HUNT2 a HUNT4). A primeira vitória abre o mapa seguinte. Perder é a equipe inteira
   caída, que volta ao Hub curada (B3).
 - **Mapa 4, Hunt Rookie:** Palmon, Hawkmon e Tentomon não têm ovo no MVP. Cada inimigo vencido tem
-  chance de render um chip evolutivo e uma proteção. A Hunt de desafio traz dois chefes juntos, Greymon e
+  chance de render um chip evolutivo e uma proteção. A Hunt traz dois chefes juntos, Greymon e
   Garurumon no nível 20 e no tamanho 130% (GDD 12.48). Como a equipe farma um mapa por vez, ir ao mapa
-  4 custa o DNA dos outros. O desafio Champion, com dois Ultimate, espera as espécies do game design.
+  4 custa o DNA dos outros. A Hunt Champion, com dois Ultimate, espera as espécies do game design.
 
 ## Conteúdo do MVP
 
@@ -428,7 +437,7 @@ o game design decidir.
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Experiência por inimigo vencido  | `round(10 × G(N_inimigo))` para cada Digimon que começou a batalha vivo; a conta e o Tamer ativo ganham isso vezes esses Digimon. Dá uns 3 níveis por hora a uma dupla no nível 5 na Floresta (DEV-16)                                                                                                              |
 | Bits por inimigo vencido         | `round(5 × G(N_inimigo))`, uns 3.500 por hora na Floresta; a ECO33 ainda não foi ratificada (DEV-16)                                                                                                                                                                                                                |
-| Sorteio de tamanho               | Inteiro, uniforme e inclusivo entre o limite inferior atual e o teto (fórmulas 1.1)                                                                                                                                                                                                                                 |
+| Sorteio de tamanho               | Em centésimos, uniforme e inclusivo entre o limite inferior atual e o teto (fórmulas 1.1, BAL3). Empate de meia unidade na segunda casa segue o arredondamento do JavaScript, a homologar                                                                                                                           |
 | Tamers no alfa                   | Os oito na conta desde a criação, por decisão do responsável para o alfa (PROG10, DEV-21)                                                                                                                                                                                                                           |
 | Matt e o DoT                     | O bônus de Matt vale para todo dano da equipe contra alvo com debuff, inclusive DoT                                                                                                                                                                                                                                 |
 | Fichas sem número no game design | Distribuição pelos dados: `hp`→HP, `atk`→ATK, `spAtk`→SKI, média de `def` e `spDef`→DEF, normalizada para somar 1. Intervalo 2 s, energia 10                                                                                                                                                                        |
@@ -459,10 +468,11 @@ o game design decidir.
 | Trocar equipe, Tamer ou mapa     | Acerta antes; a batalha em curso é descartada e uma nova começa na hora                                                                                                                                                                                                                                             |
 | Evolução e HP                    | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                                                                                                                                              |
 | Convidados                       | Lista de IDs do Discord na tabela `allowlist`, mantida pelo responsável; quem já tem conta continua entrando                                                                                                                                                                                                        |
-| Mapa 4                           | Na Hunt de desafio, cada chefe paga como dez inimigos do seu nível e rola dez vezes as chances de chip e de proteção (HUNT4 deixa os drops em aberto)                                                                                                                                                               |
-| Ovo de boss com bolsa cheia      | Se perde; o registro do farm só mostra os ovos que entraram (DEV-26)                                                                                                                                                                                                                                                |
+| Mapa 4                           | Na Hunt, cada chefe paga como dez inimigos do seu nível e rola dez vezes as chances de chip e de proteção (HUNT4 deixa os drops em aberto)                                                                                                                                                                          |
+| Ovo de chefe com bolsa cheia     | Se perde; o registro do farm só mostra os ovos que entraram (DEV-26)                                                                                                                                                                                                                                                |
 | Mapas 2 e 3                      | Mapa 2 com Agumon, Gabumon, V-mon e Wormmon e o Greymon; Mapa 3 com Patamon, Salamon, Guilmon e Terriermon e o Growlmon (DEV-23)                                                                                                                                                                                    |
-| Fusão                            | Custa 1.000 bits; média de tamanho e de nível arredondada para baixo                                                                                                                                                                                                                                                |
+| Aprimorar sem proteção           | A confirmação da BAL4 só aparece quando a tentativa pode quebrar o ovo (do +5 em diante); antes disso a proteção não tem efeito                                                                                                                                                                                     |
+| Fusão                            | A média de experiência perde o meio ponto; um preset que fica sem ninguém é apagado; o resultado nasce com HP cheio e sem favorito                                                                                                                                                                                  |
 | Farm offline                     | Offline começa 2 min depois da última requisição; a cota renova à meia-noite de Brasília; a metade é arredondada para baixo a cada acerto e cada chip ou proteção sai com 50%; a batalha começada antes do fim da cota termina e conta inteira; um acerto olha no máximo 3 dias para trás (DEV-17)                  |
 | Sessão                           | 30 dias                                                                                                                                                                                                                                                                                                             |
 | Ângulo de visão                  | Diagonal: aliados de costas, virados para cima-esquerda; inimigos de frente, virados para baixo-direita                                                                                                                                                                                                             |
@@ -493,7 +503,7 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
 8. **Conformidade com o GDD 0.45:** economia, ovos, incubação, progressão, offline, desafio, equipe e
    presets da 0.41 à 0.45, absorvendo o PR #17; as decisões do responsável de 2026-12-03 (poções em
    sequência e oito Tamers no alfa); e a calibração provisória das recompensas por inimigo.
-9. **Conformidade com o GDD 0.47:** HP derivado, bosses de Farm, Mapa 1 com as cinco linhas novas,
+9. **Conformidade com o GDD 0.47:** HP derivado, chefes de Farm, Mapa 1 com as cinco linhas novas,
    Champions com supressão e anticura, Jogress, a economia aprovada por abate e as convenções BAL.
 10. **Alfa 1:** hospedagem e os testers jogando.
 

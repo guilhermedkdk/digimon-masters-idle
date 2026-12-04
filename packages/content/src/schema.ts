@@ -165,7 +165,13 @@ export const worldSchema = z
       }),
     ),
     recipes: z.array(
-      z.object({ parents: z.tuple([id, id]), result: id, level: z.number().int().min(1) }),
+      z.object({
+        parents: z.tuple([id, id]),
+        result: id,
+        level: z.number().int().min(1),
+        chip: id,
+        chipCost: z.number().int().min(0),
+      }),
     ),
     maps: z.array(map).min(1),
     tamers: z.record(
@@ -232,6 +238,8 @@ export const worldSchema = z
     })
 
     world.recipes.forEach((recipe, index) => {
+      if (!world.chips.includes(recipe.chip))
+        issue(`unknown chip ${recipe.chip}`, ['recipes', index])
       if (recipe.parents.some((parent) => stageOf(parent) !== 'champion')) {
         issue('both parents are champions', ['recipes', index])
       }

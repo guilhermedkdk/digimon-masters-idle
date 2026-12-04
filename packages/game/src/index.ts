@@ -3,7 +3,6 @@ export {
   DNA_PER_EGG,
   EGG_LIMIT,
   experienceToNext,
-  FUSION_BITS,
   OFFLINE_QUOTA_MS,
   ONLINE_GRACE_MS,
   POTIONS,
@@ -15,6 +14,7 @@ export {
 export { simulateBattle } from './battle'
 export { affinity, mitigation } from './damage'
 export {
+  breakChance,
   convertDna,
   type DnaConversion,
   hatch,
@@ -25,7 +25,14 @@ export {
   upgradeCost,
   upgradeEgg,
 } from './eggs'
-export { type EvolveResult, evolve, type FuseResult, fuse } from './evolution'
+export {
+  type EvolveResult,
+  evolve,
+  type FuseResult,
+  fuse,
+  roundSize,
+  totalExperience,
+} from './evolution'
 export { nextFarmBattle, serverDay, settleFarm } from './farm'
 export { openMaps, openMilestones } from './progression'
 export { eln, growth, maxHp, naturalStats } from './stats'

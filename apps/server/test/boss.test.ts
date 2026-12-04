@@ -63,6 +63,7 @@ test('the boss clock runs with the online farm and starts over when the farm is 
   await server.db.update(digimon).set({ level: 50 })
   server.advance(60_000)
   const running = (await me()).farm.bossClockMs
+  expect(running).toBeGreaterThan(0)
 
   const sent = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
   expect(sent.farm).toMatchObject({ map: 'forest', bossClockMs: 0 })

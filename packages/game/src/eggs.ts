@@ -24,16 +24,18 @@ export function hatchDurationMs(grade: Grade): number {
 }
 
 /**
- * The rookie of the egg's line, at level 1, with a whole size drawn uniformly from the egg's
- * range (formulas 1.1). The seed comes from the server; the same seed hatches the same size.
+ * The rookie of the egg's line, at level 1, with a size in hundredths drawn uniformly from the
+ * egg's range (formulas 1.1, BAL3). The seed comes from the server; the same seed hatches the same
+ * size.
  */
 export function hatch(input: { egg: Egg; seed: string }): Digimon {
   const { min, max } = sizeRange(input.egg)
+  const hundredths = createRandom(input.seed).integer(Math.ceil(min * 100), Math.floor(max * 100))
   return {
     species: input.egg.line,
     level: 1,
     xp: 0,
-    size: createRandom(input.seed).integer(Math.ceil(min), Math.floor(max)),
+    size: hundredths / 100,
     origin: { grade: input.egg.grade, upgrade: input.egg.upgrade },
   }
 }
@@ -89,6 +91,11 @@ export function recycleEnergy(eggs: readonly Pick<Egg, 'grade'>[]): number {
 }
 
 /** Energy one attempt to raise an egg from +`upgrade` costs (AQ-O4). */
+/** The chance, from 0 to 1, that the next attempt on an egg at +`upgrade` breaks it unprotected. */
+export function breakChance(upgrade: number): number {
+  return (UPGRADE_STEPS[upgrade]?.destroyed ?? 0) / 1000
+}
+
 export function upgradeCost(upgrade: number): number {
   const step = UPGRADE_STEPS[upgrade]
   if (!step) throw new Error(`No upgrade from +${upgrade}`)

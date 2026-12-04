@@ -23,7 +23,7 @@ export interface Digimon {
   level: number
   /** Experience gathered toward the next level. */
   xp: number
-  /** In percent, from 80 to 180, fixed after hatching. */
+  /** In percent, from 80 to 180 with two decimals, fixed after hatching (BAL3). */
   size: number
   origin: Pick<Egg, 'grade' | 'upgrade'> | null
 }
@@ -42,6 +42,9 @@ export interface FusionRecipe {
   parents: readonly [string, string]
   result: string
   level: number
+  /** The chip it spends: the destination's evolution cost once per parent (J8). */
+  chip: string
+  chipCost: number
 }
 
 /** The four natural stats; HP is not one of them but derives from VIT (VIT1). */

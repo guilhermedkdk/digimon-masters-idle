@@ -202,33 +202,54 @@ test('a team saved before the rule loses its repeated form on the next request',
   expect(me.farm.skillOrder).toEqual([high.id])
 })
 
-test('a fusion consumes both Champions out of the team and costs bits', async () => {
-  await server.db.update(accounts).set({ bits: 0 })
+test('a Jogress spends 180 chips, averages the parents and takes them out of team and presets', async () => {
+  // J4, J5, J6, J8 and J11. The starter pair is the team; ExVeemon takes Agumon's place in it.
   const parents = await server.db
     .insert(digimon)
     .values([
-      { accountId, species: 'exveemon', level: 100, size: 120 },
-      { accountId, species: 'stingmon', level: 110, size: 151 },
+      { accountId, species: 'exveemon', level: 75, xp: 5, size: 100 },
+      { accountId, species: 'stingmon', level: 76, xp: 9, size: 160 },
     ])
     .returning({ id: digimon.id })
   const [first, second] = parents
   if (!first || !second) throw new Error('no parents')
+  const me = await state('GET', '/api/me')
+  const partner = me.farm.team[1]
+  if (!partner) throw new Error('no starter pair')
+  await state('PUT', '/api/team', { digimon: [first.id, partner] })
+  await state('POST', '/api/presets', { name: 'Jogress' })
+  await state('PUT', '/api/team', { digimon: [first.id] })
+  await state('POST', '/api/presets', { name: 'Sozinho' })
 
   const broke = await browser.request('POST', '/api/fusion', { first: first.id, second: second.id })
-  expect(broke.json()).toEqual({ error: 'not-enough-bits' })
+  expect(broke.json()).toEqual({ error: 'missing-chip' })
 
-  await server.db.update(accounts).set({ bits: 1500 })
+  await server.db.insert(inventory).values({ accountId, item: 'chip:evolution', quantity: 200 })
   const fused = (
     await browser.request('POST', '/api/fusion', { first: first.id, second: second.id })
   ).json<HatchResponse>()
   expect(fused.state.digimon.find(({ id }) => id === fused.result.digimon)).toMatchObject({
     species: 'paildramon',
-    level: 105,
-    size: 135,
-    origin: null,
+    level: 75,
+    xp: 35_287,
+    size: 130,
+    origin: { grade: 'B', upgrade: 0 },
   })
   expect(fused.state.digimon.some(({ id }) => id === first.id || id === second.id)).toBe(false)
-  expect(fused.state.account.bits).toBe(500)
+  expect(fused.state.inventory.chips.evolution).toBe(20)
+  expect(fused.state.farm).toMatchObject({ team: [], skillOrder: [], status: 'stopped' })
+  // The preset that kept the partner stays without ExVeemon; the one with only ExVeemon is gone.
+  expect(fused.state.presets.map(({ name, team }) => ({ name, team }))).toEqual([
+    { name: 'Jogress', team: [partner] },
+  ])
+  const [row] = await server.db
+    .select({ provenance: digimon.provenance })
+    .from(digimon)
+    .where(eq(digimon.id, fused.result.digimon))
+  expect(row?.provenance?.map(({ species, size }) => ({ species, size }))).toEqual([
+    { species: 'exveemon', size: 100 },
+    { species: 'stingmon', size: 160 },
+  ])
 })
 
 test('a Digimon can be a favorite, and the MVP has no way to release one', async () => {

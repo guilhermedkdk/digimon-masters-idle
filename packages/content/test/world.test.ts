@@ -56,7 +56,13 @@ test('the approved cast is the 13 Rookie, 13 Champion and seven Ultimate of GDD 
   expect([count('rookie'), count('champion'), count('ultimate')]).toEqual([13, 13, 7])
   expect(world.species.paildramon?.form).toBe(1.5)
   expect(world.recipes).toEqual([
-    { parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 75 },
+    {
+      parents: ['exveemon', 'stingmon'],
+      result: 'paildramon',
+      level: 75,
+      chip: 'evolution',
+      chipCost: 180,
+    },
   ])
 })
 

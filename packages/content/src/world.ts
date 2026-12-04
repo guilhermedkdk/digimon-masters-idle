@@ -767,7 +767,16 @@ export const world: World = {
     { from: 'impmon', to: 'devimon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'goblimon', to: 'ogremon', level: 20, chip: 'evolution', chipCost: 20 },
   ],
-  recipes: [{ parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 75 }],
+  // J7 and J8: both Champions at level 75, and twice the 90 chips of an Ultimate evolution.
+  recipes: [
+    {
+      parents: ['exveemon', 'stingmon'],
+      result: 'paildramon',
+      level: 75,
+      chip: 'evolution',
+      chipCost: 180,
+    },
+  ],
   maps,
   tamers,
   starterGroups,

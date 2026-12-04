@@ -85,6 +85,13 @@
       "when": 1796395636678,
       "tag": "0011_map1_047_data",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796396046535,
+      "tag": "0012_jogress_size",
+      "breakpoints": true
     }
   ]
 }

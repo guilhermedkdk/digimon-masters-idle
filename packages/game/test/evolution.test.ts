@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { type Digimon, evolve, fuse } from '../src'
+import { type Digimon, evolve, fuse, totalExperience } from '../src'
 
 const agumon: Digimon = {
   species: 'agumon',
@@ -40,41 +40,71 @@ test('evolving needs the level, the chip and the right species', () => {
   ).toEqual({ kind: 'refused', reason: 'wrongSpecies' })
 })
 
-const paildramon = { parents: ['exveemon', 'stingmon'], result: 'paildramon', level: 100 } as const
-const exveemon: Digimon = { species: 'exveemon', level: 100, xp: 5, size: 120, origin: null }
-const stingmon: Digimon = { species: 'stingmon', level: 110, xp: 9, size: 151, origin: null }
+const paildramon = {
+  parents: ['exveemon', 'stingmon'],
+  result: 'paildramon',
+  level: 75,
+  chip: 'evolution',
+  chipCost: 180,
+} as const
+const exveemon: Digimon = { species: 'exveemon', level: 75, xp: 5, size: 100, origin: null }
+const stingmon: Digimon = { species: 'stingmon', level: 76, xp: 9, size: 160, origin: null }
 
-test('a fusion averages size and level, rounding down, and costs bits', () => {
-  // SPEC: both Champions at the Ultimate level; result at the average size and level.
+test('a Jogress averages the experience gathered and the size, and spends 180 chips', () => {
+  // J4, J5 and J8: 100% and 160% make 130%, grade B by the Jogress ranges (J6). Level 75 holds
+  // 10 × Σ(n + 9)² for n = 1..74 = 1,937,690 experience, and level 76 adds 10 × 84² = 70,560; the
+  // average of 1,937,695 and 2,008,259 is 1,972,977, level 75 and 35,287 toward 76.
   const expected = {
     kind: 'fused',
-    digimon: { species: 'paildramon', level: 105, xp: 0, size: 135, origin: null },
-    bits: 500,
+    digimon: {
+      species: 'paildramon',
+      level: 75,
+      xp: 35_287,
+      size: 130,
+      origin: { grade: 'B', upgrade: 0 },
+    },
+    chips: 20,
   }
-  expect(fuse({ first: exveemon, second: stingmon, recipe: paildramon, bits: 1500 })).toEqual(
+  expect(fuse({ first: exveemon, second: stingmon, recipe: paildramon, chips: 200 })).toEqual(
     expected,
   )
-  expect(fuse({ first: stingmon, second: exveemon, recipe: paildramon, bits: 1500 })).toEqual(
+  expect(fuse({ first: stingmon, second: exveemon, recipe: paildramon, chips: 200 })).toEqual(
     expected,
   )
+  expect(totalExperience({ level: 75, xp: 5 })).toBe(1_937_695)
 })
 
-test('a fusion needs the recipe species, the level on both and the bits', () => {
-  expect(fuse({ first: exveemon, second: exveemon, recipe: paildramon, bits: 1500 })).toEqual({
+test('the size of a Jogress keeps two decimals and sets its grade by the Jogress ranges', () => {
+  // J5 and J6: 110.01 is already C, and 135.01 is A.
+  const fused = (a: number, b: number) =>
+    fuse({
+      first: { ...exveemon, size: a },
+      second: { ...stingmon, size: b },
+      recipe: paildramon,
+      chips: 180,
+    })
+  expect(fused(110, 110.02)).toMatchObject({ digimon: { size: 110.01, origin: { grade: 'C' } } })
+  expect(fused(110, 110)).toMatchObject({ digimon: { size: 110, origin: { grade: 'D' } } })
+  expect(fused(135, 135.04)).toMatchObject({ digimon: { size: 135.02, origin: { grade: 'A' } } })
+  expect(fused(80.33, 80.01)).toMatchObject({ digimon: { size: 80.17 } })
+})
+
+test('a Jogress needs the recipe species, the level on both and the chips', () => {
+  expect(fuse({ first: exveemon, second: exveemon, recipe: paildramon, chips: 180 })).toEqual({
     kind: 'refused',
     reason: 'sameDigimon',
   })
   expect(
-    fuse({ first: exveemon, second: { ...stingmon, level: 99 }, recipe: paildramon, bits: 1500 }),
+    fuse({ first: exveemon, second: { ...stingmon, level: 74 }, recipe: paildramon, chips: 180 }),
   ).toEqual({ kind: 'refused', reason: 'levelTooLow' })
   expect(
-    fuse({ first: exveemon, second: { ...exveemon }, recipe: paildramon, bits: 1500 }),
+    fuse({ first: exveemon, second: { ...exveemon }, recipe: paildramon, chips: 180 }),
   ).toEqual({
     kind: 'refused',
     reason: 'wrongSpecies',
   })
-  expect(fuse({ first: exveemon, second: stingmon, recipe: paildramon, bits: 999 })).toEqual({
+  expect(fuse({ first: exveemon, second: stingmon, recipe: paildramon, chips: 179 })).toEqual({
     kind: 'refused',
-    reason: 'notEnoughBits',
+    reason: 'missingChip',
   })
 })

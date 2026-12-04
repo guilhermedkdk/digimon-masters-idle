@@ -1,10 +1,11 @@
 import { fill, type IconArt, texts, world } from '@dmi/content'
 import {
   BITS_PER_EGG,
+  breakChance,
   DNA_PER_EGG,
   EGG_LIMIT,
   experienceToNext,
-  FUSION_BITS,
+  fuse,
   type Milestone,
   naturalStats,
   recycleEnergy,
@@ -16,7 +17,7 @@ import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useId, useState } from 'react'
 import type { Api } from '../api'
 import type { Session } from '../battle/scene'
-import { ArtIcon, formatNumber, Icon, Portrait, TamerPortrait } from '../ui'
+import { ArtIcon, Confirm, formatNumber, formatSize, Icon, Portrait, TamerPortrait } from '../ui'
 import type { Run } from './Game'
 import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
 
@@ -181,7 +182,7 @@ function SwapScreen({ state, api, act }: ScreenProps) {
                 <span className="team-name">{texts.species[digimon.species]}</span>
                 <span className="numeric muted">
                   {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })} ·{' '}
-                  {digimon.size}%
+                  {formatSize(digimon.size)}
                 </span>
                 {slot >= 0 ? (
                   <span className="chip chip-on">
@@ -369,7 +370,7 @@ function SizeGauge({ digimon }: { digimon: DigimonView }) {
           ) : null}
           <span className="size-mark" style={{ '--at': sizeAt(digimon.size) } as CSSProperties} />
         </span>
-        <span className="size-value numeric">{digimon.size}%</span>
+        <span className="size-value numeric">{formatSize(digimon.size)}</span>
       </div>
       <p className="size-scale numeric" aria-hidden="true">
         <span>{SIZE_MIN}%</span>
@@ -580,14 +581,22 @@ function CollectionScreen(props: ScreenProps) {
   const { state, api, run, act } = props
   const [selected, setSelected] = useState(state.digimon[0]?.id ?? '')
   const [fusion, setFusion] = useState<string[]>([])
+  const [confirming, setConfirming] = useState(false)
   const digimon = state.digimon.find(({ id }) => id === selected) ?? state.digimon[0]
+  const parents = fusion.flatMap((id) => state.digimon.filter((each) => each.id === id))
   const recipe = (() => {
-    const [a, b] = fusion.map((id) => state.digimon.find((each) => each.id === id)?.species)
+    const [a, b] = parents.map((each) => each.species)
     return world.recipes.find(({ parents: [x, y] }) => (x === a && y === b) || (x === b && y === a))
   })()
+  const [first, second] = parents
+  const chips = recipe ? (state.inventory.chips[recipe.chip] ?? 0) : 0
+  const preview =
+    recipe && first && second
+      ? fuse({ first, second, recipe, chips: Math.max(chips, recipe.chipCost) })
+      : null
+  // J11: the parents may be in the team; the Jogress takes them out.
   const champions = state.digimon.filter(
-    ({ species, id }) =>
-      world.species[species]?.stage === 'champion' && !state.farm.team.includes(id),
+    ({ species }) => world.species[species]?.stage === 'champion',
   )
   return (
     <div className="screen-body collection">
@@ -604,7 +613,8 @@ function CollectionScreen(props: ScreenProps) {
               <Portrait species={each.species} height={48} />
               <span className="team-name">{texts.species[each.species]}</span>
               <span className="numeric muted">
-                {fill(texts.ui.team.level, { level: formatNumber(each.level) })} · {each.size}%
+                {fill(texts.ui.team.level, { level: formatNumber(each.level) })} ·{' '}
+                {formatSize(each.size)}
               </span>
             </button>
           </li>
@@ -634,26 +644,68 @@ function CollectionScreen(props: ScreenProps) {
               </button>
             ))}
           </div>
-          {recipe && fusion.length === 2 ? (
-            <button
-              className="button button-primary"
-              type="button"
-              onClick={async () => {
-                const [first, second] = fusion
-                if (!first || !second) return
-                const response = await run(() => api.fuse(first, second))
-                if (response) {
-                  await act(async () => response.state)
-                  setFusion([])
-                  setSelected(response.result.digimon)
+          {recipe && first && second ? (
+            <>
+              {first.level < recipe.level || second.level < recipe.level ? (
+                <p className="muted">
+                  {fill(texts.ui.collection.fuseLevel, { level: recipe.level })}
+                </p>
+              ) : chips < recipe.chipCost ? (
+                <p className="muted">
+                  {fill(texts.ui.collection.fuseChips, {
+                    chips: formatNumber(recipe.chipCost),
+                    have: formatNumber(chips),
+                  })}
+                </p>
+              ) : null}
+              <button
+                className="button button-primary"
+                type="button"
+                disabled={
+                  first.level < recipe.level ||
+                  second.level < recipe.level ||
+                  chips < recipe.chipCost
                 }
-              }}
-            >
-              {fill(texts.ui.collection.fuseInto, {
-                species: texts.species[recipe.result] ?? recipe.result,
-                bits: formatNumber(FUSION_BITS),
-              })}
-            </button>
+                onClick={() => setConfirming(true)}
+              >
+                {fill(texts.ui.collection.fuseInto, {
+                  species: texts.species[recipe.result] ?? recipe.result,
+                })}
+              </button>
+              {confirming && preview?.kind === 'fused' ? (
+                <Confirm
+                  title={fill(texts.ui.collection.fuseTitle, {
+                    species: texts.species[recipe.result] ?? recipe.result,
+                  })}
+                  confirm={texts.ui.collection.fuseConfirm}
+                  onCancel={() => setConfirming(false)}
+                  onConfirm={async () => {
+                    setConfirming(false)
+                    const response = await run(() => api.fuse(first.id, second.id))
+                    if (response) {
+                      await act(async () => response.state)
+                      setFusion([])
+                      setSelected(response.result.digimon)
+                    }
+                  }}
+                >
+                  <p>
+                    {fill(texts.ui.collection.fusePreview, {
+                      level: formatNumber(preview.digimon.level),
+                      size: formatSize(preview.digimon.size),
+                      grade: preview.digimon.origin?.grade ?? '',
+                      chips: formatNumber(recipe.chipCost),
+                    })}
+                  </p>
+                  <p className="error">
+                    {fill(texts.ui.collection.fuseWarning, {
+                      first: texts.species[first.species] ?? first.species,
+                      second: texts.species[second.species] ?? second.species,
+                    })}
+                  </p>
+                </Confirm>
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : null}
@@ -663,6 +715,11 @@ function CollectionScreen(props: ScreenProps) {
 
 function EggsScreen({ state, api, act, run }: ScreenProps) {
   const [protect, setProtect] = useState(false)
+  // BAL4: an attempt that can break the egg unprotected waits for the player's word.
+  const [asking, setAsking] = useState<{
+    egg: string
+    step: 'unprotected' | 'noProtection'
+  } | null>(null)
   const [outcome, setOutcome] = useState<string | null>(null)
   const [picked, setPicked] = useState<string[]>([])
   const [energyOf, setEnergyOf] = useState<Record<string, number>>({})
@@ -670,6 +727,13 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
   const energy = state.inventory.energy
   const full = state.eggs.length >= EGG_LIMIT
   const pickedEggs = state.eggs.filter((egg) => picked.includes(egg.id) && !egg.favorite)
+  const askedEgg = state.eggs.find((egg) => egg.id === asking?.egg)
+  const attempt = async (id: string, protectIt: boolean) => {
+    const response = await run(() => api.upgradeEgg(id, protectIt))
+    if (!response) return
+    await act(async () => response.state)
+    setOutcome(texts.ui.eggs.outcome[response.result.outcome])
+  }
   return (
     <div className="screen-body eggs">
       <section>
@@ -746,7 +810,7 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
         <p className="muted small numeric">
           {texts.ui.resources.energy}: {formatNumber(energy)}
         </p>
-        {state.eggs.length > 0 && state.inventory.protections > 0 ? (
+        {state.eggs.length > 0 ? (
           <label className="protect">
             <input
               type="checkbox"
@@ -757,6 +821,37 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
           </label>
         ) : null}
         {outcome ? <p className="stamp">{outcome}</p> : null}
+        {askedEgg && asking?.step === 'noProtection' ? (
+          <Confirm
+            title={texts.ui.eggs.noProtectionTitle}
+            confirm={texts.ui.eggs.noProtectionConfirm}
+            onCancel={() => setAsking(null)}
+            onConfirm={() => setAsking({ egg: askedEgg.id, step: 'unprotected' })}
+          >
+            <p>{texts.ui.eggs.noProtection}</p>
+          </Confirm>
+        ) : null}
+        {askedEgg && asking?.step === 'unprotected' ? (
+          <Confirm
+            title={texts.ui.eggs.unprotectedTitle}
+            confirm={texts.ui.eggs.unprotectedConfirm}
+            onCancel={() => setAsking(null)}
+            onConfirm={() => {
+              setAsking(null)
+              return attempt(askedEgg.id, false)
+            }}
+          >
+            <p>
+              {fill(texts.ui.eggs.unprotected, {
+                grade: askedEgg.grade,
+                species: texts.species[askedEgg.line] ?? askedEgg.line,
+                to: askedEgg.upgrade + 1,
+                energy: formatNumber(upgradeCost(askedEgg.upgrade)),
+                chance: formatNumber(breakChance(askedEgg.upgrade) * 100),
+              })}
+            </p>
+          </Confirm>
+        ) : null}
         {pickedEggs.length ? (
           <button
             className="button button-small"
@@ -822,13 +917,12 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
                       className="button button-small"
                       type="button"
                       disabled={maxed || energy < cost}
-                      onClick={async () => {
-                        const response = await run(() =>
-                          api.upgradeEgg(egg.id, protect && state.inventory.protections > 0),
-                        )
-                        if (!response) return
-                        await act(async () => response.state)
-                        setOutcome(texts.ui.eggs.outcome[response.result.outcome])
+                      onClick={() => {
+                        const covered = protect && state.inventory.protections > 0
+                        if (covered || breakChance(egg.upgrade) === 0) {
+                          return attempt(egg.id, covered)
+                        }
+                        setAsking({ egg: egg.id, step: protect ? 'noProtection' : 'unprotected' })
                       }}
                     >
                       {fill(texts.ui.eggs.upgrade, { energy: formatNumber(cost) })}
@@ -1099,8 +1193,8 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                   <span className="map-boss muted small">
                     <ArtIcon name="boss" size={22} />
                     {fill(
-                      map.boss.length > 1
-                        ? texts.ui.mapsScreen.challenge
+                      map.reward === 'items'
+                        ? texts.ui.mapsScreen.hunt
                         : state.bosses[map.id] === undefined
                           ? texts.ui.mapsScreen.boss
                           : texts.ui.mapsScreen.bossDown,

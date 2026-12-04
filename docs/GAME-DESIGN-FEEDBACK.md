@@ -96,20 +96,6 @@ Cada item segue este formato:
 - **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
   não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
 
-### DEV-04 · Jogress: aquisição, herança e custo
-
-- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
-- **O que acontece:** a 0.40 aprova F = 1,5 e a ficha do Paildramon e adia como a Jogress acontece.
-  O jogo já tem uma fusão provisória que a 12.44 não sustenta.
-- **O que o GDD diz:** 12.44 e seção 13, item 6: herança de nível, XP, tamanho e grade, consumo dos
-  componentes, custo e ocupação de slots adiados, "resolver antes da implementação da
-  aquisição/fusão".
-- **O que o jogo faz hoje:** ExVeemon + Stingmon, ambos no nível da evolução para Ultimate, mais
-  1.000 bits, viram Paildramon; os dois são consumidos; tamanho e nível são a média, arredondada para
-  baixo. Desde a fase 7, a ficha do Paildramon tem `F = 1,5` (J1).
-- **Pergunta:** as regras de aquisição da Jogress. Até elas chegarem, o alfa mantém a fusão provisória
-  (com F = 1,5) ou a desliga?
-
 ### DEV-05 · Batalha sem fim no acerto do farm
 
 - **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
@@ -389,6 +375,19 @@ Cada item segue este formato:
   mostra os que entraram.
 - **Pergunta:** o ovo se perde, vira DNA da espécie, ou espera numa fila até abrir vaga?
 
+### DEV-27 · Detalhes da Jogress e da BAL4 que o GDD deixa em aberto
+
+- **Origem:** fase 9, 2026-12-04.
+- **O que acontece:** a 12.52 deixa sem regra a fração da média de XP, os favoritos e o HP do
+  resultado, o preset que perde todos os integrantes e o empate de meia unidade no tamanho (BAL3). A
+  BAL4 pede confirmação para toda tentativa sem proteção, mas até o +4 a tentativa não quebra.
+- **O que o GDD diz:** 12.52, fim da J12 e BAL3 e BAL4: "ainda não especificados", "a homologar".
+- **O que o jogo faz hoje (fase 9, provisório):** a média de XP perde o meio ponto; o resultado nasce
+  com HP cheio e sem favorito; o preset que fica vazio é apagado; o meio centésimo segue o
+  arredondamento do JavaScript; a confirmação só aparece do +5 em diante.
+- **Pergunta:** confirmar ou trocar cada um.
+
 ## Encerrados
 
+- **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
 - **DEV-11 · Várias equipes salvas e o deploy de uma delas:** respondido na 0.45 (INV9, INV14), aplicado na fase 8 com as equipes salvas.

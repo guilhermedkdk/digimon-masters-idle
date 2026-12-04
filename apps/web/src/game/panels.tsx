@@ -9,6 +9,7 @@ import {
   Bar,
   formatDuration,
   formatNumber,
+  formatSize,
   Icon,
   Panel,
   Portrait,
@@ -452,7 +453,7 @@ export function DigimonFace({
         </span>
       </span>
       <span className="member-art">
-        <span className="member-size numeric">{digimon.size}%</span>
+        <span className="member-size numeric">{formatSize(digimon.size)}</span>
         <Portrait species={digimon.species} height={artHeight} animate={!fallen} />
       </span>
       <span className="member-meter">
