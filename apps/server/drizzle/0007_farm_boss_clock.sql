@@ -1,0 +1,1 @@
+ALTER TABLE "farms" ADD COLUMN "boss_clock_ms" bigint DEFAULT 0 NOT NULL;

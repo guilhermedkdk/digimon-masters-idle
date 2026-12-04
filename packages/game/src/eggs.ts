@@ -8,7 +8,7 @@ import {
   SIZE_RANGES,
   UPGRADE_STEPS,
 } from './balance'
-import { createRandom } from './random'
+import { createRandom, type Random } from './random'
 import type { Digimon, Egg, Grade } from './types'
 
 /** The sizes an egg can still hatch with: its lower bound rises a tenth of the width per upgrade. */
@@ -40,8 +40,9 @@ export function hatch(input: { egg: Egg; seed: string }): Digimon {
 
 const GRADES: readonly Grade[] = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS']
 
-function drawGrade(seed: string): Grade {
-  let roll = createRandom(seed).integer(1, 1000)
+/** A grade drawn at the universal odds (AQ-O3, HUNT2). */
+export function drawGrade(random: Random): Grade {
+  let roll = random.integer(1, 1000)
   for (const grade of GRADES) {
     roll -= GRADE_ODDS[grade]
     if (roll <= 0) return grade
@@ -78,7 +79,7 @@ export function convertDna(input: {
     kind: 'egg',
     dna: input.dna - DNA_PER_EGG,
     bits: input.bits - BITS_PER_EGG,
-    egg: { line: input.line, grade: drawGrade(input.seed), upgrade: 0 },
+    egg: { line: input.line, grade: drawGrade(createRandom(input.seed)), upgrade: 0 },
   }
 }
 

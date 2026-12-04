@@ -88,9 +88,11 @@ Cada item segue este formato:
   vitória rende 50 de Data da linha, 10 vezes a experiência e os bits de um inimigo do mesmo nível, 25%
   de chance de um chip, e a primeira abre o mapa seguinte. Poções valem no intervalo seguinte, como no
   farm.
-- **Pergunta:** frequência e relógio do encontro; espécies, níveis e fichas por mapa, com HP e dano
-  que deixem a barra encher e as skills saírem; drops; o que acontece com HP, efeitos e poções na
-  entrada e na saída. A vitória sobre o boss intermitente pode continuar abrindo o mapa seguinte?
+- **Respondido em parte:** a 0.46 e a 0.47 definem o boss do Mapa 1 (PVE), o relógio (HUNT5, HUNT6) e
+  as recompensas do boss de Farm (HUNT2 a HUNT4), aplicados na fase 9. Na fase 9, o boss de Farm rende
+  5 DNA da linha, 5% de ovo, 5× bits e 3× experiência; a Hunt de desafio segue com o provisório acima.
+- **Pergunta:** o que ainda falta: os drops e a frequência do boss de Hunt (HUNT4, HUNT5), os bosses
+  dos Mapas 2 e 3, e se a vitória sobre o boss de Farm continua abrindo o mapa seguinte.
 - **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
   não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
 
@@ -212,7 +214,8 @@ Cada item segue este formato:
   Angemon, Growlmon), e a Hunt de desafio tem dois Champion.
 - **O que o GDD diz:** nada sobre DNA de Champion ou Ultimate.
 - **O que o jogo faz hoje (provisório):** inimigo e boss dão DNA da linha, isto é, do Rookie de onde
-  vem a espécie (o Greymon dá DNA de Agumon).
+  vem a espécie (o Greymon dá DNA de Agumon). Na fase 9, o boss de Farm dá 5 por integrante (HUNT2),
+  e os de Champion dos Mapas 2 e 3 continuam dando DNA da linha.
 - **Pergunta:** Champion e Ultimate dão DNA de quê? Existe ovo de Champion?
 
 ### DEV-14 · Pontos de partida da progressão
@@ -223,10 +226,11 @@ Cada item segue este formato:
   (XP5).
 - **O que o GDD diz:** 12.46, "níveis iniciais, XP inicial dos starters, [...] elegibilidade de
   derrotados (XP7), [...] excedentes e precisão ainda exigem regras".
-- **O que o jogo faz hoje (fase 8, provisório):** iniciais no nível 5 com 0 de XP no nível; conta e
-  Tamers no nível 1; quem caiu não ganha XP e não conta no n·x da conta e do Tamer; o excedente passa
-  para o nível seguinte.
-- **Pergunta:** confirmar ou trocar cada um desses pontos.
+- **O que o jogo faz hoje (fase 9, provisório):** iniciais no nível 5 com 0 de XP no nível; conta e
+  Tamers no nível 1; o excedente passa para o nível seguinte. A XP de quem caiu veio na BAL2 e a
+  eclosão no nível 1 na BAL1, aplicadas.
+- **Pergunta:** confirmar ou trocar a XP inicial dos iniciais, o nível inicial da conta e dos Tamers
+  e o excedente.
 
 ### DEV-15 · Chip genérico ou por elemento
 
@@ -247,9 +251,10 @@ Cada item segue este formato:
   inimigo, e esses valores dependem de quantas vitórias por hora uma equipe faz, que depende das
   fichas e do PvE.
 - **O que o GDD diz:** XP10 e ECO19: valores por inimigo e probabilidades "a calibrar com PvE".
-- **O que o jogo faz hoje (fase 8, provisório):** valores calibrados pela simulação do motor com as
-  duplas iniciais (Lacunas da SPEC, Recompensa por inimigo).
-- **Pergunta:** quais valores por inimigo o PvE aprova?
+- **O que o jogo faz hoje (fase 9, provisório):** DNA, chip e proteção seguem a 0.47 (ECO34 a ECO36).
+  Experiência e bits continuam calibrados pela simulação do motor (Lacunas da SPEC).
+- **Pergunta:** a ECO33 (bits por nível) fica ratificada, e qual é a experiência base por inimigo
+  (HUNT3: "XP base por inimigo ainda não calibrada")?
 
 ### DEV-17 · Farm offline: os detalhes que faltam
 
@@ -330,6 +335,8 @@ Cada item segue este formato:
   ou o preço das poções, a receita, ou uma recuperação entre batalhas?
 - **Sugestão do desenvolvimento:** uma recuperação parcial no descanso entre batalhas, que deixa a
   poção para o conteúdo difícil, como a ECO15 descreve.
+- **Na 0.47:** a ECO37 dobra a cura das poções e a VIT1 dobra o HP. O desenvolvimento mede de novo no
+  fim da fase 9, com o Mapa 1 novo.
 
 ### DEV-23 · Mapas 2 e 3 e o DNA das linhas iniciais
 
@@ -360,6 +367,16 @@ Cada item segue este formato:
 - **O que o jogo faz hoje (fase 9, provisório):** um relógio só, do mapa em farm. Trocar de mapa, ir ao
   Hub ou ficar offline zera o relógio; o ciclo seguinte começa na primeira batalha online.
 - **Pergunta:** o relógio pausado por mapa vale o estado extra, ou zerar ao sair basta?
+
+### DEV-26 · Ovo de boss com a bolsa cheia
+
+- **Origem:** fase 9, 2026-12-04.
+- **O que acontece:** o boss de Farm pode derrubar um ovo direto (HUNT2), e a bolsa guarda 100 ovos
+  fora da incubadora (INV2).
+- **O que o GDD diz:** HUNT2: "tratamento de drop direto com bolsa cheia ainda pendente".
+- **O que o jogo faz hoje (fase 9, provisório):** o ovo que não cabe se perde, e o registro do farm só
+  mostra os que entraram.
+- **Pergunta:** o ovo se perde, vira DNA da espécie, ou espera numa fila até abrir vaga?
 
 ## Encerrados
 

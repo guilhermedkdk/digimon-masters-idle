@@ -15,6 +15,7 @@ export const testWorld: World = {
       enemies: ['gabumon'],
       levels: { min: 1, max: 1 },
       reward: 'dna',
+      stage: 'rookie',
       boss: null,
       unlock: { afterBossOf: null, tamerLevel: 1 },
     },
@@ -23,6 +24,7 @@ export const testWorld: World = {
       enemies: ['gabumon'],
       levels: { min: 1, max: 1 },
       reward: 'dna',
+      stage: 'rookie',
       boss: [{ species: 'agumon', level: 5, size: 100 }],
       unlock: { afterBossOf: null, tamerLevel: 1 },
     },
@@ -31,6 +33,7 @@ export const testWorld: World = {
       enemies: ['gabumon'],
       levels: { min: 1, max: 1 },
       reward: 'items',
+      stage: 'rookie',
       boss: null,
       unlock: { afterBossOf: 'forest', tamerLevel: 1 },
     },
@@ -39,6 +42,7 @@ export const testWorld: World = {
       enemies: ['gabumon'],
       levels: { min: 10, max: 10 },
       reward: 'dna',
+      stage: 'rookie',
       boss: [{ species: 'agumon', level: 50, size: 100 }],
       unlock: { afterBossOf: null, tamerLevel: 1 },
     },
@@ -57,7 +61,7 @@ export function digimon(species: string, level: number, overrides: Partial<Digim
 
 /** An online farm that starts its first battle at instant 0, its skills in field order. */
 export function farm(overrides: Partial<Farm> = {}): Farm {
-  const team = overrides.team ?? [{ digimon: digimon('agumon', 30), hp: 129 }]
+  const team = overrides.team ?? [{ digimon: digimon('agumon', 50), hp: 362 }]
   return {
     map: 'forest',
     team,
@@ -73,7 +77,7 @@ export function farm(overrides: Partial<Farm> = {}): Farm {
     offline: { day: 0, usedMs: 0 },
     nextBattleAt: 0,
     battleIndex: 0,
-    nextBossAt: null,
+    bossClockMs: 0,
     status: 'farming',
     ...overrides,
   }

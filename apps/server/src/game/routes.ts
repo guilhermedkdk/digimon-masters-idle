@@ -57,6 +57,7 @@ import {
   addBits,
   addDna,
   addItem,
+  eggCount,
   itemCount,
   potionItem,
   readState,
@@ -106,11 +107,6 @@ async function ownedEgg(tx: Database, accountId: string, id: string) {
 
 // Presets the account can keep; the quantity belongs to the interface (INV9), provisional.
 const PRESET_LIMIT = 5
-
-async function eggCount(tx: Database, accountId: string): Promise<number> {
-  const [row] = await tx.select({ value: count() }).from(eggs).where(eq(eggs.accountId, accountId))
-  return row?.value ?? 0
-}
 
 // The species of the given Digimon, in the given order; refuses ids the account does not own.
 async function speciesOfTeam(tx: Database, accountId: string, ids: readonly string[]) {
@@ -199,7 +195,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
       await tx
         .update(farms)
-        .set({ map, status: 'farming', nextBattleAt: now, nextBossAt: null })
+        .set({ map, status: 'farming', nextBattleAt: now, bossClockMs: 0 })
         .where(eq(farms.accountId, accountId))
     }),
   )
@@ -209,7 +205,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     stateOnly(request, async ({ tx, accountId }) => {
       await tx
         .update(farms)
-        .set({ status: 'stopped', nextBossAt: null })
+        .set({ status: 'stopped', bossClockMs: 0 })
         .where(eq(farms.accountId, accountId))
       await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
     }),

@@ -1,5 +1,24 @@
 # Decisões e aprendizados
 
+### 2026-12-04 — O boss de Farm é uma rolagem da batalha, não um instante guardado
+
+**Armadilha:** guardar um flag "boss pendente" depois da rolagem do HUNT5. O cliente encena a batalha
+seguinte sem passar pelo acerto, e os dois divergiriam.
+**Regra:** o farm guarda só `boss_clock_ms`, o tempo de farm online do ciclo. Com o ciclo completo, a
+batalha online seguinte rola 66% pela semente do farm e pelo índice da batalha; acertando ou não, o
+relógio zera. O cliente e o acerto chegam à mesma batalha pelo mesmo estado. O `next_boss_at` da fase
+7 saiu; o `drizzle-kit` trata coluna nova com coluna removida como possível renomeação e pede
+confirmação interativa, por isso foram duas migrations.
+**Onde:** `settleFarm` e `nextFarmBattle` em `packages/game/src/farm.ts`; `0007` e `0008` em
+`apps/server/drizzle/`.
+
+### 2026-12-04 — O HP salvo dobra com a VIT1
+
+**Armadilha:** zerar o HP das contas ou deixar o valor antigo, que passaria a ser meia barra.
+**Regra:** a migration dobra o HP guardado, o que mantém a fração; o servidor limita o HP ao máximo ao
+carregar o farm, porque `round(2 × VIT)` pode ficar 1 abaixo de `2 × round(VIT)`.
+**Onde:** `apps/server/drizzle/0009_vit_hp.sql`; `settleAccount` em `apps/server/src/game/state.ts`.
+
 ### 2026-12-04 — Offline é o tempo sem requisição, e o acerto decide batalha a batalha
 
 **Armadilha:** tratar todo o tempo entre dois acertos como offline, ou como online. O servidor só

@@ -89,7 +89,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
       offline: { day: 0, usedMs: 0 },
       nextBattleAt: state.farm.nextBattleAt,
       battleIndex: state.farm.battleIndex,
-      nextBossAt: state.farm.nextBossAt,
+      bossClockMs: state.farm.bossClockMs,
       status: state.farm.status,
     },
     world,

@@ -66,8 +66,8 @@ const species = z.object({
   stage,
   affinity: z.enum(['vaccine', 'data', 'virus', 'free']),
   distribution: z
-    .object({ hp: fraction, atk: fraction, ski: fraction, def: fraction })
-    .refine(({ hp, atk, ski, def }) => Math.abs(hp + atk + ski + def - 1) < 1e-9, {
+    .object({ vit: fraction, atk: fraction, ski: fraction, def: fraction })
+    .refine(({ vit, atk, ski, def }) => Math.abs(vit + atk + ski + def - 1) < 1e-9, {
       message: 'the distribution adds up to 1',
     }),
   form: z.number().positive().exactOptional(),
@@ -98,6 +98,7 @@ const map = z.object({
     .object({ min: z.number().int().min(1), max: z.number().int().min(1) })
     .refine(({ min, max }) => min <= max, { message: 'min level at most max level' }),
   reward: z.enum(['dna', 'items']),
+  stage: z.enum(['rookie', 'champion']),
   boss: z
     .array(
       z.object({

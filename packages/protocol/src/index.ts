@@ -90,6 +90,8 @@ export interface SinceLastVisit {
   potionsUsed: number
   /** Farm time spent offline, which paid half. */
   offlineMs: number
+  /** Eggs a farm boss dropped into the bag (HUNT2). */
+  eggs: { line: string; grade: Grade }[]
   /** Species of the eggs that hatched meanwhile. */
   hatched: string[]
 }
@@ -159,8 +161,8 @@ export interface GameState {
     status: 'farming' | 'stopped'
     nextBattleAt: number
     battleIndex: number
-    /** When the map's boss takes the next battle; null before the first draw or without a boss. */
-    nextBossAt: number | null
+    /** Online farm time on this map toward the next boss roll, out of a 10-minute cycle (HUNT5). */
+    bossClockMs: number
   }
   /** Offline farm time spent today, out of the daily quota. */
   offline: { usedMs: number; quotaMs: number }

@@ -197,6 +197,7 @@ const ui = {
     bosses: '{count} chefes derrotados',
     defeated: 'A equipe caiu e voltou ao Hub',
     hatched: '{species} nasceu',
+    egg: 'O chefe deixou um ovo {grade} de {species}',
     offline: '{time} offline, pela metade',
     empty: 'As vitórias aparecem aqui.',
   },
@@ -255,7 +256,7 @@ const ui = {
   collection: {
     title: 'Coleção',
     stats: 'Atributos',
-    statNames: { hp: 'HP', atk: 'ATK', ski: 'SKI', def: 'DEF' },
+    statNames: { hp: 'HP', vit: 'VIT', atk: 'ATK', ski: 'SKI', def: 'DEF' },
     origin: 'Ovo de origem',
     starter: 'Inicial',
     evolve: 'Evoluir para {species}',
@@ -283,7 +284,7 @@ const ui = {
     grade: 'Grade do ovo de origem',
     noGrade: '—',
     stats: 'Atributos',
-    profile: 'Perfil de atributos: HP {hp}%, ATK {atk}%, SKI {ski}%, DEF {def}% do maior do jogo',
+    profile: 'Perfil de atributos: VIT {vit}%, ATK {atk}%, SKI {ski}%, DEF {def}% do maior do jogo',
   },
   eggs: {
     title: 'Ovos',

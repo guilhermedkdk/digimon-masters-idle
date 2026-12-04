@@ -220,6 +220,19 @@ export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () 
                     {fill(texts.ui.log.hatched, { species: texts.species[species] ?? species })}.{' '}
                   </span>
                 ))}
+                {entry.eggs.length ? (
+                  <span className="lit">
+                    {entry.eggs
+                      .map((egg) =>
+                        fill(texts.ui.log.egg, {
+                          grade: egg.grade,
+                          species: texts.species[egg.line] ?? egg.line,
+                        }),
+                      )
+                      .join('. ')}
+                    .{' '}
+                  </span>
+                ) : null}
                 {entry.victories > 0 || entry.bossVictories > 0
                   ? earningsParts(entry)
                       .map((part) => part.text)

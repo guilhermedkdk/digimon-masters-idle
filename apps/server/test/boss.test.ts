@@ -17,30 +17,31 @@ afterEach(async () => {
 
 const me = async () => (await browser.request('GET', '/api/me')).json<GameState>()
 
-// A fixed seed, with the boss taking the battle that starts now.
+// A fixed seed whose boss roll hits on the battle that starts now, a full cycle in (HUNT5).
 const bossNow = (map: string) =>
   server.db.update(farms).set({
-    id: '00000000-0000-4000-8000-000000000001',
+    id: '00000000-0000-4000-8000-000000000003',
     map,
     nextBattleAt: server.now(),
-    nextBossAt: server.now(),
+    bossClockMs: 10 * 60_000,
   })
 
 test('the forest boss shows up in the farm, pays DNA and opens the next maps', async () => {
   await server.db.update(digimon).set({ level: 50 })
   await server.db.update(tamers).set({ level: 10 })
   await bossNow('forest')
-  const start = server.now()
   server.advance(60_000)
 
   const state = await me()
   expect(state.sinceLastVisit.bossVictories).toBe(1)
-  // The forest boss is Greymon, of the Agumon line.
-  expect(state.dna.agumon).toBeGreaterThanOrEqual(50)
+  // The forest boss is Greymon, of the Agumon line: 5 DNA (HUNT2).
+  expect(state.dna.agumon).toBeGreaterThanOrEqual(5)
   expect(state.bosses).toEqual({ forest: server.now() })
   expect(state.maps).toEqual(['forest', 'wind', 'cave'])
   expect(state.farm).toMatchObject({ status: 'farming', map: 'forest' })
-  expect(state.farm.nextBossAt).toBeGreaterThan(start)
+  // The clock counts again from the boss, a battle or two of the minute.
+  expect(state.farm.bossClockMs).toBeGreaterThan(0)
+  expect(state.farm.bossClockMs).toBeLessThan(60_000)
 })
 
 test('losing to the boss sends the team back to the Hub', async () => {
@@ -50,20 +51,19 @@ test('losing to the boss sends the team back to the Hub', async () => {
 
   const state = await me()
   expect(state.sinceLastVisit).toMatchObject({ bossVictories: 0, defeated: true })
-  expect(state.farm).toMatchObject({ status: 'stopped', nextBossAt: null })
+  expect(state.farm).toMatchObject({ status: 'stopped', bossClockMs: 0 })
   expect(state.bosses).toEqual({})
   expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
 })
 
-test('the boss time is drawn once from the farm and drawn again in a new map', async () => {
-  const drawn = (await me()).farm.nextBossAt
-  expect(drawn).toBeGreaterThanOrEqual(server.now())
-  expect((await me()).farm.nextBossAt).toBe(drawn)
+test('the boss clock runs with the online farm and starts over when the farm is sent again', async () => {
+  // HUNT6 and DEV-25 (provisional): the clock belongs to the map and resets when the farm leaves.
+  server.advance(60_000)
+  const running = (await me()).farm.bossClockMs
+  expect(running).toBeGreaterThan(0)
 
-  await browser.request('POST', '/api/hub')
   const sent = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
-  expect(sent.farm.nextBossAt).toBeNull()
-  expect((await me()).farm.nextBossAt).toBeGreaterThanOrEqual(server.now())
+  expect(sent.farm).toMatchObject({ map: 'forest', bossClockMs: 0 })
 })
 
 test('the alpha opens every Tamer from the start, and any of them can be active', async () => {

@@ -50,6 +50,27 @@
       "when": 1796266908633,
       "tag": "0006_economy_045_data",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796394916953,
+      "tag": "0007_farm_boss_clock",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796394918071,
+      "tag": "0008_retire_next_boss_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796394919186,
+      "tag": "0009_vit_hp",
+      "breakpoints": true
     }
   ]
 }

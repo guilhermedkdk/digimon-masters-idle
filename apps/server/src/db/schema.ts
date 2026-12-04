@@ -169,8 +169,8 @@ export const farms = pgTable('farms', {
   settledAt: epochMs('settled_at').notNull(),
   nextBattleAt: epochMs('next_battle_at').notNull(),
   battleIndex: integer().notNull().default(0),
-  // Null until the settlement draws it from the next battle.
-  nextBossAt: epochMs('next_boss_at'),
+  // Online farm time on this map toward the next boss roll (HUNT5).
+  bossClockMs: bigint({ mode: 'number' }).notNull().default(0),
   // The server day and the offline farm time spent on it, out of the daily quota (PROG14).
   offlineDay: integer().notNull().default(0),
   offlineUsedMs: bigint({ mode: 'number' }).notNull().default(0),

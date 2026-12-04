@@ -44,8 +44,8 @@ export interface FusionRecipe {
   level: number
 }
 
-/** The four combat stats. */
-export type StatName = 'hp' | 'atk' | 'ski' | 'def'
+/** The four natural stats; HP is not one of them but derives from VIT (VIT1). */
+export type StatName = 'vit' | 'atk' | 'ski' | 'def'
 
 /** One number per combat stat. */
 export type Stats = Record<StatName, number>
@@ -283,9 +283,11 @@ export interface MapDef {
   id: string
   enemies: readonly string[]
   levels: { min: number; max: number }
-  /** Farm maps give DNA of the defeated line; the resource map gives chips and protections. */
+  /** Farm maps give DNA of the defeated line; a Hunt gives chips and protections (TERM1). */
   reward: 'dna' | 'items'
-  /** The encounter that interrupts the farm now and then: one enemy, or two in a challenge. */
+  /** The stage of the map's content, which sets the drops of a Hunt (ECO35, ECO36). */
+  stage: Exclude<Stage, 'ultimate'>
+  /** The encounter that interrupts the farm now and then: one to three enemies. */
   boss: readonly BossMember[] | null
   /** The map whose boss must fall first, and the highest Tamer level the account needs. */
   unlock: { afterBossOf: string | null; tamerLevel: number }
@@ -378,10 +380,10 @@ export interface Farm {
   nextBattleAt: number
   battleIndex: number
   /**
-   * The map's boss takes the first battle from this instant on (B2). Null on a map without a
-   * boss, and before the first draw, which counts from the next battle.
+   * Online farm time on this map toward the next boss roll (HUNT5). It does not count the boss
+   * fight and goes back to zero offline, on a stop and on a change of map (HUNT6, DEV-25).
    */
-  nextBossAt: number | null
+  bossClockMs: number
   /** A farm stops when the whole team falls, until the player sends it out again. */
   status: 'farming' | 'stopped'
 }
@@ -399,4 +401,6 @@ export interface Settlement {
   potionsUsed: number
   /** Farm time spent offline, which paid half (PROG13). */
   offlineMs: number
+  /** Eggs a farm boss dropped, at +0 (HUNT2). */
+  eggs: { line: string; grade: Grade }[]
 }

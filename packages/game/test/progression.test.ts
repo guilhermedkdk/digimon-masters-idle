@@ -18,12 +18,13 @@ test('the experience to the next level follows the approved quadratic curve', ()
   expect(experienceToNext(100)).toBe(118_810)
 })
 
-test('max HP is the natural HP rounded, never below 1', () => {
-  expect(maxHp({ sheet: agumon, level: 1, size: 100 })).toBe(65)
-  expect(maxHp({ sheet: agumon, level: 1, size: 180 })).toBe(117)
+test('max HP is twice the natural VIT, rounded and never below 1', () => {
+  // GDD VIT1: K_HP = 2, so Agumon's VIT 65 gives 130 HP at level 1 and size 100.
+  expect(maxHp({ sheet: agumon, level: 1, size: 100 })).toBe(130)
+  expect(maxHp({ sheet: agumon, level: 1, size: 180 })).toBe(234)
   expect(
     maxHp({
-      sheet: { ...agumon, distribution: { hp: 0, atk: 1, ski: 0, def: 0 } },
+      sheet: { ...agumon, distribution: { vit: 0, atk: 1, ski: 0, def: 0 } },
       level: 1,
       size: 100,
     }),
@@ -35,6 +36,7 @@ const map = (id: string, afterBossOf: string | null, tamerLevel: number): MapDef
   enemies: ['agumon'],
   levels: { min: 1, max: 1 },
   reward: 'dna',
+  stage: 'rookie',
   boss: null,
   unlock: { afterBossOf, tamerLevel },
 })

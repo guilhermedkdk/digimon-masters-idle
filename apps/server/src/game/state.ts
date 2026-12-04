@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
   type Digimon,
+  EGG_LIMIT,
   type Farm,
   type FarmMember,
   formConflicts,
@@ -20,7 +21,7 @@ import {
   type World,
 } from '@dmi/game'
 import type { DigimonView, GameState, SinceLastVisit } from '@dmi/protocol'
-import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, lte, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
   accounts,
@@ -50,7 +51,14 @@ export const NOTHING_NEW: SinceLastVisit = {
   protections: 0,
   potionsUsed: 0,
   offlineMs: 0,
+  eggs: [],
   hatched: [],
+}
+
+/** Eggs the account holds outside the incubator. */
+export async function eggCount(tx: Database, accountId: string): Promise<number> {
+  const [row] = await tx.select({ value: count() }).from(eggs).where(eq(eggs.accountId, accountId))
+  return row?.value ?? 0
 }
 
 export function speciesOf(world: World, id: string): SpeciesDef {
@@ -199,12 +207,15 @@ export async function settleAccount(
   }
   const members = row.team.flatMap((id) => rows.filter((each) => each.id === id))
   const team = toFarmTeam(
-    members.map((each) => ({ digimon: toDigimon(each), hp: each.hp ?? fullHp(world, each) })),
+    members.map((each) => ({
+      digimon: toDigimon(each),
+      hp: Math.min(each.hp ?? Number.POSITIVE_INFINITY, fullHp(world, each)),
+    })),
   )
   if (!team) {
     await tx
       .update(farms)
-      .set({ status: 'stopped', settledAt: now, nextBossAt: null })
+      .set({ status: 'stopped', settledAt: now, bossClockMs: 0 })
       .where(eq(farms.accountId, accountId))
     return { ...NOTHING_NEW, hatched }
   }
@@ -229,7 +240,7 @@ export async function settleAccount(
       offline: { day: row.offlineDay, usedMs: row.offlineUsedMs },
       nextBattleAt: row.nextBattleAt,
       battleIndex: row.battleIndex,
-      nextBossAt: row.nextBossAt,
+      bossClockMs: row.bossClockMs,
       status: row.status,
     },
     now,
@@ -265,7 +276,7 @@ export async function settleAccount(
       settledAt: result.farm.lastSettledAt,
       nextBattleAt: result.farm.nextBattleAt,
       battleIndex: result.farm.battleIndex,
-      nextBossAt: result.farm.nextBossAt,
+      bossClockMs: result.farm.bossClockMs,
       offlineDay: result.farm.offline.day,
       offlineUsedMs: result.farm.offline.usedMs,
     })
@@ -287,9 +298,15 @@ export async function settleAccount(
     await addItem(tx, accountId, `chip:${chip}`, count)
   for (const [line, amount] of Object.entries(result.dna)) await addDna(tx, accountId, line, amount)
   await addBits(tx, accountId, result.bits)
+  // Provisional (DEV-26): an egg a boss drops into a full bag is lost.
+  const room = Math.max(0, EGG_LIMIT - (await eggCount(tx, accountId)))
+  const kept = result.eggs.slice(0, room)
+  if (kept.length) {
+    await tx.insert(eggs).values(kept.map((egg) => ({ accountId, ...egg, upgrade: 0 })))
+  }
 
   const { farm: _, ...report } = result
-  return { ...report, hatched }
+  return { ...report, eggs: kept, hatched }
 }
 
 /** Everything the client shows, read after the request's own work. */
@@ -405,7 +422,7 @@ export async function readState(
       status: farm.status,
       nextBattleAt: farm.nextBattleAt,
       battleIndex: farm.battleIndex,
-      nextBossAt: farm.nextBossAt,
+      bossClockMs: farm.bossClockMs,
     },
     offline: {
       usedMs: farm.offlineDay === serverDay(now) ? farm.offlineUsedMs : 0,

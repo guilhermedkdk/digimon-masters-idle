@@ -326,10 +326,10 @@ function OrderScreen({ state, api, act }: ScreenProps) {
 
 const SIZE_MIN = Math.min(...Object.values(SIZE_RANGES).map(({ min }) => min))
 const SIZE_MAX = Math.max(...Object.values(SIZE_RANGES).map(({ max }) => max))
-const STATS = ['hp', 'atk', 'ski', 'def'] as const
+const STATS = ['vit', 'atk', 'ski', 'def'] as const
 type Stat = (typeof STATS)[number]
 // The diamond walks its corners in order around the centre.
-const AROUND = ['hp', 'atk', 'def', 'ski'] as const satisfies readonly Stat[]
+const AROUND = ['vit', 'atk', 'def', 'ski'] as const satisfies readonly Stat[]
 
 // Each axis of the diamond reaches the rim at the largest share of that attribute in the world.
 const PEAK_SHARE = Object.fromEntries(
@@ -379,21 +379,21 @@ function SizeGauge({ digimon }: { digimon: DigimonView }) {
   )
 }
 
-// HP up, ATK right, DEF down, SKI left: the shape of the species, apart from level and size.
+// VIT up, ATK right, DEF down, SKI left: the shape of the species, apart from level and size.
 function StatDiamond({ distribution }: { distribution: Record<Stat, number> }) {
   const ratio = (stat: Stat) => Math.min(1, distribution[stat] / PEAK_SHARE[stat])
   const center = 70
   const radius = 54
   const point = (stat: Stat, scale: number) => {
     const r = radius * scale
-    if (stat === 'hp') return `${center},${center - r}`
+    if (stat === 'vit') return `${center},${center - r}`
     if (stat === 'atk') return `${center + r},${center}`
     if (stat === 'def') return `${center},${center + r}`
     return `${center - r},${center}`
   }
   const ring = (scale: number) => AROUND.map((stat) => point(stat, scale)).join(' ')
   const label = fill(texts.ui.sheet.profile, {
-    hp: Math.round(ratio('hp') * 100),
+    vit: Math.round(ratio('vit') * 100),
     atk: Math.round(ratio('atk') * 100),
     ski: Math.round(ratio('ski') * 100),
     def: Math.round(ratio('def') * 100),
@@ -422,7 +422,7 @@ function StatDiamond({ distribution }: { distribution: Record<Stat, number> }) {
         points={AROUND.map((stat) => point(stat, Math.max(0.08, ratio(stat)))).join(' ')}
       />
       <text className="diamond-label" x={center} y={10} textAnchor="middle">
-        {texts.ui.collection.statNames.hp}
+        {texts.ui.collection.statNames.vit}
       </text>
       <text className="diamond-label" x={138} y={center + 4} textAnchor="end">
         {texts.ui.collection.statNames.atk}

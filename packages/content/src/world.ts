@@ -17,7 +17,7 @@ import type {
 // until the game design writes them (docs/SPEC.md, Lacunas; GAME-DESIGN-FEEDBACK DEV-09).
 
 interface Points {
-  hp: number
+  vit: number
   atk: number
   ski: number
   def: number
@@ -36,13 +36,13 @@ function species(input: {
   skill?: Skill
   state: DesignState
 }): SpeciesDef {
-  const { hp, atk, ski, def } = input.points
-  const total = hp + atk + ski + def
+  const { vit, atk, ski, def } = input.points
+  const total = vit + atk + ski + def
   return {
     line: input.line,
     stage: input.stage,
     affinity: input.affinity,
-    distribution: { hp: hp / total, atk: atk / total, ski: ski / total, def: def / total },
+    distribution: { vit: vit / total, atk: atk / total, ski: ski / total, def: def / total },
     ...(input.form === undefined ? {} : { form: input.form }),
     basic: { coefficient: 1, ...(input.basic ?? { intervalMs: 2000, energy: 100 }) },
     skill:
@@ -67,8 +67,8 @@ const milestone = (level: number, reward: Partial<Omit<Milestone, 'level'>>): Mi
   ...reward,
 })
 
-const points = (hp: number, atk: number, ski: number, def: number): Points => ({
-  hp,
+const points = (vit: number, atk: number, ski: number, def: number): Points => ({
+  vit,
   atk,
   ski,
   def,
@@ -531,6 +531,7 @@ const maps: MapDef[] = [
     enemies: ['agumon', 'gabumon', 'veemon'],
     levels: { min: 1, max: 5 },
     reward: 'dna',
+    stage: 'rookie',
     boss: [{ species: 'greymon', level: 1, size: 100 }],
     unlock: { afterBossOf: null, tamerLevel: 1 },
   },
@@ -539,6 +540,7 @@ const maps: MapDef[] = [
     enemies: ['patamon', 'salamon', 'wormmon'],
     levels: { min: 6, max: 15 },
     reward: 'dna',
+    stage: 'rookie',
     boss: [{ species: 'angemon', level: 6, size: 100 }],
     unlock: { afterBossOf: 'forest', tamerLevel: 10 },
   },
@@ -547,6 +549,7 @@ const maps: MapDef[] = [
     enemies: ['guilmon', 'terriermon', 'impmon'],
     levels: { min: 16, max: 30 },
     reward: 'dna',
+    stage: 'rookie',
     boss: [{ species: 'growlmon', level: 16, size: 100 }],
     unlock: { afterBossOf: 'wind', tamerLevel: 25 },
   },
@@ -555,6 +558,7 @@ const maps: MapDef[] = [
     enemies: ['palmon', 'hawkmon', 'tentomon'],
     levels: { min: 10, max: 20 },
     reward: 'items',
+    stage: 'rookie',
     // GDD 12.48: the Rookie challenge Hunt, two Champions at the next evolution's level and 130%.
     boss: [
       { species: 'greymon', level: 20, size: 130 },
