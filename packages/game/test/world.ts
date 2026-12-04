@@ -1,7 +1,7 @@
 import type { Digimon, Farm, World } from '../src'
 import { agumon, gabumon } from './fixtures'
 
-/** A small world for farm tests: Gabumon in Data maps, with and without a boss, and a resource map. */
+/** A small world for farm tests: Gabumon in DNA maps, with and without a boss, and a resource map. */
 export const testWorld: World = {
   species: {
     agumon: { ...agumon, line: 'agumon', state: 'approved' },
@@ -14,7 +14,7 @@ export const testWorld: World = {
       id: 'forest',
       enemies: ['gabumon'],
       levels: { min: 1, max: 1 },
-      reward: 'data',
+      reward: 'dna',
       boss: null,
       unlock: { afterBossOf: null, tamerLevel: 1 },
     },
@@ -22,8 +22,8 @@ export const testWorld: World = {
       id: 'lair',
       enemies: ['gabumon'],
       levels: { min: 1, max: 1 },
-      reward: 'data',
-      boss: { species: 'agumon', level: 5 },
+      reward: 'dna',
+      boss: [{ species: 'agumon', level: 5, size: 100 }],
       unlock: { afterBossOf: null, tamerLevel: 1 },
     },
     {
@@ -38,21 +38,24 @@ export const testWorld: World = {
       id: 'arena',
       enemies: ['gabumon'],
       levels: { min: 10, max: 10 },
-      reward: 'data',
-      boss: { species: 'agumon', level: 50 },
+      reward: 'dna',
+      boss: [{ species: 'agumon', level: 50, size: 100 }],
       unlock: { afterBossOf: null, tamerLevel: 1 },
     },
   ],
-  tamers: { tai: { passive: { kind: 'atk', bonus: 0.1 }, state: 'approved' } },
+  tamers: {
+    tai: { passive: { kind: 'atk', bonus: 0.1 }, partner: 'agumon', state: 'approved' },
+  },
   starterGroups: [],
   chips: ['chip-fire', 'chip-ice'],
+  tracks: { account: [], tamer: [] },
 }
 
 export function digimon(species: string, level: number, overrides: Partial<Digimon> = {}): Digimon {
   return { species, level, xp: 0, size: 100, origin: null, ...overrides }
 }
 
-/** A farm that starts its first battle at instant 0, its skills in field order. */
+/** An online farm that starts its first battle at instant 0, its skills in field order. */
 export function farm(overrides: Partial<Farm> = {}): Farm {
   const team = overrides.team ?? [{ digimon: digimon('agumon', 30), hp: 129 }]
   return {
@@ -60,9 +63,14 @@ export function farm(overrides: Partial<Farm> = {}): Farm {
     team,
     skillOrder: team.map((_, index) => (index + 1) as 1 | 2 | 3),
     tamer: { id: 'tai', level: 1, xp: 0 },
-    potions: 0,
+    account: { level: 1, xp: 0 },
+    potion: { kind: 'small', stock: 0 },
+    autoPotion: true,
     potionThreshold: 0.5,
     lastSettledAt: 0,
+    // Online unless a test says otherwise.
+    onlineUntil: Number.POSITIVE_INFINITY,
+    offline: { day: 0, usedMs: 0 },
     nextBattleAt: 0,
     battleIndex: 0,
     nextBossAt: null,

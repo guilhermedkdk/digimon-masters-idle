@@ -2,7 +2,7 @@
 
 Digimon Masters Idle (DMI): jogo idle de navegador no mundo de Digimon, projeto de fã, para PC e
 celular e leve em memória. Uma equipe de até três Digimon farma sozinha, online ou offline; as vitórias
-rendem Data, o Data vira ovos, e os ovos chocam Digimon que evoluem e se fundem. Monorepo pnpm em
+rendem bits e DNA, que viram ovos, e os ovos chocam Digimon que evoluem e se fundem. Monorepo pnpm em
 TypeScript: `apps/web` (React, Vite, PixiJS), `apps/server` (Fastify, PostgreSQL, Drizzle),
 `packages/game` (regras), `packages/content` (o mundo de Digimon), `packages/protocol` (contrato HTTP)
 e `tools/assets` (preparo dos sprites).
@@ -22,7 +22,7 @@ desenvolvimento, entra lá no PR que o achou, e toda revisão começa pelos iten
 
 ## Limites que nenhuma mudança quebra
 
-- O servidor decide; o cliente só envia escolhas e encena. Resultado de batalha, experiência, Data,
+- O servidor decide; o cliente só envia escolhas e encena. Resultado de batalha, experiência, DNA,
   grade, aprimoramento e tamanho saem sempre do servidor.
 - `packages/game` é puro: recebe semente, instante e conteúdo por parâmetro. Mesma entrada, mesma saída.
   Todo sorteio usa a semente recebida, e nada lê relógio, banco ou rede.

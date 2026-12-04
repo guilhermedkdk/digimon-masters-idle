@@ -1,6 +1,7 @@
 import {
   type BattleLog,
-  DATA_PER_EXCHANGE,
+  BITS_PER_EGG,
+  DNA_PER_EGG,
   EGG_LIMIT,
   type Farm,
   type FarmMember,
@@ -75,9 +76,17 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
       team,
       skillOrder,
       tamer,
-      potions: state.inventory.potions,
+      account: { level: state.account.level, xp: state.account.xp },
+      potion: {
+        kind: state.account.potion,
+        stock: state.inventory.potions[state.account.potion],
+      },
+      autoPotion: state.account.autoPotion,
       potionThreshold: state.account.potionThreshold / 100,
       lastSettledAt: state.now,
+      // The player watching is online; only the battle itself matters here.
+      onlineUntil: Number.POSITIVE_INFINITY,
+      offline: { day: 0, usedMs: 0 },
       nextBattleAt: state.farm.nextBattleAt,
       battleIndex: state.farm.battleIndex,
       nextBossAt: state.farm.nextBossAt,
@@ -91,7 +100,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
   const allies = members
     .filter(({ hp }) => hp > 0)
     .map(({ digimon }) => ({ species: digimon.species, size: digimon.size }))
-  const enemies = [{ species: battle.enemy.species, size: 100 }]
+  const enemies = battle.enemies.map(({ species, size }) => ({ species, size }))
   return {
     key: `farm-${state.farm.id}-${battle.index}`,
     mode: battle.mode,
@@ -105,17 +114,17 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
 
 /** The one thing worth doing now, in priority order, and where it is done. */
 export type NextAction =
-  | { kind: 'collect' }
   | { kind: 'resume' }
-  | { kind: 'exchange'; line: string }
+  | { kind: 'convert'; line: string }
   | { kind: 'incubate' }
   | { kind: 'nothing' }
 
-export function nextAction(state: GameState, now: number): NextAction {
-  if (state.incubator && now >= state.incubator.readyAt) return { kind: 'collect' }
+export function nextAction(state: GameState): NextAction {
   if (state.farm.status === 'stopped') return { kind: 'resume' }
-  const line = Object.entries(state.data).find(([, amount]) => amount >= DATA_PER_EXCHANGE)?.[0]
-  if (line && state.eggs.length < EGG_LIMIT) return { kind: 'exchange', line }
+  const line = Object.entries(state.dna).find(([, amount]) => amount >= DNA_PER_EGG)?.[0]
+  if (line && state.account.bits >= BITS_PER_EGG && state.eggs.length < EGG_LIMIT) {
+    return { kind: 'convert', line }
+  }
   if (!state.incubator && state.eggs.length > 0) return { kind: 'incubate' }
   return { kind: 'nothing' }
 }
@@ -132,7 +141,7 @@ export interface LogEntry extends SinceLastVisit {
 export interface Session {
   total: Pick<
     SinceLastVisit,
-    'victories' | 'bossVictories' | 'bits' | 'data' | 'chips' | 'protections'
+    'victories' | 'bossVictories' | 'bits' | 'dna' | 'chips' | 'protections'
   >
   entries: LogEntry[]
 }
@@ -148,7 +157,9 @@ function merge(a: Record<string, number>, b: Record<string, number>) {
 /** Adds one response's earnings to the session; `away` marks those found on opening the game. */
 export function addVisit(session: Session, state: GameState, { away }: { away: boolean }): Session {
   const earned = state.sinceLastVisit
-  if (earned.victories === 0 && !earned.defeated && earned.bits === 0) return session
+  const quiet =
+    earned.victories === 0 && !earned.defeated && earned.bits === 0 && !earned.hatched.length
+  if (quiet) return session
   const entry: LogEntry = {
     ...earned,
     id: (session.entries[0]?.id ?? 0) + 1,
@@ -161,7 +172,7 @@ export function addVisit(session: Session, state: GameState, { away }: { away: b
       victories: session.total.victories + earned.victories,
       bossVictories: session.total.bossVictories + earned.bossVictories,
       bits: session.total.bits + earned.bits,
-      data: merge(session.total.data, earned.data),
+      dna: merge(session.total.dna, earned.dna),
       chips: merge(session.total.chips, earned.chips),
       protections: session.total.protections + earned.protections,
     },
@@ -170,6 +181,6 @@ export function addVisit(session: Session, state: GameState, { away }: { away: b
 }
 
 export const EMPTY_SESSION: Session = {
-  total: { victories: 0, bossVictories: 0, bits: 0, data: {}, chips: {}, protections: 0 },
+  total: { victories: 0, bossVictories: 0, bits: 0, dna: {}, chips: {}, protections: 0 },
   entries: [],
 }

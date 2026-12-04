@@ -97,9 +97,33 @@ const map = z.object({
   levels: z
     .object({ min: z.number().int().min(1), max: z.number().int().min(1) })
     .refine(({ min, max }) => min <= max, { message: 'min level at most max level' }),
-  reward: z.enum(['data', 'items']),
-  boss: z.object({ species: id, level: z.number().int().min(1) }).nullable(),
+  reward: z.enum(['dna', 'items']),
+  boss: z
+    .array(
+      z.object({
+        species: id,
+        level: z.number().int().min(1),
+        size: z.number().int().min(80).max(180),
+      }),
+    )
+    .min(1)
+    .max(3)
+    .nullable(),
   unlock: z.object({ afterBossOf: id.nullable(), tamerLevel: z.number().int().min(1) }),
+})
+
+const milestone = z.object({
+  level: z.number().int().min(1),
+  bits: z.number().int().min(0),
+  potions: z
+    .object({
+      kind: z.enum(['small', 'medium', 'large', 'superior', 'ultimate']),
+      count: z.number().int().min(1),
+    })
+    .nullable(),
+  chips: z.number().int().min(0),
+  protections: z.number().int().min(0),
+  partnerEgg: z.enum(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS']).nullable(),
 })
 
 const NEXT_STAGE = { rookie: 'champion', champion: 'ultimate', ultimate: null } as const
@@ -126,7 +150,11 @@ export const worldSchema = z
     maps: z.array(map).min(1),
     tamers: z.record(
       id,
-      z.object({ passive: z.object({ kind: passiveKind, bonus: z.number() }), state: designState }),
+      z.object({
+        passive: z.object({ kind: passiveKind, bonus: z.number() }),
+        partner: id,
+        state: designState,
+      }),
     ),
     starterGroups: z.array(
       z.object({
@@ -137,6 +165,7 @@ export const worldSchema = z
       }),
     ),
     chips: z.array(id).min(1),
+    tracks: z.object({ account: z.array(milestone), tamer: z.array(milestone) }),
   })
   .superRefine((world, ctx) => {
     const issue = (message: string, path: (string | number)[]) =>
@@ -199,8 +228,9 @@ export const worldSchema = z
       for (const enemy of each.enemies) {
         if (!world.species[enemy]) issue(`unknown enemy ${enemy}`, ['maps', index, 'enemies'])
       }
-      if (each.boss && !world.species[each.boss.species]) {
-        issue(`unknown boss ${each.boss.species}`, ['maps', index, 'boss'])
+      for (const boss of each.boss ?? []) {
+        if (!world.species[boss.species])
+          issue(`unknown boss ${boss.species}`, ['maps', index, 'boss'])
       }
       const after = each.unlock.afterBossOf
       if (after !== null && !world.maps.find((other) => other.id === after)?.boss) {
@@ -217,4 +247,10 @@ export const worldSchema = z
         if (!world.tamers[tamer]) issue(`unknown Tamer ${tamer}`, ['starterGroups', index])
       }
     })
+
+    for (const [tamerId, tamer] of Object.entries(world.tamers)) {
+      if (stageOf(tamer.partner) !== 'rookie') {
+        issue(`${tamer.partner} is not a rookie line`, ['tamers', tamerId, 'partner'])
+      }
+    }
   }) satisfies z.ZodType<World>

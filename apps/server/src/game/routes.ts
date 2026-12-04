@@ -1,28 +1,34 @@
 import { randomUUID } from 'node:crypto'
 import {
-  dismissPrice,
+  convertDna,
   EGG_LIMIT,
-  eggPrice,
   evolve,
-  exchangeData,
+  formConflicts,
   fuse,
-  hatch,
+  hasRepeatedForm,
   hatchDurationMs,
   openMaps,
-  POTION_PRICE,
+  openMilestones,
+  POTIONS,
+  recycleEnergy,
   upgradeEgg,
   type World,
 } from '@dmi/game'
 import {
   buyPotionsRequest,
+  conversionRequest,
+  type EvolveResponse,
   evolveRequest,
-  exchangeRequest,
   farmRequest,
+  favoriteRequest,
   fuseRequest,
   type GameState,
   type HatchResponse,
   incubateRequest,
-  potionThresholdRequest,
+  milestoneRequest,
+  potionsRequest,
+  presetRequest,
+  recycleRequest,
   tamerRequest,
   teamRequest,
   type UpgradeResponse,
@@ -38,21 +44,23 @@ import {
   accounts,
   bossWins,
   digimon,
+  dna,
   eggs,
   farms,
   incubations,
-  lineData,
+  milestoneClaims,
+  presets,
   tamers,
 } from '../db/schema'
 import { HttpError } from '../http'
 import {
   addBits,
-  addData,
+  addDna,
   addItem,
   itemCount,
+  potionItem,
   readState,
   settleAccount,
-  speciesOf,
   toDigimon,
 } from './state'
 
@@ -94,6 +102,24 @@ async function ownedEgg(tx: Database, accountId: string, id: string) {
     .where(and(eq(eggs.accountId, accountId), eq(eggs.id, id)))
   if (!row) throw new HttpError(404, 'egg-not-found')
   return row
+}
+
+// Presets the account can keep; the quantity belongs to the interface (INV9), provisional.
+const PRESET_LIMIT = 5
+
+async function eggCount(tx: Database, accountId: string): Promise<number> {
+  const [row] = await tx.select({ value: count() }).from(eggs).where(eq(eggs.accountId, accountId))
+  return row?.value ?? 0
+}
+
+// The species of the given Digimon, in the given order; refuses ids the account does not own.
+async function speciesOfTeam(tx: Database, accountId: string, ids: readonly string[]) {
+  const rows = await tx
+    .select({ id: digimon.id, species: digimon.species })
+    .from(digimon)
+    .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, [...ids])))
+  if (rows.length !== ids.length) throw new HttpError(404, 'digimon-not-found')
+  return ids.map((id) => rows.find((row) => row.id === id)?.species ?? '')
 }
 
 async function spendBits(tx: Database, accountId: string, amount: number) {
@@ -143,11 +169,9 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     stateOnly(request, async ({ tx, accountId, now }) => {
       const { digimon: ids, skillOrder = ids } = teamRequest.parse(request.body)
       if (new Set(ids).size !== ids.length) throw new HttpError(409, 'duplicate-digimon')
-      const owned = await tx
-        .select({ id: digimon.id })
-        .from(digimon)
-        .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, ids)))
-      if (owned.length !== ids.length) throw new HttpError(404, 'digimon-not-found')
+      if (hasRepeatedForm(await speciesOfTeam(tx, accountId, ids))) {
+        throw new HttpError(409, 'repeated-form')
+      }
       // The battle in progress is dropped; the new team starts fighting now.
       await tx
         .update(farms)
@@ -191,43 +215,55 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.put('/api/potions/threshold', (request) =>
+  app.put('/api/potions', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      const { threshold } = potionThresholdRequest.parse(request.body)
+      const { potion, threshold, auto } = potionsRequest.parse(request.body)
       await tx
         .update(accounts)
-        .set({ potionThreshold: threshold })
+        .set({
+          ...(potion ? { potion } : {}),
+          ...(threshold !== undefined ? { potionThreshold: threshold } : {}),
+          ...(auto !== undefined ? { autoPotion: auto } : {}),
+        })
         .where(eq(accounts.id, accountId))
     }),
   )
 
   app.post('/api/shop/potions', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      const { quantity } = buyPotionsRequest.parse(request.body)
-      await spendBits(tx, accountId, quantity * POTION_PRICE)
-      await addItem(tx, accountId, 'potion', quantity)
+      const { potion, quantity } = buyPotionsRequest.parse(request.body)
+      await spendBits(tx, accountId, quantity * POTIONS[potion].price)
+      await addItem(tx, accountId, potionItem(potion), quantity)
     }),
   )
 
-  app.post('/api/exchange', (request) =>
+  app.post('/api/conversion', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      const { line, reward } = exchangeRequest.parse(request.body)
-      if (reward === 'egg') {
-        const [eggCount] = await tx
-          .select({ value: count() })
-          .from(eggs)
-          .where(eq(eggs.accountId, accountId))
-        if ((eggCount?.value ?? 0) >= EGG_LIMIT) throw new HttpError(409, 'egg-limit')
+      const conversion = conversionRequest.parse(request.body)
+      // A full egg inventory refuses before anything is spent (INV17).
+      if (conversion.reward === 'egg' && (await eggCount(tx, accountId)) >= EGG_LIMIT) {
+        throw new HttpError(409, 'egg-limit')
       }
       const [row] = await tx
-        .select({ amount: lineData.amount })
-        .from(lineData)
-        .where(and(eq(lineData.accountId, accountId), eq(lineData.line, line)))
-      const result = exchangeData({ line, data: row?.amount ?? 0, reward, seed: randomUUID() })
-      if (result.kind === 'refused') throw new HttpError(409, 'not-enough-data')
-      await addData(tx, accountId, line, result.data - (row?.amount ?? 0))
-      if (result.kind === 'egg') await tx.insert(eggs).values({ accountId, ...result.egg })
-      else await addItem(tx, accountId, `upgrade:${line}`, 1)
+        .select({ amount: dna.amount })
+        .from(dna)
+        .where(and(eq(dna.accountId, accountId), eq(dna.line, conversion.line)))
+      const held = row?.amount ?? 0
+      const bits = (await account(tx, accountId)).bits
+      const result = convertDna({ ...conversion, dna: held, bits, seed: randomUUID() })
+      if (result.kind === 'refused') {
+        throw new HttpError(
+          409,
+          result.reason === 'notEnoughDna' ? 'not-enough-dna' : 'not-enough-bits',
+        )
+      }
+      await addDna(tx, accountId, conversion.line, result.dna - held)
+      if (result.kind === 'egg') {
+        await addBits(tx, accountId, result.bits - bits)
+        await tx.insert(eggs).values({ accountId, ...result.egg })
+      } else {
+        await addItem(tx, accountId, 'energy', result.energy)
+      }
     }),
   )
 
@@ -236,20 +272,20 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     const { protect } = upgradeRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId }) => {
       const egg = await ownedEgg(tx, accountId, id)
-      if ((await itemCount(tx, accountId, `upgrade:${egg.line}`)) < 1) {
-        throw new HttpError(409, 'no-upgrade-item')
-      }
       if (protect && (await itemCount(tx, accountId, 'protection')) < 1) {
         throw new HttpError(409, 'no-protection')
       }
-      const attempt = upgradeEgg({ egg, protect, seed: randomUUID() })
-      if (attempt.outcome === 'refused') throw new HttpError(409, 'egg-maxed')
-      await addItem(tx, accountId, `upgrade:${egg.line}`, -1)
+      const energy = await itemCount(tx, accountId, 'energy')
+      const attempt = upgradeEgg({ egg, energy, protect, seed: randomUUID() })
+      if (attempt.outcome === 'refused') {
+        throw new HttpError(409, attempt.reason === 'maxed' ? 'egg-maxed' : 'not-enough-energy')
+      }
+      await addItem(tx, accountId, 'energy', attempt.energy - energy)
       if (attempt.outcome === 'destroyed') {
         await tx.delete(eggs).where(eq(eggs.id, id))
       } else {
         await tx.update(eggs).set({ upgrade: attempt.egg.upgrade }).where(eq(eggs.id, id))
-        // Protection is spent only when it stopped a destruction.
+        // Protection is spent only when it stopped a break (ECO24).
         if (attempt.outcome === 'protected') await addItem(tx, accountId, 'protection', -1)
       }
       return { outcome: attempt.outcome }
@@ -258,15 +294,31 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     return { state, result }
   })
 
-  app.post('/api/eggs/:id/sell', (request) =>
+  // Recycled eggs give energy by grade; a favorite is kept out of it (INV3, INV4, INV8).
+  app.post('/api/eggs/recycle', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      const { id } = idParams.parse(request.params)
-      const egg = await ownedEgg(tx, accountId, id)
-      await tx.delete(eggs).where(eq(eggs.id, id))
-      await addBits(tx, accountId, eggPrice(egg.grade))
+      const { eggs: ids } = recycleRequest.parse(request.body)
+      const rows = await tx
+        .select()
+        .from(eggs)
+        .where(and(eq(eggs.accountId, accountId), inArray(eggs.id, ids)))
+      if (rows.length !== new Set(ids).size) throw new HttpError(404, 'egg-not-found')
+      if (rows.some((row) => row.favorite)) throw new HttpError(409, 'favorite')
+      await tx.delete(eggs).where(inArray(eggs.id, ids))
+      await addItem(tx, accountId, 'energy', recycleEnergy(rows))
     }),
   )
 
+  app.put('/api/eggs/:id/favorite', (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
+      const { id } = idParams.parse(request.params)
+      const { favorite } = favoriteRequest.parse(request.body)
+      await ownedEgg(tx, accountId, id)
+      await tx.update(eggs).set({ favorite }).where(eq(eggs.id, id))
+    }),
+  )
+
+  // Once in, an egg stays until it hatches by itself (INV12).
   app.post('/api/incubator', (request) =>
     stateOnly(request, async ({ tx, accountId, now }) => {
       const { egg: id } = incubateRequest.parse(request.body)
@@ -285,59 +337,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  // Cancelling gives the egg back as it was.
-  app.delete('/api/incubator', (request) =>
-    stateOnly(request, async ({ tx, accountId }) => {
-      const [incubation] = await tx
-        .select()
-        .from(incubations)
-        .where(eq(incubations.accountId, accountId))
-      if (!incubation) throw new HttpError(404, 'incubator-empty')
-      const [eggCount] = await tx
-        .select({ value: count() })
-        .from(eggs)
-        .where(eq(eggs.accountId, accountId))
-      if ((eggCount?.value ?? 0) >= EGG_LIMIT) throw new HttpError(409, 'egg-limit')
-      await tx.delete(incubations).where(eq(incubations.accountId, accountId))
-      const { line, grade, upgrade } = incubation
-      await tx.insert(eggs).values({ accountId, line, grade, upgrade })
-    }),
-  )
-
-  app.post('/api/incubator/collect', async (request): Promise<HatchResponse> => {
-    const { state, result } = await play(request, async ({ tx, accountId, now }) => {
-      const [incubation] = await tx
-        .select()
-        .from(incubations)
-        .where(eq(incubations.accountId, accountId))
-      if (!incubation) throw new HttpError(404, 'incubator-empty')
-      if (now < incubation.readyAt) throw new HttpError(409, 'not-ready')
-      // The size is drawn here, on the server, with a seed nobody saw before (docs/DECISIONS.md).
-      const born = hatch({ egg: incubation, seed: randomUUID() })
-      await tx.delete(incubations).where(eq(incubations.accountId, accountId))
-      const [row] = await tx
-        .insert(digimon)
-        .values({
-          accountId,
-          species: born.species,
-          level: born.level,
-          xp: born.xp,
-          size: born.size,
-          originGrade: incubation.grade,
-          originUpgrade: incubation.upgrade,
-        })
-        .returning({ id: digimon.id })
-      if (!row) throw new Error('hatch insert returned nothing')
-      return { digimon: row.id }
-    })
-    if (!result) throw new Error('hatch produced no result')
-    return { state, result }
-  })
-
-  app.post('/api/digimon/:id/evolve', (request) =>
-    stateOnly(request, async ({ tx, accountId, world }) => {
-      const { id } = idParams.parse(request.params)
-      const { to } = evolveRequest.parse(request.body)
+  app.post('/api/digimon/:id/evolve', async (request): Promise<EvolveResponse> => {
+    const { id } = idParams.parse(request.params)
+    const { to } = evolveRequest.parse(request.body)
+    const { state, result } = await play(request, async ({ tx, accountId, world }) => {
       const row = await ownedDigimon(tx, accountId, id)
       const edge = world.evolutions.find(
         ({ from, to: target }) => from === row.species && target === to,
@@ -356,8 +359,11 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .update(digimon)
         .set({ species: result.digimon.species, hp: null })
         .where(eq(digimon.id, id))
-    }),
-  )
+      return { removed: await settleRepeatedForms(tx, accountId) }
+    })
+    if (!result) throw new Error('evolution produced no result')
+    return { state, result }
+  })
 
   app.post('/api/fusion', async (request): Promise<HatchResponse> => {
     const { first, second } = fuseRequest.parse(request.body)
@@ -406,17 +412,143 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     return { state, result }
   })
 
-  app.post('/api/digimon/:id/dismiss', (request) =>
-    stateOnly(request, async ({ tx, accountId, world }) => {
+  app.put('/api/digimon/:id/favorite', (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
       const { id } = idParams.parse(request.params)
-      const row = await ownedDigimon(tx, accountId, id)
-      if ((await farmOf(tx, accountId)).team.includes(id)) throw new HttpError(409, 'in-team')
-      await tx.delete(digimon).where(eq(digimon.id, id))
-      await addBits(
-        tx,
-        accountId,
-        dismissPrice({ level: row.level, stage: speciesOf(world, row.species).stage }),
-      )
+      const { favorite } = favoriteRequest.parse(request.body)
+      await ownedDigimon(tx, accountId, id)
+      await tx.update(digimon).set({ favorite }).where(eq(digimon.id, id))
     }),
   )
+
+  app.post('/api/milestones', (request) =>
+    stateOnly(request, async ({ tx, accountId, world }) => {
+      const { track, level } = milestoneRequest.parse(request.body)
+      const owner = await account(tx, accountId)
+      const tamerRow =
+        track === 'account'
+          ? null
+          : (
+              await tx
+                .select()
+                .from(tamers)
+                .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, track)))
+            )[0]
+      if (track !== 'account' && !tamerRow) throw new HttpError(404, 'tamer-not-found')
+      const claimed = await tx
+        .select({ level: milestoneClaims.level })
+        .from(milestoneClaims)
+        .where(and(eq(milestoneClaims.accountId, accountId), eq(milestoneClaims.track, track)))
+      const milestone = openMilestones({
+        track: track === 'account' ? world.tracks.account : world.tracks.tamer,
+        level: tamerRow ? tamerRow.level : owner.level,
+        claimed: claimed.map((each) => each.level),
+      }).find((each) => each.level === level)
+      if (!milestone) throw new HttpError(409, 'milestone-closed')
+      const partner = tamerRow ? world.tamers[tamerRow.tamer]?.partner : undefined
+      if (milestone.partnerEgg && partner) {
+        // An egg reward waits, unclaimed, until the egg inventory has room (INV17).
+        if ((await eggCount(tx, accountId)) >= EGG_LIMIT) throw new HttpError(409, 'egg-limit')
+        await tx
+          .insert(eggs)
+          .values({ accountId, line: partner, grade: milestone.partnerEgg, upgrade: 0 })
+      }
+      await addBits(tx, accountId, milestone.bits)
+      if (milestone.potions) {
+        await addItem(tx, accountId, potionItem(milestone.potions.kind), milestone.potions.count)
+      }
+      const [chip] = world.chips
+      if (chip) await addItem(tx, accountId, `chip:${chip}`, milestone.chips)
+      await addItem(tx, accountId, 'protection', milestone.protections)
+      await tx.insert(milestoneClaims).values({ accountId, track, level })
+    }),
+  )
+
+  app.post('/api/presets', (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
+      const { name } = presetRequest.parse(request.body)
+      const [held] = await tx
+        .select({ value: count() })
+        .from(presets)
+        .where(eq(presets.accountId, accountId))
+      if ((held?.value ?? 0) >= PRESET_LIMIT) throw new HttpError(409, 'preset-limit')
+      const owner = await account(tx, accountId)
+      const farm = await farmOf(tx, accountId)
+      await tx.insert(presets).values({
+        accountId,
+        name,
+        team: farm.team,
+        skillOrder: farm.skillOrder,
+        tamer: owner.activeTamer,
+        potion: owner.potion,
+        potionThreshold: owner.potionThreshold,
+        autoPotion: owner.autoPotion,
+      })
+    }),
+  )
+
+  // A preset goes back in play like a new team, outside the battle that was running (INV14).
+  app.post('/api/presets/:id/apply', (request) =>
+    stateOnly(request, async ({ tx, accountId, now }) => {
+      const { id } = idParams.parse(request.params)
+      const [preset] = await tx
+        .select()
+        .from(presets)
+        .where(and(eq(presets.accountId, accountId), eq(presets.id, id)))
+      if (!preset) throw new HttpError(404, 'preset-not-found')
+      const species = await speciesOfTeam(tx, accountId, preset.team).catch(() => null)
+      if (!species || hasRepeatedForm(species)) throw new HttpError(409, 'preset-invalid')
+      const [tamer] = await tx
+        .select()
+        .from(tamers)
+        .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, preset.tamer)))
+      if (!tamer) throw new HttpError(409, 'preset-invalid')
+      await tx
+        .update(farms)
+        .set({ team: preset.team, skillOrder: preset.skillOrder, nextBattleAt: now })
+        .where(eq(farms.accountId, accountId))
+      await tx
+        .update(accounts)
+        .set({
+          activeTamer: preset.tamer,
+          potion: preset.potion,
+          potionThreshold: preset.potionThreshold,
+          autoPotion: preset.autoPotion,
+        })
+        .where(eq(accounts.id, accountId))
+    }),
+  )
+
+  app.delete('/api/presets/:id', (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
+      const { id } = idParams.parse(request.params)
+      await tx.delete(presets).where(and(eq(presets.accountId, accountId), eq(presets.id, id)))
+    }),
+  )
+}
+
+// After an evolution, a form that repeats in the team pushes the loser out; the others keep their
+// order and close the gap (INV13; the gap is provisional, DEV-19).
+async function settleRepeatedForms(tx: Database, accountId: string): Promise<string[]> {
+  const farm = await farmOf(tx, accountId)
+  const rows = await tx
+    .select()
+    .from(digimon)
+    .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, farm.team)))
+  const removed = formConflicts(
+    farm.team.flatMap((id) => {
+      const row = rows.find((each) => each.id === id)
+      return row ? [{ id, ...toDigimon(row) }] : []
+    }),
+  )
+  if (removed.length) {
+    await tx
+      .update(farms)
+      .set({
+        team: farm.team.filter((id) => !removed.includes(id)),
+        skillOrder: farm.skillOrder.filter((id) => !removed.includes(id)),
+      })
+      .where(eq(farms.accountId, accountId))
+  }
+  return removed
 }

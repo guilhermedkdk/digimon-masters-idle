@@ -89,7 +89,7 @@ test('every starter group, with either Tamer, beats each line of the first map a
 })
 
 test('every starter group, with either Tamer, beats the first boss at its starting level', () => {
-  const boss = world.maps[0]?.boss
+  const [boss] = world.maps[0]?.boss ?? []
   const sheet = boss && world.species[boss.species]
   if (!boss || !sheet) throw new Error('the first map needs a boss')
 
@@ -105,7 +105,7 @@ test('every starter group, with either Tamer, beats the first boss at its starti
       const log = simulateBattle({
         mode: 'boss',
         allies: !second ? [first] : !third ? [first, second] : [first, second, third],
-        enemies: [{ sheet, level: boss.level, size: 100 }],
+        enemies: [{ sheet, level: boss.level, size: boss.size }],
         ...(passive ? { tamer: passive } : {}),
       })
       expect(log.outcome, `${group.id} with ${tamerId}`).toBe('victory')

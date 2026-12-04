@@ -36,6 +36,20 @@
       "when": 1796222728766,
       "tag": "0004_retire_impmon_group",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796266905505,
+      "tag": "0005_economy_045",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796266908633,
+      "tag": "0006_economy_045_data",
+      "breakpoints": true
     }
   ]
 }

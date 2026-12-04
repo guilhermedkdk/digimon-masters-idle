@@ -180,10 +180,9 @@ export function Game(props: {
   }
 
   const now = serverNow()
-  const next = nextAction(state, now)
+  const next = nextAction(state)
   const badge: Partial<Record<ScreenId, boolean>> = {
-    // A hatched egg is collected in the incubator panel, not on the Eggs screen.
-    eggs: next.kind === 'exchange' || next.kind === 'incubate',
+    eggs: next.kind === 'convert' || next.kind === 'incubate',
     maps: next.kind === 'resume',
   }
   const mapName = texts.maps[scene?.map ?? state.farm.map] ?? ''
@@ -218,7 +217,7 @@ export function Game(props: {
             </button>
           ))}
         </nav>
-        <IncubatorPanel state={state} now={now} act={act} api={api} onOpen={onOpen} />
+        <IncubatorPanel state={state} now={now} onOpen={onOpen} />
       </aside>
 
       <main className="game-center">
@@ -233,7 +232,7 @@ export function Game(props: {
             <span className="chip">
               {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
             </span>
-            <NextCallout action={next} onOpen={onOpen} act={act} api={api} />
+            <NextCallout action={next} onOpen={onOpen} />
           </div>
           <div className="stage-view">
             <Battle scene={scene} serverNow={serverNow} onEnd={onEnd} />

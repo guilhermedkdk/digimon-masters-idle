@@ -1,5 +1,33 @@
 # Decisões e aprendizados
 
+### 2026-12-04 — Offline é o tempo sem requisição, e o acerto decide batalha a batalha
+
+**Armadilha:** tratar todo o tempo entre dois acertos como offline, ou como online. O servidor só
+existe nas requisições; não sabe se a aba está aberta.
+**Regra:** a conta guarda `last_seen_at`, a última requisição. A batalha que começa até 2 min depois
+dela é online; a que começa depois é offline, rende metade, não tem chefe e gasta a cota do dia
+(provisório, DEV-17). O cliente aberto pergunta pelo estado a cada batalha e a cada 30 s, e para quando
+a aba some. O cliente encena sempre como online.
+**Onde:** `settleFarm` em `packages/game/src/farm.ts`; `settleAccount` em `apps/server/src/game/state.ts`.
+
+### 2026-12-04 — As poções saem em rodadas, e o descanso estica
+
+**Armadilha:** deixar um Digimon beber tudo antes do próximo, ou uma poção por intervalo. A primeira
+esvazia o estoque num só; a segunda deixa o ferido cair (DEV-20).
+**Regra:** a cada 0,5 s, cada Digimon vivo abaixo do limiar bebe uma, na ordem dos slots, até passar do
+limiar ou acabar o estoque; o descanso dura 3 s ou as rodadas que precisar.
+**Onde:** `settleFarm` em `packages/game/src/farm.ts`.
+
+### 2026-12-04 — A 0.45 mudou o que as contas já tinham
+
+**Armadilha:** mudar o inventário só no código. Contas antigas guardavam `potion`, `upgrade:<linha>` e
+chips de elemento, e só o Tamer escolhido.
+**Regra:** a migration de dados converte: a poção vira pequena, cada item de aprimoramento vira 100 de
+energia (o que custava em Data), os chips de elemento viram o evolutivo, e toda conta recebe os oito
+Tamers. A tabela do DNA guarda o nome `line_data`: renomear pelo `drizzle-kit` pede confirmação
+interativa, e o nome no código já é `dna`.
+**Onde:** `apps/server/drizzle/0006_economy_045_data.sql`, `apps/server/src/db/schema.ts`.
+
 ### 2026-12-03 — O estilo do texto do Pixi só muda quando o valor muda
 
 **Armadilha:** atribuir `text.style.stroke` a cada quadro, mesmo com um objeto fixo. O setter do Pixi 8

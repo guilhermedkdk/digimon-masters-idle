@@ -26,7 +26,7 @@ test('only the earnings found on opening the game count as time away', () => {
 
 test('a quiet first response does not turn the next earnings into time away', () => {
   const quiet = sampleState()
-  quiet.sinceLastVisit = { ...quiet.sinceLastVisit, victories: 0, bits: 0, data: {} }
+  quiet.sinceLastVisit = { ...quiet.sinceLastVisit, victories: 0, bits: 0, dna: {} }
   const opened = addVisit(EMPTY_SESSION, quiet, { away: true })
   const later = addVisit(opened, sampleState(), { away: false })
 
