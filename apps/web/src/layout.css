@@ -1134,6 +1134,7 @@
   display: grid;
   grid-template:
     "card facts numbers" auto
+    "moves moves moves" auto
     "actions actions actions" auto / 196px minmax(150px, 0.8fr) minmax(0, 1.6fr);
   align-items: start;
   gap: 16px 22px;
@@ -1316,6 +1317,26 @@
   font-size: 26px;
   font-weight: 800;
   line-height: 1.1;
+}
+
+.sheet-moves {
+  grid-area: moves;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rim);
+}
+
+.sheet-moves p {
+  margin: 0;
+}
+
+.sheet-effects {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding-left: 18px;
 }
 
 .sheet-actions {
@@ -1910,7 +1931,13 @@
     grid-template:
       "card facts" auto
       "numbers numbers" auto
+      "moves moves" auto
       "actions actions" auto / 132px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .sheet-moves {
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 

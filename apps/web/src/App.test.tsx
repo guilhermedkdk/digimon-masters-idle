@@ -255,6 +255,17 @@ test('evolving asks for the level and every chip the evolution costs', async () 
   expect((await evolveButton(20)).disabled).toBe(false)
 })
 
+test("the Digimon sheet reads its basic and its skill, by name, with the skill's effects", async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  const skill = screen.getByRole('region', { name: texts.ui.sheet.skill })
+  expect(within(skill).getByRole('heading').textContent).toContain('Pepper Breath')
+  expect(within(skill).getByRole('listitem').textContent).toMatch(/^Dano de \d+% do SKI/)
+  expect(screen.getByRole('region', { name: texts.ui.sheet.basic }).textContent).toContain(
+    'A cada 2 s',
+  )
+})
+
 test('chips, energy and protections show on the items screen once the account has any', async () => {
   const state = sampleState()
   state.inventory.chips = { evolution: 2 }
