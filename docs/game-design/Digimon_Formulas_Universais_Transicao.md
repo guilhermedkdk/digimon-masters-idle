@@ -1,7 +1,7 @@
 # Projeto Digimon — Fórmulas Universais: inventário de transição
 
-**Revisão 0.47 | 03/12/2026**  
-Referência vigente: 3.38 (TERM1, HUNT1–HUNT6 aprovados; ECO33 nova proposta pendente; bosses de Hunt sem drops definidos); 3.37 (VIT1, D57–D62, H15–H17, ECO32–ECO37 com ECO33 pendente), 3.36 (BAL1–BAL4, J1–J12, PVE1–PVE14, D52–D56 e ajustes de Impmon/boss), 3.35 (INV1–INV17, capacidade, incubação, reciclagem, formação e presets), 3.34 (PROG1–PROG20, trilhas e contabilização offline), 3.33 (ECO27–ECO31, condições iniciais e armazenamento), 3.32 (ECO18–ECO26, recursos e bosses duplos de desafio), 3.31 (ECO1–ECO17, complemento de economia), 3.30 (XP acumulada, DNA/energia, grades e aprimoramento), 3.29 (curva XP e marcos evolutivos, equivalência corrigida em 3.30), 3.28 (Ultimate aprovados, Paildramon Jogress, F=1,5; detalhes de fusão consolidados em 3.36). As seções anteriores preservam experiências históricas, e a decisão mais recente prevalece. Inventário de transição: regras confirmadas são distinguidas de fórmulas candidatas. Níveis ilimitados na escala de centenas de milhares foram reconfirmados; VIT, ATK, SKI e DEF única confirmados para MVP; HP máximo = 2× VIT efetiva (VIT1), sem SPD; curva de poder, orçamento e multiplicadores evolutivos iniciais aprovados; curva de XP aprovada; crédito agregado de XP conta/Tamer descrito em 3.30; elegibilidade definida em BAL2/3.36; calibração de recompensas em aberto; mitigação aprovada (M2). Escaladores exclusivos de básicos e skills, farm sem skills, energia por ação e pausa/retomada dos temporizadores (C13, substitui reinício) foram confirmados. O arquivo `Idle_Piece_Formulas_Universais.md` contém integralmente as fórmulas históricas anteriores.
+**Revisão 0.49 | 05/12/2026**  
+Referência vigente: 3.42 (D77–D81 ratificados; D82 candidato recalibrado); 3.41 (SIM1, D74, D77–D82, H28–H31, J13); 3.40 (D68–D76, H21–H27 e PvE); 3.39 (D63–D67 aprovados; H18–H20, penetração, escudos, Provocar/Redirecionar); 3.38 (TERM1, HUNT1–HUNT6 aprovados; ECO33 nova proposta pendente; bosses de Hunt sem drops definidos); 3.37 (VIT1, D57–D62, H15–H17, ECO32–ECO37 com ECO33 pendente), 3.36 (BAL1–BAL4, J1–J12, PVE1–PVE14, D52–D56 e ajustes de Impmon/boss), 3.35 (INV1–INV17, capacidade, incubação, reciclagem, formação e presets), 3.34 (PROG1–PROG20, trilhas e contabilização offline), 3.33 (ECO27–ECO31, condições iniciais e armazenamento), 3.32 (ECO18–ECO26, recursos e bosses duplos de desafio), 3.31 (ECO1–ECO17, complemento de economia), 3.30 (XP acumulada, DNA/energia, grades e aprimoramento), 3.29 (curva XP e marcos evolutivos, equivalência corrigida em 3.30), 3.28 (Ultimate aprovados, Paildramon Jogress, F=1,5; detalhes de fusão consolidados em 3.36). As seções anteriores preservam experiências históricas, e a decisão mais recente prevalece. Inventário de transição: regras confirmadas são distinguidas de fórmulas candidatas. Níveis ilimitados na escala de centenas de milhares foram reconfirmados; VIT, ATK, SKI e DEF única confirmados para MVP; HP máximo = 2× VIT efetiva (VIT1), sem SPD; curva de poder, orçamento e multiplicadores evolutivos iniciais aprovados; curva de XP aprovada; crédito agregado de XP conta/Tamer descrito em 3.30; elegibilidade definida em BAL2/3.36; calibração de recompensas em aberto; mitigação aprovada (M2). Escaladores exclusivos de básicos e skills, farm sem skills, energia por ação e pausa/retomada dos temporizadores (C13, substitui reinício) foram confirmados. O arquivo `Idle_Piece_Formulas_Universais.md` contém integralmente as fórmulas históricas anteriores.
 
 ## 1. Arquitetura de atributos e mitigação aprovadas; funções de efeitos aprovadas como base inicial
 
@@ -984,6 +984,126 @@ Com p=0,66 por ciclo de 10 minutos, intervalo esperado = 10/p = 15,1515 min ativ
 
 Retomar os cinco Ultimate do Mapa 1: MegaKabuterimon (AtlurKabuterimon), Lillymon, MegaSeadramon, Mephistomon e Etemon. Preservar identidades aprovadas e VIT1. Nenhuma ficha nova, coeficiente ou habilidade Ultimate numérica aprovada aqui. Drops dos bosses de Hunt em aberto, assim como calibração da dificuldade 130%, XP base, economia persistente e demais pendências anteriores.
 
+### 3.39. Revisão 0.47 (complemento) — Ultimate do Mapa 1 e regras H18–H20 aprovadas
+
+
+**Autoridade:** decisões do responsável em 03/12/2026. Mantida a revisão 0.47 por solicitação expressa. D63, D64 e D67 aprovados na primeira rodada de fichas; D65 (variante C revisada, 300%) e D66 (DoT coletivo 10%) aprovados após recalibração. H18/H19 aprovados; H20 distingue Provocar de Redirecionar. Esta seção substitui as direções qualitativas anteriores destas cinco formas, sem modificar D48/D50/D51, D57–D62, VIT1, H15–H17 nem recompensas aprovadas. Não confundir aprovação de design com homologação exaustiva do motor.
+
+#### Fichas vigentes — cinco Ultimate do Mapa 1
+
+Referência natural nível 1 e tamanho 100%; F=1, E=2,25, orçamento 450; VIT+ATK+SKI+DEF=450, HP máximo=2×VIT efetiva. Coeficiente básico de referência 1; básicos normalmente atingem o primeiro inimigo vivo. Uma habilidade por forma; efeitos híbridos conforme H14, energia coletiva 100, farm convencional exclusivamente básicos. Afinidades conforme fichas aprovadas, sem novos ajustes canônicos nesta rodada.
+
+| ID | Forma / linha | Afinidade / função | VIT/ATK/SKI/DEF | HP ref. | Intervalo básico / energia por ação | Skill | Execução / aplicação |
+|---|---|---|---|---:|---|---|---|
+| D63 | Tentomon → Kabuterimon → MegaKabuterimon (AtlurKabuterimon) | Vaccine / tanque controlador | 155/85/75/135 | 310 | 1,8 s / 12 | Horn Buster | 1,6 / 1,0 s |
+| D64 | Palmon → Togemon → Lillymon | Data / suporte ofensivo antissustentação | 120/80/170/80 | 240 | 1,5 s / 16 | Temptation | 1,5 / 0,9 s |
+| D65 | Betamon → Seadramon → MegaSeadramon | Data / DPS de alvo único | 125/90/180/55 | 250 | 1,9 s / 22 | Thunder Javelin | 1,8 / 1,2 s |
+| D66 | Impmon → Devimon → Mephistomon | Virus / DPS periódico coletivo e pressão de backline | 125/90/180/55 | 250 | 1,6 s / 18 | Death Cloud | 1,5 / 1,0 s |
+| D67 | Goblimon → Ogremon → Etemon | Virus / tanque protetor | 180/110/55/105 | 360 | 2,0 s / 12 | Love Serenade | 1,5 / 0,9 s |
+
+| ID | Efeitos aprovados / parâmetros de escalonamento |
+|---|---|
+| D63 | Primeiro inimigo vivo: dano direto linear de 160% SKI (120 bruto ref.). Drenagem coletiva adversária de até 20 pontos fixos, sem transferir energia ao executor; ocorre mesmo se o alvo do dano morrer. Se alvo sobreviver, suprimir 50% fixos da sua geração individual de energia, duração ELN ref. 5 s, mínimo 1 s, teto assintótico 10 s, K0=75. Não afeta geração de outros aliados nem interrompe sequência iniciada. |
+| D64 | Primeiro inimigo vivo: DoT de 8% do HP máximo do alvo por tick de 1 s, mitigado normalmente; +50% de efetividade exclusivamente sobre escudos (H19), não ignora escudos. Redução fixa de 50% da cura recebida e apropriação de 50% da cura efetivamente impedida. Duração compartilhada ELN ref. 5 s, mínimo 1 s, teto 10 s, K0=170. Cura apropriada ao aliado vivo de menor %HP da equipe de Lillymon, inclui a própria, exige Lillymon viva; sem overhealing artificial, sem reaplicar bônus do aplicador, sujeita à anticura do destinatário e sem apropriação recursiva. |
+| D65 | Primeiro inimigo vivo: dano direto linear de 300% SKI (540 bruto ref.), penetração de 10% da DEF efetiva apenas para Thunder Javelin (H18). Variante C revisada aprovada; não usar variante D (285%) nem C antiga (260%). |
+| D66 | DoT de 10% do HP máximo de **cada inimigo vivo** no momento da aplicação, ticks a cada 1 s, duração ELN ref. 6 s, teto assintótico 12 s, K0=180. Somente o último inimigo vivo na aplicação recebe a marca que redireciona os próprios básicos de Mephistomon; outros recebem apenas DoT. A marca não muda os seletores das skills ou ataques dos aliados; exige Mephistomon e alvo vivos e seu DoT ativo. Provocar prevalece temporariamente; após expiração, a marca volta a valer se ainda válida. Se marca expirar/alvo morrer, retornar à seleção convencional, não remarcar automaticamente outro inimigo. Nenhum dano direto inicial, bônus de +50% de básicos ou DoT individual. Contra alvo único ainda aplica o DoT de 10%; direcionamento é redundante. |
+| D67 | Todos os inimigos vivos: redução de ATK fixa de 25%, duração ELN ref. 5 s, teto assintótico 10 s, K0=55; Provocar coletivo de 3 s fixos, somente básicos. Nenhum dano direto. Provocar termina quando Etemon é derrotado; redução de ATK permanece até expiração. |
+
+As durações ELN seguem H13; mínimos de 1 s apenas onde especificados. DoTs independentes obedecem H15 (primeiro tick após 1 s, tick coincidente com expiração permitido, mitigação dinâmica, efeito de dano persiste após morte do aplicador); não transferir automaticamente DoT, marca ou debuff para outro alvo morto. As intensidades fixas não escalam também com SKI. Execução e instante de aplicação são relativos à própria skill, sujeitos a Ken e às regras C15/C16; não modificar duração dos efeitos por Ken.
+
+#### H18–H20 — Regras universais aprovadas
+
+- **H18 — Penetração de DEF:** aplicar somente ao cálculo de dano do efeito que possui penetração, sobre a DEF efetiva após modificadores de DEF, antes da mitigação universal M2. Não é debuff, não altera a DEF persistente nem beneficia outros atacantes. Ex.: Thunder Javelin considera 90% da DEF efetiva; sua penetração não se aplica aos básicos de MegaSeadramon.
+- **H19 — Dano adicional contra escudos:** aplicar o multiplicador exclusivamente ao dano absorvido pelo escudo após mitigação, afinidade e demais modificadores de dano pertinentes. O excedente que alcança HP não recebe o bônus. Escudo continua sendo absorção normal não cumulativa, segundo H11. Não equivale a ignorar escudo.
+- **H20 — Dois tipos de manipulação de alvo:** nomes provisórios **Provocar** (somente ataques básicos) e **Redirecionar** (seleção de alvo de skills). Para básicos, prioridade: Provocar válido de provocador vivo > redirecionamento especial próprio de Mephistomon válido > primeiro inimigo vivo pela formação. Provocar não muda seletores de skill nem DoTs já aplicados, não cancela a marca de Death Cloud, e termina na morte do provocador. A forma Redirecionar está aprovada como categoria, não como efeito de Etemon. Ainda não há skill com Redirecionar ratificada nesta seção; tratamento de AoE, suporte, múltiplos seletores, empates entre provocadores e múltiplas marcas não está homologado. Não assumir que uma convenção experimental do motor seja regra final.
+
+#### Especificação matemática de implementação (derivada das decisões aprovadas)
+
+Com $p$ a fração de penetração e $D_{ef}$ a DEF efetiva após modificadores, $D'=D_{ef}(1-p)$ e $M'=0,90D'/(K_D+D')$; dano após mitigação = dano bruto × (1−M'), com afinidade e passivas aplicáveis nas posições já previstas. Para D65, p=0,10, bruto=3×SKI efetiva. Sem penetração, p=0.
+
+Se $d\ge0$ é o dano que alcançaria o alvo após mitigação, afinidades e demais multiplicadores, $S\ge0$ é a absorção restante do escudo ativo e $m\ge1$ é o fator de dano contra escudo, então:
+
+$$A=\min(S,md),\qquad S'=S-A,\qquad D_{HP}=\max(0,d-A/m).$$
+
+Limitar HP perdido ao HP atual; m=1,5 nos ticks de Lillymon, m=1 nos efeitos sem bônus. Ex.: d=100, S=90, m=1,5 → escudo absorve 90 e HP perde até 40; sem escudo HP perde até 100. H19 não altera os coeficientes de DoT; $d_{bruto}=q\,HP_{max,alvo}$ com HP máximo derivado de VIT e q=0,08 para D64 ou 0,10 para D66.
+
+Para cura sob H17, sejam $h$ a cura bruta após modificadores do aplicador, $F$ o HP faltante antes da aplicação e $r$ a intensidade efetiva da anticura. Cura sem anticura $C_0=\min(F,h)$; cura real $C_1=\min(F,h(1-r))$; cura efetivamente impedida $I=\max(0,C_0-C_1)$. Se a anticura efetiva que impediu a cura é de Lillymon viva, quantidade candidata à apropriação $A_c=0,5I$. Para o aliado vivo de menor HP atual/HP máximo, com falta $F_a$ e anticura efetiva $r_a$, recuperação real $\min(F_a,A_c(1-r_a))$. Não aplicar bônus de cura novamente, nem disparar outra apropriação. Ex.: h=100 e F≥100, r=0,5 → 50 curados e 25 candidatos à transferência. Se F=30, cura de 50 já preencheria a falta e I=0. Anticuras não somam intensidades; desempate de fontes concorrentes para apropriação permanece a homologar.
+
+D63: se barra coletiva inimiga tem energia $e$, imediatamente $e'=\max(0,e-20)$; não iniciar/cancelar sequência por essa drenagem. H16: contribuição de cada básico do alvo suprimido $g'=g(1-0,5)$; frações preservadas. D67: $ATK_{ef}$ recebe o debuff de 25% segundo as regras universais de modificadores, enquanto o seletor de básico é alterado somente durante Provocar. Seleção no momento do básico; regras de eventos simultâneos e empates ainda a homologar.
+
+#### Evidências experimentais e escopo
+
+Arquivos de auditoria: `DMI_Ultimate_Bateria_D63-D67.zip` (registros `resultados.csv`, `sensibilidade.csv`, `complemento.csv`) e `DMI_D65_D66_Recalibracao.zip` (motor experimental, scripts `followup.py`/`broad.py`, CSVs homônimos). Contagens verificadas nesta consolidação por leitura dos registros: 4.908+4.032+1.976=10.916 na primeira bateria e 8.064+5.376=13.440 na recalibração. Não somar as regressões reportadas como novos combates únicos. Não houve nova execução nesta consolidação. Amostragem, não busca exaustiva. HP ×2, nível 75 e tamanho 100% do jogador nas comparações Ultimate; energia inicial zero ou 60 conforme cenário; sem poções, HP inicial cheio. Batalhas com energia 60 são experimentais, não regra universal. O código registra KO mútuo separadamente (`mutual_ko`), embora `status` o classifique como derrota; ao separar resultados, empates não são vitórias. Nenhum censurado nos CSVs lidos.
+
+| Comparação (192 por variante/condição) | MegaSeadramon C 260% | D 285% | C 300% aprovada |
+|---|---:|---:|---:|
+| Farm de referência | 144 | 148 | 144 |
+| Avançado 3×3 E0 | 92 | 86 | 98 |
+| Avançado 3×3 E60 | 157 | 162 | 161 |
+| Boss duplo 130% E0 | 122 | 134 | 134 |
+| Boss duplo 130% E60 | 120 | 142 | 140 |
+| Boss individual 160% E60 | 84 | 138 | 150 |
+| Amostra variada 3×3 E0 | 130 | 138 | 133 |
+| Amostra variada 3×3 E60 | 149 | 145 | 150 |
+
+| Comparação (192 por variante/condição) | Meph. individual 8% | coletivo 8% | coletivo 10% aprovado | individual 8% + bônus de básicos 50% |
+|---|---:|---:|---:|---:|
+| Farm de referência | 144 | 144 | 144 | 144 |
+| Avançado 3×3 E0 | 3 | 5 | 8 | 3 |
+| Avançado 3×3 E60 | 0 | 32 | 45 | 3 |
+| Boss duplo 130% E0 | 35 | 43 | 57 | 38 |
+| Boss duplo 130% E60 | 17 | 39 | 47 | 23 |
+| Boss individual 160% E60 | 18 | 18 | 30 | 18 |
+| Amostra variada 3×3 E0 | 68 | 78 | 80 | 74 |
+| Amostra variada 3×3 E60 | 61 | 83 | 92 | 70 |
+
+Valores = vitórias das equipes que contêm o Digimon (não taxa intrínseca individual). A variante de bônus nos básicos foi experimental, não aprovada. Atenção aos DoTs percentuais contra VIT elevada; supressão e drenagem em boss solo; apropriação de cura e H20 em concorrência de efeitos. Simulador ainda tem convenções de desempate/ordenação temporal e cobertura parcial; não constitui código de produção homologado.
+
+**Alerta de Hunt (bateria anterior):** três Rookie nível 20/100% contra Greymon+Garurumon nível 20/130% obtiveram 0/286 vitórias em E0 e 0/286 em E60; três Champions nível 75/100% contra duas duplas Ultimate experimentais nível 75/130% obtiveram 0/572 em E0 e 0/572 em E60; cenário 100% E0 obteve 29/572. Não usar esses resultados para aprovar mudança de tamanho ou composição. Chips/proteções também podem vir dos encontros comuns de Hunt (ECO35/ECO36); vitória no boss não é requisito de evolução já aprovado. Paildramon tem orçamento excepcional 675 e merece validação separada. Drops específicos e frequência de boss de Hunt permanecem em aberto; ECO33 (duas retas e sorteio) ainda aguarda ratificação; reset global de relógios permanece proposta técnica. Sem mudanças econômicas nesta consolidação.
+
+#### Próxima frente (recomendação, não aprovação)
+
+Concluídas as cinco linhas Ultimate do Mapa 1. Elenco de referência: 13 Rookie (quatro fichas PvE ainda sem ratificação individual inequívoca em 12.52), 13 Champions aprovados e 12 Ultimate aprovados (11 convencionais + Paildramon Jogress), 38 formas no total. Recomenda-se uma etapa delimitada de calibração dos bosses da Hunt: tamanho/nível/composição, energia inicial, acesso e recompensas específicas, antes de ampliar o roster dos Mapas 2 e 3. Em seguida, definir as três espécies convencionais e os integrantes de boss do Mapa 2, suas linhas e respectivos níveis de conteúdo; depois Mapa 3, XP por abate e homologação integrada do farm/Hunt, economia, progressão e persistência offline. Não alterar a configuração aprovada de 130% até nova decisão do responsável.
+
+### 3.40. Revisão 0.47 (complemento) — H21–H27, D68–D76 e configuração PvE
+
+**Vigência:** decisões até 04/12/2026. Ver GDD 12.56 para fichas completas e estados de aprovação. H13/ELN intacta; K0 nominal não aumenta com nível nem é automaticamente redefinido em redistribuições de ficha. A referência efetiva é K0×G(N). HP máximo original $M=2VIT_{efetiva}$. Nenhuma constante de crescimento, mitigação ou afinidade alterada.
+
+#### H21 — Contador de aplicações bem-sucedidas
+
+Por executor/habilidade, contador $c=0$ no início do combate; incrementa na aplicação bem-sucedida, não no início de execução. Para D72, após incrementar $c$: $b(c)=\min(0,70;0,30+0,10(c-1))$. DEF própria recebe bônus $b(c)$ enquanto ativo. Duração $5F(r)$ com K0=35 (limite assintótico 10 s), conforme H13. Aplicação renova efeito respeitando prevalência do buff mais forte. Expiração não zera contador, fim de combate zera. Interrupção anterior ao efeito não incrementa. D68 usa +30% fixos, mesma duração ref. 5 s, K0=25.
+
+#### H22 — Multihit
+
+Para hit $j$, calcular dano bruto $q_j SKI_{efetivo}$ e aplicar mitigação/afinidade/modificadores/escudos individualmente. Todos processados em sequência no instante de aplicação, sem nova janela de interrupção nem energia gerada. Alvo fixo escolhido na aplicação: se morrer, descartar hits restantes. Alvo aleatório: sortear uniformemente entre vivos a cada hit, com repetição possível; mortos excluídos. Se não houver vivos, terminar. D69: 2×0,85, alvo fixo; D73: 4×0,50, aleatório. Dano efetivo respeita HP restante.
+
+#### H23 — Fragmentação
+
+Com maior intensidade ativa $f$, $M_f=M(1-f)$, $HP' = \min(HP,M_f)$; VIT e escudo inalterados. Curas limitadas a $M_f-HP'$. Clamp é redução de recurso, não dano comum e não consome escudos. Aplicações convencionais não acumulam: $f\leftarrow\max(f,f_{novo})$. Ao fim do combate restaurar $M$ sem curar HP atual. DoT percentual segue HP máximo não fragmentado $M$, não $M_f$. H23 não autoriza acumulação para todas as skills; Cyberdramon é direção futura, requer ficha e regras próprias.
+
+- D70: dano direto 1,20×SKI, depois Fragmentação se alvo sobreviver; $f_{novo}=0,10F(r)$, K0=40, limite assintótico 0,20; até fim do combate.
+- **D74 vigente:** dano direto 1,60×SKI, depois Fragmentação se alvo sobreviver; $f_{novo}=0,25F(r)$, K0=55, limite assintótico 0,50; até fim do combate. Substitui ref. 0,15 e teto 0,30 usados nos testes anteriores.
+
+#### H24 — Duplicidade e sinergia Rookie
+
+Limite declarado na descrição da skill, avaliado ao montar equipe; padrão uma cópia de uma forma, exceção Dracomon até duas. D71 $D_{bruto}=1,8 SKI_{efetivo}\times (1,30\ \text{se outro Dracomon vivo; senão }1)$. Condição no instante da aplicação; sem campo separado de passivas. Dois Dracomon no boss concedem 10 DNA da mesma espécie e duas rolagens independentes de 5% de ovo (9,75% ≥1; 0,25% dois); escolha Champion irreversível PVE19.
+
+#### H25 — Aceleração
+
+Frequência de básicos $r_b=(1+b_{freq})(1+b_{Takato})(1-r_{slow})/I$, quando o básico estiver habilitado. $b_{freq}$ é o maior buff ativo de frequência, não a soma; Takato = 0,05 quando ativo, senão 0. Preservar progresso normalizado do relógio, inclusive ao ganhar/perder aceleração. Pausa por skill/controle mantém regras anteriores. Não alterar energia por ação. D75: dano direto 1,80×SKI; $b_{freq}=0,25$ fixo, duração ref. 5 s (ELN K0=105, teto 10 s). Intervalo natural 1,3 s, sob apenas este buff 1,04 s.
+
+#### H26 — Dano dependente de HP
+
+D76: $D_{bruto}=SKI_{efetivo}[1,6+1,6(1-HP/M_f)]$, com $M_f$ máximo efetivo disponível (inclusive H23). Avaliar na aplicação por aplicador vivo; 1,6 a menos de 3,2 na faixa de HP vivo. Demais modificadores convencionais. Não usar HP original como denominador se fragmentado. Não confundir H26 com a base de DoT, que continua $M$.
+
+#### H27 — Sinergia condicional contínua (aprovada, revisável futuramente)
+
+SIN3 em D75/D76: se ambos Azul e Verde vivos na mesma equipe, multiplicar dano básico recebido por qualquer um deles por 0,85, após DEF, afinidade e modificadores convencionais, antes de escudo. Sem bônus para terceiro aliado, skills ou DoT. O benefício não soma por aparecer nas duas descrições e cessa se parceiro morrer. Funciona inclusive no farm sem energia/skills ativas. Com demais condições iguais, EHP contra básicos aumenta por fator 1/0,85 = 1,17647. Propriedade declarada na própria skill; não criar campo independente de passiva. Responsável explicitou que H27 pode mudar no futuro; não presumir extensão a outras espécies/estágios.
+
+#### PvE — parâmetros vigentes
+
+Bosses de Hunt 100% (substitui 130%); Greymon+Garurumon Nv.20, Ultimate Nv.75 dupla pendente. Energia inicial bilateral 60 em bosses de Farm e Hunt. B7: derrota de boss retorna ao mapa de origem, não hub; ressurreição/recuperação/retomada/desistência de B7.1 pendentes. PVE20: nível de inimigos comuns 5/15/25 nos três mapas de Farm, não fixa nível dos bosses 2/3. ECO33, drops/frequência de boss de Hunt e demais pendências anteriores preservados. As simulações anteriores são evidência exploratória, não constantes universais nem homologação do D74 revisado.
+
 ## 4. Retirado ou suspenso
 
 - Multiplicador R e categorias de Raridade dos personagens: retirados.
@@ -1087,3 +1207,81 @@ Retomar os cinco Ultimate do Mapa 1: MegaKabuterimon (AtlurKabuterimon), Lillymo
 - 0.47 — VIT1, D57–D62, H15–H17, ECO32–ECO37 (ECO33 pendente): HP máximo derivado 2× VIT, cinco Champions, sustentação +50%, drops e poções revisados. Ver 3.37/GDD 12.53. Sem nova execução de simulador nesta consolidação.
 
 - 0.47 (complemento) — TERM1 e HUNT1–HUNT6 aprovados, ECO33 candidato por duas retas, drops de bosses de Hunt em aberto; ver 3.38/GDD 12.54. Sem nova simulação.
+
+- 0.47 (complemento Ultimate) — D63–D67 aprovados; D65 C 300%, D66 DoT coletivo 10%; H18–H20 e derivações matemáticas; CSVs das duas baterias conferidos por leitura; ver 3.39/GDD 12.55. Nenhuma nova simulação.
+
+- 0.47 (complemento Mapa 2, 04/12/2026) — D68–D76, D74 ref.25%/teto50%, H21–H27 (H27 revisável), PVE18–PVE20 e bosses; 3.40/GDD 12.56. ELN inalterada.
+
+
+## 3.41. Revisão 0.48 — Fragmentação H28, multihit híbrido e SIM1
+
+**Revisão 0.48 — 05/12/2026.** Decisões confirmadas após 0.47; parâmetros dos seis Ultimate são candidatos numéricos, ainda não aprovados. Preservar histórico; esta seção prevalece em conflito. AL02 ratifica D52/D53/D54/D56. D74 Strike Fang: ELN ref. 20%, teto 40%, K0=55, 160% SKI; demais parâmetros preservados. SIM1 aprovado e implementado em código derivado do motor original; roster oficial 47 formas, candidatos seis separados. J13 aprovado: Jogress distintas coexistem livremente no limite de três slots, sem penalidade de quantidade; proibição de formas idênticas e exceção Dracomon preservadas; Paildramon e Silphymon F=1,5/um slot, outras formas configuráveis individualmente sem progressão obrigatória de ocupação/F. Não antecipar Mega. D77–D82 aprovados conceitualmente; H28–H31 aprovados com ajuste H30.
+
+**H28:** estado convencional F_c=max(aplicações convencionais) e cumulativo F_a'=min(0,75,F_a+f), por alvo e combate; F_ef=max(F_c,F_a), HP disponível=HP original×(1−F_ef), HP atual limitado ao disponível; sem alteração de VIT/escudo, DoT sobre HP original; cura limitada ao disponível; fim do combate restaura máximo sem cura automática. Piso 25% do HP original para Cyberdramon (cap 75% fragmentado) aprovado para primeira bateria, controle piso 40%. Não soma com convencional.
+
+**H29/H30/H31:** Silphymon sorteia uniformemente entre todos combatentes vivos (inclui executor), independentemente a cada impacto. Por alvo e por skill, contador reinicia a cada execução; inimigo recebe dano crescente linear por repetição, aliado recebe escudo crescente por repetição. Escudo não soma; comparar capacidade do novo escudo ao restante do vigente, maior substitui (H11); empate mantém vigente no protótipo. H22: todos os impactos sequenciais no instante da aplicação, sem ações inimigas intercaladas, reavaliar vivos, interromper restante quando combate termina; sem energia extra.
+
+#### Fichas candidatas recomendadas — valores naturais N1/100%, básico 100% ATK
+
+| ID | Forma / afinidade / função | VIT/ATK/SKI/DEF | Intervalo / energia | Skill (nome de trabalho) | Exec./aplic. |
+|---|---|---|---|---|---|
+| D77 | Gogmamon / Data / tanque protetor | 165/65/50/170 | 2,0 / 12 | Crystal Guard | 1,6/1,0 |
+| D78 | Garudamon / Free / DPS multihit | 100/135/145/70 | 1,5 / 12 | Wing Blade | 1,7/1,1 |
+| D79 | Cyberdramon / Vaccine / DPS debuffer | 125/150/85/90 | 1,8 / 10 | Erase Claw | 1,7/1,1 |
+| D80 | Wingdramon / Vaccine / DPS acelerador | 110/100/165/75 | 1,3 / 14 | Blaze Sonic Breath | 1,6/1,0 |
+| D81 | Groundramon / Virus / bruiser | 145/145/80/80 | 2,0 / 11 | Scrapless Claw | 1,7/1,1 |
+| D82 | Silphymon (Aquilamon+Gatomon) / Free / DPS protetor | 90/175/350/60 | 2,0 / 18 | Dual Sonic Arrow | 1,8/1,2 |
+
+- D77: +40% DEF própria inicial, +10 pp por aplicação bem-sucedida, cap +80%, aliados vivos recebem metade da intensidade (20→40%), duração comum ELN ref. 6 s/teto 12, K0=50, H21. Sem dano.
+- D78: seis impactos aleatórios independentes; no n-ésimo sobre o mesmo inimigo, dano bruto=0,40 SKI×[1+0,10(n−1)]; contador por alvo por execução.
+- D79: 200% SKI primeiro inimigo vivo; sobrevivente recebe f=0,20 F_ELN(r) de Fragmentação cumulativa, K0=85, teto por aplicação 40%, cap agregado 75% conforme H28.
+- D80: 200% SKI primeiro inimigo vivo; frequência própria de básicos +35% fixa, duração ELN ref.6 s/teto12, K0=165.
+- D81: 200% SKI + 180% SKI×(1−HP atual/HP máximo disponível), primeiro inimigo vivo, coeficiente 2→3,8, H26.
+- D80/D81: descrição de ambas skills inclui Vínculo Dracônico: enquanto ambos vivos na mesma equipe, cada um recebe 15% menos dano de básicos; terceiro não; não acumula, atua no farm, H27. Não estender automaticamente a pares entre estágios.
+- D82: seis disparos globais H29, dano bruto=0,28 SKI×[1+0,10(n−1)] por inimigo; escudo bruto=SKI×[0,13+0,03(n−1)] por aliado, duração fixa 5s, não soma, comparação H11. Inclusão própria H31. F=1,5 já integrado a 675 pontos; demais 450. Sem novos parâmetros universais.
+
+#### Bateria reproduzível (SIM1)
+
+9.664 registros históricos integralmente reproduzidos nos indicadores comparáveis, delta máximo 0; 6.480 batalhas de calibração (42 censuras, 19 KOs mútuos), 2.160 cruzamento de posição/refino (11 censuras, 0 KOs mútuos), 11.712 antes do refino D81 (24 censuras, 29 KOs mútuos) e 11.712 finais (24 censuras, 28 KOs mútuos). Total de 32.064 execuções de balanceamento incluindo reexecuções, não cenários únicos. Níveis 75/1.000/100.000, tamanhos 100/120/160, oito Tamers de jogador, adversário sem Tamer; HP cheio e sem poções. Censura 120s não é derrota de jogo. Hunt dupla 100%, boss sintético solo 160% com cura; sem inferir drops/dificuldade oficial. Posição parcialmente correlacionada ao nível na grade principal, teste cruzado isolou posição. Resultados finais, vitórias por 72 cenários (KO mútuo separado, censuras não vitórias):
+
+| Forma focal | Farm vs Ultimate | Trio E0 | Trio E60 | Hunt | Boss sintético |
+|---|---:|---:|---:|---:|---:|
+| Gogmamon | 49/72 | 37/72 | 36/72 | 69/72 | 56/72 |
+| Garudamon | 50/72 | 50/72 | 42/72 | 72/72 | 69/72 |
+| Cyberdramon | 57/72 | 50/72 | 46/72 | 72/72 | 71/72 |
+| Wingdramon | 46/72 | 49/72 | 50/72 | 72/72 | 70/72 |
+| Groundramon | 43/72 | 32/72 | 32/72 | 71/72 | 57/72 |
+| Silphymon | 42/72 | 46/72 | 46/72 | 72/72 | 70/72 |
+| Paildramon | 72/72 | 70/72 | 71/72 | 72/72 | 72/72 |
+| Angewomon | 39/72 | 54/72 | 56/72 | 72/72 | 71/72 |
+
+D74 640 casos por referência (15/20/25%): trio E60 64/64/65 de 96; sustentação 58/58/60 de 128. D79 25% piso (f=20%) vs piso 40%: 71/72 vitórias boss ambas; TTK vitórias 29,08 vs 30,25s; média 65,16% HP original fragmentado no piso 25%; não prova necessidade de nerf; monitorar anti-boss. D81 C→D: frente 20→26/48, soma trio 56→63/144; boss cruzado 119→121/144, justificativa defesa absoluta. D77 frente 39/48 vs Etemon 35/48, MegaKabuterimon 34/48; boss sintético 13 censuras. D82 A→B: trio E60 59→46/72; frente 0/48 sobrevivências, retaguarda 40/48; Garudamon 41/48 na retaguarda. Trio E60 D82 dano individual normalizado/s 7,78 básicos+4,89 skills; Garudamon 8,75+7,71; escudo absorvido individual D82 4,22/s vs Angewomon 6,92/s, normalizados por G×tamanho. Silphymon+Paildramon+convencional 72/72 vs Silphymon+dois convencionais 45/72; especialização preservada mas alerta para dominância Jogress, sem reabrir J13. Dragões 46/72 com vínculo vs 41/72 sem. Os resultados não representam PvP homologado nem economia persistente. Não alterar fichas oficiais com candidatos sem ratificação.
+
+Arquivos: `DMI_Simulador_rev_0.48.zip` contém código, histórico, CSVs, logs, README e testes; usar `roster.py` como única fonte oficial, `candidates.py` para variantes. Limitações operacionais herdadas e ressalvas no README.
+
+
+## 3.42. Revisão 0.49 — Ratificação e recalibração D82
+
+**Ratificação e recalibração D82 — 05/12/2026.** D77–D81 aprovadas integralmente pelo responsável, incluindo todos os parâmetros da revisão 0.48. D82 permanece em calibração numérica; H28–H31/J13 e D74 preservados. Objetivo aprovado de design para D82: performance global claramente superior à maioria dos Ultimate convencionais, próxima (não necessariamente igual) a Paildramon; preservar fragilidade e identidade híbrida. Não tornar equivalência em farm ou cada função uma exigência isolada.
+
+**Candidato recomendado Z18E22, ainda não ratificado:** Silphymon Free, F=1,5, 1 slot, VIT/ATK/SKI/DEF = 100/175/330/70 (675), HP natural=200, básico 100% ATK, intervalo 1,8 s, energia 22. Dual Sonic Arrow: seis impactos globais H29–H31, execução/aplicação 1,5/0,9 s, escudos 5 s fixos. Dano bruto n-ésimo impacto no mesmo inimigo = 0,55 SKI×[1+0,10(n−1)]; escudo bruto n-ésimo impacto no mesmo aliado = SKI×[0,25+0,06(n−1)], maior escudo prevalece H11. A proposta do responsável (35%/15%/+5pp, sem demais mudanças) foi testada; não se mostrou suficientemente próxima do controle Paildramon em combate avançado. Não alterar fórmulas universais. K0 herdado no código sem uso no efeito linear.
+
+**Testes:** 24.516 execuções totais, 56 censuras (limite 120 s), 27 KOs mútuos. Não são cenários independentes. Motor idêntico ao da revisão 0.48 (SHA256 afb9baaf20745e7b0b9fe384ae26378ae3287c5df7280c75f7979a1b4576d14c), sem alterações nas regras. Comparações pareadas com os mesmos dois parceiros por caso, 72 casos por modo na grade principal, níveis 75/1000/100000, tamanhos 100/120/160; 72 casos independentes (adversários incluem novas formas convencionais; Tamers nos dois lados); 48 casos cruzados por posição, 36 de boss sintético de estresse. HP cheio, sem poções ou economia persistente. Hunt e boss são fixtures, não homologação. A posição e nível parcialmente correlacionados na grade principal; cruzamento de posição mitiga essa limitação.
+
+| Cenário | Rev. 0.48 | Proposta 35/15/+5 | Z18E22 | Paildramon |
+|---|---:|---:|---:|---:|
+| Farm principal |43/72|43/72|52/72|72/72|
+| Trio E0 principal |43/72|47/72|56/72|69/72|
+| Trio E60 principal |45/72|51/72|65/72|70/72|
+| Solo principal |55/72|62/72|72/72|72/72|
+| Hunt principal |72/72|72/72|72/72|72/72|
+| Boss sintético principal |70/72|70/72|71/72|72/72|
+| Trio E0 independente |33/72|34/72|53/72|65/72|
+| Trio E60 independente |28/72|33/72|60/72|65/72|
+| Boss estresse |9/36|10/36|16/36|12/36|
+| Sobrevivência própria frente |0/48|0/48|5/48|21/48|
+| Sobrevivência própria retaguarda |38/48|42/48|48/48|48/48|
+
+A variante intermediária 50%/22%/+5pp com os demais parâmetros de Z18E22 teve 64/72 vitórias E60 principal e 56/72 independente. Z18E22: DPS individual normalizado em trio independente E60, básicos 9,51 + skill 12,59 = 22,10; absorção efetiva normalizada 6,30/s. Paildramon 12,20+12,34=24,54; Garudamon 8,27+7,45=15,72; Angewomon absorção 5,97/s. Indicadores dependentes das equipes e duração; não provar superioridade universal. Silphymon pode superar especialistas em certas composições, risco aceito para investigação; dominância conjunta com Paildramon ainda não reavaliada após reforço. Reavaliar economia e coexistência quando concluir elenco; sem declarar paridade em farm/E0.
+
+**Arquivos:** DMI_Simulador_rev_0.49.zip; 52 oficiais em roster.py, Silphymon candidato isolado em candidates.py; fichas.csv com status; experimentos_0.48 congelados para reproduzir as baterias, ZIP 0.48 original preservado, testes unitários passaram na nova base. Sem nova regressão integral do motor, que não mudou; não confundir testes unitários com homologação.
