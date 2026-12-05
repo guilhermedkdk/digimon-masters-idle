@@ -387,7 +387,7 @@ Cada item segue este formato:
   arredondamento do JavaScript; a confirmação só aparece do +5 em diante.
 - **Pergunta:** confirmar ou trocar cada um.
 
-### DEV-28 · O GDD e as fórmulas viraram registro, e ler a regra vigente custa caro
+### DEV-29 · O GDD e as fórmulas viraram registro, e ler a regra vigente custa caro
 
 - **Origem:** PR `docs/game-design-token-economy`, 2026-12-05.
 - **O que acontece:** na 0.47, o GDD tem 272 KB e as fórmulas 181 KB, e quase tudo é registro. A

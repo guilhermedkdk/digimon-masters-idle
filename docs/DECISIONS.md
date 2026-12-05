@@ -7,8 +7,8 @@ chamadas com ~357 mil tokens de contexto em média (pico de 965 mil); os subagen
 total. Cada leitura volta a custar em toda chamada seguinte, e ler o GDD e as fórmulas inteiros
 (~130 mil tokens, 85% registro) numa conversa já cheia multiplica isso.
 **Regra:** uma tarefa por conversa; a conferência de game design lê o diff do PR, e o inventário roda
-num subagente que devolve só a tabela. A separação entre regra vigente e histórico está no DEV-28.
-**Onde:** skill local `game-design-intake` (`.claude/skills/` fica fora do git); DEV-28 em
+num subagente que devolve só a tabela. A separação entre regra vigente e histórico está no DEV-29.
+**Onde:** skill local `game-design-intake` (`.claude/skills/` fica fora do git); DEV-29 em
 `docs/GAME-DESIGN-FEEDBACK.md`.
 
 ### 2026-12-04 — A primeira eclosão é um instante, não um flag
