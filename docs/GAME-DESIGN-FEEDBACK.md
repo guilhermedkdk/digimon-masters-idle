@@ -387,6 +387,17 @@ Cada item segue este formato:
   arredondamento do JavaScript; a confirmação só aparece do +5 em diante.
 - **Pergunta:** confirmar ou trocar cada um.
 
+### DEV-28 · Quem cai revive na batalha seguinte
+
+- **Origem:** decisão do responsável com a equipe, 2026-12-05.
+- **O que acontece:** a dupla inicial não se sustenta no Mapa 1 (DEV-22), e cada queda deixava o
+  integrante fora até o Hub.
+- **O que o GDD diz:** B5: quem caiu fica fora; B3: a queda da equipe inteira volta ao Hub curada.
+- **O que o jogo faz hoje:** quem cai numa batalha que a equipe vence ou empata volta com o HP cheio
+  antes das poções; a queda da equipe inteira continua mandando ao Hub. A equipe pensa num item de
+  reviver para mais tarde.
+- **Pergunta:** ratificar a regra, ou trocar o HP com que o Digimon volta ou a forma de reviver.
+
 ## Encerrados
 
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.

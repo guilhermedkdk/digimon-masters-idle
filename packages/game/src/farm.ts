@@ -386,6 +386,10 @@ export function settleFarm(input: {
       else report.victories += 1
     }
 
+    // A member that fell in a battle its team survived is back with full HP for the next one; only
+    // the fall of the whole team ends the farm (the responsible's decision, 2026-12-05).
+    for (const member of team) if (member.hp <= 0) member.hp = fullHp(world, member)
+
     // Between battles, every member under the threshold drinks one potion each turn, until it is
     // over the threshold or the stock runs out; the rest lasts as long as the longest sequence.
     let turns = 0

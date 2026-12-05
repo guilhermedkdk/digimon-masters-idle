@@ -247,6 +247,11 @@ _Evite_: limite offline, energia, stamina
 Um confronto da equipe contra os inimigos, do início até um lado cair.
 _Evite_: luta, combate (é o sistema), round
 
+**Reviver**:
+Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. A queda da equipe
+inteira não revive ninguém: a manda ao Hub.
+_Evite_: ressuscitar, renascer (é a Eclosão)
+
 **Chefe** (`Boss`):
 O encontro de um mapa que aparece no meio do farm online, numa batalha com skills: o chefe de Farm,
 num mapa de Farm, ou o chefe da Hunt.

@@ -43,7 +43,7 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 
 **Revisão seguida:** GDD e fórmulas 0.47, conferidas na fase 9 (2026-12-04).
 
-**Decisões do responsável** (2026-12-03), à espera da ratificação do game design:
+**Decisões do responsável** (2026-12-03 e 2026-12-05), à espera da ratificação do game design:
 
 - **Poções em sequência.** Entre duas batalhas, cada Digimon vivo abaixo do limiar bebe poções uma
   atrás da outra, a cada meio segundo, até passar do limiar ou acabar o estoque. Diverge da ECO10 ("uma
@@ -52,6 +52,9 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 - **O alfa abre as escolhas.** O alfa existe para testar, então o testador começa com o máximo
   desbloqueado: os oito Tamers ficam disponíveis desde a criação da conta (uma das opções da PROG10).
   No lançamento, a conta recebe só o Tamer escolhido na criação.
+- **Quem cai revive na batalha seguinte** (2026-12-05). Digimon que cai numa batalha que a equipe
+  vence ou empata volta com o HP cheio antes das poções; só a queda da equipe inteira a manda ao Hub.
+  Um item de reviver pode substituir isso mais tarde. Diverge da B5 ("quem caiu fica fora") (DEV-28).
 
 ## Checklist
 
@@ -229,7 +232,8 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   | Grande   | 800 HP        | 180 bits |
   | Superior | 2.000 HP      | 375 bits |
   | Suprema  | 50% do HP máx | 600 bits |
-- Digimon que cai fica fora até a equipe voltar ao Hub.
+- Digimon que cai numa batalha vencida ou empatada revive com o HP cheio para a seguinte (decisão do
+  responsável).
 - Se a equipe inteira cai, ela volta ao Hub, é curada por completo e o farm para até o jogador mandar de
   novo.
 - O Hub é a área inicial, sem combate. Ir ao Hub cura a equipe toda.
@@ -350,7 +354,7 @@ provisórios e levam as oito linhas iniciais, para cada uma ter de onde vir DNA 
 - **Chefe de Farm:** aparece no meio do farm online. Cada mapa tem um relógio de tempo de farm online;
   a cada 10 min completos, a batalha seguinte rola 66% para o chefe, e acertando ou errando um ciclo novo
   começa (HUNT5). A batalha do chefe não conta no relógio, e offline não há chefe (PROG12). A batalha usa
-  a barra de energia e as skills (B1). A equipe entra com o HP que tinha, e quem caiu fica fora (B5).
+  a barra de energia e as skills (B1). A equipe entra com o HP que tinha.
   Cada integrante do chefe rende 5 DNA da própria linha, 5% de chance de um ovo dela (grade pelas
   chances universais, +0), 5 vezes os bits e 3 vezes a experiência de um inimigo do seu nível, sem chip
   nem proteção (HUNT2 a HUNT4). A primeira vitória abre o mapa seguinte. Perder é a equipe inteira
@@ -462,7 +466,7 @@ o game design decidir.
 | Nível de Tamer dos mapas         | Maior nível de Tamer da conta: mapa 2 pede 10, mapa 3 pede 25, mapa 4 pede 5                                                                                                                                                                                                                                        |
 | Intervalo entre batalhas         | 3 s, ou o tempo da sequência de poções mais longa                                                                                                                                                                                                                                                                   |
 | Poção                            | Uma a cada 0,5 s, em rodadas, até passar do limiar (decisão do responsável, DEV-20); limiar padrão de 50%; na falta de estoque, cada rodada segue a ordem dos slots                                                                                                                                                 |
-| Digimon caído no farm            | Fica fora até o Hub; ganha a experiência da batalha em que caiu (BAL2), não a das seguintes                                                                                                                                                                                                                         |
+| Digimon caído no farm            | Revive com o HP cheio depois da batalha (decisão do responsável); ganha a experiência da batalha em que caiu (BAL2)                                                                                                                                                                                                 |
 | Chefe                            | Relógio de 10 min contado em tempo de farm online, do começo de cada batalha comum ao fim do intervalo seguinte. Zera na batalha offline (2 min sem requisição), no Hub, na derrota e ao mandar a equipe a um mapa, mesmo o mesmo (DEV-25). A rolagem sai da semente do farm e do índice da batalha                 |
 | Chefe e farm                     | A batalha de chefe conta como uma batalha do farm: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Trocar equipe ou Tamer não mexe no relógio                                                                                                                     |
 | Trocar equipe, Tamer ou mapa     | Acerta antes; a batalha em curso é descartada e uma nova começa na hora                                                                                                                                                                                                                                             |
