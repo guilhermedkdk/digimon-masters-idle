@@ -238,16 +238,19 @@ export function simulateBattle(input: {
     return best ? [best] : []
   }
 
-  // The first enemy a landing skill chose; its later effects stay on it, and miss once it falls
-  // (D57, D61).
-  let pinnedFirst: Fighter[] | null = null
+  // While a skill lands, the first enemy its first effect on the first enemy chose stays the target
+  // of the later ones, which miss once it falls (D57, D61).
+  let pinning = false
+  let pinnedFirst: Fighter | undefined
 
-  function enemyTargets(source: Fighter, target: EnemyTarget): Fighter[] {
+  // A chain picks again after each kill, past the pin (GDD 12.44).
+  function enemyTargets(source: Fighter, target: EnemyTarget, repick = false): Fighter[] {
     const living = opponentsOf(source).fighters.filter(isAlive)
     switch (target) {
       case 'firstEnemy':
-        if (pinnedFirst) return pinnedFirst.filter(isAlive)
-        return living.slice(0, 1)
+        if (!pinning || repick) return living.slice(0, 1)
+        pinnedFirst ??= living[0]
+        return pinnedFirst && isAlive(pinnedFirst) ? [pinnedFirst] : []
       case 'allEnemies':
         return living
       case 'priorityEnemy':
@@ -364,7 +367,7 @@ export function simulateBattle(input: {
           hit(source, target, raw, 'skill')
           if (isAlive(target)) return
           raw *= effect.chain
-          target = enemyTargets(source, effect.target)[0]
+          target = enemyTargets(source, effect.target, true)[0]
         }
         return
       }
@@ -510,9 +513,10 @@ export function simulateBattle(input: {
       // Effects land in order: the sheets list damage before support, which still lands after
       // the last enemy falls (GDD 12.43, convention to ratify).
       const source = execution.fighter
-      pinnedFirst = opponentsOf(source).fighters.filter(isAlive).slice(0, 1)
+      pinning = true
+      pinnedFirst = undefined
       for (const effect of source.sheet.skill.effects) applyEffect(source, effect)
-      pinnedFirst = null
+      pinning = false
     }
     if (side.current === execution && execution.endsAt === now) startNextSkill(side)
   }
