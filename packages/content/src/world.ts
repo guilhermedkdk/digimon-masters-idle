@@ -783,7 +783,7 @@ export const world: World = {
   maps,
   tamers,
   starterGroups,
-  // One generic evolution chip until the game design rules otherwise (E9, ECO20; DEV-15).
+  // One generic evolution chip (ECO20); a chip per element stays future support (E9).
   chips: ['evolution'],
   tracks: {
     // PROG2 and PROG4: the account's track, every 10 levels up to 100.

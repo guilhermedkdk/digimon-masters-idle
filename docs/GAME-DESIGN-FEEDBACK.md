@@ -219,18 +219,6 @@ Cada item segue este formato:
 - **Pergunta:** confirmar ou trocar a XP inicial dos iniciais, o nível inicial da conta e dos Tamers
   e o excedente.
 
-### DEV-15 · Chip genérico ou por elemento
-
-- **Origem:** conferência da 0.43 (PR #14), 2026-12-03.
-- **O que acontece:** as metas de chip (ECO20 a ECO22: 30/h, 20 por Champion, 90 por Ultimate) falam
-  em chip genérico, e a E9 deixa o chip por elemento como suporte futuro. Até a fase 7, o jogo sorteava
-  entre nove elementos, e juntar 20 do mesmo levava umas nove vezes a meta.
-- **O que o GDD diz:** E9: "chips genéricos inicialmente como direção provável"; ECO20: "Chips
-  genéricos".
-- **O que o jogo faz hoje (fase 8, provisório):** um chip evolutivo genérico. Os chips de elemento que
-  as contas tinham viraram genéricos.
-- **Pergunta:** o MVP fica no chip genérico?
-
 ### DEV-16 · Recompensa por inimigo
 
 - **Origem:** fase 8, 2026-12-03.
@@ -262,14 +250,14 @@ Cada item segue este formato:
 - **Pergunta:** horário da renovação, arredondamento, a regra de "offline" e quantos dias de cota uma
   volta pode juntar.
 
-### DEV-18 · Registro e nível de eclosão
+### DEV-18 · Registro do inicial
 
 - **Origem:** conferência da 0.45 (PR #16), 2026-12-03.
-- **O que acontece:** o nível de eclosão dos ovos que não são iniciais está pendente (AQ-O6, INV10), e
-  o "registro técnico do starter" (grade C sem aprimoramento) também (AQ-O7).
-- **O que o GDD diz:** AQ-O6: "nível de eclosão não inicial a confirmar, mínimo Rookie 1".
-- **O que o jogo faz hoje (fase 8, provisório):** ovo choca no nível 1; inicial nasce com grade C +0.
-- **Pergunta:** nível de eclosão, e se o inicial guarda C +0 como origem.
+- **O que acontece:** o "registro técnico do starter" (grade C sem aprimoramento) está pendente
+  (AQ-O7). O nível de eclosão foi respondido pela BAL1 (nível 1), que o jogo já seguia.
+- **O que o GDD diz:** AQ-O7, 12.46: grade C, registro técnico pendente.
+- **O que o jogo faz hoje (fase 8, provisório):** o inicial nasce com grade C +0 como origem.
+- **Pergunta:** o inicial guarda C +0 como origem?
 
 ### DEV-19 · Vaga deixada por conflito de forma
 
@@ -401,4 +389,5 @@ Cada item segue este formato:
 ## Encerrados
 
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
+- **DEV-15 · Chip genérico ou por elemento:** respondido pela ECO20 ("chips genéricos"), já aplicado na fase 8.
 - **DEV-11 · Várias equipes salvas e o deploy de uma delas:** respondido na 0.45 (INV9, INV14), aplicado na fase 8 com as equipes salvas.
