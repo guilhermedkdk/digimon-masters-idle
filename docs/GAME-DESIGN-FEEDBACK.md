@@ -400,7 +400,7 @@ Cada item segue este formato:
 - **O que o GDD diz:** seção 1 (estados) e seção 14 (histórico). O formato vem do passo 3 da skill
   `game-design-revision`, que põe "o que mudou, por quê" de cada decisão dentro do documento.
 - **O que o jogo faz hoje:** nada muda no jogo; é custo de processo. Do lado do desenvolvimento, a
-  conferência passou a ler só o diff do PR (skill `game-design-intake`).
+  conferência passou a ler só o diff do PR, com o inventário de ids feito à parte.
 - **Pergunta:** o game design aceita separar a regra vigente do histórico, numa revisão só de formato
   feita pela própria frente?
 - **Sugestão do desenvolvimento:**
