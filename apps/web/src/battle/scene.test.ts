@@ -8,7 +8,7 @@ test("the farm stages the map's boss once its time has come", () => {
   expect(farmScene(state, world)?.mode).toBe('farm')
 
   // A full cycle of the boss clock, and the sample farm's roll hits (HUNT5).
-  state.farm.bossClockMs = 10 * 60_000
+  state.farm.bossClocks = { [state.farm.map]: 10 * 60_000 }
   // Gabumon has fallen: Agumon faces the forest boss alone.
   expect(farmScene(state, world)).toMatchObject({
     mode: 'boss',

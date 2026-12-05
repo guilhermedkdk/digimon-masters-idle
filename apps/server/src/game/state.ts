@@ -219,7 +219,7 @@ export async function settleAccount(
   if (!team) {
     await tx
       .update(farms)
-      .set({ status: 'stopped', settledAt: now, bossClockMs: 0 })
+      .set({ status: 'stopped', settledAt: now, leftAt: row.leftAt ?? now })
       .where(eq(farms.accountId, accountId))
     return { ...NOTHING_NEW, hatched }
   }
@@ -245,7 +245,8 @@ export async function settleAccount(
       offline: { day: row.offlineDay, usedMs: row.offlineUsedMs },
       nextBattleAt: row.nextBattleAt,
       battleIndex: row.battleIndex,
-      bossClockMs: row.bossClockMs,
+      bossClocks: row.bossClocks,
+      leftAt: row.leftAt,
       status: row.status,
     },
     now,
@@ -281,7 +282,8 @@ export async function settleAccount(
       settledAt: result.farm.lastSettledAt,
       nextBattleAt: result.farm.nextBattleAt,
       battleIndex: result.farm.battleIndex,
-      bossClockMs: result.farm.bossClockMs,
+      bossClocks: result.farm.bossClocks,
+      leftAt: result.farm.leftAt,
       offlineDay: result.farm.offline.day,
       offlineUsedMs: result.farm.offline.usedMs,
     })
@@ -429,7 +431,8 @@ export async function readState(
       status: farm.status,
       nextBattleAt: farm.nextBattleAt,
       battleIndex: farm.battleIndex,
-      bossClockMs: farm.bossClockMs,
+      bossClocks: farm.bossClocks,
+      leftAt: farm.leftAt,
     },
     offline: {
       usedMs: farm.offlineDay === serverDay(now) ? farm.offlineUsedMs : 0,

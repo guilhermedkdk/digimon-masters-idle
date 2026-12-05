@@ -1,0 +1,1 @@
+ALTER TABLE "farms" DROP COLUMN "boss_clock_ms";
