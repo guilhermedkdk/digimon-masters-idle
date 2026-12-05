@@ -87,6 +87,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
       firstHatchAt: state.account.firstHatchAt ?? state.incubator?.readyAt ?? null,
       lastSettledAt: state.now,
       // The player watching is online; only the battle itself matters here.
+      lastSeenAt: state.now,
       onlineUntil: Number.POSITIVE_INFINITY,
       offline: { day: 0, usedMs: 0 },
       nextBattleAt: state.farm.nextBattleAt,

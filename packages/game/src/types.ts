@@ -393,6 +393,8 @@ export interface Farm {
   lastSettledAt: number
   /** When the account's first egg hatched, which changes the encounters for good (PVE14). */
   firstHatchAt: number | null
+  /** The player's last request before this settlement; the boss clocks read it (HUNT6). */
+  lastSeenAt: number
   /** Battles that start from here on are offline: half the rewards and no boss (PROG12, PROG13). */
   onlineUntil: number
   /** The offline farm time already spent on a server day, out of the daily quota (PROG14). */

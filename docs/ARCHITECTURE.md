@@ -66,7 +66,7 @@ interface que os testes de TDD passam.
   índice, os relógios do chefe por mapa, quando a equipe saiu de combate e a primeira eclosão da
   conta), o instante atual e o mundo, e simula as batalhas que terminam até lá. A batalha que começa
   depois de `onlineUntil` é offline: rende metade, não tem chefe, zera os relógios e gasta a cota do dia
-  do servidor. O relógio do mapa em farm soma o tempo das batalhas comuns online; cheio, a batalha
+  do servidor. Mais de 1 min sem requisição também zera os relógios (`bossClocksAfterAbsence`). O relógio do mapa em farm soma o tempo das batalhas comuns online; cheio, a batalha
   seguinte sorteia o chefe e o zera. Quem caiu numa batalha não perdida revive. Ele aplica as poções em
   rodadas entre as batalhas, para na derrota total e devolve o farm atualizado, experiência, bits, DNA,
   drops, os ovos do chefe e o tempo offline. O servidor grava só os ovos que cabem no limite.

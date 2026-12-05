@@ -80,6 +80,19 @@ test('the Hub pauses the boss clock, and ten minutes out of combat reset it', as
   expect(reset.farm.bossClocks).toEqual({})
 })
 
+test('an absence resets the boss clocks of an account left without a team', async () => {
+  // HUNT6 holds when no team is left to settle a farm, after a fusion took the last of it.
+  await server.db.update(farms).set({
+    team: [],
+    status: 'stopped',
+    leftAt: server.now(),
+    bossClocks: { forest: 9 * 60_000 },
+  })
+  server.advance(5 * 60_000)
+
+  expect((await me()).farm.bossClocks).toEqual({})
+})
+
 test('the alpha opens every Tamer from the start, and any of them can be active', async () => {
   // PROG10, in the test profile the responsible chose for the alpha.
   await browser.request('POST', '/api/hub')

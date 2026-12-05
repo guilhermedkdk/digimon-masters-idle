@@ -350,9 +350,8 @@ Cada item segue este formato:
   homologar": se o reset por ausência zera todos os relógios da conta ou só o do mapa deixado.
 - **O que o GDD diz:** 12.54, HUNT6 e a operação a homologar logo abaixo dela.
 - **O que o jogo faz hoje (provisório):** o reset zera todos os relógios, a proposta técnica da 12.54.
-  A ausência é a mesma do farm offline, 2 min sem requisição (DEV-17), um pouco acima do 1 min da HUNT6,
-  porque o cliente fala com o servidor a cada 30 s.
-- **Pergunta:** ratificar o reset de todos os relógios e a tolerância de 2 min.
+  A ausência é a da HUNT6, mais de 1 min sem requisição; o cliente fala com o servidor a cada 30 s.
+- **Pergunta:** ratificar o reset de todos os relógios.
 
 ### DEV-26 · Ovo de boss com a bolsa cheia
 

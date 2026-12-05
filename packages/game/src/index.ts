@@ -33,7 +33,7 @@ export {
   roundSize,
   totalExperience,
 } from './evolution'
-export { nextFarmBattle, serverDay, settleFarm } from './farm'
+export { bossClocksAfterAbsence, nextFarmBattle, serverDay, settleFarm } from './farm'
 export { openMaps, openMilestones } from './progression'
 export { eln, growth, maxHp, naturalStats } from './stats'
 export { formConflicts, hasRepeatedForm } from './team'

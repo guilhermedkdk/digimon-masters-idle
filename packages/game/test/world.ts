@@ -73,7 +73,8 @@ export function farm(overrides: Partial<Farm> = {}): Farm {
     potionThreshold: 0.5,
     lastSettledAt: 0,
     firstHatchAt: null,
-    // Online unless a test says otherwise.
+    // Online and around unless a test says otherwise.
+    lastSeenAt: Number.POSITIVE_INFINITY,
     onlineUntil: Number.POSITIVE_INFINITY,
     offline: { day: 0, usedMs: 0 },
     nextBattleAt: 0,

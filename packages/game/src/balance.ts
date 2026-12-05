@@ -170,7 +170,9 @@ export function bitsPerEnemy(enemyGrowth: number): number {
 // HUNT5: every 10 full minutes of online farm, the boss of a farm map shows up on a 66% roll.
 export const BOSS_CYCLE_MS = 10 * 60_000
 export const BOSS_CHANCE = 66_000 // out of DROP_SCALE
-// HUNT6: ten minutes out of any combat, even online, reset the boss clocks.
+// HUNT6: more than a minute offline, or ten minutes out of any combat even online, reset the boss
+// clocks.
+export const BOSS_ABSENCE_MS = 60_000
 export const OUT_OF_COMBAT_MS = 10 * 60_000
 // HUNT2 and HUNT3: each member of a farm map's boss pays 5 DNA of its line, a 5% roll for an egg
 // of it, five times the bits and three times the experience of a common enemy of its level.

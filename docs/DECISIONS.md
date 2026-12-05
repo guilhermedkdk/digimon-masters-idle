@@ -5,10 +5,11 @@
 **Armadilha:** zerar o relógio nas rotas (Hub, troca de mapa), como na fase 9. A HUNT6 pausa ao sair e
 só zera pela ausência, e a ausência só se vê no acerto seguinte.
 **Regra:** o farm guarda `boss_clocks` (mapa → tempo) e `left_at`. Só o relógio do mapa em farm anda;
-um relógio zerado sai do objeto. O `settleFarm` zera todos quando o pedido chega depois de
-`onlineUntil` ou quando a equipe está parada há mais de 10 min; as rotas só marcam `left_at`. A
+um relógio zerado sai do objeto. O `bossClocksAfterAbsence` zera todos quando o pedido chega mais de
+1 min depois do anterior ou com a equipe parada há mais de 10 min; o `settleFarm` e o acerto sem equipe
+o chamam, e as rotas só marcam `left_at`. A
 migração copiou o relógio único para o mapa em farm, em duas migrations pelo mesmo motivo da `0007`.
-**Onde:** `settleFarm` em `packages/game/src/farm.ts`; `0013` e `0014` em `apps/server/drizzle/`.
+**Onde:** `packages/game/src/farm.ts`; `0013` e `0014` em `apps/server/drizzle/`.
 
 ### 2026-12-04 — A primeira eclosão é um instante, não um flag
 

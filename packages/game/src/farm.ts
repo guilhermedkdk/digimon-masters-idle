@@ -1,4 +1,5 @@
 import {
+  BOSS_ABSENCE_MS,
   BOSS_CHANCE,
   BOSS_CYCLE_MS,
   bitsPerEnemy,
@@ -236,6 +237,21 @@ export function nextFarmBattle(input: { farm: Farm; world: World; seed: string }
 }
 
 /**
+ * The boss clocks left at `now`: more than a minute without a request, or ten minutes out of combat,
+ * resets them (HUNT6). Resetting every map's clock, not only the one left, is the reading the design
+ * leaves to ratify (DEV-25).
+ */
+export function bossClocksAfterAbsence(
+  farm: Pick<Farm, 'bossClocks' | 'lastSeenAt' | 'status' | 'leftAt'>,
+  now: number,
+): Record<string, number> {
+  const offline = now - farm.lastSeenAt > BOSS_ABSENCE_MS
+  const outOfCombat =
+    farm.status === 'stopped' && farm.leftAt !== null && now - farm.leftAt > OUT_OF_COMBAT_MS
+  return offline || outOfCombat ? {} : farm.bossClocks
+}
+
+/**
  * Computes everything the farm earned since the last settlement: the battles that ended by `now`.
  * A battle still running at `now` is left out and replays identically next time, because each
  * battle's draws come from `seed` and its index.
@@ -397,7 +413,8 @@ export function settleFarm(input: {
     }
 
     // A member that fell in a battle its team survived is back with full HP for the next one; only
-    // the fall of the whole team ends the farm (the responsible's decision, 2026-12-05).
+    // the fall of the whole team ends the farm. The responsible's decision of 2026-12-05 overrides
+    // the approved B5 until game design revises it (DEV-28).
     for (const member of team) if (member.hp <= 0) member.hp = fullHp(world, member)
 
     // Between battles, every member under the threshold drinks one potion each turn, until it is
@@ -433,12 +450,10 @@ export function settleFarm(input: {
 
   if (bossClockMs > 0) clocks[map.id] = bossClockMs
   else delete clocks[map.id]
-  // An absence past the online tolerance, or ten minutes out of combat, resets every clock; the
-  // reach of the reset is the technical reading the design leaves to ratify (HUNT6, DEV-25).
-  const away =
-    input.now > input.farm.onlineUntil ||
-    (status === 'stopped' && leftAt !== null && input.now - leftAt > OUT_OF_COMBAT_MS)
-  if (away) clocks = {}
+  clocks = bossClocksAfterAbsence(
+    { bossClocks: clocks, lastSeenAt: input.farm.lastSeenAt, status, leftAt },
+    input.now,
+  )
 
   return {
     ...report,

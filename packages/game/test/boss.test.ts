@@ -361,19 +361,21 @@ test('a defeat pauses the clock, and ten minutes out of combat reset every clock
   expect(late.farm.bossClocks).toEqual({})
 })
 
-test('an absence past the online tolerance resets every clock, even at the Hub', () => {
-  // HUNT6: offline for more than the brief-disconnection tolerance resets the progress.
+test('more than a minute without a request resets every clock, even at the Hub', () => {
+  // HUNT6: offline for more than 1 min, the brief-disconnection tolerance, resets the progress,
+  // although the farm itself stays online a while longer (DEV-17).
   const stopped = farm({
     status: 'stopped',
     leftAt: 0,
     bossClocks: { lair: 60_000 },
+    lastSeenAt: 0,
     onlineUntil: 120_000,
   })
 
   expect(
-    settleFarm({ farm: stopped, now: 120_000, world: testWorld, seed: '' }).farm.bossClocks,
+    settleFarm({ farm: stopped, now: 60_000, world: testWorld, seed: '' }).farm.bossClocks,
   ).toEqual({ lair: 60_000 })
   expect(
-    settleFarm({ farm: stopped, now: 120_001, world: testWorld, seed: '' }).farm.bossClocks,
+    settleFarm({ farm: stopped, now: 60_001, world: testWorld, seed: '' }).farm.bossClocks,
   ).toEqual({})
 })
