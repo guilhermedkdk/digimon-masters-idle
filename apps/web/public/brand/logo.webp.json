@@ -1,4 +1,3 @@
 {
-  "prompt": "Origin: crop x440 y188 w740 h312 of key-art-pixel.webp, resized to 592x250; provisional logo until dedicated art.",
-  "createdAt": "2026-12-02T01:59:52.756Z"
+  "prompt": "Origin: logo supplied by the project owner (assets/marca/logo.png), trimmed and resized to 640 px wide by pnpm assets."
 }

@@ -214,6 +214,39 @@ test('suppression halves the energy the target adds, not what the bar holds', ()
   ])
 })
 
+test("a skill's later effects on the first enemy stay on the enemy its first effect chose", () => {
+  // D57 and D61: Electro Shocker suppresses "that same target", and Pummel Whack weakens the enemy
+  // "if it survives". A follow-up whose target fell lands on nobody, not on the next enemy.
+  const strike = (coefficient: number): Sheet => ({
+    ...caster({ kind: 'damage', target: 'firstEnemy', coefficient }),
+    skill: {
+      ...agumon.skill,
+      effects: [
+        { kind: 'damage', target: 'firstEnemy', coefficient },
+        {
+          kind: 'debuff',
+          target: 'firstEnemy',
+          property: 'atk',
+          magnitude: {
+            scales: 'duration',
+            intensity: 0.3,
+            durationMs: { reference: 5000, k0: 35 },
+          },
+        },
+      ],
+    },
+  })
+  const weakened = (coefficient: number) =>
+    simulateBattle({
+      mode: 'boss',
+      allies: [fighter(strike(coefficient))],
+      enemies: [fighter(virusTarget), fighter(virusTarget)],
+    }).events.flatMap((event) => (event.kind === 'modifier' ? [event.target.slot] : []))
+
+  expect(weakened(100)).toEqual([])
+  expect(new Set(weakened(0.01))).toEqual(new Set([1]))
+})
+
 test('anticure cuts the heal a skill gives its target', () => {
   // H17: the enemy lands 50% anticure at 3 s for 5 s; the ally heals itself at 5 s for 35 SKI,
   // and gets half, 17.5 → 18.

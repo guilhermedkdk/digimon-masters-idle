@@ -18,7 +18,8 @@ const CYCLE = 10 * 60_000
 
 // A farm whose boss clock has run a full cycle (HUNT5), and a seed whose 66% roll hits on it.
 function due(overrides: Partial<Farm>, world: World = testWorld) {
-  const start = farm({ map: 'lair', bossClockMs: CYCLE, ...overrides })
+  const map = overrides.map ?? 'lair'
+  const start = farm({ map, bossClocks: { [map]: CYCLE }, ...overrides })
   const seed = Array.from({ length: 20 }, (_, index) => `farm-${index}`).find(
     (each) => nextFarmBattle({ farm: start, world, seed: each })?.mode === 'boss',
   )
@@ -39,13 +40,13 @@ test('the boss shows up after a full cycle, with the energy bar, skills and the 
     mode: 'boss',
     enemies: [{ species: 'agumon', level: 5, size: 100 }],
   })
-  // The fallen member stays out (B5); the other enters with what it had left.
+  // A member at 0 HP stays out; the other enters with what it had left.
   expect(next?.log.start.allies).toEqual([{ maxHp: 258, hp: 100 }])
   expect(next?.log.events.some((event) => event.kind === 'energy')).toBe(true)
 })
 
 test('before a full cycle of farm time there is no roll for the boss', () => {
-  const almost = farm({ map: 'lair', bossClockMs: CYCLE - 1 })
+  const almost = farm({ map: 'lair', bossClocks: { lair: CYCLE - 1 } })
   for (const seed of ['farm-1', 'farm-2', 'farm-3']) {
     expect(nextFarmBattle({ farm: almost, world: testWorld, seed })?.mode).toBe('farm')
   }
@@ -78,7 +79,7 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
     status: 'farming',
     battleIndex: 1,
     nextBattleAt: boss.log.endMs + 3000,
-    bossClockMs: 0,
+    bossClocks: {},
     team: [{ digimon: { level: 50, xp: 33 }, hp: boss.log.end.allies[0] }],
     tamer: { level: 1, xp: 33 },
     account: { level: 1, xp: 33 },
@@ -88,7 +89,7 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
 })
 
 test('a missed roll starts a new cycle that counts the battle it rolled on', () => {
-  const start = farm({ map: 'lair', bossClockMs: CYCLE })
+  const start = farm({ map: 'lair', bossClocks: { lair: CYCLE } })
   const seed = Array.from({ length: 20 }, (_, index) => `farm-${index}`).find(
     (each) => nextFarmBattle({ farm: start, world: testWorld, seed: each })?.mode === 'farm',
   )
@@ -96,7 +97,7 @@ test('a missed roll starts a new cycle that counts the battle it rolled on', () 
 
   const { farm: after } = settleFarm({ farm: start, now: 2000, world: testWorld, seed })
 
-  expect(after).toMatchObject({ battleIndex: 1, nextBattleAt: 5000, bossClockMs: 5000 })
+  expect(after).toMatchObject({ battleIndex: 1, nextBattleAt: 5000, bossClocks: { lair: 5000 } })
 })
 
 test('losing to the boss sends the team back to the Hub healed, and the clock starts over', () => {
@@ -113,7 +114,7 @@ test('losing to the boss sends the team back to the Hub healed, and the clock st
   })
 
   expect(report).toMatchObject({ bossVictories: 0, defeated: true, bits: 0, dna: {} })
-  expect(after).toMatchObject({ status: 'stopped', bossClockMs: 0, team: [{ hp: 130 }] })
+  expect(after).toMatchObject({ status: 'stopped', bossClocks: {}, team: [{ hp: 130 }] })
 })
 
 test('an impasse with the boss earns nothing and the farm goes on', () => {
@@ -145,7 +146,7 @@ test('an impasse with the boss earns nothing and the farm goes on', () => {
     status: 'farming',
     battleIndex: 1,
     nextBattleAt: 123_000,
-    bossClockMs: 0,
+    bossClocks: {},
   })
 })
 
@@ -221,20 +222,20 @@ test('offline the boss never shows up, and the clock starts over', () => {
     map: 'lair',
     team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
     potion: { kind: 'superior', stock: 1_000 },
-    bossClockMs: CYCLE,
+    bossClocks: { lair: CYCLE },
     onlineUntil: 0,
   })
   const away = settleFarm({ farm: start, now: 3_600_000, world: testWorld, seed: 'farm-1' })
 
   expect(away.bossVictories).toBe(0)
   expect(away.victories).toBe(720)
-  expect(away.farm.bossClockMs).toBe(0)
+  expect(away.farm.bossClocks).toEqual({})
 })
 
 test('time away resets the clock even when the offline quota of the day is spent', () => {
   const start = farm({
     map: 'lair',
-    bossClockMs: CYCLE - 1,
+    bossClocks: { lair: CYCLE - 1 },
     onlineUntil: 0,
     // The server day turns at 3 h UTC, so the first hour of the epoch is still day -1.
     offline: { day: -1, usedMs: 6 * 3_600_000 },
@@ -242,7 +243,7 @@ test('time away resets the clock even when the offline quota of the day is spent
   const away = settleFarm({ farm: start, now: 3_600_000, world: testWorld, seed: 'farm-1' })
 
   expect(away.victories).toBe(0)
-  expect(away.farm.bossClockMs).toBe(0)
+  expect(away.farm.bossClocks).toEqual({})
 })
 
 test('two bosses fight together in a Hunt, and each pays as ten enemies', () => {
@@ -330,5 +331,51 @@ test('a map without a boss never meets one', () => {
   })
 
   expect(bossVictories).toBe(0)
-  expect(after.bossClockMs).toBe(0)
+  expect(after.bossClocks).toEqual({})
+})
+
+test('each map keeps its own clock: only the map in farm runs, the others wait paused', () => {
+  // HUNT6: a clock per map, never shared or carried over.
+  const start = farm({ map: 'lair', bossClocks: { arena: CYCLE - 1 } })
+  const { farm: after } = settleFarm({ farm: start, now: 2000, world: testWorld, seed: 'farm-1' })
+
+  expect(after.bossClocks).toEqual({ arena: CYCLE - 1, lair: 5000 })
+})
+
+test('a defeat pauses the clock, and ten minutes out of combat reset every clock', () => {
+  // HUNT6: leaving combat pauses; more than 10 min out of any combat zone, even online, resets.
+  const start = farm({
+    map: 'arena',
+    team: [{ digimon: digimon('agumon', 1), hp: 130 }],
+    bossClocks: { arena: 60_000, lair: 120_000 },
+  })
+  const fallen = settleFarm({ farm: start, now: 60_000, world: testWorld, seed: 'farm-1' })
+  expect(fallen.defeated).toBe(true)
+  const { leftAt } = fallen.farm
+  if (leftAt === null) throw new Error('no leftAt')
+  expect(fallen.farm.bossClocks).toEqual({ arena: 60_000, lair: 120_000 })
+
+  const soon = settleFarm({ farm: fallen.farm, now: leftAt + 600_000, world: testWorld, seed: '' })
+  expect(soon.farm.bossClocks).toEqual({ arena: 60_000, lair: 120_000 })
+  const late = settleFarm({ farm: fallen.farm, now: leftAt + 600_001, world: testWorld, seed: '' })
+  expect(late.farm.bossClocks).toEqual({})
+})
+
+test('more than a minute without a request resets every clock, even at the Hub', () => {
+  // HUNT6: offline for more than 1 min, the brief-disconnection tolerance, resets the progress,
+  // although the farm itself stays online a while longer (DEV-17).
+  const stopped = farm({
+    status: 'stopped',
+    leftAt: 0,
+    bossClocks: { lair: 60_000 },
+    lastSeenAt: 0,
+    onlineUntil: 120_000,
+  })
+
+  expect(
+    settleFarm({ farm: stopped, now: 60_000, world: testWorld, seed: '' }).farm.bossClocks,
+  ).toEqual({ lair: 60_000 })
+  expect(
+    settleFarm({ farm: stopped, now: 60_001, world: testWorld, seed: '' }).farm.bossClocks,
+  ).toEqual({})
 })

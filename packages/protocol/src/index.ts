@@ -163,8 +163,10 @@ export interface GameState {
     status: 'farming' | 'stopped'
     nextBattleAt: number
     battleIndex: number
-    /** Online farm time on this map toward the next boss roll, out of a 10-minute cycle (HUNT5). */
-    bossClockMs: number
+    /** Online farm time toward the next boss roll per map, out of a 10-minute cycle (HUNT6). */
+    bossClocks: Record<string, number>
+    /** When the team left combat for the Hub or a defeat; null while it farms. */
+    leftAt: number | null
   }
   /** Offline farm time spent today, out of the daily quota. */
   offline: { usedMs: number; quotaMs: number }

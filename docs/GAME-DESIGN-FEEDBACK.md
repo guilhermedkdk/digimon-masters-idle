@@ -219,18 +219,6 @@ Cada item segue este formato:
 - **Pergunta:** confirmar ou trocar a XP inicial dos iniciais, o nível inicial da conta e dos Tamers
   e o excedente.
 
-### DEV-15 · Chip genérico ou por elemento
-
-- **Origem:** conferência da 0.43 (PR #14), 2026-12-03.
-- **O que acontece:** as metas de chip (ECO20 a ECO22: 30/h, 20 por Champion, 90 por Ultimate) falam
-  em chip genérico, e a E9 deixa o chip por elemento como suporte futuro. Até a fase 7, o jogo sorteava
-  entre nove elementos, e juntar 20 do mesmo levava umas nove vezes a meta.
-- **O que o GDD diz:** E9: "chips genéricos inicialmente como direção provável"; ECO20: "Chips
-  genéricos".
-- **O que o jogo faz hoje (fase 8, provisório):** um chip evolutivo genérico. Os chips de elemento que
-  as contas tinham viraram genéricos.
-- **Pergunta:** o MVP fica no chip genérico?
-
 ### DEV-16 · Recompensa por inimigo
 
 - **Origem:** fase 8, 2026-12-03.
@@ -262,14 +250,14 @@ Cada item segue este formato:
 - **Pergunta:** horário da renovação, arredondamento, a regra de "offline" e quantos dias de cota uma
   volta pode juntar.
 
-### DEV-18 · Registro e nível de eclosão
+### DEV-18 · Registro do inicial
 
 - **Origem:** conferência da 0.45 (PR #16), 2026-12-03.
-- **O que acontece:** o nível de eclosão dos ovos que não são iniciais está pendente (AQ-O6, INV10), e
-  o "registro técnico do starter" (grade C sem aprimoramento) também (AQ-O7).
-- **O que o GDD diz:** AQ-O6: "nível de eclosão não inicial a confirmar, mínimo Rookie 1".
-- **O que o jogo faz hoje (fase 8, provisório):** ovo choca no nível 1; inicial nasce com grade C +0.
-- **Pergunta:** nível de eclosão, e se o inicial guarda C +0 como origem.
+- **O que acontece:** o "registro técnico do starter" (grade C sem aprimoramento) está pendente
+  (AQ-O7). O nível de eclosão foi respondido pela BAL1 (nível 1), que o jogo já seguia.
+- **O que o GDD diz:** AQ-O7, 12.46: grade C, registro técnico pendente.
+- **O que o jogo faz hoje (fase 8, provisório):** o inicial nasce com grade C +0 como origem.
+- **Pergunta:** o inicial guarda C +0 como origem?
 
 ### DEV-19 · Vaga deixada por conflito de forma
 
@@ -354,16 +342,16 @@ Cada item segue este formato:
 - **O que o jogo faz hoje (fase 9):** os cinco Champions não evoluem.
 - **Pergunta:** as fichas dos cinco Ultimate.
 
-### DEV-25 · Relógio do boss de Farm ao trocar de mapa
+### DEV-25 · Alcance do reset do relógio do chefe
 
-- **Origem:** fase 9, 2026-12-04.
-- **O que acontece:** a HUNT6 pausa o relógio do mapa que o jogador deixa por pouco tempo e o zera
-  depois de 10 min fora de combate ou de 1 min offline. Guardar um relógio por mapa e por saída pede
-  estado que hoje não existe.
-- **O que o GDD diz:** 12.54, HUNT5 e HUNT6; o escopo do reset por ausência "ainda não ratificado".
-- **O que o jogo faz hoje (fase 9, provisório):** um relógio só, do mapa em farm. Trocar de mapa, ir ao
-  Hub ou ficar offline zera o relógio; o ciclo seguinte começa na primeira batalha online.
-- **Pergunta:** o relógio pausado por mapa vale o estado extra, ou zerar ao sair basta?
+- **Origem:** fase 9, 2026-12-04; reaberto em 2026-12-05 com a HUNT6 aplicada.
+- **O que acontece:** a HUNT6 aprovada pede um relógio por mapa, pausado fora dele, e o zera depois de
+  1 min offline ou 10 min fora de combate. O jogo segue isso desde 2026-12-05. Fica a parte "a
+  homologar": se o reset por ausência zera todos os relógios da conta ou só o do mapa deixado.
+- **O que o GDD diz:** 12.54, HUNT6 e a operação a homologar logo abaixo dela.
+- **O que o jogo faz hoje (provisório):** o reset zera todos os relógios, a proposta técnica da 12.54.
+  A ausência é a da HUNT6, mais de 1 min sem requisição; o cliente fala com o servidor a cada 30 s.
+- **Pergunta:** ratificar o reset de todos os relógios.
 
 ### DEV-26 · Ovo de boss com a bolsa cheia
 
@@ -386,6 +374,17 @@ Cada item segue este formato:
   com HP cheio e sem favorito; o preset que fica vazio é apagado; o meio centésimo segue o
   arredondamento do JavaScript; a confirmação só aparece do +5 em diante.
 - **Pergunta:** confirmar ou trocar cada um.
+
+### DEV-28 · Quem cai revive na batalha seguinte
+
+- **Origem:** decisão do responsável com a equipe, 2026-12-05.
+- **O que acontece:** a dupla inicial não se sustenta no Mapa 1 (DEV-22), e cada queda deixava o
+  integrante fora até o Hub.
+- **O que o GDD diz:** B5: quem caiu fica fora; B3: a queda da equipe inteira volta ao Hub curada.
+- **O que o jogo faz hoje:** quem cai numa batalha que a equipe vence ou empata volta com o HP cheio
+  antes das poções; a queda da equipe inteira continua mandando ao Hub. A equipe pensa num item de
+  reviver para mais tarde.
+- **Pergunta:** ratificar a regra, ou trocar o HP com que o Digimon volta ou a forma de reviver.
 
 ### DEV-29 · O GDD e as fórmulas viraram registro, e ler a regra vigente custa caro
 
@@ -419,4 +418,5 @@ Cada item segue este formato:
 ## Encerrados
 
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
+- **DEV-15 · Chip genérico ou por elemento:** respondido pela ECO20 ("chips genéricos"), já aplicado na fase 8.
 - **DEV-11 · Várias equipes salvas e o deploy de uma delas:** respondido na 0.45 (INV9, INV14), aplicado na fase 8 com as equipes salvas.

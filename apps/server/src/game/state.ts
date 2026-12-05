@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
+  bossClocksAfterAbsence,
   type Digimon,
   EGG_LIMIT,
   type Farm,
@@ -216,10 +217,16 @@ export async function settleAccount(
       hp: Math.min(each.hp ?? Number.POSITIVE_INFINITY, fullHp(world, each)),
     })),
   )
+  const lastSeenAt = account.lastSeenAt ?? row.settledAt
   if (!team) {
+    const leftAt = row.leftAt ?? now
+    const bossClocks = bossClocksAfterAbsence(
+      { bossClocks: row.bossClocks, lastSeenAt, status: 'stopped', leftAt },
+      now,
+    )
     await tx
       .update(farms)
-      .set({ status: 'stopped', settledAt: now, bossClockMs: 0 })
+      .set({ status: 'stopped', settledAt: now, leftAt, bossClocks })
       .where(eq(farms.accountId, accountId))
     return { ...NOTHING_NEW, hatched }
   }
@@ -241,11 +248,13 @@ export async function settleAccount(
       potionThreshold: account.potionThreshold / 100,
       firstHatchAt: account.firstHatchAt,
       lastSettledAt: row.settledAt,
-      onlineUntil: (account.lastSeenAt ?? row.settledAt) + ONLINE_GRACE_MS,
+      lastSeenAt,
+      onlineUntil: lastSeenAt + ONLINE_GRACE_MS,
       offline: { day: row.offlineDay, usedMs: row.offlineUsedMs },
       nextBattleAt: row.nextBattleAt,
       battleIndex: row.battleIndex,
-      bossClockMs: row.bossClockMs,
+      bossClocks: row.bossClocks,
+      leftAt: row.leftAt,
       status: row.status,
     },
     now,
@@ -281,7 +290,8 @@ export async function settleAccount(
       settledAt: result.farm.lastSettledAt,
       nextBattleAt: result.farm.nextBattleAt,
       battleIndex: result.farm.battleIndex,
-      bossClockMs: result.farm.bossClockMs,
+      bossClocks: result.farm.bossClocks,
+      leftAt: result.farm.leftAt,
       offlineDay: result.farm.offline.day,
       offlineUsedMs: result.farm.offline.usedMs,
     })
@@ -429,7 +439,8 @@ export async function readState(
       status: farm.status,
       nextBattleAt: farm.nextBattleAt,
       battleIndex: farm.battleIndex,
-      bossClockMs: farm.bossClockMs,
+      bossClocks: farm.bossClocks,
+      leftAt: farm.leftAt,
     },
     offline: {
       usedMs: farm.offlineDay === serverDay(now) ? farm.offlineUsedMs : 0,

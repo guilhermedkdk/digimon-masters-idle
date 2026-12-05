@@ -116,6 +116,24 @@ test('a chain hits the lowest EHP and repeats 20% weaker on each kill until a hi
   ])
 })
 
+test('a chain on the first enemy moves on to the next one after each kill', () => {
+  // The skill's first enemy stays its target for later effects, but the chain picks again.
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(caster({ kind: 'damage', target: 'firstEnemy', coefficient: 1, chain: 0.8 }))],
+    enemies: [fighter(virusTarget, { hp: 15 }), fighter(virusTarget, { hp: 15 })],
+  })
+
+  expect(
+    log.events
+      .filter(at(3000))
+      .flatMap((event) => (event.kind === 'hit' ? [[event.target.slot, event.hp]] : [])),
+  ).toEqual([
+    [1, 0],
+    [2, 0],
+  ])
+})
+
 test('a stun aimed at the casting enemy interrupts it, or falls on the first living enemy', () => {
   // Rapidmon's pattern (GDD 12.44). The enemy bar fills at 2.5 s: slot 1 casts until 2.7 s and
   // slot 2 from 2.7 s, landing at 3.7 s, so at 3 s slot 2 is the one casting.

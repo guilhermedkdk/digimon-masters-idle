@@ -92,6 +92,20 @@
       "when": 1796396046535,
       "tag": "0012_jogress_size",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796501247439,
+      "tag": "0013_boss_clocks_per_map",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796501260822,
+      "tag": "0014_retire_boss_clock_ms",
+      "breakpoints": true
     }
   ]
 }

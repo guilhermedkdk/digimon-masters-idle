@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { nextFarmBattle, serverDay, settleFarm, type World } from '../src'
+import { maxHp, nextFarmBattle, serverDay, settleFarm, type World } from '../src'
 import { agumon } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 
@@ -165,8 +165,9 @@ test('an impasse earns nothing and the farm goes on to the next battle', () => {
   expect(after).toMatchObject({ status: 'farming', battleIndex: 1, nextBattleAt: 123_000 })
 })
 
-test('a Digimon that falls earns its battle, then stays out until the Hub', () => {
-  // BAL2: whoever started the battle alive earns it; the next battles find it fallen.
+test('a Digimon that falls earns its battle and is back with full HP for the next one', () => {
+  // BAL2: whoever started the battle alive earns it. The responsible's decision (2026-12-05): a
+  // fallen member revives with full HP once its team wins or ties.
   const { farm: after } = settleFarm({
     farm: farm({
       team: [
@@ -179,8 +180,31 @@ test('a Digimon that falls earns its battle, then stays out until the Hub', () =
     seed: 'farm-1',
   })
 
-  expect(after.team[0]).toMatchObject({ hp: 0, digimon: { xp: 10 } })
+  // It fell in the first battle and fought the second too.
+  expect(after.team[0]?.hp).toBeGreaterThan(0)
+  expect(after.team[0]).toMatchObject({ digimon: { xp: 20 } })
   expect(after.team[1]).toMatchObject({ digimon: { xp: 20 } })
+})
+
+test('a fallen Digimon revives with full HP between battles, before any potion', () => {
+  const start = farm({
+    team: [
+      { digimon: digimon('agumon', 1), hp: 1 },
+      { digimon: digimon('agumon', 50), hp: 362 },
+    ],
+  })
+  const first = nextFarmBattle({ farm: start, world: testWorld, seed: 'farm-1' })
+  if (!first) throw new Error('no battle')
+  const { farm: after, ...report } = settleFarm({
+    farm: start,
+    now: first.startsAt + first.log.endMs + 1,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(first.log.end.allies[0]).toBe(0)
+  expect(report.potionsUsed).toBe(0)
+  expect(after.team[0]?.hp).toBe(maxHp({ sheet: agumon, level: 1, size: 100 }))
 })
 
 test('when the whole team falls, it goes back to the Hub healed and the farm stops', () => {

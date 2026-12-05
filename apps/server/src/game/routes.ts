@@ -34,7 +34,7 @@ import {
   type UpgradeResponse,
   upgradeRequest,
 } from '@dmi/protocol'
-import { and, count, eq, inArray } from 'drizzle-orm'
+import { and, count, eq, inArray, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Deps } from '../app'
@@ -195,17 +195,18 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
       await tx
         .update(farms)
-        .set({ map, status: 'farming', nextBattleAt: now, bossClockMs: 0 })
+        // Each map keeps its own boss clock; the settlement already reset them after an absence.
+        .set({ map, status: 'farming', nextBattleAt: now, leftAt: null })
         .where(eq(farms.accountId, accountId))
     }),
   )
 
   // The Hub has no combat: going there stops the farm and heals every Digimon.
   app.post('/api/hub', (request) =>
-    stateOnly(request, async ({ tx, accountId }) => {
+    stateOnly(request, async ({ tx, accountId, now }) => {
       await tx
         .update(farms)
-        .set({ status: 'stopped', bossClockMs: 0 })
+        .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})` })
         .where(eq(farms.accountId, accountId))
       await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
     }),
@@ -365,7 +366,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   // the collection and the player puts it in the team by hand.
   app.post('/api/fusion', async (request): Promise<HatchResponse> => {
     const { first, second } = fuseRequest.parse(request.body)
-    const { state, result } = await play(request, async ({ tx, accountId, world }) => {
+    const { state, result } = await play(request, async ({ tx, accountId, now, world }) => {
       if (first === second) throw new HttpError(409, 'same-digimon')
       const [a, b] = [
         await ownedDigimon(tx, accountId, first),
@@ -395,7 +396,9 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           .set({
             team,
             skillOrder: farm.skillOrder.filter((id) => !parents.includes(id)),
-            ...(team.length ? {} : { status: 'stopped' as const, bossClockMs: 0 }),
+            ...(team.length
+              ? {}
+              : { status: 'stopped' as const, leftAt: sql`coalesce(${farms.leftAt}, ${now})` }),
           })
           .where(eq(farms.accountId, accountId))
       }

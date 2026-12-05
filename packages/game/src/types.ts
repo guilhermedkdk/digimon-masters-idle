@@ -393,6 +393,8 @@ export interface Farm {
   lastSettledAt: number
   /** When the account's first egg hatched, which changes the encounters for good (PVE14). */
   firstHatchAt: number | null
+  /** The player's last request before this settlement; the boss clocks read it (HUNT6). */
+  lastSeenAt: number
   /** Battles that start from here on are offline: half the rewards and no boss (PROG12, PROG13). */
   onlineUntil: number
   /** The offline farm time already spent on a server day, out of the daily quota (PROG14). */
@@ -401,10 +403,13 @@ export interface Farm {
   nextBattleAt: number
   battleIndex: number
   /**
-   * Online farm time on this map toward the next boss roll (HUNT5). It does not count the boss
-   * fight and goes back to zero offline, on a stop and on a change of map (HUNT6, DEV-25).
+   * Online farm time toward the next boss roll, one clock per map (HUNT5, HUNT6). Only the map in
+   * farm runs; the others pause. They all go back to zero after an absence or ten minutes out of
+   * combat (the reach of that reset is provisional, DEV-25).
    */
-  bossClockMs: number
+  bossClocks: Record<string, number>
+  /** When the team left combat for the Hub or a defeat; null while it farms (HUNT6). */
+  leftAt: number | null
   /** A farm stops when the whole team falls, until the player sends it out again. */
   status: 'farming' | 'stopped'
 }

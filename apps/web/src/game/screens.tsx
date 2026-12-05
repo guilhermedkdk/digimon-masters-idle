@@ -20,6 +20,7 @@ import type { Session } from '../battle/scene'
 import { ArtIcon, Confirm, formatNumber, formatSize, Icon, Portrait, TamerPortrait } from '../ui'
 import type { Run } from './Game'
 import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
+import { describeBasic, describeEffects, describeTiming } from './skill'
 
 export type ScreenId =
   | 'team'
@@ -497,6 +498,25 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
             ))}
           </dl>
           <StatDiamond distribution={species.distribution} />
+        </section>
+      </div>
+      <div className="sheet-moves">
+        <section aria-label={texts.ui.sheet.basic}>
+          <h4 className="subhead">{texts.ui.sheet.basic}</h4>
+          <p className="small">{describeBasic(species)}</p>
+        </section>
+        <section aria-label={texts.ui.sheet.skill}>
+          <h4 className="subhead">
+            {texts.ui.sheet.skill}: {texts.skills[digimon.species] ?? texts.ui.sheet.skillUnnamed}
+          </h4>
+          <ul className="sheet-effects small">
+            {describeEffects(species, { ski: stats.ski, level: digimon.level }).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="muted small">
+            {describeTiming(species)}. {texts.ui.sheet.skillHint}
+          </p>
         </section>
       </div>
       <div className="sheet-actions">

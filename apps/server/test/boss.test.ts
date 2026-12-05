@@ -23,7 +23,7 @@ const bossNow = (map: string) =>
     id: '00000000-0000-4000-8000-000000000003',
     map,
     nextBattleAt: server.now(),
-    bossClockMs: 10 * 60_000,
+    bossClocks: { [map]: 10 * 60_000 },
   })
 
 test('the forest boss shows up in the farm, pays DNA and opens the next maps', async () => {
@@ -41,8 +41,8 @@ test('the forest boss shows up in the farm, pays DNA and opens the next maps', a
   expect(state.maps).toEqual(['forest', 'wind', 'cave'])
   expect(state.farm).toMatchObject({ status: 'farming', map: 'forest' })
   // The clock counts again from the boss, a battle or two of the minute.
-  expect(state.farm.bossClockMs).toBeGreaterThan(0)
-  expect(state.farm.bossClockMs).toBeLessThan(60_000)
+  expect(state.farm.bossClocks.forest).toBeGreaterThan(0)
+  expect(state.farm.bossClocks.forest).toBeLessThan(60_000)
 })
 
 test('losing to the boss sends the team back to the Hub', async () => {
@@ -52,21 +52,45 @@ test('losing to the boss sends the team back to the Hub', async () => {
 
   const state = await me()
   expect(state.sinceLastVisit).toMatchObject({ bossVictories: 0, defeated: true })
-  expect(state.farm).toMatchObject({ status: 'stopped', bossClockMs: 0 })
+  expect(state.farm).toMatchObject({ status: 'stopped', bossClocks: {} })
   expect(state.bosses).toEqual({})
   expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
 })
 
-test('the boss clock runs with the online farm and starts over when the farm is sent again', async () => {
-  // HUNT6 and DEV-25 (provisional): the clock belongs to the map and resets when the farm leaves.
+test('the Hub pauses the boss clock, and ten minutes out of combat reset it', async () => {
+  // HUNT6: leaving combat pauses the map's clock; more than 10 min out of it, online, resets it.
   // A starter pair falls in the first minutes of Map 1 (DEV-22), so the team is strong here.
   await server.db.update(digimon).set({ level: 50 })
   server.advance(60_000)
-  const running = (await me()).farm.bossClockMs
+  const running = (await me()).farm.bossClocks.forest
   expect(running).toBeGreaterThan(0)
 
-  const sent = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
-  expect(sent.farm).toMatchObject({ map: 'forest', bossClockMs: 0 })
+  await browser.request('POST', '/api/hub')
+  server.advance(60_000)
+  const back = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
+  expect(back.farm.bossClocks).toEqual({ forest: running })
+
+  await browser.request('POST', '/api/hub')
+  // Online all along: a request every minute keeps the player within the tolerance.
+  for (let minute = 0; minute < 11; minute++) {
+    server.advance(60_000)
+    await me()
+  }
+  const reset = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
+  expect(reset.farm.bossClocks).toEqual({})
+})
+
+test('an absence resets the boss clocks of an account left without a team', async () => {
+  // HUNT6 holds when no team is left to settle a farm, after a fusion took the last of it.
+  await server.db.update(farms).set({
+    team: [],
+    status: 'stopped',
+    leftAt: server.now(),
+    bossClocks: { forest: 9 * 60_000 },
+  })
+  server.advance(5 * 60_000)
+
+  expect((await me()).farm.bossClocks).toEqual({})
 })
 
 test('the alpha opens every Tamer from the start, and any of them can be active', async () => {

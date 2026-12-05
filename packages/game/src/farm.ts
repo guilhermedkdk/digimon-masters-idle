@@ -1,4 +1,5 @@
 import {
+  BOSS_ABSENCE_MS,
   BOSS_CHANCE,
   BOSS_CYCLE_MS,
   bitsPerEnemy,
@@ -12,6 +13,7 @@ import {
   HUNT_DROPS,
   OFFLINE_QUOTA_MS,
   OFFLINE_REWARD,
+  OUT_OF_COMBAT_MS,
   POTION_MS,
   POTIONS,
   REST_MS,
@@ -78,8 +80,8 @@ function add(counts: Record<string, number>, key: string, amount: number) {
 
 // Whether the map's boss takes this battle: online, after a full cycle of farm time, on a 66%
 // roll of the battle's own seed (HUNT5). Hit or miss, the roll starts a new cycle.
-function bossRolls(farm: Pick<Farm, 'bossClockMs'>, map: MapDef, online: boolean): boolean {
-  return Boolean(map.boss?.length) && online && farm.bossClockMs >= BOSS_CYCLE_MS
+function bossRolls(clockMs: number, map: MapDef, online: boolean): boolean {
+  return Boolean(map.boss?.length) && online && clockMs >= BOSS_CYCLE_MS
 }
 
 function bossShowsUp(index: number, seed: string): boolean {
@@ -216,7 +218,9 @@ export function nextFarmBattle(input: { farm: Farm; world: World; seed: string }
     world: input.world,
     map,
     farm: input.farm,
-    boss: bossRolls(input.farm, map, true) && bossShowsUp(input.farm.battleIndex, input.seed),
+    boss:
+      bossRolls(input.farm.bossClocks[map.id] ?? 0, map, true) &&
+      bossShowsUp(input.farm.battleIndex, input.seed),
     hatched: hatchedBy(input.farm, input.farm.nextBattleAt),
     passive: input.world.tamers[input.farm.tamer.id]?.passive,
     seed: input.seed,
@@ -230,6 +234,21 @@ export function nextFarmBattle(input: { farm: Farm; world: World; seed: string }
     enemies: battle.enemies,
     log: battle.log,
   }
+}
+
+/**
+ * The boss clocks left at `now`: more than a minute without a request, or ten minutes out of combat,
+ * resets them (HUNT6). Resetting every map's clock, not only the one left, is the reading the design
+ * leaves to ratify (DEV-25).
+ */
+export function bossClocksAfterAbsence(
+  farm: Pick<Farm, 'bossClocks' | 'lastSeenAt' | 'status' | 'leftAt'>,
+  now: number,
+): Record<string, number> {
+  const offline = now - farm.lastSeenAt > BOSS_ABSENCE_MS
+  const outOfCombat =
+    farm.status === 'stopped' && farm.leftAt !== null && now - farm.leftAt > OUT_OF_COMBAT_MS
+  return offline || outOfCombat ? {} : farm.bossClocks
 }
 
 /**
@@ -257,10 +276,13 @@ export function settleFarm(input: {
   let account = { ...input.farm.account }
   let stock = input.farm.potion.stock
   let offline = { ...input.farm.offline }
-  let { nextBattleAt, battleIndex, bossClockMs, status } = input.farm
-  // Farm time older than the lookback is lost, offline by then, so the boss clock starts over.
+  let { nextBattleAt, battleIndex, status, leftAt } = input.farm
+  let clocks = { ...input.farm.bossClocks }
+  let bossClockMs = clocks[map.id] ?? 0
+  // Farm time older than the lookback is lost, offline by then, so the boss clocks start over.
   const oldest = input.now - SETTLEMENT_LOOKBACK_MS
   if (status === 'farming' && nextBattleAt < oldest) {
+    clocks = {}
     bossClockMs = 0
     nextBattleAt = oldest
   }
@@ -293,9 +315,10 @@ export function settleFarm(input: {
     report.offlineMs += until - from
   }
 
-  const backToHub = () => {
+  // Leaving combat pauses the map's clock; only a long absence resets it (HUNT6).
+  const backToHub = (at: number) => {
     status = 'stopped'
-    bossClockMs = 0
+    leftAt = at
     for (const member of team) member.hp = fullHp(world, member)
   }
   const dropChip = (random: Random) => {
@@ -306,7 +329,8 @@ export function settleFarm(input: {
   while (status === 'farming' && nextBattleAt < input.now) {
     const online = nextBattleAt < input.farm.onlineUntil
     if (!online) {
-      // Time away resets the cycle even when the spent quota leaves no battle to fight (HUNT6).
+      // Time away resets the cycles even when the spent quota leaves no battle to fight (HUNT6).
+      clocks = {}
       bossClockMs = 0
       const day = serverDay(nextBattleAt)
       if (day !== offline.day) offline = { day, usedMs: 0 }
@@ -316,7 +340,7 @@ export function settleFarm(input: {
         continue
       }
     }
-    const rolls = bossRolls({ bossClockMs }, map, online)
+    const rolls = bossRolls(bossClockMs, map, online)
     const battle = farmBattle({
       world,
       map,
@@ -328,7 +352,7 @@ export function settleFarm(input: {
       index: battleIndex,
     })
     if (!battle) {
-      backToHub()
+      backToHub(nextBattleAt)
       break
     }
     const { fighters, random, log } = battle
@@ -342,7 +366,9 @@ export function settleFarm(input: {
     if (log.outcome === 'defeat') {
       spendOffline(online, nextBattleAt, endsAt)
       report.defeated = true
-      backToHub()
+      // The boss encounter happened, so its cycle starts over even in defeat (HUNT5).
+      if (rolls) bossClockMs = 0
+      backToHub(endsAt)
       break
     }
 
@@ -386,6 +412,11 @@ export function settleFarm(input: {
       else report.victories += 1
     }
 
+    // A member that fell in a battle its team survived is back with full HP for the next one; only
+    // the fall of the whole team ends the farm. The responsible's decision of 2026-12-05 overrides
+    // the approved B5 until game design revises it (DEV-28).
+    for (const member of team) if (member.hp <= 0) member.hp = fullHp(world, member)
+
     // Between battles, every member under the threshold drinks one potion each turn, until it is
     // over the threshold or the stock runs out; the rest lasts as long as the longest sequence.
     let turns = 0
@@ -412,9 +443,17 @@ export function settleFarm(input: {
     // A roll starts a new cycle, the boss fight does not count and offline time resets the clock
     // (HUNT5, HUNT6).
     if (rolls || !online) bossClockMs = 0
+    if (!online) clocks = {}
     if (online && battle.mode === 'farm' && map.boss?.length) bossClockMs += restEnds - nextBattleAt
     nextBattleAt = restEnds
   }
+
+  if (bossClockMs > 0) clocks[map.id] = bossClockMs
+  else delete clocks[map.id]
+  clocks = bossClocksAfterAbsence(
+    { bossClocks: clocks, lastSeenAt: input.farm.lastSeenAt, status, leftAt },
+    input.now,
+  )
 
   return {
     ...report,
@@ -428,7 +467,8 @@ export function settleFarm(input: {
       lastSettledAt: input.now,
       nextBattleAt,
       battleIndex,
-      bossClockMs,
+      bossClocks: clocks,
+      leftAt,
       status,
     },
   }
