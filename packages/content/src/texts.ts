@@ -302,7 +302,8 @@ const ui = {
     basicLine: 'A cada {seconds}, {percent}% do ATK no primeiro inimigo vivo e {energy} de energia',
     skill: 'Skill',
     skillUnnamed: 'Skill sem nome',
-    skillHint: 'Só nas batalhas de chefe, quando a barra de energia enche.',
+    skillHint:
+      'Só nas batalhas de chefe, quando a barra de energia enche. Números no SKI natural, sem Tamer nem buffs.',
     skillTiming: 'Leva {execution}; o efeito sai em {application}',
     effects: {
       damage: 'Dano de {percent}% do SKI {target}',

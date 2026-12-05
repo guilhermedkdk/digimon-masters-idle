@@ -38,7 +38,7 @@ function magnitude(value: Magnitude, executor: Executor) {
     : { intensity: value.intensity, durationMs: eln(value.durationMs, executor) }
 }
 
-/** Each effect of the skill in one line, with the numbers this Digimon reaches today. */
+/** Each effect of the skill in one line, at the executor's SKI; Tamer and battle modifiers stay out. */
 export function describeEffects(sheet: Sheet, executor: Executor): string[] {
   const { effects, targets, properties } = texts.ui.sheet
   return sheet.skill.effects.map((effect: Effect) => {
