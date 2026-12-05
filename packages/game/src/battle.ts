@@ -238,10 +238,15 @@ export function simulateBattle(input: {
     return best ? [best] : []
   }
 
+  // The first enemy a landing skill chose; its later effects stay on it, and miss once it falls
+  // (D57, D61).
+  let pinnedFirst: Fighter[] | null = null
+
   function enemyTargets(source: Fighter, target: EnemyTarget): Fighter[] {
     const living = opponentsOf(source).fighters.filter(isAlive)
     switch (target) {
       case 'firstEnemy':
+        if (pinnedFirst) return pinnedFirst.filter(isAlive)
         return living.slice(0, 1)
       case 'allEnemies':
         return living
@@ -504,9 +509,10 @@ export function simulateBattle(input: {
       execution.applied = true
       // Effects land in order: the sheets list damage before support, which still lands after
       // the last enemy falls (GDD 12.43, convention to ratify).
-      for (const effect of execution.fighter.sheet.skill.effects) {
-        applyEffect(execution.fighter, effect)
-      }
+      const source = execution.fighter
+      pinnedFirst = opponentsOf(source).fighters.filter(isAlive).slice(0, 1)
+      for (const effect of source.sheet.skill.effects) applyEffect(source, effect)
+      pinnedFirst = null
     }
     if (side.current === execution && execution.endsAt === now) startNextSkill(side)
   }

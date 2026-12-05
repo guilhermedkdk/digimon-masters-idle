@@ -155,7 +155,7 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Hidden Power (GDD 12.28): heals 60% SKI on the ally with the lowest share of HP.
+  // Hidden Power (GDD 12.28, D62): heals 90% SKI on the ally with the lowest share of HP.
   patamon: species({
     line: 'patamon',
     stage: 'rookie',
@@ -165,7 +165,7 @@ const speciesList = {
     skill: skill(1300, 900, { kind: 'heal', target: 'lowestHpAlly', coefficient: 0.9 }),
     state: 'approved',
   }),
-  // Sacred Protection (GDD 12.28): a shield of 70% SKI on the first ally for 5 s.
+  // Sacred Protection (GDD 12.28, D62): a shield of 105% SKI on the first ally for 5 s.
   salamon: species({
     line: 'salamon',
     stage: 'rookie',
@@ -262,7 +262,8 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Heaven's Knuckle (D47): 100% SKI on the first enemy, then 35% SKI of healing on every ally.
+  // Heaven's Knuckle (D47, D62): 100% SKI on the first enemy, then 52.5% SKI of healing on every
+  // ally.
   angemon: species({
     line: 'patamon',
     stage: 'champion',
@@ -277,7 +278,8 @@ const speciesList = {
     ),
     state: 'approved',
   }),
-  // Lightning Paw (D47): 120% SKI on the first enemy, then a shield of 35% SKI on every ally.
+  // Lightning Paw (D47, D62): 120% SKI on the first enemy, then a shield of 52.5% SKI on every
+  // ally.
   gatomon: species({
     line: 'salamon',
     stage: 'champion',
@@ -737,8 +739,9 @@ const starterGroups: StarterGroup[] = [
 /** The Ilha File: the MVP world the rules read. */
 export const world: World = {
   species: speciesList,
-  // Levels and chips from the data, provisional. Paildramon comes only from the Jogress of
-  // ExVeemon and Stingmon (GDD 12.44; docs/DECISIONS.md).
+  // Levels 20 and 75 for 20 and 90 chips (E11, ECO21, ECO22); the edges of the species outside the
+  // approved cast stay provisional (DEV-09). Paildramon comes only from the Jogress of ExVeemon and
+  // Stingmon (GDD 12.44; docs/DECISIONS.md).
   evolutions: [
     { from: 'agumon', to: 'greymon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'greymon', to: 'metalgreymon', level: 75, chip: 'evolution', chipCost: 90 },
