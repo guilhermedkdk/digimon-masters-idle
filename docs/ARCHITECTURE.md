@@ -96,6 +96,8 @@ TypeScript, com o estado de cada número (aprovado, candidato ou provisório) ao
 - um sprite de Tamer por Tamer, de frente;
 - os ícones pintados da interface, de `assets/icones/`, em WebP de 96 px em `apps/web/public/icons/`,
   pelo mapa `iconArt` de `packages/content/src/art.ts`;
+- a logo, de `assets/marca/logo.png`, aparada e em WebP de 640 px em `apps/web/public/brand/logo.webp`;
+  a key art em `apps/web/public/brand/` foi convertida à mão e fica como está;
 - o manifesto em `packages/content/src/sprites.json` (quadros, tamanho, fps, âncora e memória), lido
   pelo `content` como `sprites`. Ele é gerado: fica fora do Biome e nunca é editado à mão.
 

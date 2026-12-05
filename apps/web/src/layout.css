@@ -109,7 +109,6 @@
 
 .create-logo,
 .game-logo {
-  border-radius: 10px;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
 }
 
