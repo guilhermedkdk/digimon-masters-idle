@@ -1,5 +1,15 @@
 # Decisões e aprendizados
 
+### 2026-12-05 — O custo de tokens vem do contexto acumulado, não das revisões
+
+**Armadilha:** atribuir o consumo às revisões repetidas. De 1º a 5/12, uma conversa só fez 1.948
+chamadas com ~357 mil tokens de contexto em média (pico de 965 mil); os subagentes somaram 3,5% do
+total. Cada leitura volta a custar em toda chamada seguinte, e ler o GDD e as fórmulas inteiros
+(~130 mil tokens, 85% registro) numa conversa já cheia multiplica isso.
+**Regra:** uma tarefa por conversa; a conferência de game design lê o diff do PR, e o inventário roda
+num subagente que devolve só a tabela. A separação entre regra vigente e histórico está no DEV-28.
+**Onde:** `.claude/skills/game-design-intake/SKILL.md`; `docs/GAME-DESIGN-FEEDBACK.md`.
+
 ### 2026-12-04 — A primeira eclosão é um instante, não um flag
 
 **Armadilha:** guardar "já chocou" como booleano. O acerto simula batalhas de antes e de depois da

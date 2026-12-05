@@ -387,6 +387,35 @@ Cada item segue este formato:
   arredondamento do JavaScript; a confirmação só aparece do +5 em diante.
 - **Pergunta:** confirmar ou trocar cada um.
 
+### DEV-28 · O GDD e as fórmulas viraram registro, e ler a regra vigente custa caro
+
+- **Origem:** PR `docs/game-design-token-economy`, 2026-12-05.
+- **O que acontece:** na 0.47, o GDD tem 272 KB e as fórmulas 181 KB, e quase tudo é registro. A
+  seção 12 do GDD (12.1 a 12.54) ocupa 86% do arquivo, e a 3.1 das fórmulas (3.1 a 3.38), 85%. Uma
+  subseção nova substitui partes das antigas, então o estado atual de um id só aparece lendo o
+  registro até o fim. O arquivo cresce a cada revisão (a 0.1 tinha 15 KB), e as duas frentes pagam:
+  o agente do game design relê tudo para escrever a revisão seguinte, e o do desenvolvimento relê tudo
+  para conferir. De 1º a 5/12, esses dois documentos foram a maior fonte de texto lido nas
+  conferências, e o custo em tokens atrasou o desenvolvimento.
+- **O que o GDD diz:** seção 1 (estados) e seção 14 (histórico). O formato vem do passo 3 da skill
+  `game-design-revision`, que põe "o que mudou, por quê" de cada decisão dentro do documento.
+- **O que o jogo faz hoje:** nada muda no jogo; é custo de processo. Do lado do desenvolvimento, a
+  conferência passou a ler só o diff do PR (skill `game-design-intake`).
+- **Pergunta:** o game design aceita separar a regra vigente do histórico, numa revisão só de formato
+  feita pela própria frente?
+- **Sugestão do desenvolvimento:**
+  - Os dois vigentes dizem só o estado atual, por tema (combate, atributos, evolução, economia…), com
+    o id em negrito no começo de cada regra e o estado ao lado. Um `grep` pelo id leva à regra.
+  - O substituído sai do vigente; ele já fica na cópia de `archive/` e no git.
+  - "O que mudou e por quê" vai para o corpo do PR, que o modelo `game-design.md` já pede (uma linha
+    por decisão), e para o commit. A seção 14 fica com uma linha por revisão. O porquê de uma regra
+    vigente, quando ajuda a mantê-la, cabe numa linha ao lado dela.
+  - Cada vigente se lê de uma vez: uma meta como 60 KB, que o game design ajusta.
+  - A revisão de formato não muda regra nenhuma, e o PR traz a lista dos ids com o estado de cada um,
+    para a conferência só confirmar que nenhum mudou.
+  - Com a resposta, o desenvolvimento ajusta o passo 3 da `game-design-revision` no PR que aplica o
+    item, para as duas frentes escreverem e lerem a revisão do mesmo jeito.
+
 ## Encerrados
 
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
