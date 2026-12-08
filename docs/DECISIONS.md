@@ -1,5 +1,21 @@
 # Decisões e aprendizados
 
+### 2026-12-08 — A ficha e o palco depois das fichas da 0.51
+
+**Armadilha:** as skills da 0.51 (Silphymon, Meteormon, Lillymon) e as evoluções da Dracomon passavam
+o orçamento da ficha em 1440 × 900 por 16 a 61 px. Mexer só na proporção entre básico e skill troca
+uma ficha que estoura por outra: cada largura faz um texto diferente quebrar linha.
+**Regra:** a dica geral das skills aparece uma vez, na linha de Editar e Trocar; os traços da espécie
+(limite na equipe, Vínculo Dracônico) ficam no quadro da skill, que é largo; a coluna dos atributos
+tem 230 px, a skill 2 partes contra 1 do básico, e o título longo de evolução cai para 13 px. Na
+coluna da carta, de 160 px, um texto de traço vira cinco linhas e estoura por baixo.
+**Regra:** a arte parada mais larga que 220 px (MegaSeadramon, Groundramon) é desenhada nesse teto, e
+todo corpo desliza para dentro do palco perto da borda (`MAX_ART_WIDE` em `PixiBattle.tsx`). Os
+fundos da Montanha e da Geleira são janelas de `steelBiome` e `iceBiome` em `mapArt`; o palco amplia
+o fundo, então só o centro da janela aparece.
+**Onde:** `apps/web/src/game/screens.tsx`, `layout.css` e `battle/PixiBattle.tsx`;
+`packages/content/src/art.ts`.
+
 ### 2026-12-08 — A batalha sorteia num fluxo próprio da semente do farm
 
 **Armadilha:** dar à batalha o gerador do farm, ou derivar a semente dela no mesmo fluxo dos
@@ -69,7 +85,7 @@ recorte e as porcentagens de `.member-window` e `.member-panel`.
 **Armadilha:** as cores das molduras invertem as antigas (Vaccine é verde, Data é azul), e os tokens
 de afinidade seguiram a arte. O canvas usava esses tokens para cura e escudo; os números ganharam
 cores próprias (`float-heal`, `float-shield`) e não mudaram.
-**Regra:** a ficha da equipe cabe no painel de 1440 × 900 sem rolagem (palco a `22dvh` com painel
+**Regra:** a ficha da equipe cabe no painel de 1440 × 900 sem rolagem (palco a `20dvh` com painel
 aberto, atributos só nas pontas do losango). Conteúdo novo na ficha precisa caber nesse orçamento ou
 ir para outra tela; no celular a ficha rola.
 

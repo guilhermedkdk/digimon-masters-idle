@@ -558,7 +558,7 @@
 /* The panel takes only the height its content needs, so the battle keeps the rest; a tall panel
    stops at the stage's floor and scrolls inside. */
 .game-open .game-center {
-  grid-template-rows: minmax(clamp(150px, 22dvh, 240px), 1fr) minmax(0, auto);
+  grid-template-rows: minmax(clamp(150px, 20dvh, 240px), 1fr) minmax(0, auto);
 }
 
 .game-error {
@@ -1191,7 +1191,15 @@
   color: var(--ink);
 }
 
+.team-tab-hint {
+  flex: 1 1 240px;
+  order: 1;
+  margin: 0;
+  padding-bottom: 6px;
+}
+
 .team-tab-actions {
+  order: 2;
   display: flex;
   gap: 8px;
   margin-left: auto;
@@ -1205,9 +1213,9 @@
   grid-template:
     "side info stats" auto
     "side moves moves" auto
-    "side evolve evolve" auto / 160px minmax(0, 1fr) 260px;
+    "side evolve evolve" auto / 160px minmax(0, 1fr) 230px;
   align-items: start;
-  gap: 10px 18px;
+  gap: 8px 18px;
 }
 
 .sheet-side {
@@ -1407,7 +1415,7 @@
 .sheet-moves {
   grid-area: moves;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 10px;
 }
 
@@ -1508,6 +1516,12 @@
   letter-spacing: 0.03em;
   line-height: 1.05;
   text-transform: uppercase;
+}
+
+/* A long name (Coredramon Azul) keeps one line, so the sheet still fits without scrolling. */
+.evolve-title[data-long="true"] {
+  font-size: 13px;
+  letter-spacing: 0.01em;
 }
 
 .evolve-needs {

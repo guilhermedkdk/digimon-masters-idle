@@ -1,4 +1,4 @@
-import { type IconArt, sprites, texts } from '@dmi/content'
+import { fill, type IconArt, sprites, texts } from '@dmi/content'
 import close from 'pixelarticons/svg/close.svg?url'
 import login from 'pixelarticons/svg/login.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
@@ -129,6 +129,13 @@ const numbers = new Intl.NumberFormat('pt-BR')
 /** A whole number with pt-BR grouping. */
 export function formatNumber(value: number): string {
   return numbers.format(Math.round(value))
+}
+
+/** A map's enemy levels: one number when the map has a single level (DEV-34). */
+export function formatLevels(levels: { min: number; max: number }): string {
+  return levels.min === levels.max
+    ? fill(texts.ui.battle.levelFixed, { level: levels.min })
+    : fill(texts.ui.battle.levels, levels)
 }
 
 const sizes = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })

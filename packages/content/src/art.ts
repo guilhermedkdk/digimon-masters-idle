@@ -85,7 +85,7 @@ export interface MapArt {
 /** The stretch of biome painted behind each map's battles; `pnpm assets` writes /maps/<id>.webp. */
 export const mapArt: Readonly<Record<string, MapArt>> = {
   forest: { biome: 'plantBiome', x: 4400, y: 3600 },
-  mountain: { biome: 'steelBiome', x: 6200, y: 4900 },
+  mountain: { biome: 'steelBiome', x: 2400, y: 5150 },
   glacier: { biome: 'iceBiome', x: 3865, y: 4990 },
   cave: { biome: 'caveBiome', x: 1700, y: 5600, brightness: 1.3 },
 }

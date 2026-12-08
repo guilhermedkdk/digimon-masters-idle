@@ -220,6 +220,7 @@ const ui = {
     resume: 'Voltar a farmar',
     otherMap: 'Escolher outro mapa',
     levels: 'Nv. {min}–{max}',
+    levelFixed: 'Nv. {level}',
     boss: 'Chefe',
     victory: 'Vitória',
     defeat: 'Derrota',

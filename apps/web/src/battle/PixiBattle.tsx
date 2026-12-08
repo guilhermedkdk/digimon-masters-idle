@@ -32,6 +32,9 @@ const EFFECTS = 16
 const GLOWS = 16
 // Art pixels the stage's height spans: a rookie of ~80 px stands a little under a quarter of it.
 const STAGE_IN_ART_PX = 357
+// The widest idle art drawn at full size (Seadramon); longer serpents shrink to it so three allies
+// still fit the field.
+const MAX_ART_WIDE = 220
 const FLASH_MS = 160
 // A projectile flies this long before it lands (staging shows strikes 360 ms ahead).
 const FLIGHT_MS = 320
@@ -391,7 +394,8 @@ function drawFrame(app: Application, refs: FrameRefs) {
 
   for (const actor of refs.actors) {
     const staged = frame.fighters.find(({ ref }) => refKey(ref) === actor.key)
-    const { x, y } = spotOf(actor.side, actor.slot)
+    const spot = spotOf(actor.side, actor.slot)
+    const { y } = spot
     actor.root.zIndex = Math.round(y)
     if (!staged) {
       actor.root.visible = false
@@ -399,8 +403,13 @@ function drawFrame(app: Application, refs: FrameRefs) {
       actor.hp.visible = false
       continue
     }
+    const idle = actor.strips.idle?.strip
+    const artWide = idle ? idle.frameWidth / idle.scale : 70
+    const artScale = unit * (actor.size / 100) * Math.min(1, MAX_ART_WIDE / artWide)
+    // A wide body near the edge slides in so none of it leaves the stage.
+    const half = (artWide * artScale) / 2
+    const x = half * 2 < width ? Math.min(Math.max(spot.x, half), width - half) : width / 2
     actor.root.position.set(x, y)
-    const artScale = unit * (actor.size / 100)
     const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
     const shown = frameOf(actor, staged.pose, staged.poseStartedAt, staged.poseEndsAt, battleTime)
     if (shown) {
@@ -419,9 +428,8 @@ function drawFrame(app: Application, refs: FrameRefs) {
         ? 0.75 * (1 - staged.hurtAge / FLASH_MS) * presence
         : 0
 
-    const idle = actor.strips.idle?.strip
     const idleTall = (idle ? idle.anchor.y / idle.scale : 70) * artScale
-    const idleWide = (idle ? idle.frameWidth / idle.scale : 70) * artScale
+    const idleWide = artWide * artScale
     if (shown) ground(actor, shown, artScale, idleTall, presence)
 
     if (deleting >= 0 && deleting < DELETE_MS) {

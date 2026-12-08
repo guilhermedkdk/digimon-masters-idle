@@ -320,9 +320,7 @@ test('the sheet of a 0.51 form reads its new rules and its place in the team', a
   expect(within(skill).getByRole('listitem').textContent).toContain(
     fill(texts.ui.sheet.clauses.withAlly, { species: 'Dracomon', percent: '30' }),
   )
-  expect(screen.getByRole('region', { name: texts.ui.sheet.basic }).textContent).toContain(
-    fill(texts.ui.sheet.teamLimit, { limit: '2' }),
-  )
+  expect(skill.textContent).toContain(fill(texts.ui.sheet.teamLimit, { limit: '2' }))
 })
 
 test('the maps screen lists the mountain and the glacier with their bosses', async () => {
@@ -337,6 +335,9 @@ test('the maps screen lists the mountain and the glacier with their bosses', asy
     document.querySelector(`[data-map="${map}"] .map-boss`)?.textContent ?? ''
   expect(boss('mountain')).toBe(fill(texts.ui.mapsScreen.boss, { species: '2× Dracomon' }))
   expect(boss('glacier')).toBe(fill(texts.ui.mapsScreen.boss, { species: 'Icemon + Garurumon' }))
+  // A map with one enemy level shows just that level (DEV-34).
+  expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain('Nv. 25')
+  expect(document.querySelector('[data-map="glacier"]')?.textContent).not.toContain('25–25')
 })
 
 test('chips, energy and protections show on the items screen once the account has any', async () => {

@@ -17,7 +17,16 @@ import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useId, useState } from 'react'
 import type { Api } from '../api'
 import type { Session } from '../battle/scene'
-import { ArtIcon, Confirm, formatNumber, formatSize, Icon, Portrait, TamerPortrait } from '../ui'
+import {
+  ArtIcon,
+  Confirm,
+  formatLevels,
+  formatNumber,
+  formatSize,
+  Icon,
+  Portrait,
+  TamerPortrait,
+} from '../ui'
 import { AdminScreen } from './admin'
 import type { Run } from './Game'
 import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
@@ -141,6 +150,7 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
             </span>
           </button>
         ))}
+        <p className="team-tab-hint muted small">{texts.ui.sheet.skillHint}</p>
         <span className="team-tab-actions">
           <button className="button button-small" type="button" onClick={() => onOpen('order')}>
             <ArtIcon name="edit" size={22} />
@@ -152,7 +162,7 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
           </button>
         </span>
       </div>
-      {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
+      {digimon ? <DigimonSheet {...props} digimon={digimon} skillHint={false} /> : null}
     </div>
   )
 }
@@ -456,7 +466,15 @@ function StatDiamond({
   )
 }
 
-function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon: DigimonView }) {
+// The team screen shows the skill hint once above its tabs, so long skills keep the sheet unscrolled.
+function DigimonSheet({
+  digimon,
+  state,
+  api,
+  act,
+  run,
+  skillHint = true,
+}: ScreenProps & { digimon: DigimonView; skillHint?: boolean }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [removed, setRemoved] = useState<string[]>([])
   const species = world.species[digimon.species]
@@ -553,11 +571,6 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
         <section className="sheet-move" aria-label={texts.ui.sheet.basic}>
           <h4 className="subhead">{texts.ui.sheet.basic}</h4>
           <p>{describeBasic(species)}</p>
-          {describeTraits(species).map((line) => (
-            <p key={line} className="muted small">
-              {line}
-            </p>
-          ))}
         </section>
         <section className="sheet-move" aria-label={texts.ui.sheet.skill}>
           <h4 className="subhead">
@@ -571,8 +584,13 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
               <li key={line}>{line}</li>
             ))}
           </ul>
+          {describeTraits(species).map((line) => (
+            <p key={line} className="small">
+              {line}
+            </p>
+          ))}
           <p className="muted small">
-            {describeTiming(species)}. {texts.ui.sheet.skillHint}
+            {describeTiming(species)}.{skillHint ? ` ${texts.ui.sheet.skillHint}` : ''}
           </p>
         </section>
       </div>
@@ -582,6 +600,9 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
             const have = state.inventory.chips[evolution.chip] ?? 0
             const levelMet = digimon.level >= evolution.level
             const chipsMet = have >= evolution.chipCost
+            const title = fill(texts.ui.collection.evolve, {
+              species: texts.species[evolution.to] ?? evolution.to,
+            })
             return (
               <button
                 key={evolution.to}
@@ -600,10 +621,8 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
                   <Portrait species={evolution.to} height={40} animate={levelMet && chipsMet} />
                 </span>
                 <span className="evolve-body">
-                  <span className="evolve-title">
-                    {fill(texts.ui.collection.evolve, {
-                      species: texts.species[evolution.to] ?? evolution.to,
-                    })}
+                  <span className="evolve-title" data-long={title.length > 24}>
+                    {title}
                   </span>
                   <span className="evolve-needs">
                     <span className="evolve-need" data-met={levelMet}>
@@ -1249,7 +1268,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
           <li key={map.id} className={open ? '' : 'map-locked'} data-map={map.id}>
             <div className="map-head">
               <h3>{texts.maps[map.id]}</h3>
-              <span className="chip numeric">{fill(texts.ui.battle.levels, map.levels)}</span>
+              <span className="chip numeric">{formatLevels(map.levels)}</span>
               <span className="muted small">
                 {map.reward === 'dna'
                   ? texts.ui.mapsScreen.rewardDna

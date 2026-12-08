@@ -1,4 +1,4 @@
-import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
+import { type IconArt, sprites, texts, world } from '@dmi/content'
 import type { BattleLog } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -11,7 +11,7 @@ import {
   farmScene,
   nextAction,
 } from '../battle/scene'
-import { ArtIcon, Portrait } from '../ui'
+import { ArtIcon, formatLevels, Portrait } from '../ui'
 import {
   ChatPanel,
   IncubatorPanel,
@@ -229,9 +229,7 @@ export function Game(props: {
             <h2 className="stage-map">
               {scene?.mode === 'boss' ? `${texts.ui.battle.boss} · ${mapName}` : mapName}
             </h2>
-            {mapDef ? (
-              <span className="chip numeric">{fill(texts.ui.battle.levels, mapDef.levels)}</span>
-            ) : null}
+            {mapDef ? <span className="chip numeric">{formatLevels(mapDef.levels)}</span> : null}
             <span className="chip">
               {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
             </span>
