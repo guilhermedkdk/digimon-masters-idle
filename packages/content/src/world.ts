@@ -12,9 +12,9 @@ import type {
   World,
 } from '@dmi/game'
 
-// The MVP world: the Ilha File. Approved sheets come from the game design (Rookie in GDD 12.41,
-// Champion in 12.43, Ultimate in 12.44); provisional ones derive from assets/shared/especies.json
-// until the game design writes them (docs/SPEC.md, Lacunas; GAME-DESIGN-FEEDBACK DEV-09).
+// The MVP world: the Ilha File, with the 64 forms of GDD 0.51 (20 Rookie, 22 Champion, 22
+// Ultimate). Every sheet comes from the game design; the starter lines from 12.41 to 12.44, the
+// three farm maps from 12.52 on.
 
 interface Points {
   vit: number
@@ -32,8 +32,10 @@ function species(input: {
   // F, the form factor: 1.5 for a Jogress (J1), 1 when omitted.
   form?: number
   // Energy in tenths of a point: the game design's 10 is 100 here.
-  basic?: { intervalMs: number; energy: number }
-  skill?: Skill
+  basic: { intervalMs: number; energy: number }
+  skill: Skill
+  bond?: SpeciesDef['bond']
+  teamLimit?: number
   state: DesignState
 }): SpeciesDef {
   const { vit, atk, ski, def } = input.points
@@ -44,12 +46,23 @@ function species(input: {
     affinity: input.affinity,
     distribution: { vit: vit / total, atk: atk / total, ski: ski / total, def: def / total },
     ...(input.form === undefined ? {} : { form: input.form }),
-    basic: { coefficient: 1, ...(input.basic ?? { intervalMs: 2000, energy: 100 }) },
-    skill:
-      input.skill ?? skill(1200, 800, { kind: 'damage', target: 'firstEnemy', coefficient: 2 }),
+    basic: { coefficient: 1, ...input.basic },
+    skill: input.skill,
+    ...(input.bond === undefined ? {} : { bond: input.bond }),
+    ...(input.teamLimit === undefined ? {} : { teamLimit: input.teamLimit }),
     state: input.state,
   }
 }
+
+// H27: the Draconic Bond, between the two forms of a pair only.
+const draconicBond = (partner: string) => ({ partner, basicDamageTaken: 0.85 })
+
+// A fixed buff or debuff whose duration scales with SKI.
+const byDuration = (intensity: number, reference: number, k0: number, minimum?: number) => ({
+  scales: 'duration' as const,
+  intensity,
+  durationMs: { reference, k0, ...(minimum === undefined ? {} : { minimum }) },
+})
 
 const skill = (executionMs: number, applicationMs: number, ...effects: [Effect, ...Effect[]]) => ({
   executionMs,
@@ -435,53 +448,6 @@ const speciesList = {
     state: 'approved',
   }),
 
-  // Provisional species outside the approved cast, from the data (DEV-09).
-
-  veedramon: species({
-    line: 'veemon',
-    stage: 'champion',
-    affinity: 'vaccine',
-    points: points(46, 56, 51, 47),
-    state: 'provisional',
-  }),
-  blackgatomon: species({
-    line: 'salamon',
-    stage: 'champion',
-    affinity: 'virus',
-    points: points(48, 60, 48, 44),
-    state: 'provisional',
-  }),
-  aeroveedramon: species({
-    line: 'veemon',
-    stage: 'ultimate',
-    affinity: 'vaccine',
-    points: points(42, 62, 49, 47),
-    state: 'provisional',
-  }),
-  jewelbeemon: species({
-    line: 'wormmon',
-    stage: 'ultimate',
-    affinity: 'vaccine',
-    points: points(45, 62, 39, 54),
-    state: 'provisional',
-  }),
-  ladydevimon: species({
-    line: 'salamon',
-    stage: 'ultimate',
-    affinity: 'virus',
-    points: points(45, 52, 60, 43),
-    state: 'provisional',
-  }),
-
-  // Resource map: a rookie outside the approved cast (DEV-09).
-  hawkmon: species({
-    line: 'hawkmon',
-    stage: 'rookie',
-    affinity: 'data',
-    points: points(48, 40, 66, 46),
-    state: 'provisional',
-  }),
-
   // Map 1 of GDD 0.46 (D52 to D56, Impmon by D55.1 to D55.3) and its Champions of 0.47 (D57 to
   // D61). D52 to D54 and D56 are continuity references the design did not ratify one by one.
 
@@ -656,11 +622,601 @@ const speciesList = {
     ),
     state: 'approved',
   }),
+
+  // Ultimate of Map 1 (GDD 12.55, D63 to D67).
+
+  // Horn Buster (D63): 160% SKI on the first enemy and 20 energy off the enemy bar; a survivor
+  // adds half the energy for 5 s at the reference SKI, at least 1 s.
+  megakabuterimon: species({
+    line: 'tentomon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(155, 85, 75, 135),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(
+      1600,
+      1000,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.6 },
+      { kind: 'energyDrain', amount: 200 },
+      {
+        kind: 'debuff',
+        target: 'firstEnemy',
+        property: 'energyGain',
+        magnitude: byDuration(0.5, 5000, 75, 1000),
+      },
+    ),
+    state: 'approved',
+  }),
+  // Temptation (D64): 8% of max HP a second, 1.5× against shields, and half the healing received,
+  // half of what it prevents going to Lillymon's most wounded ally; 5 s, at least 1 s.
+  lillymon: species({
+    line: 'palmon',
+    stage: 'ultimate',
+    affinity: 'data',
+    points: points(120, 80, 170, 80),
+    basic: { intervalMs: 1500, energy: 160 },
+    skill: skill(
+      1500,
+      900,
+      {
+        kind: 'dot',
+        target: 'firstEnemy',
+        fractionOfMaxHp: 0.08,
+        tickMs: 1000,
+        durationMs: { reference: 5000, k0: 170, minimum: 1000 },
+        shieldBonus: 1.5,
+      },
+      {
+        kind: 'debuff',
+        target: 'firstEnemy',
+        property: 'healReceived',
+        magnitude: byDuration(0.5, 5000, 170, 1000),
+        appropriation: 0.5,
+      },
+    ),
+    state: 'approved',
+  }),
+  // Thunder Javelin (D65): 300% SKI on the first enemy, ignoring 10% of its DEF.
+  megaseadramon: species({
+    line: 'betamon',
+    stage: 'ultimate',
+    affinity: 'data',
+    points: points(125, 90, 180, 55),
+    basic: { intervalMs: 1900, energy: 220 },
+    skill: skill(1800, 1200, {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 3,
+      penetration: 0.1,
+    }),
+    state: 'approved',
+  }),
+  // Death Cloud (D66): 10% of max HP a second on every enemy for 6 s, and a mark on the last one
+  // that draws Mephistomon's basics.
+  mephistomon: species({
+    line: 'impmon',
+    stage: 'ultimate',
+    affinity: 'virus',
+    points: points(125, 90, 180, 55),
+    basic: { intervalMs: 1600, energy: 180 },
+    skill: skill(
+      1500,
+      1000,
+      {
+        kind: 'dot',
+        target: 'allEnemies',
+        fractionOfMaxHp: 0.1,
+        tickMs: 1000,
+        durationMs: { reference: 6000, k0: 180 },
+      },
+      { kind: 'mark', target: 'lastEnemy' },
+    ),
+    state: 'approved',
+  }),
+  // Love Serenade (D67): ATK −25% on every enemy for 5 s, and their basics on Etemon for 3 s.
+  etemon: species({
+    line: 'goblimon',
+    stage: 'ultimate',
+    affinity: 'virus',
+    points: points(180, 110, 55, 105),
+    basic: { intervalMs: 2000, energy: 120 },
+    skill: skill(
+      1500,
+      900,
+      {
+        kind: 'debuff',
+        target: 'allEnemies',
+        property: 'atk',
+        magnitude: byDuration(0.25, 5000, 55),
+      },
+      { kind: 'taunt', target: 'allEnemies', durationMs: 3000 },
+    ),
+    state: 'approved',
+  }),
+
+  // Map 2, the mountain (GDD 12.56 for D68 to D76, 0.48 and 0.49 for D77 to D82).
+
+  // Stone Guard (D68): its own DEF +30% for 5 s.
+  gotsumon: species({
+    line: 'gotsumon',
+    stage: 'rookie',
+    affinity: 'data',
+    points: points(80, 30, 25, 65),
+    basic: { intervalMs: 2000, energy: 120 },
+    skill: skill(1200, 700, {
+      kind: 'buff',
+      target: 'self',
+      property: 'def',
+      magnitude: byDuration(0.3, 5000, 25),
+    }),
+    state: 'approved',
+  }),
+  // Feather Slash (D69): two hits of 85% SKI on the first enemy.
+  hawkmon: species({
+    line: 'hawkmon',
+    stage: 'rookie',
+    affinity: 'free',
+    points: points(45, 65, 55, 35),
+    basic: { intervalMs: 1400, energy: 120 },
+    skill: skill(1300, 800, { kind: 'damage', target: 'firstEnemy', coefficient: 0.85, hits: 2 }),
+    state: 'approved',
+  }),
+  // Crack Bite (D70): 120% SKI on the first enemy, and a Fragmentation of 10% on a survivor.
+  monodramon: species({
+    line: 'monodramon',
+    stage: 'rookie',
+    affinity: 'vaccine',
+    points: points(55, 70, 40, 35),
+    basic: { intervalMs: 1800, energy: 100 },
+    skill: skill(1400, 900, {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 1.2,
+      fragmentation: { intensity: { reference: 0.1, k0: 40 } },
+    }),
+    state: 'approved',
+  }),
+  // Baby Breath (D71): 180% SKI on the first enemy, 1.3 times that beside another Dracomon; the
+  // only form a team may field twice (H24).
+  dracomon: species({
+    line: 'dracomon',
+    stage: 'rookie',
+    affinity: 'data',
+    points: points(55, 55, 50, 40),
+    basic: { intervalMs: 1700, energy: 120 },
+    skill: skill(1400, 900, {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 1.8,
+      withAlly: { species: 'dracomon', factor: 1.3 },
+    }),
+    teamLimit: 2,
+    state: 'approved',
+  }),
+  // Rock Guard (D72): its own DEF +30% for 5 s, 10 points more with each use, up to 70% (H21).
+  golemon: species({
+    line: 'gotsumon',
+    stage: 'champion',
+    affinity: 'data',
+    points: points(115, 45, 35, 105),
+    basic: { intervalMs: 2000, energy: 120 },
+    skill: skill(1400, 900, {
+      kind: 'buff',
+      target: 'self',
+      property: 'def',
+      magnitude: { ...byDuration(0.3, 5000, 35), perApplication: { step: 0.1, cap: 0.7 } },
+    }),
+    state: 'approved',
+  }),
+  // Blast Rings (D73): four hits of 50% SKI, each on an enemy drawn at random.
+  aquilamon: species({
+    line: 'hawkmon',
+    stage: 'champion',
+    affinity: 'free',
+    points: points(65, 95, 90, 50),
+    basic: { intervalMs: 1500, energy: 120 },
+    skill: skill(1500, 1000, {
+      kind: 'damage',
+      target: 'randomEnemy',
+      coefficient: 0.5,
+      hits: 4,
+    }),
+    state: 'approved',
+  }),
+  // Strike Fang (D74): 160% SKI on the first enemy, and a Fragmentation of 20% on a survivor.
+  strikedramon: species({
+    line: 'monodramon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(85, 105, 55, 55),
+    basic: { intervalMs: 1800, energy: 100 },
+    skill: skill(1500, 900, {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 1.6,
+      fragmentation: { intensity: { reference: 0.2, k0: 55 } },
+    }),
+    state: 'approved',
+  }),
+  // Blue Flare Breath (D75): 180% SKI on the first enemy, and its own basics 25% faster for 5 s.
+  coredramonblue: species({
+    line: 'dracomon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(75, 70, 105, 50),
+    basic: { intervalMs: 1300, energy: 140 },
+    skill: skill(
+      1400,
+      900,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 },
+      {
+        kind: 'buff',
+        target: 'self',
+        property: 'basicRate',
+        magnitude: byDuration(0.25, 5000, 105),
+      },
+    ),
+    bond: draconicBond('coredramongreen'),
+    state: 'approved',
+  }),
+  // Green Flare Breath (D76): 160% SKI on the first enemy, plus up to 160% more as its own HP runs
+  // out (H26).
+  coredramongreen: species({
+    line: 'dracomon',
+    stage: 'champion',
+    affinity: 'virus',
+    points: points(100, 105, 55, 40),
+    basic: { intervalMs: 2000, energy: 110 },
+    skill: skill(1500, 1000, {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 1.6,
+      missingHpBonus: 1.6,
+    }),
+    bond: draconicBond('coredramonblue'),
+    state: 'approved',
+  }),
+  // Crystal Guard (D77): its own DEF +40% and the other allies' +20% for 6 s, growing by 10 and 5
+  // points with each use, up to 80% and 40% (H21).
+  gogmamon: species({
+    line: 'gotsumon',
+    stage: 'ultimate',
+    affinity: 'data',
+    points: points(165, 65, 50, 170),
+    basic: { intervalMs: 2000, energy: 120 },
+    skill: skill(
+      1600,
+      1000,
+      {
+        kind: 'buff',
+        target: 'self',
+        property: 'def',
+        magnitude: { ...byDuration(0.4, 6000, 50), perApplication: { step: 0.1, cap: 0.8 } },
+      },
+      {
+        kind: 'buff',
+        target: 'otherAllies',
+        property: 'def',
+        // "Half the intensity": the step halves along with the start and the cap.
+        magnitude: { ...byDuration(0.2, 6000, 50), perApplication: { step: 0.05, cap: 0.4 } },
+      },
+    ),
+    state: 'approved',
+  }),
+  // Wing Blade (D78): six hits of 40% SKI on enemies drawn at random, 10% stronger on each repeat
+  // on the same enemy (H30).
+  garudamon: species({
+    line: 'hawkmon',
+    stage: 'ultimate',
+    affinity: 'free',
+    points: points(100, 135, 145, 70),
+    basic: { intervalMs: 1500, energy: 120 },
+    skill: skill(1700, 1100, {
+      kind: 'damage',
+      target: 'randomEnemy',
+      coefficient: 0.4,
+      hits: 6,
+      growth: 0.1,
+    }),
+    state: 'approved',
+  }),
+  // Erase Claw (D79): 200% SKI on the first enemy, and a cumulative Fragmentation of 20% on a
+  // survivor, up to 75% (H28).
+  cyberdramon: species({
+    line: 'monodramon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(125, 150, 85, 90),
+    basic: { intervalMs: 1800, energy: 100 },
+    skill: skill(1700, 1100, {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 2,
+      fragmentation: { intensity: { reference: 0.2, k0: 85 }, cumulativeCap: 0.75 },
+    }),
+    state: 'approved',
+  }),
+  // Blaze Sonic Breath (D80): 200% SKI on the first enemy, and its own basics 35% faster for 6 s.
+  wingdramon: species({
+    line: 'dracomon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(110, 100, 165, 75),
+    basic: { intervalMs: 1300, energy: 140 },
+    skill: skill(
+      1600,
+      1000,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 2 },
+      {
+        kind: 'buff',
+        target: 'self',
+        property: 'basicRate',
+        magnitude: byDuration(0.35, 6000, 165),
+      },
+    ),
+    bond: draconicBond('groundramon'),
+    state: 'approved',
+  }),
+  // Scrapless Claw (D81): 200% SKI on the first enemy, plus up to 180% more as its own HP runs out.
+  groundramon: species({
+    line: 'dracomon',
+    stage: 'ultimate',
+    affinity: 'virus',
+    points: points(145, 145, 80, 80),
+    basic: { intervalMs: 2000, energy: 110 },
+    skill: skill(1700, 1100, {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 2,
+      missingHpBonus: 1.8,
+    }),
+    bond: draconicBond('wingdramon'),
+    state: 'approved',
+  }),
+  // Dual Sonic Arrow (D82): six impacts drawn among every living fighter; an enemy takes 55% SKI and
+  // an ally a shield of 25% SKI for 5 s, growing with each repeat (H29 to H31). The Jogress of
+  // Aquilamon and Gatomon, on the line of its first parent as Paildramon (provisional, DEV-32).
+  silphymon: species({
+    line: 'hawkmon',
+    stage: 'ultimate',
+    affinity: 'free',
+    points: points(100, 175, 330, 70),
+    form: 1.5,
+    basic: { intervalMs: 1800, energy: 220 },
+    skill: skill(1500, 900, {
+      kind: 'barrage',
+      hits: 6,
+      damage: { coefficient: 0.55, growth: 0.1 },
+      shield: { coefficient: 0.25, growth: 0.06, durationMs: 5000 },
+    }),
+    state: 'approved',
+  }),
+
+  // Map 3, the glacier (GDD 0.50 for D83 to D85, 0.51 for the Champions and D90 to D93.1).
+
+  // Arctic Guard (D83): its own direct resistance +40% for 5 s (H32).
+  gomamon: species({
+    line: 'gomamon',
+    stage: 'rookie',
+    affinity: 'vaccine',
+    points: points(70, 60, 30, 40),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(1200, 700, {
+      kind: 'buff',
+      target: 'self',
+      property: 'directResistance',
+      magnitude: byDuration(0.4, 5000, 30),
+    }),
+    state: 'approved',
+  }),
+  // Double Backhand (D84): a Bleed of 95% SKI on the first enemy for 8 s (H33).
+  gaomon: species({
+    line: 'gaomon',
+    stage: 'rookie',
+    affinity: 'data',
+    points: points(50, 65, 50, 35),
+    basic: { intervalMs: 1300, energy: 120 },
+    skill: skill(1300, 800, {
+      kind: 'bleed',
+      target: 'firstEnemy',
+      coefficient: 0.95,
+      durationMs: 8000,
+    }),
+    state: 'approved',
+  }),
+  // Black Purge (D85): lifts DEF debuffs from the ally with the fewest HP points that has one;
+  // with none, that ally's DEF +30% for 5 s (H34).
+  gabumonblack: species({
+    line: 'gabumonblack',
+    stage: 'rookie',
+    affinity: 'virus',
+    points: points(55, 60, 40, 45),
+    basic: { intervalMs: 1500, energy: 100 },
+    skill: skill(1200, 700, {
+      kind: 'cleanse',
+      property: 'def',
+      count: 1,
+      otherwise: {
+        kind: 'buff',
+        target: 'lowestAbsoluteHpAlly',
+        property: 'def',
+        magnitude: byDuration(0.3, 5000, 40),
+      },
+    }),
+    state: 'approved',
+  }),
+  // Harpoon Torpedo (IK1): 160% SKI on the first enemy, and its own direct resistance +40% for 5 s.
+  ikkakumon: species({
+    line: 'gomamon',
+    stage: 'champion',
+    affinity: 'vaccine',
+    points: points(105, 85, 50, 60),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(
+      1500,
+      900,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.6 },
+      {
+        kind: 'buff',
+        target: 'self',
+        property: 'directResistance',
+        magnitude: byDuration(0.4, 5000, 50),
+      },
+    ),
+    state: 'approved',
+  }),
+  // Spiral Blow (GG1): 120% SKI on the first enemy, and a Bleed of 95% SKI on a survivor for 8 s.
+  gaogamon: species({
+    line: 'gaomon',
+    stage: 'champion',
+    affinity: 'data',
+    points: points(75, 95, 75, 55),
+    basic: { intervalMs: 1300, energy: 120 },
+    skill: skill(
+      1500,
+      900,
+      { kind: 'damage', target: 'firstEnemy', coefficient: 1.2 },
+      { kind: 'bleed', target: 'firstEnemy', coefficient: 0.95, durationMs: 8000 },
+    ),
+    state: 'approved',
+  }),
+  // Black Purge (GB-C1): lifts DEF debuffs from up to two allies, fewest HP points first; with none,
+  // the first ally's DEF +30% for 5 s.
+  garurumonblack: species({
+    line: 'gabumonblack',
+    stage: 'champion',
+    affinity: 'virus',
+    points: points(85, 90, 60, 65),
+    basic: { intervalMs: 1400, energy: 100 },
+    skill: skill(1300, 800, {
+      kind: 'cleanse',
+      property: 'def',
+      count: 2,
+      otherwise: {
+        kind: 'buff',
+        target: 'firstAlly',
+        property: 'def',
+        magnitude: byDuration(0.3, 5000, 60),
+      },
+    }),
+    state: 'approved',
+  }),
+  // Glacial Strike (IC1): 160% SKI on the enemy with the most frequent basics, and a survivor's
+  // basics 35% slower for 5 s.
+  icemon: species({
+    line: 'gotsumon',
+    stage: 'champion',
+    affinity: 'data',
+    points: points(110, 55, 55, 80),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(
+      1500,
+      900,
+      { kind: 'damage', target: 'fastestEnemy', coefficient: 1.6 },
+      {
+        kind: 'debuff',
+        target: 'fastestEnemy',
+        property: 'basicRate',
+        magnitude: byDuration(0.35, 5000, 55),
+      },
+    ),
+    state: 'approved',
+  }),
+  // Vulcan's Hammer (D90): 160% SKI on the first enemy plus the Retaliation it stored, and its own
+  // direct resistance +40% for 6 s (H35).
+  zudomon: species({
+    line: 'gomamon',
+    stage: 'ultimate',
+    affinity: 'vaccine',
+    points: points(155, 125, 80, 90),
+    basic: { intervalMs: 1800, energy: 120 },
+    skill: skill(
+      1700,
+      1100,
+      {
+        kind: 'damage',
+        target: 'firstEnemy',
+        coefficient: 1.6,
+        retaliation: { share: 0.5, cap: 1.5 },
+      },
+      {
+        kind: 'buff',
+        target: 'self',
+        property: 'directResistance',
+        magnitude: byDuration(0.4, 6000, 80),
+      },
+    ),
+    state: 'approved',
+  }),
+  // Winning Knuckle (D91): 125% SKI on the enemy with the most frequent basics, and a Bleed of 100%
+  // SKI on a survivor for 8 s.
+  machgaogamon: species({
+    line: 'gaomon',
+    stage: 'ultimate',
+    affinity: 'data',
+    points: points(110, 140, 120, 80),
+    basic: { intervalMs: 1300, energy: 120 },
+    skill: skill(
+      1600,
+      1000,
+      { kind: 'damage', target: 'fastestEnemy', coefficient: 1.25 },
+      { kind: 'bleed', target: 'fastestEnemy', coefficient: 1, durationMs: 8000 },
+    ),
+    state: 'approved',
+  }),
+  // Black Purge (D92): lifts DEF debuffs from every ally; with none, every ally ignores new ones for
+  // 5 s (H36).
+  weregarurumonblack: species({
+    line: 'gabumonblack',
+    stage: 'ultimate',
+    affinity: 'virus',
+    points: points(130, 155, 75, 90),
+    basic: { intervalMs: 1400, energy: 100 },
+    skill: skill(1500, 900, {
+      kind: 'cleanse',
+      property: 'def',
+      count: 'all',
+      otherwise: {
+        kind: 'immunity',
+        target: 'allAllies',
+        property: 'def',
+        durationMs: { reference: 5000, k0: 75 },
+      },
+    }),
+    state: 'approved',
+  }),
+  // Orbital Resonance (D93, D93.1): its own basics three times as fast for 8 s, worth 6 energy
+  // meanwhile, and the other allies' 20% faster.
+  meteormon: species({
+    line: 'gotsumon',
+    stage: 'ultimate',
+    affinity: 'data',
+    points: points(120, 185, 70, 75),
+    basic: { intervalMs: 3000, energy: 180 },
+    skill: skill(
+      1500,
+      900,
+      {
+        kind: 'buff',
+        target: 'self',
+        property: 'basicRate',
+        magnitude: byDuration(2, 8000, 70),
+        energyPerBasic: 60,
+      },
+      {
+        kind: 'buff',
+        target: 'otherAllies',
+        property: 'basicRate',
+        magnitude: byDuration(0.2, 8000, 70),
+      },
+    ),
+    state: 'approved',
+  }),
 } satisfies Record<string, SpeciesDef>
 
-// Map 1 follows GDD 0.46 (PVE3, PVE6, PVE13, PVE14). Maps 2 and 3 are provisional (DEV-23): they
-// take the eight starter lines, so each has a source of DNA, with a Champion boss at the lowest
-// level of the map.
+// Map 1 follows GDD 0.46 (PVE3, PVE6, PVE13, PVE14), Map 2 the mountain of 0.48 (PVE18, PVE19) and
+// Map 3 the glacier of 0.51 (PVE21, PVE22). Every boss fight starts with both bars at 60 (B6, in
+// the engine). The starter lines have no farm map of their own (DEV-23).
 const maps: MapDef[] = [
   {
     id: 'forest',
@@ -673,37 +1229,50 @@ const maps: MapDef[] = [
       { species: 'goblimon', level: 5, size: 100 },
       { species: 'impmon', level: 5, size: 100 },
     ],
-    bossSetup: { energy: 600, skillOrder: [2, 1] },
+    bossSetup: { skillOrder: [2, 1] },
     unlock: { afterBossOf: null, tamerLevel: 1 },
   },
   {
-    id: 'wind',
-    enemies: ['agumon', 'gabumon', 'veemon', 'wormmon'],
-    levels: { min: 6, max: 15 },
+    id: 'mountain',
+    enemies: ['gotsumon', 'hawkmon', 'monodramon'],
+    // Provisional (DEV-34): the reference level of PVE20 as a fixed level.
+    levels: { min: 15, max: 15 },
     reward: 'dna',
     stage: 'rookie',
-    boss: [{ species: 'greymon', level: 6, size: 100 }],
+    // Provisional (DEV-30): level, size, formation and order of the two Dracomon.
+    boss: [
+      { species: 'dracomon', level: 15, size: 100 },
+      { species: 'dracomon', level: 15, size: 100 },
+    ],
+    bossSetup: { skillOrder: [1, 2] },
     unlock: { afterBossOf: 'forest', tamerLevel: 10 },
   },
   {
-    id: 'earth',
-    enemies: ['patamon', 'salamon', 'guilmon', 'terriermon'],
-    levels: { min: 16, max: 30 },
+    id: 'glacier',
+    enemies: ['gomamon', 'gaomon', 'gabumonblack'],
+    // Provisional (DEV-34): as on Map 2.
+    levels: { min: 25, max: 25 },
     reward: 'dna',
     stage: 'rookie',
-    boss: [{ species: 'growlmon', level: 16, size: 100 }],
-    unlock: { afterBossOf: 'wind', tamerLevel: 25 },
+    // PVE22.1 and PVE22.2: Icemon in front, the conventional Garurumon behind, Fox Fire first.
+    boss: [
+      { species: 'icemon', level: 25, size: 120 },
+      { species: 'garurumon', level: 25, size: 120 },
+    ],
+    bossSetup: { skillOrder: [2, 1] },
+    unlock: { afterBossOf: 'mountain', tamerLevel: 25 },
   },
   {
     id: 'cave',
+    // Provisional: the Hunt's enemies wait for the game design's PvE front.
     enemies: ['palmon', 'hawkmon', 'tentomon'],
     levels: { min: 10, max: 20 },
     reward: 'items',
     stage: 'rookie',
-    // GDD 12.48: the Rookie challenge Hunt, two Champions at the next evolution's level and 130%.
+    // GDD 12.48 and B5 of the Hunts: two Champions at the next evolution's level and 100%.
     boss: [
-      { species: 'greymon', level: 20, size: 130 },
-      { species: 'garurumon', level: 20, size: 130 },
+      { species: 'greymon', level: 20, size: 100 },
+      { species: 'garurumon', level: 20, size: 100 },
     ],
     unlock: { afterBossOf: 'forest', tamerLevel: 5 },
   },
@@ -739,20 +1308,16 @@ const starterGroups: StarterGroup[] = [
 /** The Ilha File: the MVP world the rules read. */
 export const world: World = {
   species: speciesList,
-  // Levels 20 and 75 for 20 and 90 chips (E11, ECO21, ECO22); the edges of the species outside the
-  // approved cast stay provisional (DEV-09). Paildramon comes only from the Jogress of ExVeemon and
-  // Stingmon (GDD 12.44; docs/DECISIONS.md).
+  // Levels 20 and 75 for 20 and 90 chips (E11, ECO21, ECO22). ExVeemon and Stingmon reach Ultimate
+  // only through Paildramon (GDD 12.44; docs/DECISIONS.md), and Dracomon picks Blue or Green for
+  // good at Champion (PVE19).
   evolutions: [
     { from: 'agumon', to: 'greymon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'greymon', to: 'metalgreymon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'gabumon', to: 'garurumon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'garurumon', to: 'weregarurumon', level: 75, chip: 'evolution', chipCost: 90 },
-    { from: 'veemon', to: 'veedramon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'veemon', to: 'exveemon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'veedramon', to: 'aeroveedramon', level: 75, chip: 'evolution', chipCost: 90 },
-    { from: 'exveemon', to: 'aeroveedramon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'wormmon', to: 'stingmon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'stingmon', to: 'jewelbeemon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'guilmon', to: 'growlmon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'growlmon', to: 'wargrowlmon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'terriermon', to: 'gargomon', level: 20, chip: 'evolution', chipCost: 20 },
@@ -760,21 +1325,56 @@ export const world: World = {
     { from: 'patamon', to: 'angemon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'angemon', to: 'magnaangemon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'salamon', to: 'gatomon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'salamon', to: 'blackgatomon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'gatomon', to: 'angewomon', level: 75, chip: 'evolution', chipCost: 90 },
-    { from: 'blackgatomon', to: 'angewomon', level: 75, chip: 'evolution', chipCost: 90 },
-    { from: 'blackgatomon', to: 'ladydevimon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'tentomon', to: 'kabuterimon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'kabuterimon', to: 'megakabuterimon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'palmon', to: 'togemon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'togemon', to: 'lillymon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'betamon', to: 'seadramon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'seadramon', to: 'megaseadramon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'impmon', to: 'devimon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'devimon', to: 'mephistomon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'goblimon', to: 'ogremon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'ogremon', to: 'etemon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'gotsumon', to: 'golemon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'golemon', to: 'gogmamon', level: 75, chip: 'evolution', chipCost: 90 },
+    // Provisional (DEV-32): Gotsumon's second branch costs as any evolution.
+    { from: 'gotsumon', to: 'icemon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'icemon', to: 'meteormon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'hawkmon', to: 'aquilamon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'aquilamon', to: 'garudamon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'monodramon', to: 'strikedramon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'strikedramon', to: 'cyberdramon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'dracomon', to: 'coredramonblue', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'coredramonblue', to: 'wingdramon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'dracomon', to: 'coredramongreen', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'coredramongreen', to: 'groundramon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'gomamon', to: 'ikkakumon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'ikkakumon', to: 'zudomon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'gaomon', to: 'gaogamon', level: 20, chip: 'evolution', chipCost: 20 },
+    { from: 'gaogamon', to: 'machgaogamon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'gabumonblack', to: 'garurumonblack', level: 20, chip: 'evolution', chipCost: 20 },
+    {
+      from: 'garurumonblack',
+      to: 'weregarurumonblack',
+      level: 75,
+      chip: 'evolution',
+      chipCost: 90,
+    },
   ],
   // J7 and J8: both Champions at level 75, and twice the 90 chips of an Ultimate evolution.
   recipes: [
     {
       parents: ['exveemon', 'stingmon'],
       result: 'paildramon',
+      level: 75,
+      chip: 'evolution',
+      chipCost: 180,
+    },
+    // Provisional (DEV-32): the cost of Paildramon.
+    {
+      parents: ['aquilamon', 'gatomon'],
+      result: 'silphymon',
       level: 75,
       chip: 'evolution',
       chipCost: 180,

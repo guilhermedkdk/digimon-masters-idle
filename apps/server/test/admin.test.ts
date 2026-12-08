@@ -141,7 +141,7 @@ test('marks a boss as beaten, which opens the maps behind it', async () => {
   await admin({ kind: 'tamerLevel', tamer: 'tai', level: 10 })
   const opened = await state({ kind: 'defeatBoss', map: 'forest' })
   expect(opened.bosses).toEqual({ forest: server.now() })
-  expect(opened.maps).toEqual(['forest', 'wind', 'cave'])
+  expect(opened.maps).toEqual(['forest', 'mountain', 'cave'])
 })
 
 test('an absence settles the time away as offline farm, and the daily quota resets', async () => {

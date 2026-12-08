@@ -6,7 +6,7 @@ import { frameAt } from './staging'
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
   if (!sheet) throw new Error(`unknown species ${species}`)
-  return { sheet, level: 1, size: 100, ...(hp === undefined ? {} : { hp }) }
+  return { species, sheet, level: 1, size: 100, ...(hp === undefined ? {} : { hp }) }
 }
 
 // The farm duel of the game tests, at half HP (VIT1 doubled it): Gabumon hits Agumon for 31 at
@@ -243,4 +243,72 @@ test('a hit fully absorbed by a shield does not flinch and leaves no trail', () 
   ])
 
   expect(frameAt({ log, atMs: 1100 }).fighters[0]).toMatchObject({ trailHp: 100, hurtAge: null })
+})
+
+test('a Fragmentation cuts the HP bar to the new max for the rest of the battle', () => {
+  const log = logOf([
+    { kind: 'hit', atMs: 1000, source: ally, target: enemy, cause: 'skill', damage: 10, hp: 90 },
+    { kind: 'fragment', atMs: 1000, source: ally, target: enemy, maxHp: 80, hp: 80 },
+    { kind: 'heal', atMs: 2000, source: enemy, target: enemy, amount: 0, hp: 80 },
+  ])
+  const foe = (atMs: number) => frameAt({ log, atMs }).fighters[1]
+
+  expect(foe(900)).toMatchObject({ hp: 100, maxHp: 100 })
+  expect(foe(1100)).toMatchObject({ hp: 80, maxHp: 80 })
+  expect(foe(2500)).toMatchObject({ hp: 80, maxHp: 80 })
+})
+
+test('a cleanse lifts the debuff mark of its property and leaves the others', () => {
+  const debuff = (atMs: number, property: 'def' | 'atk') =>
+    ({
+      kind: 'modifier',
+      atMs,
+      source: enemy,
+      target: ally,
+      property,
+      direction: 'debuff',
+      intensity: 0.3,
+      untilMs: 5000,
+    }) as const
+  const defOnly = logOf([
+    debuff(500, 'def'),
+    { kind: 'cleanse', atMs: 1000, source: ally, target: ally, property: 'def' },
+    debuff(2000, 'def'),
+  ])
+  const marks = (log: BattleLog, atMs: number) => frameAt({ log, atMs }).fighters[0]?.marks
+
+  expect(marks(defOnly, 900)).toEqual(['debuff'])
+  expect(marks(defOnly, 1100)).toEqual([])
+  expect(marks(defOnly, 2100)).toEqual(['debuff'])
+
+  const both = logOf([
+    debuff(500, 'def'),
+    debuff(500, 'atk'),
+    { kind: 'cleanse', atMs: 1000, source: ally, target: ally, property: 'def' },
+  ])
+  expect(marks(both, 1100)).toEqual(['debuff'])
+})
+
+test('a Bleed, an immunity and a taunt each mark their target while they last', () => {
+  const log = logOf([
+    { kind: 'bleed', atMs: 500, source: ally, target: enemy, untilMs: 3000 },
+    { kind: 'immunity', atMs: 500, source: ally, target: ally, property: 'def', untilMs: 2000 },
+    { kind: 'taunt', atMs: 500, source: ally, target: enemy, untilMs: 4000 },
+    { kind: 'hit', atMs: 1500, source: ally, target: enemy, cause: 'bleed', damage: 12, hp: 88 },
+    { kind: 'defeat', atMs: 3500, fighter: ally },
+  ])
+  const marks = (atMs: number) => frameAt({ log, atMs }).fighters.map((fighter) => fighter.marks)
+
+  expect(marks(1000)).toEqual([['immunity'], ['bleed', 'taunt']])
+  expect(marks(2500)).toEqual([[], ['bleed', 'taunt']])
+  // The taunt ends with the fighter who drew the basics.
+  expect(marks(3600)).toEqual([[], []])
+
+  // A Bleed hit lands like any hit, without the basic's wind-up on its source.
+  const bled = frameAt({ log, atMs: 1600 })
+  expect(bled.fighters[1]).toMatchObject({ hp: 88 })
+  expect(bled.fighters[0]).toMatchObject({ pose: 'idle' })
+  expect(bled.floats).toEqual([
+    { target: enemy, amount: 12, kind: 'damage', age: 100, hit: { source: ally, cause: 'dot' } },
+  ])
 })

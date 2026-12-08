@@ -83,6 +83,15 @@ _Evite_: árvore, cadeia, família (no GDD, família é a da energia)
 Rookie, Champion ou Ultimate.
 _Evite_: nível (é outro), forma, tier
 
+**Gabumon Black** (`gabumonblack`):
+A linha Virus de Gabumon Black, Garurumon Black e WereGarurumon Black, à parte da do Gabumon, com DNA
+e ovo próprios.
+_Evite_: BlackGabumon, Gabumon Negro, Gabumon (Black)
+
+**Coredramon Azul e Coredramon Verde** (`coredramonblue`, `coredramongreen`):
+Os dois Champions do Dracomon, Vaccine e Virus, que levam ao Wingdramon e ao Groundramon.
+_Evite_: Blue Coredramon, Coredramon (Blue), Coredramon (Green)
+
 **Coleção** (`Collection`):
 Todos os Digimon de uma conta.
 _Evite_: inventário, box, roster
@@ -92,8 +101,13 @@ A marca que protege um Digimon ou um ovo de ser descartado.
 _Evite_: fixado, travado
 
 **Equipe** (`Team`):
-Até três Digimon, em slots e em formas diferentes, que lutam e ganham experiência.
+Até três Digimon, em slots, que lutam e ganham experiência. Cada forma entra até o seu limite na
+equipe.
 _Evite_: formação, party, time
+
+**Limite na equipe** (`teamLimit`):
+Quantos Digimon da mesma espécie a equipe leva: um, menos o Dracomon, que vai até dois.
+_Evite_: cota, máximo por time
 
 **Equipe salva** (`Preset`):
 Uma equipe guardada com a ordem de skills, o Tamer e a poção automática, para pôr em jogo de uma vez.
@@ -227,6 +241,14 @@ _Evite_: fase, zona, bioma (é o cenário)
 O mapa convencional, que rende experiência, bits e DNA.
 _Evite_: mapa convencional, mapa de DNA
 
+**Montanha** (`mountain`):
+O Mapa 2, de Gotsumon, Hawkmon e Monodramon, com o chefe de dois Dracomon.
+_Evite_: Vento (o mapa provisório que ela substituiu), mapa montanhoso
+
+**Geleira** (`glacier`):
+O Mapa 3, de Gomamon, Gaomon e Gabumon Black, com o chefe Icemon e Garurumon.
+_Evite_: Terra (o mapa provisório que ela substituiu), mapa glacial
+
 **Hunt** (`reward: 'items'`):
 O mapa de recursos, que rende chips e proteções no lugar do DNA.
 _Evite_: desafio, dungeon, raid
@@ -249,13 +271,18 @@ _Evite_: luta, combate (é o sistema), round
 
 **Reviver**:
 Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. A queda da equipe
-inteira não revive ninguém: a manda ao Hub.
+inteira num encontro comum não revive ninguém: a manda ao Hub. Contra um chefe, a equipe inteira
+revive e fica no mapa.
 _Evite_: ressuscitar, renascer (é a Eclosão)
 
 **Chefe** (`Boss`):
 O encontro de um mapa que aparece no meio do farm online, numa batalha com skills: o chefe de Farm,
 num mapa de Farm, ou o chefe da Hunt.
 _Evite_: boss (o GDD diz "boss de Farm"), chefão
+
+**Chefe evoluído**:
+Chefe de Farm com integrante Champion ou acima. Rende DNA e ovo da linha do Rookie de origem.
+_Evite_: boss evoluído, chefe Champion
 
 **Acerto** (`Settlement`):
 O cálculo, feito pelo servidor, de tudo o que o farm rendeu desde o último acerto.
@@ -283,9 +310,63 @@ O que uma skill faz, numa de sete categorias: dano, cura, escudo, buff, debuff, 
 _Evite_: status, condição
 
 **Seletor** (`target`):
-Quem um efeito atinge: o primeiro inimigo vivo, todos, a prioridade de campo, o menor EHP, o inimigo
-em cast, ou, entre aliados, o primeiro, todos, o executor e o de menor % de HP.
+Quem um efeito atinge: o primeiro inimigo vivo, o último, todos, um sorteado, a prioridade de campo,
+o menor EHP, o inimigo em cast, o de básicos mais frequentes, ou, entre aliados, o primeiro, todos,
+os outros, o executor, o de menor % de HP e o de menos pontos de HP.
 _Evite_: mira, foco
+
+**Golpes** (`hits`):
+Vários impactos de um mesmo dano no instante de aplicação, num alvo fixo ou sorteado a cada um. O GDD
+chama de multihit.
+_Evite_: combo, hit múltiplo
+
+**Barragem** (`barrage`):
+Golpes sorteados entre todos os lutadores vivos dos dois lados: o inimigo leva dano e o aliado ganha
+escudo, os dois crescendo a cada repetição. Só a Silphymon tem.
+_Evite_: chuva, rajada
+
+**Penetração** (`penetration`):
+A parte da DEF do alvo que um dano ignora. Não é debuff e não vale para outros golpes.
+_Evite_: perfuração, armor pen
+
+**Provocar** (`taunt`):
+Puxar os básicos dos inimigos para o executor por um tempo fixo. Não muda o alvo das skills.
+_Evite_: taunt, aggro, redirecionar (é outra categoria do GDD, que nenhuma skill usa)
+
+**Marca** (`mark`):
+O alvo para onde vão os básicos da Mephistomon enquanto o DoT dela roda nele.
+_Evite_: foco, alvo fixo
+
+**Fragmentação** (`fragmentation`):
+O corte do HP máximo de quem sobrevive a um dano, até o fim da batalha. A cumulativa soma até um teto.
+_Evite_: redução de vida, HP máximo baixo
+
+**Sangramento** (`bleed`):
+O efeito que fere o inimigo depois de cada básico que ele completa. O GDD chama de Bleed.
+_Evite_: hemorragia, DoT (esse é por tempo)
+
+**Purificação** (`cleanse`):
+Tirar os debuffs de uma propriedade dos aliados com menos HP; sem nada para tirar, a skill aplica o
+efeito alternativo da ficha. O GDD chama de Cleanse.
+_Evite_: limpeza, dispel
+
+**Imunidade** (`immunity`):
+O efeito que impede debuffs novos de uma propriedade no aliado. Os que já estão ficam.
+_Evite_: resistência (é a de dano direto), escudo
+
+**Resistência a dano direto** (`directResistance`):
+O corte no dano de básicos e skills que um Digimon recebe, antes do escudo. Não vale para o DoT.
+_Evite_: defesa, redução de dano (é a passiva do Henry)
+
+**Retaliação** (`retaliation`):
+A parte do HP que o executor perde para básicos e skills, guardada e somada ao dano da próxima skill
+dele.
+_Evite_: contra-ataque, revide, espinhos
+
+**Vínculo Dracônico** (`bond`):
+Com o par vivo na equipe, cada um leva menos dano dos básicos inimigos: Coredramon Azul com
+Coredramon Verde e Wingdramon com Groundramon.
+_Evite_: sinergia (é o bônus do Dracomon com outro Dracomon), link
 
 **EHP** (`effectiveHp`):
 O dano bruto que um executor precisa para derrubar um alvo: HP e escudo restantes, divididos pelo que

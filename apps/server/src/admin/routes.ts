@@ -251,6 +251,7 @@ function merge(first: SinceLastVisit, second: SinceLastVisit): SinceLastVisit {
     victories: first.victories + second.victories,
     bossVictories: first.bossVictories + second.bossVictories,
     defeated: first.defeated || second.defeated,
+    bossDefeats: first.bossDefeats + second.bossDefeats,
     bits: first.bits + second.bits,
     dna: sum(first.dna, second.dna),
     chips: sum(first.chips, second.chips),

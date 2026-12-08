@@ -111,10 +111,10 @@ export const virusTarget: Sheet = {
   basic: { ...agumon.basic, energy: 0 },
 }
 
-/** A fighter at level 1 and size 100 unless told otherwise. */
+/** A fighter at level 1 and size 100 unless told otherwise, of a species no rule names. */
 export function fighter(
   sheet: Sheet,
   overrides: Partial<Omit<Combatant, 'sheet'>> = {},
 ): Combatant {
-  return { sheet, level: 1, size: 100, ...overrides }
+  return { species: 'fixture', sheet, level: 1, size: 100, ...overrides }
 }

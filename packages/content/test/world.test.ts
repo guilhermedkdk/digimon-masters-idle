@@ -1,4 +1,12 @@
-import { simulateBattle, type World } from '@dmi/game'
+import {
+  type AllyTarget,
+  BOSS_START_ENERGY,
+  type Combatant,
+  type Effect,
+  type Magnitude,
+  simulateBattle,
+  type World,
+} from '@dmi/game'
 import { expect, test } from 'vitest'
 import { texts, world, worldSchema } from '../src'
 
@@ -22,7 +30,7 @@ test('the schema rejects a boss setup or encounter weights the farm cannot play'
       index === 0
         ? {
             ...map,
-            bossSetup: { energy: 600, skillOrder: [1, 1] },
+            bossSetup: { skillOrder: [1, 1] },
             encounters: { beforeHatch: [0, 0, 0], afterHatch: [1] },
           }
         : map,
@@ -70,13 +78,382 @@ test('the schema rejects a rookie skill with more than one effect', () => {
   expect(issues.map((issue) => issue.message)).toContain('a rookie skill has one effect')
 })
 
-test('the approved cast is the 13 Rookie, 13 Champion and seven Ultimate of GDD 0.47', () => {
-  // GDD 12.44 for the starter lines, 12.52 and 12.53 for the five lines of Map 1.
-  const approved = Object.values(world.species).filter((each) => each.state === 'approved')
-  const count = (stage: string) => approved.filter((each) => each.stage === stage).length
+test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team limit', () => {
+  const { agumon, gabumon, greymon } = world.species
+  if (!agumon || !gabumon || !greymon) throw new Error('no starters')
+  const valid: World = {
+    ...world,
+    species: {
+      ...world.species,
+      // A Rookie's damage keeps one effect with its Fragmentation (H14, D70).
+      agumon: {
+        ...agumon,
+        teamLimit: 2,
+        skill: {
+          ...agumon.skill,
+          effects: [
+            {
+              kind: 'damage',
+              target: 'firstEnemy',
+              coefficient: 1.2,
+              fragmentation: { intensity: { reference: 0.1, k0: 40 } },
+            },
+          ],
+        },
+      },
+      // A buff may pass 100% (D93).
+      gabumon: {
+        ...gabumon,
+        skill: {
+          ...gabumon.skill,
+          effects: [
+            {
+              kind: 'buff',
+              target: 'self',
+              property: 'basicRate',
+              magnitude: {
+                scales: 'duration',
+                intensity: 2,
+                durationMs: { reference: 8000, k0: 70 },
+              },
+            },
+          ],
+        },
+      },
+      greymon: {
+        ...greymon,
+        bond: { partner: 'agumon', basicDamageTaken: 0.85 },
+        skill: {
+          ...greymon.skill,
+          effects: [
+            {
+              kind: 'damage',
+              target: 'randomEnemy',
+              coefficient: 0.5,
+              hits: 4,
+              penetration: 0.1,
+              missingHpBonus: 1.6,
+              withAlly: { species: 'agumon', factor: 1.3 },
+            },
+            { kind: 'taunt', target: 'allEnemies', durationMs: 3000 },
+            { kind: 'mark', target: 'lastEnemy' },
+            { kind: 'energyDrain', amount: 200 },
+            {
+              kind: 'dot',
+              target: 'firstEnemy',
+              fractionOfMaxHp: 0.08,
+              tickMs: 1000,
+              durationMs: { reference: 5000, k0: 170, minimum: 1000 },
+              shieldBonus: 1.5,
+            },
+            {
+              kind: 'debuff',
+              target: 'firstEnemy',
+              property: 'healReceived',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.5,
+                durationMs: { reference: 5000, k0: 170 },
+              },
+              appropriation: 0.5,
+            },
+            {
+              kind: 'buff',
+              target: 'otherAllies',
+              property: 'def',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.2,
+                durationMs: { reference: 6000, k0: 50 },
+                perApplication: { step: 0.05, cap: 0.4 },
+              },
+            },
+          ],
+        },
+      },
+    },
+  }
+  expect(worldSchema.safeParse(valid).error?.issues ?? []).toEqual([])
 
-  expect([count('rookie'), count('champion'), count('ultimate')]).toEqual([13, 13, 7])
+  const broken: World = {
+    ...valid,
+    species: {
+      ...valid.species,
+      gabumon: {
+        ...gabumon,
+        bond: { partner: 'nobody', basicDamageTaken: 0.85 },
+        skill: {
+          ...gabumon.skill,
+          effects: [
+            {
+              kind: 'debuff',
+              target: 'firstEnemy',
+              property: 'basicRate',
+              magnitude: {
+                scales: 'duration',
+                intensity: 1.5,
+                durationMs: { reference: 5000, k0: 55 },
+              },
+            },
+          ],
+        },
+      },
+    },
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+  expect(issues.map((issue) => issue.message)).toEqual(
+    expect.arrayContaining(['a debuff takes at most 100%', 'unknown bond partner nobody']),
+  )
+})
+
+test('the schema takes the effects of H29 to H36 and the new selectors', () => {
+  const { gabumon, greymon } = world.species
+  if (!gabumon || !greymon) throw new Error('no starters')
+  const defUp = {
+    kind: 'buff',
+    target: 'lowestAbsoluteHpAlly',
+    property: 'def',
+    magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 5000, k0: 40 } },
+  } as const
+  const valid: World = {
+    ...world,
+    species: {
+      ...world.species,
+      // A Rookie's cleanse and its fallback are one effect (H14, D85).
+      gabumon: {
+        ...gabumon,
+        skill: {
+          ...gabumon.skill,
+          effects: [{ kind: 'cleanse', property: 'def', count: 1, otherwise: defUp }],
+        },
+      },
+      greymon: {
+        ...greymon,
+        skill: {
+          ...greymon.skill,
+          effects: [
+            {
+              kind: 'damage',
+              target: 'randomEnemy',
+              coefficient: 0.4,
+              hits: 6,
+              growth: 0.1,
+            },
+            {
+              kind: 'barrage',
+              hits: 6,
+              damage: { coefficient: 0.55, growth: 0.1 },
+              shield: { coefficient: 0.25, growth: 0.06, durationMs: 5000 },
+            },
+            { kind: 'damage', target: 'fastestEnemy', coefficient: 1.25 },
+            { kind: 'bleed', target: 'fastestEnemy', coefficient: 1, durationMs: 8000 },
+            {
+              kind: 'cleanse',
+              property: 'def',
+              count: 'all',
+              otherwise: {
+                kind: 'immunity',
+                target: 'allAllies',
+                property: 'def',
+                durationMs: { reference: 5000, k0: 75 },
+              },
+            },
+            {
+              kind: 'damage',
+              target: 'firstEnemy',
+              coefficient: 1.6,
+              retaliation: { share: 0.5, cap: 1.5 },
+            },
+            {
+              kind: 'buff',
+              target: 'self',
+              property: 'directResistance',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.4,
+                durationMs: { reference: 6000, k0: 80 },
+              },
+            },
+            {
+              kind: 'buff',
+              target: 'self',
+              property: 'basicRate',
+              magnitude: {
+                scales: 'duration',
+                intensity: 2,
+                durationMs: { reference: 8000, k0: 70 },
+              },
+              energyPerBasic: 60,
+            },
+          ],
+        },
+      },
+    },
+  }
+  expect(worldSchema.safeParse(valid).error?.issues ?? []).toEqual([])
+
+  const broken: World = {
+    ...valid,
+    species: {
+      ...valid.species,
+      greymon: {
+        ...greymon,
+        skill: {
+          ...greymon.skill,
+          effects: [
+            {
+              kind: 'damage',
+              target: 'firstEnemy',
+              coefficient: 1.6,
+              hits: 2,
+              retaliation: { share: 0.5, cap: 1.5 },
+            },
+            {
+              kind: 'debuff',
+              target: 'firstEnemy',
+              property: 'directResistance',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.4,
+                durationMs: { reference: 6000, k0: 80 },
+              },
+            },
+            {
+              kind: 'buff',
+              target: 'otherAllies',
+              property: 'basicRate',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.2,
+                durationMs: { reference: 8000, k0: 70 },
+              },
+              energyPerBasic: 60,
+            },
+          ],
+        },
+      },
+    },
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+  expect(issues.map((issue) => issue.message)).toEqual(
+    expect.arrayContaining([
+      'a retaliation lands in one hit',
+      'a direct resistance is a buff',
+      'an energy override is for the executor alone',
+    ]),
+  )
+})
+
+test('the schema checks cleanse fallbacks, growing and scaled ceilings, and what a chain or a retaliation can carry', () => {
+  const { greymon } = world.species
+  if (!greymon) throw new Error('no greymon')
+  const withEffects = (effects: Effect[]): World => ({
+    ...world,
+    species: {
+      ...world.species,
+      greymon: { ...greymon, skill: { ...greymon.skill, effects: effects as [Effect] } },
+    },
+  })
+  const resistance = (magnitude: Magnitude, target: AllyTarget = 'self') =>
+    ({ kind: 'buff', target, property: 'directResistance', magnitude }) as const
+  const messages = (effects: Effect[]) =>
+    (worldSchema.safeParse(withEffects(effects)).error?.issues ?? [])
+      .map((issue) => issue.message)
+      .sort()
+
+  // ELN at most doubles a scaled reference, so 50% stays under 100%.
+  expect(
+    messages([
+      resistance({ scales: 'intensity', intensity: { reference: 0.5, k0: 80 }, durationMs: 5000 }),
+      {
+        kind: 'cleanse',
+        property: 'def',
+        count: 1,
+        otherwise: {
+          ...resistance({
+            scales: 'duration',
+            intensity: 2,
+            durationMs: { reference: 8000, k0: 70 },
+          }),
+          property: 'basicRate',
+          energyPerBasic: 60,
+        },
+      },
+      {
+        kind: 'damage',
+        target: 'lowestEhp',
+        coefficient: 1.6,
+        retaliation: { share: 0.5, cap: 1.5 },
+      },
+    ]),
+  ).toEqual([])
+
+  expect(
+    messages([
+      {
+        kind: 'damage',
+        target: 'allEnemies',
+        coefficient: 1.6,
+        retaliation: { share: 0.5, cap: 1.5 },
+      },
+      { kind: 'damage', target: 'lowestEhp', coefficient: 1, chain: 0.8, growth: 0.1 },
+      {
+        kind: 'damage',
+        target: 'lowestEhp',
+        coefficient: 1,
+        chain: 0.8,
+        fragmentation: { intensity: { reference: 0.1, k0: 40 } },
+      },
+      {
+        kind: 'debuff',
+        target: 'firstEnemy',
+        property: 'atk',
+        magnitude: {
+          scales: 'duration',
+          intensity: 0.4,
+          durationMs: { reference: 5000, k0: 55 },
+          perApplication: { step: 0.2, cap: 1.2 },
+        },
+      },
+      resistance({ scales: 'intensity', intensity: { reference: 0.6, k0: 80 }, durationMs: 5000 }),
+      {
+        kind: 'cleanse',
+        property: 'def',
+        count: 1,
+        otherwise: {
+          ...resistance(
+            {
+              scales: 'duration',
+              intensity: 0.4,
+              durationMs: { reference: 5000, k0: 80 },
+              perApplication: { step: 0.1, cap: 1.5 },
+            },
+            'otherAllies',
+          ),
+          energyPerBasic: 60,
+        },
+      },
+    ]),
+  ).toEqual([
+    'a chain carries no growth or Fragmentation',
+    'a chain carries no growth or Fragmentation',
+    'a debuff takes at most 100%',
+    'a direct resistance takes at most 100%',
+    'a direct resistance takes at most 100%',
+    'a retaliation lands on one enemy',
+    'an energy override is for the executor alone',
+  ])
+})
+
+test('the cast is the 64 approved forms of GDD 0.51, with two Jogress', () => {
+  // 20 Rookie, 22 Champion and 22 Ultimate (GDD 12.60).
+  const all = Object.values(world.species)
+  const count = (stage: string) => all.filter((each) => each.stage === stage).length
+
+  expect(all.every((each) => each.state === 'approved')).toBe(true)
+  expect([count('rookie'), count('champion'), count('ultimate')]).toEqual([20, 22, 22])
   expect(world.species.paildramon?.form).toBe(1.5)
+  expect(world.species.silphymon?.form).toBe(1.5)
   expect(world.recipes).toEqual([
     {
       parents: ['exveemon', 'stingmon'],
@@ -85,7 +462,191 @@ test('the approved cast is the 13 Rookie, 13 Champion and seven Ultimate of GDD 
       chip: 'evolution',
       chipCost: 180,
     },
+    {
+      parents: ['aquilamon', 'gatomon'],
+      result: 'silphymon',
+      level: 75,
+      chip: 'evolution',
+      chipCost: 180,
+    },
   ])
+  for (const gone of ['veedramon', 'aeroveedramon', 'jewelbeemon', 'blackgatomon', 'ladydevimon']) {
+    expect(world.species[gone], gone).toBeUndefined()
+  }
+})
+
+test('every Champion and Ultimate comes from an evolution or a Jogress', () => {
+  const reached = new Set([
+    ...world.evolutions.map((edge) => edge.to),
+    ...world.recipes.map((recipe) => recipe.result),
+  ])
+  const unreached = Object.entries(world.species)
+    .filter(([id, each]) => each.stage !== 'rookie' && !reached.has(id))
+    .map(([id]) => id)
+
+  expect(unreached).toEqual([])
+  // Gotsumon and Dracomon branch at Champion (PVE19, GDD 12.59).
+  const from = (id: string) => world.evolutions.filter((edge) => edge.from === id)
+  expect(from('gotsumon').map((edge) => edge.to)).toEqual(['golemon', 'icemon'])
+  expect(from('icemon')).toEqual([
+    { from: 'icemon', to: 'meteormon', level: 75, chip: 'evolution', chipCost: 90 },
+  ])
+  expect(from('dracomon').map((edge) => edge.to)).toEqual(['coredramonblue', 'coredramongreen'])
+})
+
+test('only Dracomon goes twice in a team, and the Draconic Bond joins two pairs', () => {
+  const limited = Object.entries(world.species)
+    .filter(([, each]) => each.teamLimit !== undefined)
+    .map(([id, each]) => [id, each.teamLimit])
+  const bonds = Object.entries(world.species)
+    .filter(([, each]) => each.bond)
+    .map(([id, each]) => [id, each.bond?.partner, each.bond?.basicDamageTaken])
+
+  expect(limited).toEqual([['dracomon', 2]])
+  expect(Object.fromEntries(bonds.map(([id, partner, taken]) => [id, [partner, taken]]))).toEqual({
+    coredramonblue: ['coredramongreen', 0.85],
+    coredramongreen: ['coredramonblue', 0.85],
+    wingdramon: ['groundramon', 0.85],
+    groundramon: ['wingdramon', 0.85],
+  })
+})
+
+test('the farm maps open in a chain, and the Hunt opens with the first boss', () => {
+  const unlocks = Object.fromEntries(world.maps.map((map) => [map.id, map.unlock]))
+
+  expect(unlocks).toEqual({
+    forest: { afterBossOf: null, tamerLevel: 1 },
+    mountain: { afterBossOf: 'forest', tamerLevel: 10 },
+    glacier: { afterBossOf: 'mountain', tamerLevel: 25 },
+    cave: { afterBossOf: 'forest', tamerLevel: 5 },
+  })
+})
+
+test('Maps 2 and 3 meet their lines one at a time at fixed levels, under their bosses', () => {
+  const map = (id: string) => world.maps.find((each) => each.id === id)
+
+  expect(map('mountain')).toMatchObject({
+    enemies: ['gotsumon', 'hawkmon', 'monodramon'],
+    levels: { min: 15, max: 15 },
+    boss: [
+      { species: 'dracomon', level: 15, size: 100 },
+      { species: 'dracomon', level: 15, size: 100 },
+    ],
+    bossSetup: { skillOrder: [1, 2] },
+  })
+  expect(map('glacier')).toMatchObject({
+    enemies: ['gomamon', 'gaomon', 'gabumonblack'],
+    levels: { min: 25, max: 25 },
+    boss: [
+      { species: 'icemon', level: 25, size: 120 },
+      { species: 'garurumon', level: 25, size: 120 },
+    ],
+    bossSetup: { skillOrder: [2, 1] },
+  })
+  // B5 of the Hunts: both bosses at 100%.
+  expect(map('cave')?.boss?.map((member) => member.size)).toEqual([100, 100])
+  expect(map('mountain')?.encounters).toBeUndefined()
+  expect(map('glacier')?.encounters).toBeUndefined()
+})
+
+// A combatant of a real sheet, at size 100.
+function fighter(species: string, level: number): Combatant {
+  const sheet = world.species[species]
+  if (!sheet) throw new Error(`unknown species ${species}`)
+  return { species, sheet, level, size: 100 }
+}
+
+test('the glacier boss opens with Fox Fire, then Glacial Strike', () => {
+  const glacier = world.maps.find((each) => each.id === 'glacier')
+  const [icemon, garurumon] = glacier?.boss ?? []
+  if (!glacier?.bossSetup || !icemon || !garurumon) throw new Error('the glacier needs its boss')
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter('ikkakumon', 30), fighter('gaogamon', 30)],
+    enemies: [
+      { ...fighter(icemon.species, icemon.level), size: icemon.size },
+      { ...fighter(garurumon.species, garurumon.level), size: garurumon.size },
+    ],
+    startEnergy: BOSS_START_ENERGY,
+    enemySkillOrder: glacier.bossSetup.skillOrder,
+    seed: 'glacier',
+  })
+  const casts = log.events.flatMap((event) =>
+    event.kind === 'skillStart' && event.fighter.side === 'enemy' ? [event.fighter.slot] : [],
+  )
+
+  expect(casts.slice(0, 2)).toEqual([2, 1])
+})
+
+// The damage of the first skill hit an ally slot lands in a boss fight.
+function firstSkillHit(allies: Combatant[], enemies: Combatant[], slot: 1 | 2 | 3 = 1) {
+  const [a, b, c] = allies
+  const [x, y, z] = enemies
+  if (!a || !x) throw new Error('both sides need a fighter')
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: c && b ? [a, b, c] : b ? [a, b] : [a],
+    enemies: z && y ? [x, y, z] : y ? [x, y] : [x],
+    startEnergy: BOSS_START_ENERGY,
+    seed: 'smoke',
+  })
+  const hit = log.events.find(
+    (event) =>
+      event.kind === 'hit' &&
+      event.cause === 'skill' &&
+      event.source.side === 'ally' &&
+      event.source.slot === slot,
+  )
+  if (hit?.kind !== 'hit') throw new Error('no skill hit')
+  return hit.damage
+}
+
+test('Baby Breath hits 1.3 times as hard beside another Dracomon', () => {
+  // Patamon's skill moves neither its DEF nor the damage Dracomon deals.
+  const enemy = [fighter('patamon', 25)]
+  const alone = firstSkillHit([fighter('dracomon', 15)], enemy)
+  const paired = firstSkillHit([fighter('dracomon', 15), fighter('dracomon', 15)], enemy)
+
+  expect(Math.abs(paired - alone * 1.3)).toBeLessThanOrEqual(1)
+})
+
+test('the Draconic Bond cuts the basics on Coredramon Azul beside Coredramon Verde', () => {
+  // The first enemy basic lands on slot 1, after DEF and affinity and before the shield (H27).
+  const firstBasic = (partner: string) => {
+    const log = simulateBattle({
+      mode: 'farm',
+      allies: [fighter('coredramonblue', 30), fighter(partner, 30)],
+      enemies: [fighter('greymon', 30)],
+    })
+    const hit = log.events.find((event) => event.kind === 'hit' && event.source.side === 'enemy')
+    if (hit?.kind !== 'hit') throw new Error('no enemy basic')
+    return hit.damage
+  }
+  const bonded = firstBasic('coredramongreen')
+  const apart = firstBasic('strikedramon')
+
+  expect(Math.abs(bonded - apart * 0.85)).toBeLessThanOrEqual(1)
+})
+
+test('Dual Sonic Arrow lands six impacts, damage on enemies and shields on allies', () => {
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter('golemon', 40), fighter('silphymon', 75)],
+    enemies: [fighter('gogmamon', 75), fighter('zudomon', 75)],
+    startEnergy: BOSS_START_ENERGY,
+    seed: 'barrage',
+  })
+  const impact = (event: (typeof log.events)[number]) =>
+    'source' in event &&
+    event.source.side === 'ally' &&
+    event.source.slot === 2 &&
+    (event.kind === 'shield' || (event.kind === 'hit' && event.cause === 'skill'))
+  const first = log.events.find(impact)
+  if (!first) throw new Error('Silphymon never cast')
+  const impacts = log.events.filter((event) => impact(event) && event.atMs === first.atMs)
+
+  expect(impacts).toHaveLength(6)
+  expect(new Set(impacts.map((event) => event.kind))).toEqual(new Set(['hit', 'shield']))
 })
 
 test('every starter group, with either Tamer, beats each line of the first map at its lowest level', () => {
@@ -101,7 +662,7 @@ test('every starter group, with either Tamer, beats each line of the first map a
       const allies = group.digimon.map((id) => {
         const sheet = world.species[id]
         if (!sheet) throw new Error(`unknown starter ${id}`)
-        return { sheet, level: group.level, size: 100 }
+        return { species: id, sheet, level: group.level, size: 100 }
       })
       const [first, second, third] = allies
       if (!first) throw new Error(`empty group ${group.id}`)
@@ -109,7 +670,7 @@ test('every starter group, with either Tamer, beats each line of the first map a
       const log = simulateBattle({
         mode: 'farm',
         allies: !second ? [first] : !third ? [first, second] : [first, second, third],
-        enemies: [{ sheet: enemy, level: firstMap.levels.min, size: 100 }],
+        enemies: [{ species: enemyId, sheet: enemy, level: firstMap.levels.min, size: 100 }],
         ...(passive ? { tamer: passive } : {}),
       })
       expect(log.outcome, `${group.id} with ${tamerId} against ${enemyId}`).toBe('victory')
@@ -130,6 +691,7 @@ test('the first boss falls to every starter group in some of its eight setups, a
     return each
   }
   const [goblimon, impmon] = map.boss.map(({ species, level, size }) => ({
+    species,
     sheet: sheet(species),
     level,
     size,
@@ -137,7 +699,12 @@ test('the first boss falls to every starter group in some of its eight setups, a
   if (!goblimon || !impmon) throw new Error('the first boss is a pair')
 
   const wins = world.starterGroups.map((group) => {
-    const [a, b] = group.digimon.map((id) => ({ sheet: sheet(id), level: group.level, size: 100 }))
+    const [a, b] = group.digimon.map((id) => ({
+      species: id,
+      sheet: sheet(id),
+      level: group.level,
+      size: 100,
+    }))
     if (!a || !b) throw new Error(`group ${group.id} is a pair`)
     let count = 0
     for (const tamerId of group.tamers) {
@@ -149,7 +716,7 @@ test('the first boss falls to every starter group in some of its eight setups, a
             allies,
             enemies: [goblimon, impmon],
             skillOrder,
-            startEnergy: setup.energy,
+            startEnergy: BOSS_START_ENERGY,
             enemySkillOrder: setup.skillOrder,
             ...(passive ? { tamer: passive } : {}),
           })

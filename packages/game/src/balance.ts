@@ -25,6 +25,7 @@ export const FREE_ADVANTAGE = 1.1 // approved, offensive only (GDD 12.26)
 export const ENERGY_CAPACITY = 1000 // approved as 100 points (D13), kept in tenths
 
 export const MAX_BATTLE_MS = 120_000 // provisional (DEV-05): no winner by then is an impasse
+export const BOSS_START_ENERGY = 600 // approved (B6): both bars of every Farm and Hunt boss fight
 
 export const STAGE_MULTIPLIER = {
   rookie: 1,
@@ -177,6 +178,13 @@ export const OUT_OF_COMBAT_MS = 10 * 60_000
 // HUNT2 and HUNT3: each member of a farm map's boss pays 5 DNA of its line, a 5% roll for an egg
 // of it, five times the bits and three times the experience of a common enemy of its level.
 export const FARM_BOSS = { dna: 5, eggChance: 5000, bits: 5, experience: 3 } as const
+// Provisional (DEV-33): PVE23 raises the egg of an evolved member a little, without the value.
+const EVOLVED_FARM_BOSS_EGG_CHANCE = 6000
+
+/** A farm boss member's egg roll out of DROP_SCALE: higher from Champion on (PVE23). */
+export function farmBossEggChance(stage: Stage): number {
+  return stage === 'rookie' ? FARM_BOSS.eggChance : EVOLVED_FARM_BOSS_EGG_CHANCE
+}
 // Provisional (HUNT4, DEV-03): a Hunt's boss pays like ten enemies of its level, drops included.
 export const HUNT_BOSS_MULTIPLIER = 10
 

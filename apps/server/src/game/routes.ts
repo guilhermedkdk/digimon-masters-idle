@@ -162,10 +162,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.get('/api/me', (request) => stateOnly(request))
 
   app.put('/api/team', (request) =>
-    stateOnly(request, async ({ tx, accountId, now }) => {
+    stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { digimon: ids, skillOrder = ids } = teamRequest.parse(request.body)
       if (new Set(ids).size !== ids.length) throw new HttpError(409, 'duplicate-digimon')
-      if (hasRepeatedForm(await speciesOfTeam(tx, accountId, ids))) {
+      if (hasRepeatedForm(await speciesOfTeam(tx, accountId, ids), world.species)) {
         throw new HttpError(409, 'repeated-form')
       }
       // The battle in progress is dropped; the new team starts fighting now.
@@ -356,7 +356,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .update(digimon)
         .set({ species: result.digimon.species, hp: null })
         .where(eq(digimon.id, id))
-      return { removed: await settleRepeatedForms(tx, accountId) }
+      return { removed: await settleRepeatedForms(tx, accountId, world) }
     })
     if (!result) throw new Error('evolution produced no result')
     return { state, result }
@@ -524,7 +524,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   // A preset goes back in play like a new team, outside the battle that was running (INV14).
   app.post('/api/presets/:id/apply', (request) =>
-    stateOnly(request, async ({ tx, accountId, now }) => {
+    stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { id } = idParams.parse(request.params)
       const [preset] = await tx
         .select()
@@ -532,7 +532,8 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .where(and(eq(presets.accountId, accountId), eq(presets.id, id)))
       if (!preset) throw new HttpError(404, 'preset-not-found')
       const species = await speciesOfTeam(tx, accountId, preset.team).catch(() => null)
-      if (!species || hasRepeatedForm(species)) throw new HttpError(409, 'preset-invalid')
+      if (!species || hasRepeatedForm(species, world.species))
+        throw new HttpError(409, 'preset-invalid')
       const [tamer] = await tx
         .select()
         .from(tamers)
@@ -562,9 +563,13 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   )
 }
 
-// After an evolution, a form that repeats in the team pushes the loser out; the others keep their
-// order and close the gap (INV13; the gap is provisional, DEV-19).
-async function settleRepeatedForms(tx: Database, accountId: string): Promise<string[]> {
+// After an evolution, a form past its limit in the team pushes the loser out; the others keep their
+// order and close the gap (INV13, H24; the gap is provisional, DEV-19).
+async function settleRepeatedForms(
+  tx: Database,
+  accountId: string,
+  world: World,
+): Promise<string[]> {
   const farm = await farmOf(tx, accountId)
   const rows = await tx
     .select()
@@ -575,6 +580,7 @@ async function settleRepeatedForms(tx: Database, accountId: string): Promise<str
       const row = rows.find((each) => each.id === id)
       return row ? [{ id, ...toDigimon(row) }] : []
     }),
+    world.species,
   )
   if (removed.length) {
     await tx

@@ -16,7 +16,7 @@ import sharp from 'sharp'
 import { z } from 'zod'
 import { prepareBrand } from './brand'
 import { prepareCardFrames } from './card-frames'
-import { pickFrames } from './frames'
+import { pickFrames, thinnedFps } from './frames'
 import { prepareIcons } from './icons'
 import { prepareBackground } from './maps'
 import { prepareEffect, prepareStrip, type Strip } from './sheet'
@@ -143,7 +143,7 @@ async function actionStrip(
     rows: sheet.quadros,
     column,
     frames,
-    fps: Math.round(((sheet.fps * frames.length) / sheet.quadros) * 100) / 100,
+    fps: thinnedFps(sheet.fps, frames.length, sheet.quadros),
     footY: sheet.pe,
     scale,
     outline: true,
@@ -208,11 +208,18 @@ async function prepareSpecies(manifest: SpriteManifest, data: Map<string, Specie
       nw: await strips('nw', scale),
       se: await strips('se', scale),
     })
-    let directions = await prepare(SCALE)
-    const heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
-    if (heaviest > FARM_BUDGET) {
-      // Memory grows with the square of the scale.
-      directions = await prepare(Math.floor(SCALE * Math.sqrt(FARM_BUDGET / heaviest) * 100) / 100)
+    let scale = SCALE
+    let directions = await prepare(scale)
+    let heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
+    while (heaviest > FARM_BUDGET) {
+      // Memory grows about with the square of the scale; trim and outline make it inexact.
+      scale = Math.min(
+        scale - 0.01,
+        Math.floor(scale * Math.sqrt(FARM_BUDGET / heaviest) * 100) / 100,
+      )
+      if (scale <= 0) throw new Error(`${id} does not fit the farm budget at any scale`)
+      directions = await prepare(scale)
+      heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
     }
     manifest.species[id] = directions
 

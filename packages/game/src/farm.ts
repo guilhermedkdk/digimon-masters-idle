@@ -2,6 +2,7 @@ import {
   BOSS_ABSENCE_MS,
   BOSS_CHANCE,
   BOSS_CYCLE_MS,
+  BOSS_START_ENERGY,
   bitsPerEnemy,
   DAY_MS,
   DAY_START_MS,
@@ -9,6 +10,7 @@ import {
   DROP_SCALE,
   experiencePerEnemy,
   FARM_BOSS,
+  farmBossEggChance,
   HUNT_BOSS_MULTIPLIER,
   HUNT_DROPS,
   OFFLINE_QUOTA_MS,
@@ -164,6 +166,7 @@ function farmBattle(input: {
   const fighters = input.farm.team.filter((member) => member.hp > 0)
   const allies = toTeam(
     fighters.map(({ digimon, hp }) => ({
+      species: digimon.species,
       sheet: speciesOf(input.world, digimon.species),
       level: digimon.level,
       size: digimon.size,
@@ -172,6 +175,8 @@ function farmBattle(input: {
   )
   if (!allies) return null
   const random = createRandom(`${input.seed}:${input.index}`)
+  // The battle draws from a stream of its own, so the draws of the farm keep their values.
+  const battleSeed = `${input.seed}:${input.index}:battle`
   const tamer = input.passive ? { tamer: input.passive } : {}
   const boss = input.map.boss
   if (boss?.length && input.boss) {
@@ -181,6 +186,7 @@ function farmBattle(input: {
       .map((slot) => (slots.indexOf(slot) + 1) as 1 | 2 | 3)
     const enemies = toTeam(
       boss.map((member) => ({
+        species: member.species,
         sheet: speciesOf(input.world, member.species),
         level: member.level,
         size: member.size,
@@ -194,20 +200,23 @@ function farmBattle(input: {
       enemies,
       ...tamer,
       skillOrder,
-      ...(setup ? { startEnergy: setup.energy, enemySkillOrder: setup.skillOrder } : {}),
+      startEnergy: BOSS_START_ENERGY,
+      ...(setup ? { enemySkillOrder: setup.skillOrder } : {}),
+      seed: battleSeed,
     })
     return { mode: 'boss' as const, fighters, random, enemies: boss, log }
   }
   const enemies = commonEnemies(input.map, input.hatched, random)
   const team = toTeam(
     enemies.map(({ species, level, size }) => ({
+      species,
       sheet: speciesOf(input.world, species),
       level,
       size,
     })),
   )
   if (!team) throw new Error(`Map ${input.map.id} has no enemies`)
-  const log = simulateBattle({ mode: 'farm', allies, enemies: team, ...tamer })
+  const log = simulateBattle({ mode: 'farm', allies, enemies: team, ...tamer, seed: battleSeed })
   return { mode: 'farm' as const, fighters, random, enemies, log }
 }
 
@@ -268,8 +277,9 @@ export function bossClocksAfterAbsence(
  *
  * A battle that starts after `onlineUntil` is offline: it pays half, meets no boss and spends the
  * daily quota, after which the farm waits for the next server day (PROG12 to PROG18). Every full
- * cycle of online farm time rolls for the map's boss, and the farm goes on after it (HUNT5). When
- * the whole team falls, it returns to the Hub at full HP and the farm stops.
+ * cycle of online farm time rolls for the map's boss, and the farm goes on after it, won or lost
+ * (HUNT5, B7). When the whole team falls to common enemies, it returns to the Hub at full HP and the
+ * farm stops.
  */
 export function settleFarm(input: {
   farm: Farm
@@ -299,6 +309,7 @@ export function settleFarm(input: {
   const report: Omit<Settlement, 'farm'> = {
     victories: 0,
     bossVictories: 0,
+    bossDefeats: 0,
     defeated: false,
     bits: 0,
     dna: {},
@@ -373,13 +384,19 @@ export function settleFarm(input: {
     fighters.forEach((member, index) => {
       member.hp = log.end.allies[index] ?? 0
     })
-    if (log.outcome === 'defeat') {
+    if (log.outcome === 'defeat' && battle.mode === 'farm') {
       spendOffline(online, nextBattleAt, endsAt)
       report.defeated = true
-      // The boss encounter happened, so its cycle starts over even in defeat (HUNT5).
+      // The roll happened, so its cycle starts over even in defeat (HUNT5).
       if (rolls) bossClockMs = 0
       backToHub(endsAt)
       break
+    }
+    if (log.outcome === 'defeat') {
+      // A boss defeat keeps the team on the map (B7). Provisional (DEV-31): the whole team is back at
+      // full HP, and the farm and a new boss cycle go on after the normal rest.
+      report.bossDefeats += 1
+      for (const member of team) member.hp = fullHp(world, member)
     }
 
     // An impasse earns nothing (provisional, DEV-05) and the farm moves on to the next battle.
@@ -403,11 +420,12 @@ export function settleFarm(input: {
         tamer = gainExperience(tamer, pay('tamer', fighters.length * experience, factor))
         account = gainExperience(account, pay('account', fighters.length * experience, factor))
         report.bits += pay('bits', bitsWorth * bitsPerEnemy(enemyGrowth), factor)
-        const line = speciesOf(world, enemy.species).line
+        const { line, stage } = speciesOf(world, enemy.species)
         const hit = (chance: number) => random.integer(1, DROP_SCALE) <= chance
         if (farmBoss) {
+          // An evolved member pays DNA and eggs of its Rookie line, never a Champion egg (PVE23).
           add(report.dna, line, FARM_BOSS.dna)
-          if (hit(FARM_BOSS.eggChance)) report.eggs.push({ line, grade: drawGrade(random) })
+          if (hit(farmBossEggChance(stage))) report.eggs.push({ line, grade: drawGrade(random) })
         } else if (map.reward === 'dna') {
           add(report.dna, line, pay(`dna:${line}`, dnaFound(random), factor))
         } else {

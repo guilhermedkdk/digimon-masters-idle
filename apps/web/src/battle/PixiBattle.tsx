@@ -140,6 +140,9 @@ const MARK_COLOR: Record<Mark, number> = {
   control: 0xf2c230,
   dot: 0x9a6ad6,
   conversion: 0xf0883e,
+  immunity: 0x8fe8ff,
+  bleed: 0xc0182a,
+  taunt: 0xff7ad9,
 }
 const PULSE_COLOR: Record<Pulse['kind'], number> = {
   heal: 0x5dff8f,
@@ -158,6 +161,9 @@ function drawMark(graphics: Graphics, mark: Mark, x: number, y: number) {
   else if (mark === 'debuff') graphics.poly([x, y, x + 6, y, x + 3, y + 6])
   else if (mark === 'shield') graphics.poly([x + 3, y, x + 6, y + 3, x + 3, y + 6, x, y + 3])
   else if (mark === 'dot') graphics.circle(x + 3, y + 3, 3)
+  else if (mark === 'bleed') graphics.poly([x + 3, y, x + 6, y + 4, x + 3, y + 6, x, y + 4])
+  else if (mark === 'immunity') graphics.rect(x + 2, y, 2, 6).rect(x, y + 2, 6, 2)
+  else if (mark === 'taunt') graphics.rect(x + 2, y, 2, 4).rect(x + 2, y + 5, 2, 1)
   else graphics.rect(x, y, 6, 6)
   graphics.fill({ color })
 }

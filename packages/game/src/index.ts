@@ -1,6 +1,7 @@
 export {
   BITS_PER_EGG,
   BOSS_CYCLE_MS,
+  BOSS_START_ENERGY,
   DNA_PER_EGG,
   EGG_LIMIT,
   experienceToNext,
@@ -62,6 +63,7 @@ export type {
   Farm,
   FarmMember,
   FighterRef,
+  Fragmentation,
   FusionRecipe,
   Grade,
   Magnitude,

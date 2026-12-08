@@ -1,5 +1,52 @@
 # Decisões e aprendizados
 
+### 2026-12-08 — A batalha sorteia num fluxo próprio da semente do farm
+
+**Armadilha:** dar à batalha o gerador do farm, ou derivar a semente dela no mesmo fluxo dos
+encontros e drops. Cada alvo sorteado (H22, H29) mudaria todos os sorteios seguintes do farm, e as
+batalhas e recompensas já testadas e encenadas mudariam de valor.
+**Regra:** `simulateBattle` recebe uma semente; o farm a deriva como `<semente>:<índice>:battle`,
+separada do que sorteia encontros, chefe e drops. Mesma semente, mesmo registro, no servidor e na
+encenação.
+**Onde:** `settleFarm` e `nextFarmBattle` em `packages/game/src/farm.ts`; `simulateBattle` em
+`packages/game/src/battle.ts`.
+
+### 2026-12-08 — A Fragmentação é uma cláusula do dano, não um efeito
+
+**Armadilha:** modelar a Fragmentação (H23, H28) como um efeito à parte. A skill de Rookie tem um
+efeito só (H14), e o esquema recusa outro; um efeito à parte também teria de achar de novo o alvo
+que sobreviveu ao dano.
+**Regra:** `fragmentation` fica dentro do efeito `damage` e cai em cada alvo que sobreviveu aos
+golpes. Mesmo caminho para a Retaliação e os outros modificadores de um dano.
+**Onde:** `Effect` em `packages/game/src/types.ts`; `packages/content/src/schema.ts`.
+
+### 2026-12-08 — Trocar id salvo que é chave ou mora dentro de jsonb
+
+**Armadilha:** um `UPDATE` direto do mapa em `boss_wins` fere a chave `(account_id, map)` quando a
+conta já tem vitória no id novo; e o `jsonb_agg` que reescreve os pais da Jogress devolve NULL para
+uma lista sem elementos, então rodar em toda linha estraga o que não precisava mudar.
+**Regra:** a vitória vai para o id novo com `ON CONFLICT` guardando a data mais recente, e a antiga
+sai depois. A troca dentro do jsonb só roda nas linhas que citam uma espécie que saiu
+(`provenance @> ANY (...)`).
+**Onde:** `apps/server/drizzle/0015_maps_species_051_data.sql`.
+
+### 2026-12-08 — Migration de dados se testa num banco parado na anterior
+
+**Armadilha:** confiar no PGlite dos testes, que roda todas as migrations num banco vazio. Uma
+migration de dados passa sem tocar em linha nenhuma.
+**Regra:** copiar as migrations até a anterior para uma pasta temporária, com o journal cortado,
+migrar até ali, inserir as linhas no formato antigo e só então rodar a pasta real.
+**Onde:** `apps/server/test/migrations.test.ts`.
+
+### 2026-12-08 — Sem mapa extra para as linhas iniciais
+
+**Armadilha:** manter Vento e Terra como mapas provisórios fora da cadeia, para as linhas iniciais
+terem DNA no farm. Os Mapas 2 e 3 da 0.51 não trazem essas linhas (DEV-23).
+**Decisão:** o responsável quer o alfa só nos mapas aprovados. As linhas iniciais vêm do grupo
+inicial e do ovo do parceiro na trilha do Tamer, e o farm, a vitória e o relógio de chefe salvos em
+`wind` e `earth` foram para `mountain` e `glacier`, na mesma posição da cadeia.
+**Onde:** `maps` em `packages/content/src/world.ts`; `0015` em `apps/server/drizzle/`.
+
 ### 2026-12-08 — Sem fantasma na saída do golpe; o campo baixo junta os lutadores
 
 **Regra:** o golpe toca inteiro e troca seco para o parado, que recomeça do primeiro quadro
@@ -49,7 +96,8 @@ os ~80 px da arte, e a redução voltava ampliada como borrão e contorno serril
 **Regra:** o parado usa só as primeiras `quadrosParado` linhas. Cada faixa guarda a própria `scale`
 e sai em 1, com alfa sem perda; golpe, skill e queda recortam cada quadro pelo próprio desenho
 (`trim`, que o PixiJS lê como textura aparada), e a espécie que passa de 2,4 MB no farm sai de novo na
-escala que cabe. Os tiles de `assets/mapas/<bioma>/t` se chamam
+escala que cabe. A redução é em laço, e o preparo falha se nada couber: o recorte e o contorno
+afastam a memória do quadrado da escala, e um corte só deixava o Growlmon com 2,52 MB. Os tiles de `assets/mapas/<bioma>/t` se chamam
 `coluna_linha`, não `linha_coluna`.
 **Onde:** `tools/assets/src/sheet.ts`, `main.ts` e `maps.ts`; `apps/web/src/battle/PixiBattle.tsx`.
 

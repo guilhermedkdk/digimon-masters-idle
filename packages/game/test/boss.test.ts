@@ -9,6 +9,7 @@ import {
   simulateBattle,
   type World,
 } from '../src'
+import { farmBossEggChance } from '../src/balance'
 import { agumon, fighter, gabumon, quiet, virusTarget } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 
@@ -114,21 +115,72 @@ test('a missed roll starts a new cycle that counts the battle it rolled on', () 
   expect(after).toMatchObject({ battleIndex: 1, nextBattleAt: 5000, bossClocks: { lair: 5000 } })
 })
 
-test('losing to the boss sends the team back to the Hub healed, and the clock starts over', () => {
-  // The arena boss is a level-50 Agumon.
-  const { start, seed } = due({
-    map: 'arena',
-    team: [{ digimon: digimon('agumon', 1), hp: 130 }],
-  })
+// A Hunt with the arena's level-50 boss, to show that B7 holds for both kinds of boss.
+const huntWorld: World = {
+  ...testWorld,
+  maps: [
+    ...testWorld.maps,
+    {
+      id: 'pit',
+      enemies: ['gabumon'],
+      levels: { min: 10, max: 10 },
+      reward: 'items',
+      stage: 'rookie',
+      boss: [{ species: 'agumon', level: 50, size: 100 }],
+      unlock: { afterBossOf: null, tamerLevel: 1 },
+    },
+  ],
+}
+
+test.each([
+  ['a farm boss', 'arena'],
+  ['a Hunt boss', 'pit'],
+])('losing to %s keeps the team on the map, healed, and the cycle starts over', (_, map) => {
+  // B7, with the B7.1 package provisional (DEV-31): the whole team back at full HP, the fallen
+  // included, and the farm goes on after the normal rest. The boss is a level-50 Agumon.
+  const { start, seed } = due(
+    {
+      map,
+      team: [
+        { digimon: digimon('agumon', 1), hp: 60 },
+        { digimon: digimon('gabumon', 1), hp: 0 },
+      ],
+    },
+    huntWorld,
+  )
+  const boss = nextFarmBattle({ farm: start, world: huntWorld, seed })
+  if (!boss) throw new Error('expected the boss')
+  const endsAt = boss.log.endMs
+
   const { farm: after, ...report } = settleFarm({
     farm: start,
-    now: 3_600_000,
-    world: testWorld,
+    now: endsAt + 3000,
+    world: huntWorld,
     seed,
   })
 
-  expect(report).toMatchObject({ bossVictories: 0, defeated: true, bits: 0, dna: {} })
-  expect(after).toMatchObject({ status: 'stopped', bossClocks: {}, team: [{ hp: 130 }] })
+  expect(boss.log.outcome).toBe('defeat')
+  expect(report).toMatchObject({
+    bossVictories: 0,
+    bossDefeats: 1,
+    defeated: false,
+    bits: 0,
+    dna: {},
+  })
+  expect(after).toMatchObject({
+    map,
+    status: 'farming',
+    leftAt: null,
+    battleIndex: 1,
+    nextBattleAt: endsAt + 3000,
+    bossClocks: {},
+    team: [
+      { hp: maxHp({ sheet: agumon, level: 1, size: 100 }) },
+      { hp: maxHp({ sheet: gabumon, level: 1, size: 100 }) },
+    ],
+  })
+  // The next battle is a common one: the boss waits a whole new cycle.
+  expect(nextFarmBattle({ farm: after, world: huntWorld, seed })?.mode).toBe('farm')
 })
 
 test('an impasse with the boss earns nothing and the farm goes on', () => {
@@ -208,6 +260,8 @@ test('the skills of the boss fight run in the chosen order, skipping the fallen'
       enemies: [fighter(virusTarget)],
       tamer: { kind: 'atk', bonus: 0.1 },
       skillOrder,
+      // Every boss fight starts both bars at 60 (B6).
+      startEnergy: 600,
     })
 
   // Agumon, third in the team and second on the field, goes first.
@@ -334,6 +388,39 @@ test('a farm boss drops an egg of its line one time in twenty, at +0', () => {
   expect(eggs.length).toBeLessThan(30)
   expect(eggs.every((egg) => egg.line === 'agumon')).toBe(true)
   expect(eggs.every((egg) => ['D', 'C', 'B', 'A', 'S'].includes(egg.grade))).toBe(true)
+})
+
+test('an evolved farm boss pays DNA of its Rookie line and drops its egg a bit more often', () => {
+  // PVE23: DNA stays at 5; the egg goes from 5% to 6% (provisional, DEV-33). About 280 bosses.
+  const world: World = {
+    ...testWorld,
+    species: {
+      ...testWorld.species,
+      greymon: { ...agumon, stage: 'champion', line: 'agumon', state: 'approved' },
+    },
+    maps: testWorld.maps.map((map) =>
+      map.id === 'lair' ? { ...map, boss: [{ species: 'greymon', level: 5, size: 100 }] } : map,
+    ),
+  }
+  const { bossVictories, eggs, dna } = settleFarm({
+    farm: farm({
+      map: 'lair',
+      team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+      potion: { kind: 'superior', stock: 10_000 },
+    }),
+    now: 3 * 24 * 3_600_000,
+    world,
+    seed: 'farm-1',
+  })
+
+  expect(farmBossEggChance('champion')).toBe(6000)
+  expect(farmBossEggChance('ultimate')).toBe(6000)
+  expect(farmBossEggChance('rookie')).toBe(5000)
+  expect(bossVictories).toBeGreaterThan(200)
+  expect(dna.agumon).toBe(5 * bossVictories)
+  expect(eggs.length).toBeGreaterThan(6)
+  expect(eggs.length).toBeLessThan(34)
+  expect(eggs.every((egg) => egg.line === 'agumon')).toBe(true)
 })
 
 test('a map without a boss never meets one', () => {

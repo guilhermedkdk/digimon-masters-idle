@@ -1,5 +1,5 @@
 import { fill, texts } from '@dmi/content'
-import { type Effect, eln, type Magnitude, type Sheet } from '@dmi/game'
+import { type Effect, eln, type Magnitude, type Sheet, type SpeciesDef } from '@dmi/game'
 
 // Energy is stored in tenths of the game design's points (world.ts).
 const ENERGY_TENTHS = 10
@@ -40,11 +40,54 @@ function magnitude(value: Magnitude, executor: Executor) {
 
 /** Each effect of the skill in one line, at the executor's SKI; Tamer and battle modifiers stay out. */
 export function describeEffects(sheet: Sheet, executor: Executor): string[] {
-  const { effects, targets, properties } = texts.ui.sheet
-  return sheet.skill.effects.map((effect: Effect) => {
-    switch (effect.kind) {
-      case 'damage':
-        return effect.chain === undefined
+  return sheet.skill.effects.map((effect) => describeEffect(effect, executor))
+}
+
+const withClauses = (line: string, clauses: (string | false)[]) =>
+  [line, ...clauses.filter((clause) => clause !== false)].join('; ')
+
+type DamageEffect = Extract<Effect, { kind: 'damage' }>
+
+function damageClauses(effect: DamageEffect, executor: Executor): (string | false)[] {
+  const { clauses } = texts.ui.sheet
+  const { hits, growth, penetration, missingHpBonus, withAlly, fragmentation, retaliation } = effect
+  return [
+    hits !== undefined &&
+      hits > 1 &&
+      fill(effect.target === 'randomEnemy' ? clauses.hitsRandom : clauses.hits, {
+        hits: String(hits),
+      }),
+    growth !== undefined && growth > 0 && fill(clauses.growth, { percent: percent(growth) }),
+    penetration !== undefined && fill(clauses.penetration, { percent: percent(penetration) }),
+    missingHpBonus !== undefined && fill(clauses.missingHp, { percent: percent(missingHpBonus) }),
+    withAlly !== undefined &&
+      fill(clauses.withAlly, {
+        species: texts.species[withAlly.species] ?? withAlly.species,
+        percent: percent(withAlly.factor - 1),
+      }),
+    fragmentation !== undefined &&
+      [
+        fill(clauses.fragmentation, {
+          percent: percent(eln(fragmentation.intensity, executor)),
+        }),
+        ...(fragmentation.cumulativeCap === undefined
+          ? []
+          : [fill(clauses.fragmentationCap, { cap: percent(fragmentation.cumulativeCap) })]),
+      ].join(', '),
+    retaliation !== undefined &&
+      fill(clauses.retaliation, {
+        percent: percent(retaliation.share),
+        cap: percent(retaliation.cap),
+      }),
+  ]
+}
+
+function describeEffect(effect: Effect, executor: Executor): string {
+  const { effects, targets, properties, clauses } = texts.ui.sheet
+  switch (effect.kind) {
+    case 'damage':
+      return withClauses(
+        effect.chain === undefined
           ? fill(effects.damage, {
               percent: percent(effect.coefficient),
               target: targets[effect.target],
@@ -53,49 +96,133 @@ export function describeEffects(sheet: Sheet, executor: Executor): string[] {
               percent: percent(effect.coefficient),
               target: targets[effect.target],
               chain: percent(effect.chain),
-            })
-      case 'heal':
-        return fill(effects.heal, {
-          percent: percent(effect.coefficient),
-          target: targets[effect.target],
-        })
-      case 'shield':
-        return fill(effects.shield, {
-          percent: percent(effect.coefficient),
-          target: targets[effect.target],
-          seconds: seconds(effect.durationMs),
-        })
-      case 'buff':
-      case 'debuff': {
-        const { intensity, durationMs } = magnitude(effect.magnitude, executor)
-        return fill(effects[effect.kind], {
+            }),
+        damageClauses(effect, executor),
+      )
+    case 'heal':
+      return fill(effects.heal, {
+        percent: percent(effect.coefficient),
+        target: targets[effect.target],
+      })
+    case 'shield':
+      return fill(effects.shield, {
+        percent: percent(effect.coefficient),
+        target: targets[effect.target],
+        seconds: seconds(effect.durationMs),
+      })
+    case 'buff':
+    case 'debuff': {
+      const { intensity, durationMs } = magnitude(effect.magnitude, executor)
+      const growth =
+        effect.magnitude.scales === 'duration' ? effect.magnitude.perApplication : undefined
+      return withClauses(
+        fill(effects[effect.kind], {
           property: properties[effect.property],
           percent: percent(intensity),
           target: targets[effect.target],
           seconds: seconds(durationMs),
-        })
-      }
-      case 'control':
-        return fill(effects.control, {
-          target: targets[effect.target],
-          seconds: seconds(eln(effect.durationMs, executor)),
-        })
-      case 'dot':
-        return fill(effects.dot, {
+        }),
+        [
+          growth !== undefined &&
+            fill(clauses.perApplication, {
+              step: percent(growth.step),
+              cap: percent(growth.cap),
+            }),
+          effect.kind === 'buff' &&
+            effect.energyPerBasic !== undefined &&
+            fill(clauses.energyPerBasic, {
+              energy: decimal.format(effect.energyPerBasic / ENERGY_TENTHS),
+            }),
+          effect.kind === 'debuff' &&
+            effect.appropriation !== undefined &&
+            fill(clauses.appropriation, { percent: percent(effect.appropriation) }),
+        ],
+      )
+    }
+    case 'control':
+      return fill(effects.control, {
+        target: targets[effect.target],
+        seconds: seconds(eln(effect.durationMs, executor)),
+      })
+    case 'dot':
+      return withClauses(
+        fill(effects.dot, {
           percent: percent(effect.fractionOfMaxHp),
           target: targets[effect.target],
           tick: seconds(effect.tickMs),
           seconds: seconds(eln(effect.durationMs, executor)),
-        })
-      case 'conversion':
-        return fill(effects.conversion, {
-          percent: percent(effect.fraction),
-          seconds: seconds(eln(effect.durationMs, executor)),
-        })
-      default: {
-        const unknown: never = effect
-        throw new Error(`Unknown effect ${String(unknown)}`)
-      }
+        }),
+        [
+          effect.shieldBonus !== undefined &&
+            effect.shieldBonus !== 1 &&
+            fill(clauses.shieldBonus, { bonus: decimal.format(effect.shieldBonus) }),
+        ],
+      )
+    case 'conversion':
+      return fill(effects.conversion, {
+        percent: percent(effect.fraction),
+        seconds: seconds(eln(effect.durationMs, executor)),
+      })
+    case 'taunt':
+      return fill(effects.taunt, {
+        target: targets[effect.target],
+        seconds: seconds(effect.durationMs),
+      })
+    case 'mark':
+      return fill(effects.mark, { target: targets[effect.target] })
+    case 'energyDrain':
+      return fill(effects.energyDrain, { energy: decimal.format(effect.amount / ENERGY_TENTHS) })
+    case 'bleed':
+      return fill(effects.bleed, {
+        target: targets[effect.target],
+        seconds: seconds(effect.durationMs),
+        percent: percent(effect.coefficient),
+      })
+    case 'immunity':
+      return fill(effects.immunity, {
+        property: properties[effect.property],
+        target: targets[effect.target],
+        seconds: seconds(eln(effect.durationMs, executor)),
+      })
+    case 'cleanse':
+      return fill(effects.cleanse, {
+        property: properties[effect.property],
+        count:
+          effect.count === 'all'
+            ? effects.cleanseAll
+            : fill(effects.cleanseCount, { count: String(effect.count) }),
+        otherwise: describeEffect(effect.otherwise, executor),
+      })
+    case 'barrage':
+      return fill(effects.barrage, {
+        hits: String(effect.hits),
+        percent: percent(effect.damage.coefficient),
+        shield: percent(effect.shield.coefficient),
+        seconds: seconds(effect.shield.durationMs),
+        damageGrowth: percent(effect.damage.growth),
+        shieldGrowth: percent(effect.shield.growth),
+      })
+    default: {
+      const unknown: never = effect
+      throw new Error(`Unknown effect ${String(unknown)}`)
     }
-  })
+  }
+}
+
+/** What sets the form apart outside its skill: more than one per team (H24) or a bond (H27). */
+export function describeTraits(species: SpeciesDef): string[] {
+  const { teamLimit, bond } = texts.ui.sheet
+  return [
+    ...(species.teamLimit !== undefined && species.teamLimit > 1
+      ? [fill(teamLimit, { limit: String(species.teamLimit) })]
+      : []),
+    ...(species.bond
+      ? [
+          fill(bond, {
+            partner: texts.species[species.bond.partner] ?? species.bond.partner,
+            percent: percent(1 - species.bond.basicDamageTaken),
+          }),
+        ]
+      : []),
+  ]
 }

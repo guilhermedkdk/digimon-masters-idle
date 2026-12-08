@@ -121,7 +121,7 @@ test('the Hub stops the farm and heals every Digimon', async () => {
 
 test('a locked map refuses the farm', async () => {
   const { browser } = await newPlayer(server, 'taichi')
-  const locked = await browser.request('PUT', '/api/farm', { map: 'wind' })
+  const locked = await browser.request('PUT', '/api/farm', { map: 'mountain' })
 
   expect(locked.statusCode).toBe(409)
   expect(locked.json()).toEqual({ error: 'map-locked' })
@@ -168,14 +168,14 @@ test('the automatic potion is the player’s: which one, under which HP and whet
 test('farming stores HP between requests and a fall of the whole team stops the farm', async () => {
   const { browser } = await newPlayer(server, 'taichi')
   await fixSeed()
-  // A level-1 pair cannot hold the line against the earth map forever.
-  await server.db.update(farms).set({ map: 'earth' })
+  // A level-1 pair cannot hold the line against the glacier forever.
+  await server.db.update(farms).set({ map: 'glacier' })
   server.advance(HOUR)
 
   const state = (await browser.request('GET', '/api/me')).json<GameState>()
   expect(state.sinceLastVisit.defeated).toBe(true)
   expect(state.farm.status).toBe('stopped')
   expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
-  const [row] = await server.db.select().from(farms).where(eq(farms.map, 'earth'))
+  const [row] = await server.db.select().from(farms).where(eq(farms.map, 'glacier'))
   expect(row?.status).toBe('stopped')
 })

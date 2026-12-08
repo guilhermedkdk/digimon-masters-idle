@@ -95,6 +95,10 @@ Cada item segue este formato:
   dos Mapas 2 e 3, e se a vitória sobre o boss de Farm continua abrindo o mapa seguinte.
 - **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
   não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
+- **Na 0.51 (fase 10):** a B5 põe os bosses de Hunt a 100%, a B6 dá energia 60 a todo boss, a B7 deixa
+  a equipe no mapa depois da derrota, e a PVE18 e a PVE22 trazem os bosses dos Mapas 2 e 3. Seguem em
+  aberto os drops e a frequência do boss de Hunt, o nível e o tamanho do boss do Mapa 2 (DEV-30), a
+  B7.1 (DEV-31) e se a vitória continua abrindo o mapa seguinte.
 
 ### DEV-05 · Batalha sem fim no acerto do farm
 
@@ -157,21 +161,6 @@ Cada item segue este formato:
 - **Pergunta:** como desempatar o EHP na cadeia do Paildramon e os casts do Rapidmon; como o Digital
   Hazard (50% da DEF natural vira ATK) se combina com debuff de DEF e com os +8% de ATK do Tai.
 
-### DEV-09 · Espécies fora do elenco aprovado
-
-- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
-- **O que acontece:** o conteúdo do jogo, montado a partir dos dados de `assets/shared/`, tem espécies
-  e ramos que o elenco aprovado não inclui.
-- **O que o GDD diz:** seção 13, item 2: oito Rookie, oito Champion e sete Ultimate (seis
-  convencionais e o Paildramon). D33 a D36: quatro duplas iniciais; o Impmon solo saiu. D49: o
-  Dinobeemon saiu.
-- **O que o jogo faz hoje (fase 9):** tem também Veedramon, AeroVeedramon, JewelBeemon, BlackGatomon
-  e LadyDevimon, com fichas provisórias, e o Hawkmon como inimigo do mapa 4. A linha do Impmon, o
-  Palmon e o Tentomon ganharam fichas na 0.46 e na 0.47; IceDevimon e Mephistomon saíram, e quem tinha
-  essas formas virou Devimon.
-- **Pergunta:** essas espécies ficam no MVP como conteúdo provisório (inimigos, ramos extras) ou
-  saem?
-
 ### DEV-10 · Bônus de Matt no DoT
 
 - **Origem:** fase 7, 2026-12-02.
@@ -181,6 +170,9 @@ Cada item segue este formato:
 - **O que o jogo faz hoje (provisório):** o bônus vale para todo dano da equipe contra alvo com
   debuff, inclusive DoT (Lacunas, Matt e o DoT).
 - **Pergunta:** o bônus de Matt vale para o DoT?
+- **Na 0.51 (PR #25):** o Bleed (H33) e a Fragmentação (H23, H28) são efeitos nocivos no alvo, e o
+  jogo os conta como debuff para o bônus de Matt; o Provocar fica no provocador e não conta. Vale a
+  mesma pergunta para eles.
 
 ### DEV-12 · Famílias de energia
 
@@ -204,6 +196,9 @@ Cada item segue este formato:
   vem a espécie (o Greymon dá DNA de Agumon). Na fase 9, o boss de Farm dá 5 por integrante (HUNT2),
   e os de Champion dos Mapas 2 e 3 continuam dando DNA da linha.
 - **Pergunta:** Champion e Ultimate dão DNA de quê? Existe ovo de Champion?
+- **Na 0.51 (fase 10):** a PVE23 responde para o boss de Farm: o integrante evoluído dá DNA e ovo do
+  Rookie de origem, sem ovo de Champion, como o jogo já fazia. Seguem em aberto o aumento da taxa
+  (DEV-33) e o DNA de boss de Hunt.
 
 ### DEV-14 · Pontos de partida da progressão
 
@@ -332,15 +327,11 @@ Cada item segue este formato:
   o Greymon de boss, e o Mapa 3 tem Patamon, Salamon, Guilmon e Terriermon, com o Growlmon. Quatro
   linhas por mapa, para nenhuma linha inicial ficar sem DNA.
 - **Pergunta:** quais espécies e chefes os Mapas 2 e 3 têm, e onde se farma DNA de cada linha inicial?
-
-### DEV-24 · Ultimate das cinco linhas novas
-
-- **Origem:** conferência da 0.47 (PR #19), 2026-12-04.
-- **O que acontece:** Kabuterimon, Togemon, Seadramon, Devimon e Ogremon não têm para onde evoluir:
-  as fichas de MegaKabuterimon, Lillymon, MegaSeadramon, Mephistomon e Etemon não existem.
-- **O que o GDD diz:** 12.54, "Próxima frente": os cinco Ultimate sem ficha aprovada.
-- **O que o jogo faz hoje (fase 9):** os cinco Champions não evoluem.
-- **Pergunta:** as fichas dos cinco Ultimate.
+- **Na 0.51 (PR #25):** a PVE18, a PVE21 e a PVE22 respondem as espécies e os chefes. Com os mapas
+  aprovados, as linhas de Agumon, V-mon, Wormmon, Patamon, Salamon, Guilmon e Terriermon ficam sem
+  inimigo no farm, e a do Gabumon sobra só no chefe do Mapa 3 (PVE23). Por decisão do responsável
+  (2026-12-08), o alfa não cria mapa extra: essas linhas vêm do grupo inicial e do ovo de parceiro da
+  trilha do Tamer. Fica a pergunta: onde se farma DNA das linhas iniciais?
 
 ### DEV-25 · Alcance do reset do relógio do chefe
 
@@ -385,6 +376,8 @@ Cada item segue este formato:
   antes das poções; a queda da equipe inteira continua mandando ao Hub. A equipe pensa num item de
   reviver para mais tarde.
 - **Pergunta:** ratificar a regra, ou trocar o HP com que o Digimon volta ou a forma de reviver.
+- **Na 0.48 (12.56):** o GDD diz que "a regra de desmaio em vitória anterior não foi revogada", o
+  oposto desta decisão, sem citar o item. O jogo mantém a decisão do responsável até a resposta.
 
 ### DEV-29 · O GDD e as fórmulas viraram registro, e ler a regra vigente custa caro
 
@@ -415,8 +408,115 @@ Cada item segue este formato:
   - Com a resposta, o desenvolvimento ajusta o passo 3 da `game-design-revision` no PR que aplica o
     item, para as duas frentes escreverem e lerem a revisão do mesmo jeito.
 
+### DEV-30 · Chefe do Mapa 2
+
+- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
+- **O que acontece:** a PVE18 põe dois Dracomon como chefe do Mapa 2, mas o motor precisa de nível,
+  tamanho, formação e ordem das skills para montar a batalha.
+- **O que o GDD diz:** 12.56, PVE18; 12.60 lista "nível/tamanho e formação/ordem do boss Dracomon do
+  Mapa 2" como pendente, e a PVE20 pede para não fixar por analogia.
+- **O que o jogo faz hoje (fase 10, provisório):** os dois Dracomon no nível 15 (a referência do
+  mapa), tamanho 100, nas posições 1 e 2, skills na ordem 1 → 2 e barras em 60 (B6). Como as duas
+  fichas são iguais, formação e ordem não mudam o resultado.
+- **Pergunta:** nível e tamanho do chefe do Mapa 2.
+
+### DEV-31 · Derrota contra chefe sem a B7.1
+
+- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
+- **O que acontece:** a B7 manda a equipe derrotada por um chefe de volta ao mapa, e não ao Hub, mas
+  deixa para a B7.1 com que HP ela volta, se quem caiu revive, se o farm recomeça sozinho, se há
+  desistência e o que acontece com o ciclo do chefe. A B7.1 não tem conteúdo em lugar nenhum.
+- **O que o GDD diz:** 12.56, B7: "recuperação integral, ressurreição, retomada automática,
+  desistência e reinício do ciclo como pacote B7.1 aguardam ratificação explícita; não inferir
+  aprovação".
+- **O que o jogo faz hoje (fase 10, provisório):** a equipe inteira volta com o HP cheio, quem caiu
+  incluído; o farm segue no mesmo mapa depois do intervalo normal; o ciclo do chefe recomeça do zero;
+  não há botão de desistir, e ir ao Hub continua sendo a saída. Vale para chefe de Farm e de Hunt.
+  Offline não há chefe (PROG12), então nada muda lá. A derrota em encontro comum continua mandando ao
+  Hub.
+- **Pergunta:** os valores da B7.1.
+
+### DEV-32 · Receita da Silphymon e ramificação do Gotsumon
+
+- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
+- **O que acontece:** a 0.48 aprova a ficha da Silphymon (D82) e a receita Aquilamon + Gatomon, e a
+  0.51 abre Gotsumon → Icemon → Meteormon ao lado de Gotsumon → Golemon → Gogmamon. Nenhum dos dois
+  tem requisito ou custo.
+- **O que o GDD diz:** 12.57 e 12.60: "requisitos específicos de obtenção ainda não formalizados";
+  "custos/requisitos de ramificação de Gotsumon ainda a formalizar; não inferir exceções".
+- **O que o jogo faz hoje (fase 10, provisório):** a Silphymon segue a Paildramon (J7, J8): Aquilamon
+  e Gatomon no nível 75, 180 chips, sem bits. Gotsumon → Icemon pede nível 20 e 20 chips, e Icemon →
+  Meteormon nível 75 e 90 chips, como qualquer evolução (E11, ECO21, ECO22).
+- **Pergunta:** os requisitos e o custo da Silphymon e da ramificação do Gotsumon.
+
+### DEV-33 · Quanto sobe a recompensa do chefe evoluído
+
+- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
+- **O que acontece:** a PVE23 aprova "um pequeno aumento de drop rate" para os chefes de Farm
+  evoluídos, com DNA e ovo do Rookie de origem, mas não diz o valor nem qual taxa sobe.
+- **O que o GDD diz:** 12.59 e 12.60, PVE23: "6% foi apenas sugestão"; "valor exato pendente; não
+  assumir 6%"; "confirmar qual taxa varia".
+- **O que o jogo faz hoje (fase 10, provisório):** só a chance de ovo sobe, de 5% para 6% por
+  integrante Champion do chefe (o do Mapa 3); o DNA fica em 5 por integrante, que a PVE23 diz não ter
+  mudado.
+- **Pergunta:** qual taxa sobe, e quanto.
+
+### DEV-34 · Nível dos inimigos: referência ou nível fixo
+
+- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
+- **O que acontece:** o GDD chama os níveis 5, 15 e 25 de "referências para validação futura", e as
+  fórmulas chamam de "nível de inimigos comuns". A PVE21, ratificada na 0.51, diz "Rookie nível 25"
+  para o Mapa 3.
+- **O que o GDD diz:** 12.56, PVE20; fórmulas 3.40, PVE20; 12.59, PVE21.
+- **O que o jogo faz hoje (fase 10, provisório):** o Mapa 2 tem todos os inimigos no nível 15 e o
+  Mapa 3 no 25, a leitura das fórmulas e da PVE21. O Mapa 1 fica sorteando de 1 a 5, porque um 5
+  fixo derruba as duplas iniciais (DEV-22).
+- **Pergunta:** nível fixo ou faixa, e qual faixa em cada mapa.
+
+### DEV-35 · Pontos a homologar das regras de combate da 0.48 à 0.51
+
+- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
+- **O que acontece:** as regras H18 a H36 e algumas fichas deixam casos de borda "a homologar" ou sem
+  texto, e o motor precisa de uma resposta para cada um.
+- **O que o GDD diz:** 12.55 a 12.60 e fórmulas 3.39 a 3.44, nos ids abaixo.
+- **O que o jogo faz hoje (fase 10, provisório), caso a caso:**
+  - **H19 (D64):** a parte do dano absorvida pelo bônus contra escudo é arredondada para inteiro ao
+    ser aplicada, como todo dano (Lacunas, Arredondamento).
+  - **H20 (D66, D67):** entre dois provocadores, vale o mais recente; reaplicar o Provocar renova a
+    duração.
+  - **H26 (D76, D81):** o HP faltante é o do executor, que é o "aplicador vivo" do texto.
+  - **H27, H32 e Henry:** as reduções de dano se multiplicam.
+  - **H30:** "aprovado com ajuste", mas o ajuste não está descrito; vale o texto como está.
+  - **H33 (D84, GG1, D91):** o Bleed guarda o SKI do aplicador no momento da aplicação; várias
+    ativações no mesmo instante seguem a ordem dos eventos do motor; o básico que cai exatamente na
+    expiração não aciona.
+  - **H34 e H36 (D85, GB-C1, D92):** eventos no mesmo instante seguem a ordem da ficha; um efeito
+    mais fraco que estava suprimido volta quando o mais forte sai (H10); reaplicar a imunidade renova
+    a duração.
+  - **H35 (D90):** a Retaliação acumula o HP de fato perdido, sem o excesso que passa do zero; o teto
+    é avaliado ao acumular; se o executor cai antes de consumir, o acúmulo se perde.
+  - **D64:** entre fontes de anticura de mesma intensidade, vale a do menor slot; o "menor %HP" usa o
+    HP máximo depois da Fragmentação.
+  - **D74:** a 12.56 e a 3.40 ainda dizem 25%/50%, e a 0.48 e a 0.50 dizem 20%/40%; vale 20%/40%.
+- **Pergunta:** ratificar ou trocar cada um.
+
+### DEV-36 · Seletores novos e o efeito "se o alvo sobreviver"
+
+- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
+- **O que acontece:** as fichas novas pedem dois seletores que o GDD não define por inteiro: menor HP
+  absoluto (D85) e maior frequência (IC1, D91). Várias skills aplicam um efeito "se o alvo
+  sobreviver" depois do dano (D63, D70, D74, D79, GG1, IC1, D91), e no IC1 o Slow tira do alvo a
+  maior frequência: escolhido de novo, o seletor mudaria de alvo.
+- **O que o GDD diz:** as fichas citadas, sem regra geral de seletor.
+- **O que o jogo faz hoje (fase 10, provisório):** empate em qualquer seletor fica com o menor slot,
+  como nos atuais; a frequência é a efetiva, com buffs e debuffs; o efeito "se o alvo sobreviver" cai
+  sempre no mesmo alvo do dano, salvo no seletor sorteado, que sorteia de novo a cada efeito.
+- **Pergunta:** ratificar o empate, a frequência efetiva e a fixação do alvo.
+
 ## Encerrados
 
+- **DEV-24 · Ultimate das cinco linhas novas:** respondido no complemento da 0.47 (12.55, D63 a D67), aplicado na fase 10 (PR #27).
+- **DEV-09 · Espécies fora do elenco aprovado:** respondido na 0.51 (elenco de 64 formas, sem as cinco provisórias, e o Hawkmon na D69), aplicado na fase 10 (PR #27). Os inimigos da Hunt seguem provisórios, nas Lacunas da SPEC.
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
 - **DEV-15 · Chip genérico ou por elemento:** respondido pela ECO20 ("chips genéricos"), já aplicado na fase 8.
 - **DEV-11 · Várias equipes salvas e o deploy de uma delas:** respondido na 0.45 (INV9, INV14), aplicado na fase 8 com as equipes salvas.

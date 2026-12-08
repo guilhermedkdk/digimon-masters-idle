@@ -4,9 +4,20 @@
  */
 export const speciesArt: Readonly<Record<string, string>> = {
   stingmon: 'dinohumon',
-  jewelbeemon: 'stingmon',
   gargomon: 'galgomon',
   magnaangemon: 'holyangemon',
+  megakabuterimon: 'atlurkabuterimon',
+  gotsumon: 'gottsumon',
+  coredramonblue: 'coredramon-blue',
+  gabumonblack: 'gabumon-black',
+  garurumonblack: 'garurumon-black',
+  weregarurumonblack: 'weregarurumon-black',
+  meteormon: 'insekimon',
+  // The data keeps these four under generic ids; the names inside match.
+  monodramon: 'demidevimon-zip',
+  strikedramon: 'desconhecido-585',
+  cyberdramon: 'desconhecido-455',
+  coredramongreen: 'desconhecido-130',
 }
 
 /**
@@ -74,7 +85,7 @@ export interface MapArt {
 /** The stretch of biome painted behind each map's battles; `pnpm assets` writes /maps/<id>.webp. */
 export const mapArt: Readonly<Record<string, MapArt>> = {
   forest: { biome: 'plantBiome', x: 4400, y: 3600 },
-  wind: { biome: 'windBiome', x: 4060, y: 4160 },
-  earth: { biome: 'earthBiome', x: 2400, y: 2600 },
+  mountain: { biome: 'steelBiome', x: 6200, y: 4900 },
+  glacier: { biome: 'iceBiome', x: 3865, y: 4990 },
   cave: { biome: 'caveBiome', x: 1700, y: 5600, brightness: 1.3 },
 }
