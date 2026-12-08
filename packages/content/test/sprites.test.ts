@@ -28,6 +28,27 @@ test('every Tamer has its sprite on disk', () => {
   }
 })
 
+test('every species has the effects of its basic and its skill on disk', () => {
+  for (const id of Object.keys(world.species)) {
+    const looks = sprites.attacks[id]
+    expect(looks, id).toBeDefined()
+    for (const look of [looks?.basic, looks?.skill]) {
+      const effect = sprites.effects[look?.effect ?? '']
+      expect(effect, `${id} ${look?.effect}`).toBeDefined()
+      expect(existsSync(`${PUBLIC}${effect?.file}`), `${effect?.file}`).toBe(true)
+    }
+  }
+  expect(existsSync(`${PUBLIC}${sprites.effects.defeat?.file}`)).toBe(true)
+})
+
+test('every map has its battle ground on disk', () => {
+  for (const { id } of world.maps) {
+    const file = sprites.backgrounds[id]
+    expect(file, id).toBeDefined()
+    expect(existsSync(`${PUBLIC}${file}`), `${file}`).toBe(true)
+  }
+})
+
 test('a Digimon in a farm battle stays near 2 MB of decoded sprites', () => {
   // SPEC, Arte e leveza. A farm battle loads idle, hit and fall; skills only come with bosses.
   const farmBytes = Object.values(sprites.species).flatMap((directions) =>

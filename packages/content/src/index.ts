@@ -1,8 +1,18 @@
-export { type IconArt, iconArt, speciesArt, tamerArt } from './art'
+export {
+  cardFrameArt,
+  type IconArt,
+  iconArt,
+  type MapArt,
+  mapArt,
+  speciesArt,
+  tamerArt,
+} from './art'
 export { worldSchema } from './schema'
 export {
   type Animation,
+  type AttackLook,
   type Direction,
+  type EffectStrip,
   type SpriteManifest,
   type SpriteStrip,
   sprites,

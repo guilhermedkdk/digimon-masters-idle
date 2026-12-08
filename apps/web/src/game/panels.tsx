@@ -9,7 +9,6 @@ import {
   Bar,
   formatDuration,
   formatNumber,
-  formatSize,
   Icon,
   Panel,
   Portrait,
@@ -424,16 +423,10 @@ export function NextCallout(props: { action: NextAction; onOpen: Open }) {
 }
 
 /**
- * A Digimon on its light rectangle, framed by its affinity: level, name, portrait, HP, XP and
- * attributes. The fan wraps it in a button; the sheet shows it as is.
+ * A Digimon in the painted frame of its affinity: level, portrait, HP and XP in the window, name
+ * and attributes on the panel below. The fan wraps it in a button; the sheet shows it as is.
  */
-export function DigimonFace({
-  digimon,
-  artHeight = 92,
-}: {
-  digimon: DigimonView
-  artHeight?: number
-}) {
+export function DigimonFace({ digimon }: { digimon: DigimonView }) {
   const species = world.species[digimon.species]
   const stats = species
     ? naturalStats({ ...species, level: digimon.level, size: digimon.size })
@@ -443,52 +436,58 @@ export function DigimonFace({
   const toNext = experienceToNext(digimon.level)
   return (
     <>
-      <span className="member-head">
+      <span className="member-window">
         <span className="member-level numeric">
           {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
         </span>
-        <span className="member-name">{name}</span>
-        <span className="member-affinity">
-          {species ? texts.ui.collection.affinity[species.affinity] : ''}
+        <span className="member-art">
+          <Portrait species={digimon.species} height={104} animate={!fallen} />
         </span>
-      </span>
-      <span className="member-art">
-        <span className="member-size numeric">{formatSize(digimon.size)}</span>
-        <Portrait species={digimon.species} height={artHeight} animate={!fallen} />
-      </span>
-      <span className="member-meter">
-        <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
-        <Bar
-          value={digimon.hp}
-          max={digimon.maxHp}
-          label={fill(texts.ui.team.hp, { species: name })}
-        />
-        <span className="numeric">
-          {fallen
-            ? texts.ui.team.fallen
-            : `${formatNumber(digimon.hp)}/${formatNumber(digimon.maxHp)}`}
-        </span>
-      </span>
-      <span className="member-meter">
-        <span className="member-meter-label">{texts.ui.tamer.xp}</span>
-        <Bar
-          value={digimon.xp}
-          max={toNext}
-          tone="xp"
-          label={fill(texts.ui.team.xp, { species: name })}
-        />
-        <span className="numeric">{Math.floor((digimon.xp / toNext) * 100)}%</span>
-      </span>
-      {stats ? (
-        <span className="member-stats">
-          {(['atk', 'ski', 'def'] as const).map((stat) => (
-            <span key={stat}>
-              {texts.ui.collection.statNames[stat]}
-              <span className="numeric">{formatNumber(stats[stat])}</span>
+        <span className="member-meters">
+          <span className="member-meter">
+            <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
+            <Bar
+              value={digimon.hp}
+              max={digimon.maxHp}
+              label={fill(texts.ui.team.hp, { species: name })}
+            />
+            <span className="numeric">
+              {fallen
+                ? texts.ui.team.fallen
+                : `${formatNumber(digimon.hp)}/${formatNumber(digimon.maxHp)}`}
             </span>
-          ))}
+          </span>
+          <span className="member-meter">
+            <span className="member-meter-label">{texts.ui.tamer.xp}</span>
+            <Bar
+              value={digimon.xp}
+              max={toNext}
+              tone="xp"
+              label={fill(texts.ui.team.xp, { species: name })}
+            />
+            <span className="numeric">{Math.floor((digimon.xp / toNext) * 100)}%</span>
+          </span>
         </span>
-      ) : null}
+      </span>
+      <img
+        className="member-frame"
+        src={`/frames/${species?.affinity ?? 'free'}.webp`}
+        alt=""
+        draggable={false}
+      />
+      <span className="member-panel">
+        <span className="member-name">{name}</span>
+        {stats ? (
+          <span className="member-stats">
+            {(['atk', 'ski', 'def'] as const).map((stat) => (
+              <span key={stat}>
+                {texts.ui.collection.statNames[stat]}
+                <span className="numeric">{formatNumber(stats[stat])}</span>
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </span>
     </>
   )
 }

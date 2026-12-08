@@ -7,8 +7,20 @@ import { alphaBounds, type Box, unionOf } from './frames'
 sharp.cache(false)
 
 const MAX_TEXTURE = 4096
+// Full alpha precision: lossy alpha is what frays the outline once the sprite is magnified.
+const WEBP = { quality: 92, alphaQuality: 100, smartSubsample: true, effort: 6 } as const
 
-/** One prepared animation: a horizontal strip of equal frames and where the feet stand. */
+/** Where one trimmed frame sits in the file and inside the full frame. */
+export interface FrameTrim {
+  /** Left edge in the file; every trimmed frame starts at the file's top. */
+  x: number
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/** One prepared animation: a horizontal strip of frames and where the feet stand. */
 export interface Strip {
   frameWidth: number
   frameHeight: number
@@ -18,25 +30,33 @@ export interface Strip {
   anchor: { x: number; y: number }
   /** Memory once decoded on the GPU: width × height × 4 bytes. */
   bytes: number
+  /** The share of the original resolution kept. */
+  scale: number
+  /** Present when each frame was cut to its own drawing instead of the box all of them share. */
+  trim?: FrameTrim[]
 }
 
-/**
- * Cuts one direction of a sheet (columns are directions, rows are frames), crops every frame to
- * the box all of them share, scales it and writes the frames side by side as WebP. The anchor
- * sits at the cell's horizontal centre and at `footY` (cell pixels), or at the bottom of the
- * drawing when the sheet does not say.
- */
-export async function prepareStrip(input: {
+/** Where to cut one direction of a sheet whose columns are directions and rows are frames. */
+export interface SheetCut {
   source: string
   columns: number
   rows: number
   column: number
   frames: readonly number[]
-  fps: number
-  footY: number | null
-  scale: number
-  output: string
-}): Promise<Strip> {
+}
+
+interface Cut {
+  data: Buffer
+  width: number
+  height: number
+  cellWidth: number
+  cellHeight: number
+  cells: Box[]
+  // The box every frame shares, relative to its cell.
+  box: Box
+}
+
+async function cut(input: SheetCut): Promise<Cut> {
   const { data, info } = await sharp(input.source)
     .ensureAlpha()
     .raw()
@@ -49,19 +69,194 @@ export async function prepareStrip(input: {
     width: cellWidth,
     height: cellHeight,
   }))
-
-  // Every frame is cropped to the same box, relative to its cell, so the feet never jump.
   const relative = cells.flatMap((cell): Box[] => {
     const bounds = alphaBounds(data, info.width, cell)
     return bounds ? [{ ...bounds, left: bounds.left - cell.left, top: bounds.top - cell.top }] : []
   })
   const box = unionOf(relative) ?? { left: 0, top: 0, width: 1, height: 1 }
+  return { data, width: info.width, height: info.height, cellWidth, cellHeight, cells, box }
+}
 
-  const frameWidth = Math.max(1, Math.round(box.width * input.scale))
-  const frameHeight = Math.max(1, Math.round(box.height * input.scale))
+async function writeStrip(frames: Buffer[], width: number, height: number, output: string) {
   // Many phones refuse WebGL textures wider than this; fail here instead of on the site.
-  if (frameWidth * cells.length > MAX_TEXTURE) {
-    throw new Error(`${input.output} would be ${frameWidth * cells.length} px wide`)
+  if (width * frames.length > MAX_TEXTURE) {
+    throw new Error(`${output} would be ${width * frames.length} px wide`)
+  }
+  await mkdir(dirname(output), { recursive: true })
+  await sharp({
+    create: {
+      width: width * frames.length,
+      height,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite(frames.map((frame, index) => ({ input: frame, left: index * width, top: 0 })))
+    .webp(WEBP)
+    .toFile(output)
+}
+
+// The dark rim other games draw around their sprites: it hides the stair-steps a magnified
+// outline would show. One art pixel wide, softened, so it reads as ink and not as a border.
+const OUTLINE = { width: 1, blur: 0.5, color: { r: 24, g: 16, b: 12 } }
+// Room around each frame for the rim and its softening.
+const OUTLINE_PAD = 2
+
+async function outlined(frame: Buffer): Promise<Buffer> {
+  const padded = await sharp(frame)
+    .extend({
+      top: OUTLINE_PAD,
+      bottom: OUTLINE_PAD,
+      left: OUTLINE_PAD,
+      right: OUTLINE_PAD,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
+    .png()
+    .toBuffer()
+  const { width = 1, height = 1 } = await sharp(padded).metadata()
+  const alpha = await sharp(padded).extractChannel('alpha').png().toBuffer()
+  // sharp's erode grows the light parts of a mask, which here is the drawing.
+  const grown = await sharp(alpha).erode(OUTLINE.width).blur(OUTLINE.blur).png().toBuffer()
+  const rim = await sharp({ create: { width, height, channels: 3, background: OUTLINE.color } })
+    .joinChannel(grown)
+    .png()
+    .toBuffer()
+  return sharp(rim)
+    .composite([{ input: padded }])
+    .png()
+    .toBuffer()
+}
+
+/**
+ * Cuts one direction of a sheet, crops every frame to the box all of them share, scales it and
+ * writes the frames side by side as WebP. The anchor sits at the cell's horizontal centre and at
+ * `footY` (cell pixels), or at the bottom of the drawing when the sheet does not say. With
+ * `outline`, every frame gets a dark rim. With `trim`, each frame keeps only its own drawing and
+ * `trim` says where it sits in the full frame: a lunge or a fall then stops paying for the space
+ * its other frames cover.
+ */
+export async function prepareStrip(
+  input: SheetCut & {
+    fps: number
+    footY: number | null
+    scale: number
+    outline?: boolean
+    trim?: boolean
+    output: string
+  },
+): Promise<Strip> {
+  const sheet = await cut(input)
+  const { box } = sheet
+  const { scale } = input
+  const pad = input.outline ? OUTLINE_PAD : 0
+  const scaledWidth = Math.max(1, Math.round(box.width * scale))
+  const scaledHeight = Math.max(1, Math.round(box.height * scale))
+  const frameWidth = scaledWidth + pad * 2
+  const frameHeight = scaledHeight + pad * 2
+  const raw = { raw: { width: sheet.width, height: sheet.height, channels: 4 as const } }
+  const footY = input.footY ?? box.top + box.height
+  const shared = {
+    frameWidth,
+    frameHeight,
+    frames: sheet.cells.length,
+    fps: input.fps,
+    anchor: {
+      x: Math.round((sheet.cellWidth / 2 - box.left) * scale) + pad,
+      y: Math.round((footY - box.top) * scale) + pad,
+    },
+    scale,
+  }
+
+  // Every frame whole: the shared box, scaled, with its rim.
+  const wholes = await Promise.all(
+    sheet.cells.map(async (cell) => {
+      const frame = await sharp(sheet.data, raw)
+        .extract({
+          left: cell.left + box.left,
+          top: cell.top + box.top,
+          width: box.width,
+          height: box.height,
+        })
+        .resize(scaledWidth, scaledHeight, { fit: 'fill' })
+        .png()
+        .toBuffer()
+      return input.outline ? outlined(frame) : frame
+    }),
+  )
+
+  if (!input.trim) {
+    await writeStrip(wholes, frameWidth, frameHeight, input.output)
+    return { ...shared, bytes: frameWidth * wholes.length * frameHeight * 4 }
+  }
+
+  const pieces = await Promise.all(
+    wholes.map(async (whole) => {
+      const { data, info } = await sharp(whole).raw().toBuffer({ resolveWithObject: true })
+      const own = alphaBounds(data, info.width, {
+        left: 0,
+        top: 0,
+        width: info.width,
+        height: info.height,
+      }) ?? { left: 0, top: 0, width: 1, height: 1 }
+      return { own, buffer: await sharp(whole).extract(own).png().toBuffer() }
+    }),
+  )
+  const height = Math.max(...pieces.map(({ own }) => own.height))
+  const placed: FrameTrim[] = []
+  let x = 0
+  for (const { own } of pieces) {
+    placed.push({ x, left: own.left, top: own.top, width: own.width, height: own.height })
+    x += own.width
+  }
+  if (x > MAX_TEXTURE) throw new Error(`${input.output} would be ${x} px wide`)
+  await mkdir(dirname(input.output), { recursive: true })
+  await sharp({
+    create: { width: x, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .composite(
+      pieces.map(({ buffer }, index) => ({ input: buffer, left: placed[index]?.x ?? 0, top: 0 })),
+    )
+    .webp(WEBP)
+    .toFile(input.output)
+  return { ...shared, bytes: x * height * 4, trim: placed }
+}
+
+/**
+ * A combat effect: `frames` cells of `cellWidth` × `cellHeight` read left to right, top to bottom
+ * from a sheet `columns` wide, trimmed to the box they share and written as one strip.
+ */
+export async function prepareEffect(input: {
+  source: string
+  cellWidth: number
+  cellHeight: number
+  columns: number
+  frames: readonly number[]
+  output: string
+}): Promise<Pick<Strip, 'frameWidth' | 'frameHeight' | 'frames' | 'bytes'>> {
+  const { data, info } = await sharp(input.source)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const cells = input.frames.map((index) => ({
+    left: (index % input.columns) * input.cellWidth,
+    top: Math.floor(index / input.columns) * input.cellHeight,
+    width: input.cellWidth,
+    height: input.cellHeight,
+  }))
+  // Trimmed symmetrically, so the effect stays centred on the cell's middle.
+  const bounds = unionOf(
+    cells.flatMap((cell): Box[] => {
+      const found = alphaBounds(data, info.width, cell)
+      return found ? [{ ...found, left: found.left - cell.left, top: found.top - cell.top }] : []
+    }),
+  ) ?? { left: 0, top: 0, width: input.cellWidth, height: input.cellHeight }
+  const marginX = Math.min(bounds.left, input.cellWidth - bounds.left - bounds.width)
+  const marginY = Math.min(bounds.top, input.cellHeight - bounds.top - bounds.height)
+  const box = {
+    left: marginX,
+    top: marginY,
+    width: input.cellWidth - marginX * 2,
+    height: input.cellHeight - marginY * 2,
   }
   const frames = await Promise.all(
     cells.map((cell) =>
@@ -72,35 +267,15 @@ export async function prepareStrip(input: {
           width: box.width,
           height: box.height,
         })
-        .resize(frameWidth, frameHeight, { fit: 'fill' })
         .png()
         .toBuffer(),
     ),
   )
-
-  await mkdir(dirname(input.output), { recursive: true })
-  await sharp({
-    create: {
-      width: frameWidth * frames.length,
-      height: frameHeight,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite(frames.map((frame, index) => ({ input: frame, left: index * frameWidth, top: 0 })))
-    .webp({ quality: 85, alphaQuality: 90, effort: 5 })
-    .toFile(input.output)
-
-  const footY = input.footY ?? box.top + box.height
+  await writeStrip(frames, box.width, box.height, input.output)
   return {
-    frameWidth,
-    frameHeight,
+    frameWidth: box.width,
+    frameHeight: box.height,
     frames: frames.length,
-    fps: input.fps,
-    anchor: {
-      x: Math.round((cellWidth / 2 - box.left) * input.scale),
-      y: Math.round((footY - box.top) * input.scale),
-    },
-    bytes: frameWidth * frames.length * frameHeight * 4,
+    bytes: box.width * frames.length * box.height * 4,
   }
 }

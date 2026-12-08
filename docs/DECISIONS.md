@@ -1,5 +1,69 @@
 # Decisões e aprendizados
 
+### 2026-12-08 — Sem fantasma na saída do golpe; o campo baixo junta os lutadores
+
+**Regra:** o golpe toca inteiro e troca seco para o parado, que recomeça do primeiro quadro
+(`poseStartedAt` do parado). O cruzamento de 180 ms da entrada de 2026-12-05 foi retirado: a arte
+termina o golpe numa pose diferente do parado, e o último quadro esmaecendo por cima virava uma
+imagem dupla visível. Não reponha um cruzamento sem uma arte de transição.
+**Regra:** os lutadores ficam numa faixa central de no máximo 1,9 × a altura do campo
+(`FIELD_ASPECT`); com um painel aberto o campo fica baixo e largo, e as posições em fração da largura
+inteira os espalhavam. Abaixo de 320 px de altura eles crescem até 20%.
+**Armadilha:** o cliente só sabe que o farm parou por derrota pelo `sinceLastVisit.defeated` da
+resposta que trouxe a derrota; o campo usa a última entrada da sessão, então depois de recarregar a
+página a mesma parada aparece como Hub.
+
+### 2026-12-08 — A moldura do retângulo é a arte pintada; a ficha cabe sem rolar no PC
+
+**Regra:** o retângulo de Digimon é a moldura de `assets/molduras/` por cima de duas camadas (janela e
+painel), posicionadas em porcentagens do recorte que `tools/assets/src/card-frames.ts` faz. As quatro
+molduras têm o mesmo desenho; trocar a arte por outra de geometria diferente exige medir de novo o
+recorte e as porcentagens de `.member-window` e `.member-panel`.
+**Armadilha:** as cores das molduras invertem as antigas (Vaccine é verde, Data é azul), e os tokens
+de afinidade seguiram a arte. O canvas usava esses tokens para cura e escudo; os números ganharam
+cores próprias (`float-heal`, `float-shield`) e não mudaram.
+**Regra:** a ficha da equipe cabe no painel de 1440 × 900 sem rolagem (palco a `22dvh` com painel
+aberto, atributos só nas pontas do losango). Conteúdo novo na ficha precisa caber nesse orçamento ou
+ir para outra tela; no celular a ficha rola.
+
+### 2026-12-05 — O golpe toca inteiro; a sombra é o próprio quadro; o contorno some com o serrilhado
+
+**Armadilha:** a janela de 600 ms do básico cortava animações de 0,8 a 1,6 s no meio do salto, e o
+Digimon "teleportava" de volta ao parado. A sombra pronta de `digimon-sombra` só existe para o parado,
+então ficava parada no chão enquanto o Digimon pulava.
+**Regra:** o básico toca a animação inteira numa janela de 900 ms (o mais rápido repete a cada 1,2 s),
+com o golpe a uns 40% dela, e a saída de uma ação cruza com a pose seguinte por 180 ms (`StagedFighter.from`); a entrada não,
+porque a ação abre na postura do parado e o cruzamento só dobraria o desenho.
+A sombra é o quadro atual pintado de preto, achatado e deitado para a direita como a das árvores do
+fundo, com a base presa no chão pelo `trim`: pula, golpeia e cai junto. Inclinada pouco, ela ficava
+escondida atrás do corpo. Cada quadro sai com um contorno escuro de um pixel da arte, que
+esconde a escada do desenho ampliado. Sem avanço no golpe nem ícone de afinidade sobre o nome.
+**Onde:** `apps/web/src/battle/staging.ts` e `PixiBattle.tsx`; `tools/assets/src/sheet.ts`.
+
+### 2026-12-05 — A folha de andar abre com o parado; a arte vai na resolução original
+
+**Armadilha:** tirar o parado espalhando 8 quadros pelas 16 linhas da folha de andar. As linhas
+`0..quadrosParado-1` são o Digimon parado e o resto é o passo, então o idle misturava os dois e o
+Digimon "andava" entre os golpes. A escala 0,7 também saía cara: a batalha desenha um rookie maior que
+os ~80 px da arte, e a redução voltava ampliada como borrão e contorno serrilhado.
+**Regra:** o parado usa só as primeiras `quadrosParado` linhas. Cada faixa guarda a própria `scale`
+e sai em 1, com alfa sem perda; golpe, skill e queda recortam cada quadro pelo próprio desenho
+(`trim`, que o PixiJS lê como textura aparada), e a espécie que passa de 2,4 MB no farm sai de novo na
+escala que cabe. Os tiles de `assets/mapas/<bioma>/t` se chamam
+`coluna_linha`, não `linha_coluna`.
+**Onde:** `tools/assets/src/sheet.ts`, `main.ts` e `maps.ts`; `apps/web/src/battle/PixiBattle.tsx`.
+
+### 2026-12-05 — O painel de admin acerta antes e depois do comando
+
+**Armadilha:** mudar o banco direto e esperar o próximo pedido. Chocar agora e simular ausência só
+viram resultado num acerto, e o cliente encena a batalha seguinte pela semente e pelo índice.
+**Regra:** cada comando roda na transação do acerto: acerta, muda a conta, acerta de novo no mesmo
+instante e devolve a soma dos dois relatórios. Chocar agora põe `readyAt` no agora; a ausência recua
+os instantes do farm, da conta e da incubadora; o chefe agora enche o relógio do mapa e avança o
+índice até o primeiro sorteio que acerta (`bossBattleIndex`), sem estado novo no farm. As rotas só
+existem com `ADMIN_TOOLS`, recusado em produção como o `DEV_LOGIN`.
+**Onde:** `apps/server/src/admin/routes.ts`; `packages/game/src/farm.ts`.
+
 ### 2026-12-05 — Um relógio de chefe por mapa, zerado pela ausência no acerto
 
 **Armadilha:** zerar o relógio nas rotas (Hub, troca de mapa), como na fase 9. A HUNT6 pausa ao sair e

@@ -79,6 +79,9 @@ export function Bar(props: {
   )
 }
 
+// A portrait never draws the art past 70% of its own size, so small Digimon stay small.
+const PORTRAIT_ART = 0.7
+
 /**
  * A species facing the camera, cut from its idle strip. `height` is the box it fits in; small
  * Digimon keep their size relative to the big ones up to that box. `animate` plays the idle loop.
@@ -87,7 +90,7 @@ export function Portrait(props: { species: string; height?: number; animate?: bo
   const { species, height = 56, animate = false } = props
   const strip = sprites.species[species]?.se.idle
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
-  const scale = Math.min(1, height / strip.frameHeight)
+  const scale = Math.min(PORTRAIT_ART / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} animate={animate} />
 }
 
@@ -95,7 +98,7 @@ export function Portrait(props: { species: string; height?: number; animate?: bo
 export function TamerPortrait({ tamer, height = 72 }: { tamer: string; height?: number }) {
   const strip = sprites.tamers[tamer]
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
-  const scale = Math.min(1.2, height / strip.frameHeight)
+  const scale = Math.min((PORTRAIT_ART * 1.2) / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} animate={false} />
 }
 

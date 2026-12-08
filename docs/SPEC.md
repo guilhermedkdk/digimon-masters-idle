@@ -421,14 +421,15 @@ grafo de evolução dos dados, com as exceções do game design e das decisões.
 - `assets/` (1,3 GB) é a matéria-prima e nunca vai para o navegador. Um script prepara uma vez o que o
   jogo usa:
   - mantém só as 2 das 8 direções que a batalha usa;
-  - reduz cada sprite ao tamanho em que ele aparece na tela;
+  - mantém a resolução da arte, que a tela já amplia, e corta cada quadro de ação pelo próprio desenho;
+    só a espécie acima do teto de memória é reduzida;
   - converte para WebP;
   - escreve o manifesto que o cliente lê.
 - O cliente carrega o sprite quando o Digimon aparece e solta quando ele sai.
 - A batalha desenha com poucos quadros por segundo e para quando a aba fica escondida.
-- Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original. O
-  preparo chega a 1,13 MB em média numa batalha de farm, com máximo de 2,76 MB no WarGrowlmon; a
-  skill só carrega na batalha de chefe. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três
+- Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original. Com o
+  contorno, o preparo fica entre 0,6 e 1 MB nos rookies numa batalha de farm, com teto de 2,4 MB por
+  espécie (WarGrowlmon e outros oito saem um pouco reduzidos); a skill só carrega na batalha de chefe. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três
   Digimon de uma batalha de farm (uns 0,7 MB cada) e 2,3 MB na de chefe, com a skill; com a equipe no
   Hub, o cache fica vazio.
 - O ângulo de visão está em aberto no game design; o provisório é a diagonal.

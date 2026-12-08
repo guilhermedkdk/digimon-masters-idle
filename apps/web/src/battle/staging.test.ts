@@ -23,26 +23,87 @@ test('before anything happens every fighter idles at full HP', () => {
   const frame = frameAt({ log: duel, atMs: 500 })
 
   expect(frame.fighters).toEqual([
-    { ref: ally, hp: 65, maxHp: 130, pose: 'idle', poseStartedAt: 0, marks: [] },
-    { ref: enemy, hp: 60, maxHp: 120, pose: 'idle', poseStartedAt: 0, marks: [] },
+    {
+      ref: ally,
+      hp: 65,
+      maxHp: 130,
+      pose: 'idle',
+      poseStartedAt: 0,
+      poseEndsAt: null,
+      marks: [],
+      trailHp: 65,
+      hurtAge: null,
+    },
+    {
+      ref: enemy,
+      hp: 60,
+      maxHp: 120,
+      pose: 'idle',
+      poseStartedAt: 0,
+      poseEndsAt: null,
+      marks: [],
+      trailHp: 60,
+      hurtAge: null,
+    },
   ])
   expect(frame.energy).toEqual({ ally: 0, enemy: 0 })
   expect(frame.floats).toEqual([])
+  expect(frame.strikes).toEqual([])
   expect(frame.over).toBe(false)
 })
 
-test('an attacker winds up just before its hit lands, and the damage floats for a moment', () => {
+test('an attacker winds up before its hit lands, and the damage floats for a moment', () => {
   const winding = frameAt({ log: duel, atMs: 1400 })
-  expect(winding.fighters[1]).toMatchObject({ pose: 'hit', poseStartedAt: 1250, hp: 60 })
+  expect(winding.fighters[1]).toMatchObject({
+    pose: 'hit',
+    poseStartedAt: 1120,
+    poseEndsAt: 2020,
+    hp: 60,
+  })
   expect(winding.fighters[0]).toMatchObject({ hp: 65 })
 
   const landed = frameAt({ log: duel, atMs: 1600 })
   expect(landed.fighters[0]).toMatchObject({ hp: 34, pose: 'idle' })
-  expect(landed.floats).toEqual([{ target: ally, amount: 31, kind: 'damage', age: 100 }])
+  expect(landed.floats).toEqual([
+    {
+      target: ally,
+      amount: 31,
+      kind: 'damage',
+      age: 100,
+      hit: { source: enemy, cause: 'basic' },
+    },
+  ])
 
   expect(frameAt({ log: duel, atMs: 2600 }).floats).toEqual([
-    { target: enemy, amount: 33, kind: 'damage', age: 600 },
+    {
+      target: enemy,
+      amount: 33,
+      kind: 'damage',
+      age: 600,
+      hit: { source: ally, cause: 'basic' },
+    },
   ])
+})
+
+test('a basic holds its pose for the whole window, then idles from the start of the loop', () => {
+  // Gabumon's hit at 1.5 s: its window runs from 1120 to 2020.
+  expect(frameAt({ log: duel, atMs: 2000 }).fighters[1]).toMatchObject({ pose: 'hit' })
+  expect(frameAt({ log: duel, atMs: 2100 }).fighters[1]).toMatchObject({
+    pose: 'idle',
+    poseStartedAt: 2020,
+  })
+})
+
+test('a hit shows a moment before it lands, flinches its target and leaves a draining trail', () => {
+  expect(frameAt({ log: duel, atMs: 1200 }).strikes).toEqual([
+    { source: enemy, target: ally, cause: 'basic', age: -300 },
+  ])
+
+  const landed = frameAt({ log: duel, atMs: 1600 })
+  expect(landed.fighters[0]).toMatchObject({ hp: 34, trailHp: 65, hurtAge: 100 })
+
+  const later = frameAt({ log: duel, atMs: 2200 })
+  expect(later.fighters[0]).toMatchObject({ hp: 34, trailHp: 34, hurtAge: null })
 })
 
 test('a fallen fighter plays its fall from the moment of defeat, and the battle is over', () => {
@@ -156,4 +217,30 @@ test('each effect marks its fighter while it lasts, and a shield until it is spe
   expect(frameAt({ log, atMs: 800 }).floats).toEqual([
     { target: ally, amount: 20, kind: 'shield', age: 100 },
   ])
+  expect(frameAt({ log, atMs: 800 }).pulses).toEqual([
+    { target: ally, kind: 'buff', age: 300 },
+    { target: ally, kind: 'conversion', age: 300 },
+    { target: enemy, kind: 'debuff', age: 300 },
+    { target: enemy, kind: 'dot', age: 300 },
+    { target: enemy, kind: 'control', age: 200 },
+    { target: ally, kind: 'shield', age: 100 },
+  ])
+})
+
+test('a hit fully absorbed by a shield does not flinch and leaves no trail', () => {
+  const log = logOf([
+    { kind: 'shield', atMs: 500, source: ally, target: ally, amount: 30, untilMs: 5000 },
+    {
+      kind: 'hit',
+      atMs: 1000,
+      source: enemy,
+      target: ally,
+      cause: 'basic',
+      damage: 25,
+      absorbed: 25,
+      hp: 100,
+    },
+  ])
+
+  expect(frameAt({ log, atMs: 1100 }).fighters[0]).toMatchObject({ trailHp: 100, hurtAge: null })
 })

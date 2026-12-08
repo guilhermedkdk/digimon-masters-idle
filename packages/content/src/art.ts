@@ -37,6 +37,17 @@ export const iconArt = {
 export type IconArt = keyof typeof iconArt
 
 /**
+ * The painted frame of a Digimon's rectangle per affinity, from `assets/molduras/<art>.png`;
+ * `pnpm assets` writes each to `apps/web/public/frames/<affinity>.webp`.
+ */
+export const cardFrameArt = {
+  vaccine: 'vaccine',
+  data: 'data',
+  virus: 'virus',
+  free: 'free',
+} as const
+
+/**
  * The sprite sheet of each Tamer in assets/img/tamer. Davis and Ken have none of their own
  * and use a generic one until the art arrives (docs/SPEC.md, Lacunas).
  */
@@ -49,4 +60,21 @@ export const tamerArt: Readonly<Record<string, string>> = {
   henry: 'hen_camiseta_azul',
   davis: 'starter_male_1',
   ken: 'starter_male_2',
+}
+
+/** A window of a biome in assets/mapas: the biome and the map pixel the window centres on. */
+export interface MapArt {
+  biome: string
+  x: number
+  y: number
+  /** Lifts a dark biome so the Digimon still read against it. */
+  brightness?: number
+}
+
+/** The stretch of biome painted behind each map's battles; `pnpm assets` writes /maps/<id>.webp. */
+export const mapArt: Readonly<Record<string, MapArt>> = {
+  forest: { biome: 'plantBiome', x: 4400, y: 3600 },
+  wind: { biome: 'windBiome', x: 4060, y: 4160 },
+  earth: { biome: 'earthBiome', x: 2400, y: 2600 },
+  cave: { biome: 'caveBiome', x: 1700, y: 5600, brightness: 1.3 },
 }

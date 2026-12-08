@@ -201,6 +201,32 @@ test('going to the Hub stops the farm from the maps screen', async () => {
   expect(hub).toHaveBeenCalledOnce()
 })
 
+test('after a defeat the stage says so and sends the team back to the same map at once', async () => {
+  const fallen = sampleState()
+  fallen.farm.status = 'stopped'
+  fallen.sinceLastVisit.defeated = true
+  const farm = vi.fn(() => Promise.resolve(sampleState()))
+  render(<App api={fakeApi({ me: () => Promise.resolve(fallen), farm })} Battle={Battle} />)
+
+  const stage = await screen.findByRole('region', { name: texts.maps[fallen.farm.map] ?? '' })
+  expect(within(stage).getByText(texts.ui.battle.defeat)).toBeDefined()
+  fireEvent.click(within(stage).getByRole('button', { name: texts.ui.battle.resume }))
+
+  await waitFor(() => expect(farm).toHaveBeenCalledWith(fallen.farm.map))
+})
+
+test('a team stopped in the Hub can also pick another map from the stage', async () => {
+  const idle = sampleState()
+  idle.farm.status = 'stopped'
+  render(<App api={fakeApi({ me: () => Promise.resolve(idle) })} Battle={Battle} />)
+
+  const stage = await screen.findByRole('region', { name: texts.maps[idle.farm.map] ?? '' })
+  expect(within(stage).queryByText(texts.ui.battle.defeat)).toBeNull()
+  fireEvent.click(within(stage).getByRole('button', { name: texts.ui.battle.otherMap }))
+
+  expect(await screen.findByRole('heading', { name: texts.ui.mapsScreen.title })).toBeDefined()
+})
+
 test('editing the team sets the skill order apart from the field order', async () => {
   const setTeam = vi.fn(() => Promise.resolve(sampleState()))
   render(
@@ -241,7 +267,7 @@ test('evolving asks for the level and every chip the evolution costs', async () 
     })
     const result = {
       disabled: (button as HTMLButtonElement).disabled,
-      text: button.parentElement?.textContent,
+      text: button.textContent,
     }
     unmount()
     return result
@@ -249,8 +275,9 @@ test('evolving asks for the level and every chip the evolution costs', async () 
 
   const short = await evolveButton(19)
   expect(short.disabled).toBe(true)
+  expect(short.text).toContain(fill(texts.ui.team.level, { level: '20' }))
   expect(short.text).toContain(
-    fill(texts.ui.collection.evolveNeeds, { level: '20', count: '20', chip: 'Chip evolutivo' }),
+    fill(texts.ui.collection.evolveChips, { have: '19', count: '20', chip: 'Chip evolutivo' }),
   )
   expect((await evolveButton(20)).disabled).toBe(false)
 })

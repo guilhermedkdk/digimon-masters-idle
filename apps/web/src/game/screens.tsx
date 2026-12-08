@@ -381,59 +381,72 @@ function SizeGauge({ digimon }: { digimon: DigimonView }) {
   )
 }
 
-// VIT up, ATK right, DEF down, SKI left: the shape of the species, apart from level and size.
-function StatDiamond({ distribution }: { distribution: Record<Stat, number> }) {
+// VIT up, ATK right, DEF down, SKI left: the shape is the species, apart from level and size; the
+// numbers at the tips are this Digimon's natural attributes.
+function StatDiamond({
+  distribution,
+  stats,
+}: {
+  distribution: Record<Stat, number>
+  stats: Record<Stat, number>
+}) {
   const ratio = (stat: Stat) => Math.min(1, distribution[stat] / PEAK_SHARE[stat])
-  const center = 70
-  const radius = 54
-  const point = (stat: Stat, scale: number) => {
+  const cx = 130
+  const cy = 110
+  const radius = 78
+  const at = (stat: Stat, scale: number): [number, number] => {
     const r = radius * scale
-    if (stat === 'vit') return `${center},${center - r}`
-    if (stat === 'atk') return `${center + r},${center}`
-    if (stat === 'def') return `${center},${center + r}`
-    return `${center - r},${center}`
+    if (stat === 'vit') return [cx, cy - r]
+    if (stat === 'atk') return [cx + r, cy]
+    if (stat === 'def') return [cx, cy + r]
+    return [cx - r, cy]
   }
-  const ring = (scale: number) => AROUND.map((stat) => point(stat, scale)).join(' ')
+  const points = (scale: (stat: Stat) => number) =>
+    AROUND.map((stat) => at(stat, scale(stat)).join(',')).join(' ')
   const label = fill(texts.ui.sheet.profile, {
     vit: Math.round(ratio('vit') * 100),
     atk: Math.round(ratio('atk') * 100),
     ski: Math.round(ratio('ski') * 100),
     def: Math.round(ratio('def') * 100),
   })
+  const shape = (stat: Stat) => Math.max(0.08, ratio(stat))
+  const tip = (stat: Stat) => (
+    <>
+      <tspan className="diamond-label">{texts.ui.collection.statNames[stat]}</tspan>
+      <tspan className="diamond-value numeric" dx={6}>
+        {formatNumber(stats[stat])}
+      </tspan>
+    </>
+  )
   return (
-    <svg className="stat-diamond" viewBox="0 0 140 140" role="img" aria-label={label}>
+    <svg className="stat-diamond" viewBox="0 0 260 220" role="img" aria-label={label}>
       {[1, 2 / 3, 1 / 3].map((scale) => (
-        <polygon key={scale} className="diamond-ring" points={ring(scale)} />
+        <polygon key={scale} className="diamond-ring" points={points(() => scale)} />
       ))}
-      <line
-        className="diamond-axis"
-        x1={center}
-        y1={center - radius}
-        x2={center}
-        y2={center + radius}
-      />
-      <line
-        className="diamond-axis"
-        x1={center - radius}
-        y1={center}
-        x2={center + radius}
-        y2={center}
-      />
-      <polygon
-        className="diamond-shape"
-        points={AROUND.map((stat) => point(stat, Math.max(0.08, ratio(stat)))).join(' ')}
-      />
-      <text className="diamond-label" x={center} y={10} textAnchor="middle">
-        {texts.ui.collection.statNames.vit}
+      <line className="diamond-axis" x1={cx} y1={cy - radius} x2={cx} y2={cy + radius} />
+      <line className="diamond-axis" x1={cx - radius} y1={cy} x2={cx + radius} y2={cy} />
+      <polygon className="diamond-shape" points={points(shape)} />
+      {AROUND.map((stat) => {
+        const [x, y] = at(stat, shape(stat))
+        return <circle key={stat} className="diamond-dot" cx={x} cy={y} r={3.5} />
+      })}
+      <text x={cx} y={20} textAnchor="middle">
+        {tip('vit')}
       </text>
-      <text className="diamond-label" x={138} y={center + 4} textAnchor="end">
-        {texts.ui.collection.statNames.atk}
+      <text x={cx} y={214} textAnchor="middle">
+        {tip('def')}
       </text>
-      <text className="diamond-label" x={center} y={138} textAnchor="middle">
-        {texts.ui.collection.statNames.def}
+      <text x={cx + radius + 10} y={cy - 4} textAnchor="start">
+        <tspan className="diamond-label">{texts.ui.collection.statNames.atk}</tspan>
+        <tspan className="diamond-value numeric" x={cx + radius + 10} dy={20}>
+          {formatNumber(stats.atk)}
+        </tspan>
       </text>
-      <text className="diamond-label" x={2} y={center + 4}>
-        {texts.ui.collection.statNames.ski}
+      <text x={cx - radius - 10} y={cy - 4} textAnchor="end">
+        <tspan className="diamond-label">{texts.ui.collection.statNames.ski}</tspan>
+        <tspan className="diamond-value numeric" x={cx - radius - 10} dy={20}>
+          {formatNumber(stats.ski)}
+        </tspan>
       </text>
     </svg>
   )
@@ -472,44 +485,79 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
   ]
   return (
     <div className="sheet" data-affinity={species.affinity}>
-      <div
-        className={`member sheet-card ${digimon.hp === 0 ? 'member-fallen' : ''}`}
-        data-affinity={species.affinity}
-      >
-        <DigimonFace digimon={digimon} artHeight={112} />
+      <div className="sheet-side">
+        <div
+          className={`member sheet-card ${digimon.hp === 0 ? 'member-fallen' : ''}`}
+          data-affinity={species.affinity}
+        >
+          <DigimonFace digimon={digimon} />
+        </div>
+        <div className="sheet-tools">
+          <button
+            className="button button-small"
+            type="button"
+            aria-pressed={digimon.favorite}
+            aria-label={fill(
+              digimon.favorite ? texts.ui.collection.favoriteOff : texts.ui.collection.favoriteOn,
+              { name },
+            )}
+            onClick={() => act(() => api.setDigimonFavorite(digimon.id, !digimon.favorite))}
+          >
+            <span className="favorite-star" aria-hidden="true">
+              {digimon.favorite ? '★' : '☆'}
+            </span>
+            {texts.ui.collection.favorite}
+          </button>
+          <button
+            className="button button-small button-quiet"
+            type="button"
+            onClick={() => setNotice(texts.ui.collection.releaseSoon)}
+          >
+            {texts.ui.collection.release}
+          </button>
+          {inTeam ? <span className="chip">{texts.ui.collection.inTeam}</span> : null}
+        </div>
+        {notice ? (
+          <p className="sheet-notice muted small" role="status">
+            {notice}
+          </p>
+        ) : null}
       </div>
-      <dl className="sheet-facts" aria-label={fill(texts.ui.sheet.facts, { species: name })}>
-        {facts.map(({ key, label, value }) => (
-          <div key={key}>
-            <dt>{label}</dt>
-            <dd className="numeric">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="sheet-numbers">
+      <div className="sheet-info">
+        <dl className="sheet-facts" aria-label={fill(texts.ui.sheet.facts, { species: name })}>
+          {facts.map(({ key, label, value }) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd className="numeric">{value}</dd>
+            </div>
+          ))}
+        </dl>
         <SizeGauge digimon={digimon} />
-        <section className="sheet-stats" aria-label={texts.ui.sheet.stats}>
-          <dl className="stats">
-            {STATS.map((stat) => (
-              <div key={stat}>
-                <dt>{texts.ui.collection.statNames[stat]}</dt>
-                <dd className="numeric">{formatNumber(stats[stat])}</dd>
-              </div>
-            ))}
-          </dl>
-          <StatDiamond distribution={species.distribution} />
-        </section>
       </div>
+      <section className="sheet-stats" aria-label={texts.ui.sheet.stats}>
+        <StatDiamond distribution={species.distribution} stats={stats} />
+        <dl className="visually-hidden">
+          {STATS.map((stat) => (
+            <div key={stat}>
+              <dt>{texts.ui.collection.statNames[stat]}</dt>
+              <dd>{formatNumber(stats[stat])}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <div className="sheet-moves">
-        <section aria-label={texts.ui.sheet.basic}>
+        <section className="sheet-move" aria-label={texts.ui.sheet.basic}>
           <h4 className="subhead">{texts.ui.sheet.basic}</h4>
-          <p className="small">{describeBasic(species)}</p>
+          <p>{describeBasic(species)}</p>
         </section>
-        <section aria-label={texts.ui.sheet.skill}>
+        <section className="sheet-move" aria-label={texts.ui.sheet.skill}>
           <h4 className="subhead">
-            {texts.ui.sheet.skill}: {texts.skills[digimon.species] ?? texts.ui.sheet.skillUnnamed}
+            {texts.ui.sheet.skill}
+            <span className="sheet-skill-name">
+              {texts.skills[digimon.species] ?? texts.ui.sheet.skillUnnamed}
+            </span>
           </h4>
-          <ul className="sheet-effects small">
+          <ul className="sheet-effects">
             {describeEffects(species, { ski: stats.ski, level: digimon.level }).map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -519,61 +567,52 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
           </p>
         </section>
       </div>
-      <div className="sheet-actions">
-        {evolutions.map((evolution) => (
-          <span key={evolution.to} className="evolve">
-            <button
-              className="button"
-              type="button"
-              disabled={
-                digimon.level < evolution.level ||
-                (state.inventory.chips[evolution.chip] ?? 0) < evolution.chipCost
-              }
-              onClick={async () => {
-                const response = await run(() => api.evolve(digimon.id, evolution.to))
-                if (!response) return
-                await act(async () => response.state)
-                setRemoved(response.result.removed)
-              }}
-            >
-              {fill(texts.ui.collection.evolve, {
-                species: texts.species[evolution.to] ?? evolution.to,
-              })}
-            </button>
-            <span className="muted small">
-              {fill(texts.ui.collection.evolveNeeds, {
-                level: evolution.level,
-                count: evolution.chipCost,
-                chip: texts.chips[evolution.chip] ?? evolution.chip,
-              })}
-            </span>
-          </span>
-        ))}
-        <button
-          className="button button-small"
-          type="button"
-          aria-pressed={digimon.favorite}
-          aria-label={fill(
-            digimon.favorite ? texts.ui.collection.favoriteOff : texts.ui.collection.favoriteOn,
-            { name },
-          )}
-          onClick={() => act(() => api.setDigimonFavorite(digimon.id, !digimon.favorite))}
-        >
-          {digimon.favorite ? '★' : '☆'} {texts.ui.collection.favorite}
-        </button>
-        {inTeam ? <span className="chip">{texts.ui.collection.inTeam}</span> : null}
-        <button
-          className="button button-small button-quiet"
-          type="button"
-          onClick={() => setNotice(texts.ui.collection.releaseSoon)}
-        >
-          {texts.ui.collection.release}
-        </button>
-      </div>
-      {notice ? (
-        <p className="sheet-notice muted small" role="status">
-          {notice}
-        </p>
+      {evolutions.length ? (
+        <div className="sheet-evolve">
+          {evolutions.map((evolution) => {
+            const have = state.inventory.chips[evolution.chip] ?? 0
+            const levelMet = digimon.level >= evolution.level
+            const chipsMet = have >= evolution.chipCost
+            return (
+              <button
+                key={evolution.to}
+                className="evolve"
+                type="button"
+                data-affinity={world.species[evolution.to]?.affinity ?? 'free'}
+                disabled={!levelMet || !chipsMet}
+                onClick={async () => {
+                  const response = await run(() => api.evolve(digimon.id, evolution.to))
+                  if (!response) return
+                  await act(async () => response.state)
+                  setRemoved(response.result.removed)
+                }}
+              >
+                <span className="evolve-art">
+                  <Portrait species={evolution.to} height={40} animate={levelMet && chipsMet} />
+                </span>
+                <span className="evolve-body">
+                  <span className="evolve-title">
+                    {fill(texts.ui.collection.evolve, {
+                      species: texts.species[evolution.to] ?? evolution.to,
+                    })}
+                  </span>
+                  <span className="evolve-needs">
+                    <span className="evolve-need" data-met={levelMet}>
+                      {fill(texts.ui.team.level, { level: evolution.level })}
+                    </span>
+                    <span className="evolve-need" data-met={chipsMet}>
+                      {fill(texts.ui.collection.evolveChips, {
+                        have,
+                        count: evolution.chipCost,
+                        chip: texts.chips[evolution.chip] ?? evolution.chip,
+                      })}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
       ) : null}
       {removed.length ? (
         // INV13: the reason shows after the fact and waits for the player to close it.

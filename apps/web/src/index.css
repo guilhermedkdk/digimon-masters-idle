@@ -29,10 +29,11 @@
   --xp: #3d8bfd;
   --energy: #f2c230;
   --danger: #ff6b6b;
-  --vaccine: #1e6fd9;
-  --data: #2e9e4f;
-  --virus: #7b3fb5;
-  --free: #c98a1a;
+  /* Matched to the painted frames in public/frames, dark enough for white text. */
+  --vaccine: #1a7f24;
+  --data: #0a6fd6;
+  --virus: #9a14b2;
+  --free: #627390;
 
   --head: "Saira Condensed", "Saira", system-ui, sans-serif;
   --text: "Saira", system-ui, sans-serif;
