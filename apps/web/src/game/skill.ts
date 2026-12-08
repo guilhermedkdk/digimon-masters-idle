@@ -92,6 +92,15 @@ export function describeEffects(sheet: Sheet, executor: Executor): string[] {
           percent: percent(effect.fraction),
           seconds: seconds(eln(effect.durationMs, executor)),
         })
+      case 'taunt':
+        return fill(effects.taunt, {
+          target: targets[effect.target],
+          seconds: seconds(effect.durationMs),
+        })
+      case 'mark':
+        return fill(effects.mark, { target: targets[effect.target] })
+      case 'energyDrain':
+        return fill(effects.energyDrain, { energy: decimal.format(effect.amount / ENERGY_TENTHS) })
       default: {
         const unknown: never = effect
         throw new Error(`Unknown effect ${String(unknown)}`)

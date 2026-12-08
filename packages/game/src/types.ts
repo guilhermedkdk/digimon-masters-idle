@@ -63,7 +63,8 @@ export interface Basic {
 /**
  * Who a hostile effect lands on, among living enemies: the first by slot, all of them, the first
  * of the field priority 2 → 1 → 3, the one with the lowest effective HP against this executor,
- * or the one casting a skill not yet applied (else the first).
+ * the one casting a skill not yet applied (else the first), the last by slot, or one drawn from
+ * the battle's seed.
  */
 export type EnemyTarget =
   | 'firstEnemy'
@@ -71,9 +72,14 @@ export type EnemyTarget =
   | 'priorityEnemy'
   | 'lowestEhp'
   | 'castingEnemy'
+  | 'lastEnemy'
+  | 'randomEnemy'
 
-/** Who a friendly effect lands on; the executor counts as an ally. */
-export type AllyTarget = 'firstAlly' | 'allAllies' | 'self' | 'lowestHpAlly'
+/**
+ * Who a friendly effect lands on; the executor counts as an ally, except for `otherAllies`.
+ * `lowestHpAlly` compares the share of HP left, against the max HP Fragmentation leaves.
+ */
+export type AllyTarget = 'firstAlly' | 'allAllies' | 'self' | 'lowestHpAlly' | 'otherAllies'
 
 /**
  * A limited effect scaled by the ELN (GDD H13): `reference` at the reference SKI `k0`, the
@@ -93,10 +99,29 @@ export interface Scaled {
  */
 export type Modifiable = 'atk' | 'ski' | 'def' | 'basicRate' | 'energyGain' | 'healReceived'
 
-/** SKI scales either the intensity or the duration of an effect, never both (GDD H7). */
+/**
+ * SKI scales either the intensity or the duration of an effect, never both (GDD H7). A fixed
+ * intensity may grow by `step` with each application of the skill in the battle, up to `cap`
+ * (H21).
+ */
 export type Magnitude =
   | { scales: 'intensity'; intensity: Scaled; durationMs: number }
-  | { scales: 'duration'; intensity: number; durationMs: Scaled }
+  | {
+      scales: 'duration'
+      intensity: number
+      durationMs: Scaled
+      perApplication?: { step: number; cap: number }
+    }
+
+/**
+ * A cut to the target's max HP that lasts the battle (H23): HP is clamped to the new max and
+ * heals stop there, while DoT still reads the full max. Conventional ones keep the strongest;
+ * a cumulative one adds up to `cumulativeCap` (H28).
+ */
+export interface Fragmentation {
+  intensity: Scaled
+  cumulativeCap?: number
+}
 
 /** One thing a skill does, in one of seven categories (GDD H1, H14). */
 export type Effect =
@@ -109,11 +134,31 @@ export type Effect =
        * damage multiplied by `chain` each time (GDD 12.44, Sting Strike).
        */
       chain?: number
+      /** Hits in a row at the instant of application; a random target is drawn per hit (H22). */
+      hits?: number
+      /** Share of the target's effective DEF this damage ignores (H18). */
+      penetration?: number
+      /** Extra coefficient times the share of the executor's own HP it is missing (H26). */
+      missingHpBonus?: number
+      /** Damage multiplier while another living ally of this species stands (D71). */
+      withAlly?: { species: string; factor: number }
+      /** Applied after the hits to each target that survived them. */
+      fragmentation?: Fragmentation
     }
   | { kind: 'heal'; target: AllyTarget; coefficient: number }
   | { kind: 'shield'; target: AllyTarget; coefficient: number; durationMs: number }
   | { kind: 'buff'; target: AllyTarget; property: Modifiable; magnitude: Magnitude }
-  | { kind: 'debuff'; target: EnemyTarget; property: Modifiable; magnitude: Magnitude }
+  | {
+      kind: 'debuff'
+      target: EnemyTarget
+      property: Modifiable
+      magnitude: Magnitude
+      /**
+       * For a `healReceived` debuff: the share of the healing it prevents that goes to the most
+       * wounded ally of the executor while the executor lives (D64).
+       */
+      appropriation?: number
+    }
   /** Stops basics and the start of skills; fixed intensity, duration by SKI. */
   | { kind: 'control'; target: EnemyTarget; durationMs: Scaled }
   /** Each tick deals a fraction of the target's max HP, through DEF and affinity (GDD H9). */
@@ -123,12 +168,23 @@ export type Effect =
       fractionOfMaxHp: number
       tickMs: number
       durationMs: Scaled
+      /** How many shield points each point of a tick takes before HP (H19); 1 when omitted. */
+      shieldBonus?: number
     }
   /**
    * A buff on the executor that moves `fraction` of its natural DEF into ATK; renewing it never
    * converts twice (GDD 12.28, Digital Hazard).
    */
   | { kind: 'conversion'; fraction: number; durationMs: Scaled }
+  /** Enemy basics go to the executor for a fixed time; skills are not affected (H20). */
+  | { kind: 'taunt'; target: EnemyTarget; durationMs: number }
+  /**
+   * The executor's basics go to the target while both live and the executor's DoT runs on it
+   * (D66).
+   */
+  | { kind: 'mark'; target: EnemyTarget }
+  /** Takes energy, in tenths, from the enemy bar without giving it to anyone (D63). */
+  | { kind: 'energyDrain'; amount: number }
 
 /**
  * The active Tamer's passive: one fixed combat effect for the whole team, never scaled by the
@@ -170,10 +226,16 @@ export interface Sheet {
   form?: number
   basic: Basic
   skill: Skill
+  /**
+   * While the partner species stands in the same team, enemy basics deal this one
+   * `basicDamageTaken` times their damage (H27).
+   */
+  bond?: { partner: string; basicDamageTaken: number }
 }
 
 /** A Digimon as it enters a battle. */
 export interface Combatant {
+  species: string
   sheet: Sheet
   level: number
   /** In percent, from 80 to 180. */
@@ -208,7 +270,10 @@ export type BattleEvent =
       target: FighterRef
       cause: 'basic' | 'skill' | 'dot'
       damage: number
-      /** The part of the damage a shield took; present only when a shield absorbed some. */
+      /**
+       * The shield points the hit spent, present only when it spent some; above `damage` when a
+       * shield bonus spends more than one per point (H19).
+       */
       absorbed?: number
       /** The target's HP after the hit. */
       hp: number
@@ -242,6 +307,17 @@ export type BattleEvent =
   | { kind: 'control'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'dot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'conversion'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  | { kind: 'taunt'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  | { kind: 'mark'; atMs: number; source: FighterRef; target: FighterRef }
+  /** The target's max HP for the rest of the battle after a Fragmentation, and its HP. */
+  | {
+      kind: 'fragment'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      maxHp: number
+      hp: number
+    }
   | { kind: 'defeat'; atMs: number; fighter: FighterRef }
   /** A side's bar after a change, in tenths of a point. Boss battles only. */
   | { kind: 'energy'; atMs: number; side: Side; energy: number }
@@ -278,6 +354,8 @@ export type DesignState = 'approved' | 'candidate' | 'provisional'
 export interface SpeciesDef extends Sheet {
   line: string
   state: DesignState
+  /** How many of this species a team may field; 1 when omitted (H24). */
+  teamLimit?: number
 }
 
 /** One enemy of a boss encounter, with its own level and size. */

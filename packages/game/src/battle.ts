@@ -1,5 +1,6 @@
 import { ENERGY_CAPACITY, MAX_BATTLE_MS } from './balance'
 import { affinity, mitigation } from './damage'
+import { createRandom } from './random'
 import { eln, maxHp, naturalStats } from './stats'
 import type {
   AllyTarget,
@@ -10,6 +11,7 @@ import type {
   Effect,
   EnemyTarget,
   FighterRef,
+  Fragmentation,
   Magnitude,
   Modifiable,
   Passive,
@@ -20,15 +22,18 @@ import type {
 } from './types'
 
 interface Modifier {
+  source: Fighter
   property: Modifiable
   direction: 'buff' | 'debuff'
   intensity: number
   expiresAt: number
+  appropriation?: number
 }
 
 interface Dot {
   source: Fighter
   fraction: number
+  shieldBonus: number
   tickMs: number
   nextTickAt: number
   expiresAt: number
@@ -36,11 +41,20 @@ interface Dot {
 
 interface Fighter {
   ref: FighterRef
+  species: string
   sheet: Sheet
   level: number
   natural: Stats
+  // The full max HP, which DoT reads even after a Fragmentation (H23).
   maxHp: number
   hp: number
+  fragmentation: { conventional: number; cumulative: number }
+  // Successful applications of its skill in this battle (H21).
+  applications: number
+  // Taunts on this fighter, the latest last (H20).
+  taunts: { by: Fighter; until: number }[]
+  // The enemy its basics go to while its DoT runs there (D66).
+  mark: Fighter | null
   // Milliseconds of the basic interval already charged, at the normal rate.
   basicProgress: number
   modifiers: Modifier[]
@@ -88,11 +102,16 @@ function createFighter(combatant: Combatant, side: Side, index: number): Fighter
   const slot = SLOTS[index] ?? 3
   return {
     ref: { side, slot },
+    species: combatant.species,
     sheet: combatant.sheet,
     level: combatant.level,
     natural,
     maxHp: full,
     hp,
+    fragmentation: { conventional: 0, cumulative: 0 },
+    applications: 0,
+    taunts: [],
+    mark: null,
     basicProgress: 0,
     modifiers: [],
     shield: null,
@@ -121,11 +140,28 @@ function isAlive(fighter: Fighter): boolean {
   return fighter.hp > 0
 }
 
-// Intensity and duration of a buff or debuff, with SKI scaling exactly one of them.
-function magnitudeAt(magnitude: Magnitude, executor: { ski: number; level: number }) {
-  return magnitude.scales === 'intensity'
-    ? { intensity: eln(magnitude.intensity, executor), durationMs: magnitude.durationMs }
-    : { intensity: magnitude.intensity, durationMs: eln(magnitude.durationMs, executor) }
+// The max HP Fragmentation leaves: the strongest conventional one or the cumulative total,
+// never both added (H28).
+function availableMaxHp(fighter: Fighter): number {
+  const { conventional, cumulative } = fighter.fragmentation
+  return Math.max(1, Math.round(fighter.maxHp * (1 - Math.max(conventional, cumulative))))
+}
+
+// Intensity and duration of a buff or debuff, with SKI scaling exactly one of them. A fixed
+// intensity may grow with the executor's applications of its skill (H21).
+function magnitudeAt(
+  magnitude: Magnitude,
+  executor: { ski: number; level: number },
+  applications: number,
+) {
+  if (magnitude.scales === 'intensity') {
+    return { intensity: eln(magnitude.intensity, executor), durationMs: magnitude.durationMs }
+  }
+  const growth = magnitude.perApplication
+  const intensity = growth
+    ? Math.min(growth.cap, magnitude.intensity + growth.step * (applications - 1))
+    : magnitude.intensity
+  return { intensity, durationMs: eln(magnitude.durationMs, executor) }
 }
 
 /**
@@ -149,7 +185,10 @@ export function simulateBattle(input: {
   enemySkillOrder?: readonly (1 | 2 | 3)[]
   /** The energy both bars hold at the start, in tenths, when the encounter precharges them. */
   startEnergy?: number
+  /** The seed of the battle's own draws, as random targets; a fixed one when omitted. */
+  seed?: string
 }): BattleLog {
+  const random = createRandom(input.seed ?? '')
   const startEnergy = input.startEnergy ?? 0
   const allies = createSide(input.allies, 'ally', input.skillOrder, startEnergy)
   const enemies = createSide(input.enemies, 'enemy', input.enemySkillOrder, startEnergy)
@@ -175,15 +214,30 @@ export function simulateBattle(input: {
   const bonus = (fighter: Fighter, kind: Passive['kind']) =>
     fighter.ref.side === 'ally' && input.tamer?.kind === kind ? input.tamer.bonus : 0
 
-  // The strongest active modifier in one direction; weaker ones wait with their own timers.
-  function strongest(fighter: Fighter, property: Modifiable, direction: 'buff' | 'debuff') {
-    let best = 0
+  // The strongest active modifier in one direction; weaker ones wait with their own timers. A
+  // tie goes to the source in the lower slot (provisional, DEV-35).
+  function strongestModifier(
+    fighter: Fighter,
+    property: Modifiable,
+    direction: 'buff' | 'debuff',
+  ): Modifier | undefined {
+    let best: Modifier | undefined
     for (const modifier of fighter.modifiers) {
       if (modifier.property !== property || modifier.direction !== direction) continue
-      if (modifier.expiresAt > now) best = Math.max(best, modifier.intensity)
+      if (modifier.expiresAt <= now) continue
+      if (
+        !best ||
+        modifier.intensity > best.intensity ||
+        (modifier.intensity === best.intensity && modifier.source.ref.slot < best.source.ref.slot)
+      ) {
+        best = modifier
+      }
     }
     return best
   }
+
+  const strongest = (fighter: Fighter, property: Modifiable, direction: 'buff' | 'debuff') =>
+    strongestModifier(fighter, property, direction)?.intensity ?? 0
 
   function modified(fighter: Fighter, property: Modifiable, base: number) {
     return (
@@ -211,11 +265,12 @@ export function simulateBattle(input: {
   const isDebuffed = (fighter: Fighter) =>
     fighter.modifiers.some((each) => each.direction === 'debuff' && each.expiresAt > now)
 
-  // What one raw point of damage from `source` becomes on `target`.
-  const damageFactor = (source: Fighter, target: Fighter) =>
+  // What one raw point of damage from `source` becomes on `target`. Penetration ignores part of
+  // the effective DEF for this damage only (H18).
+  const damageFactor = (source: Fighter, target: Fighter, penetration = 0) =>
     (1 -
       mitigation({
-        defense: effective(target, 'def'),
+        defense: effective(target, 'def') * (1 - penetration),
         attackerLevel: source.level,
         defenderLevel: target.level,
       })) *
@@ -266,6 +321,13 @@ export function simulateBattle(input: {
           ? [casting.fighter]
           : living.slice(0, 1)
       }
+      case 'lastEnemy':
+        return living.slice(-1)
+      case 'randomEnemy': {
+        if (living.length === 0) return []
+        const drawn = living[random.integer(0, living.length - 1)]
+        return drawn ? [drawn] : []
+      }
       default: {
         const unknown: never = target
         throw new Error(`Unknown target ${String(unknown)}`)
@@ -277,17 +339,40 @@ export function simulateBattle(input: {
     if (target === 'self') return isAlive(source) ? [source] : []
     const living = sideOf(source).fighters.filter(isAlive)
     if (target === 'allAllies') return living
-    if (target === 'lowestHpAlly') return lowest(living, (each) => each.hp / each.maxHp)
+    if (target === 'otherAllies') return living.filter((each) => each !== source)
+    if (target === 'lowestHpAlly') return lowest(living, (each) => each.hp / availableMaxHp(each))
     return living.slice(0, 1)
   }
 
-  function hit(source: Fighter, target: Fighter, raw: number, cause: 'basic' | 'skill' | 'dot') {
-    // Henry softens enemy basics only, after DEF and affinity and before the shield (GDD 12.28).
-    const guard = cause === 'basic' ? 1 - bonus(target, 'basicDamageReduction') : 1
-    const damage = raw > 0 ? Math.max(1, Math.round(raw * damageFactor(source, target) * guard)) : 0
-    const absorbed = Math.min(damage, shieldOf(target))
+  const standsWith = (fighter: Fighter, species: string) =>
+    sideOf(fighter).fighters.some(
+      (each) => each !== fighter && isAlive(each) && each.species === species,
+    )
+
+  // Henry and a bond soften enemy basics only, after DEF and affinity and before the shield
+  // (GDD 12.28, H27); together they multiply (provisional, DEV-35).
+  function basicGuard(target: Fighter) {
+    const bond = target.sheet.bond
+    const bonded = bond && standsWith(target, bond.partner) ? bond.basicDamageTaken : 1
+    return (1 - bonus(target, 'basicDamageReduction')) * bonded
+  }
+
+  function hit(
+    source: Fighter,
+    target: Fighter,
+    raw: number,
+    cause: 'basic' | 'skill' | 'dot',
+    { penetration = 0, shieldBonus = 1 } = {},
+  ) {
+    const guard = cause === 'basic' ? basicGuard(target) : 1
+    const damage =
+      raw > 0 ? Math.max(1, Math.round(raw * damageFactor(source, target, penetration) * guard)) : 0
+    // A shield bonus spends `shieldBonus` points of shield for each point of damage it stops
+    // (H19); `absorbed` counts shield points, rounded like all damage (provisional, DEV-35).
+    const absorbed = Math.min(shieldOf(target), Math.round(damage * shieldBonus))
     if (target.shield && absorbed > 0) target.shield.amount -= absorbed
-    target.hp = Math.max(0, target.hp - (damage - absorbed))
+    const lost = Math.max(0, Math.round(damage - absorbed / shieldBonus))
+    target.hp = Math.max(0, target.hp - lost)
     events.push({
       kind: 'hit',
       atMs: now,
@@ -348,51 +433,123 @@ export function simulateBattle(input: {
     events.push({ kind: 'skillStart', atMs: now, fighter: fighter.ref, endsAtMs: endsAt })
   }
 
+  // The raw damage of a skill hit, read at the instant of application.
+  function skillDamage(source: Fighter, effect: Extract<Effect, { kind: 'damage' }>, ski: number) {
+    let coefficient = effect.coefficient
+    if (effect.missingHpBonus) {
+      // The executor's own missing HP, against the max HP Fragmentation left it (H26; provisional,
+      // DEV-35).
+      coefficient += effect.missingHpBonus * (1 - source.hp / availableMaxHp(source))
+    }
+    const ally = effect.withAlly
+    return ski * coefficient * (ally && standsWith(source, ally.species) ? ally.factor : 1)
+  }
+
+  function fragment(
+    source: Fighter,
+    target: Fighter,
+    fragmentation: Fragmentation,
+    executor: { ski: number; level: number },
+  ) {
+    const intensity = eln(fragmentation.intensity, executor)
+    const state = target.fragmentation
+    if (fragmentation.cumulativeCap === undefined) {
+      state.conventional = Math.max(state.conventional, intensity)
+    } else {
+      state.cumulative = Math.min(fragmentation.cumulativeCap, state.cumulative + intensity)
+    }
+    const maxHp = availableMaxHp(target)
+    // The clamp is no damage: no hit, and the shield stays (H23).
+    target.hp = Math.min(target.hp, maxHp)
+    events.push({
+      kind: 'fragment',
+      atMs: now,
+      source: source.ref,
+      target: target.ref,
+      maxHp,
+      hp: target.hp,
+    })
+  }
+
+  function heal(source: Fighter, target: Fighter, amount: number) {
+    target.hp += amount
+    events.push({
+      kind: 'heal',
+      atMs: now,
+      source: source.ref,
+      target: target.ref,
+      amount,
+      hp: target.hp,
+    })
+  }
+
+  // An anticure of a living executor hands a share of the healing it prevented to that
+  // executor's most wounded ally, cut by that ally's own anticure (D64).
+  function appropriate(target: Fighter, offered: number, healed: number, room: number) {
+    const anticure = strongestModifier(target, 'healReceived', 'debuff')
+    if (!anticure?.appropriation || !isAlive(anticure.source)) return
+    const unhindered = Math.min(
+      room,
+      Math.round(offered * (1 + strongest(target, 'healReceived', 'buff'))),
+    )
+    const prevented = unhindered - healed
+    if (prevented <= 0) return
+    const [recipient] = allyTargets(anticure.source, 'lowestHpAlly')
+    if (!recipient) return
+    const amount = Math.min(
+      availableMaxHp(recipient) - recipient.hp,
+      Math.round(modified(recipient, 'healReceived', anticure.appropriation * prevented)),
+    )
+    heal(anticure.source, recipient, amount)
+  }
+
   function applyEffect(source: Fighter, effect: Effect) {
     const ski = effective(source, 'ski')
     const executor = { ski, level: source.level }
     switch (effect.kind) {
       case 'damage': {
-        if (effect.chain === undefined) {
-          for (const target of enemyTargets(source, effect.target)) {
-            hit(source, target, ski * effect.coefficient, 'skill')
+        const raw = skillDamage(source, effect, ski)
+        const options = { penetration: effect.penetration ?? 0 }
+        if (effect.chain !== undefined) {
+          // The chain picks again after every kill and stops at the first hit that leaves its
+          // target standing (GDD 12.44).
+          let chained = raw
+          let target = enemyTargets(source, effect.target)[0]
+          while (target) {
+            hit(source, target, chained, 'skill', options)
+            if (isAlive(target)) return
+            chained *= effect.chain
+            target = enemyTargets(source, effect.target, true)[0]
           }
           return
         }
-        // The chain picks again after every kill and stops at the first hit that leaves its
-        // target standing (GDD 12.44).
-        let raw = ski * effect.coefficient
-        let target = enemyTargets(source, effect.target)[0]
-        while (target) {
-          hit(source, target, raw, 'skill')
-          if (isAlive(target)) return
-          raw *= effect.chain
-          target = enemyTargets(source, effect.target, true)[0]
+        // Hits land in a row. A fixed target is chosen once and loses the hits left when it
+        // falls; a random one is drawn again for each hit among the living (H22).
+        const struck = new Set<Fighter>()
+        const fixed = effect.target === 'randomEnemy' ? [] : enemyTargets(source, effect.target)
+        for (let count = 0; count < (effect.hits ?? 1); count++) {
+          const targets =
+            effect.target === 'randomEnemy' ? enemyTargets(source, 'randomEnemy') : fixed
+          for (const target of targets) {
+            if (!isAlive(target)) continue
+            hit(source, target, raw, 'skill', options)
+            struck.add(target)
+          }
+        }
+        if (!effect.fragmentation) return
+        for (const target of struck) {
+          if (isAlive(target)) fragment(source, target, effect.fragmentation, executor)
         }
         return
       }
       case 'heal':
         for (const target of allyTargets(source, effect.target)) {
+          const room = availableMaxHp(target) - target.hp
           // Anticure cuts the heal after the executor's own bonuses (H17).
-          const amount = Math.min(
-            target.maxHp - target.hp,
-            Math.round(
-              modified(
-                target,
-                'healReceived',
-                ski * effect.coefficient * (1 + bonus(source, 'heal')),
-              ),
-            ),
-          )
-          target.hp += amount
-          events.push({
-            kind: 'heal',
-            atMs: now,
-            source: source.ref,
-            target: target.ref,
-            amount,
-            hp: target.hp,
-          })
+          const offered = ski * effect.coefficient * (1 + bonus(source, 'heal'))
+          const amount = Math.min(room, Math.round(modified(target, 'healReceived', offered)))
+          heal(source, target, amount)
+          appropriate(target, offered, amount, room)
         }
         return
       case 'shield':
@@ -418,15 +575,18 @@ export function simulateBattle(input: {
           effect.kind === 'buff'
             ? allyTargets(source, effect.target)
             : enemyTargets(source, effect.target)
-        const magnitude = magnitudeAt(effect.magnitude, executor)
+        const magnitude = magnitudeAt(effect.magnitude, executor, source.applications)
         const { intensity } = magnitude
         const durationMs = Math.round(magnitude.durationMs)
+        const appropriation = effect.kind === 'debuff' ? effect.appropriation : undefined
         for (const target of targets) {
           target.modifiers.push({
+            source,
             property: effect.property,
             direction,
             intensity,
             expiresAt: now + durationMs,
+            ...(appropriation === undefined ? {} : { appropriation }),
           })
           events.push({
             kind: 'modifier',
@@ -470,6 +630,7 @@ export function simulateBattle(input: {
           target.dots.push({
             source,
             fraction: effect.fractionOfMaxHp,
+            shieldBonus: effect.shieldBonus ?? 1,
             tickMs: effect.tickMs,
             nextTickAt: now + effect.tickMs,
             expiresAt: now + durationMs,
@@ -498,6 +659,39 @@ export function simulateBattle(input: {
         })
         return
       }
+      case 'taunt':
+        for (const target of enemyTargets(source, effect.target)) {
+          const untilMs = now + effect.durationMs
+          // A new taunt renews its taunter's own and takes over from the others (provisional,
+          // DEV-35).
+          target.taunts = [
+            ...target.taunts.filter((each) => each.by !== source),
+            { by: source, until: untilMs },
+          ]
+          events.push({
+            kind: 'taunt',
+            atMs: now,
+            source: source.ref,
+            target: target.ref,
+            untilMs,
+          })
+        }
+        return
+      case 'mark': {
+        const [target] = enemyTargets(source, effect.target)
+        if (!target) return
+        source.mark = target
+        events.push({ kind: 'mark', atMs: now, source: source.ref, target: target.ref })
+        return
+      }
+      case 'energyDrain': {
+        // It lands even when the target of the same skill fell (D63).
+        const side = opponentsOf(source)
+        side.energy = Math.max(0, side.energy - effect.amount)
+        const sideName = source.ref.side === 'ally' ? 'enemy' : 'ally'
+        events.push({ kind: 'energy', atMs: now, side: sideName, energy: side.energy })
+        return
+      }
       default: {
         const unknown: never = effect
         throw new Error(`Unknown effect ${JSON.stringify(unknown)}`)
@@ -513,6 +707,7 @@ export function simulateBattle(input: {
       // Effects land in order: the sheets list damage before support, which still lands after
       // the last enemy falls (GDD 12.43, convention to ratify).
       const source = execution.fighter
+      source.applications += 1
       pinning = true
       pinnedFirst = undefined
       for (const effect of source.sheet.skill.effects) applyEffect(source, effect)
@@ -530,10 +725,24 @@ export function simulateBattle(input: {
         if (dot.source.ref.side !== (side === allies ? 'ally' : 'enemy')) continue
         if (dot.nextTickAt !== now) continue
         dot.nextTickAt += dot.tickMs
-        hit(dot.source, target, dot.fraction * target.maxHp, 'dot')
+        hit(dot.source, target, dot.fraction * target.maxHp, 'dot', {
+          shieldBonus: dot.shieldBonus,
+        })
       }
       target.dots = target.dots.filter((dot) => dot.nextTickAt <= dot.expiresAt)
     }
+  }
+
+  // A living taunter comes first, then the fighter's own mark, then the first enemy (H20, D66).
+  function basicTarget(fighter: Fighter): Fighter | undefined {
+    const taunt = fighter.taunts.findLast((each) => each.until > now && isAlive(each.by))
+    if (taunt) return taunt.by
+    const { mark } = fighter
+    const marked =
+      mark &&
+      isAlive(mark) &&
+      mark.dots.some((dot) => dot.source === fighter && dot.nextTickAt <= dot.expiresAt)
+    return marked ? mark : enemyTargets(fighter, 'firstEnemy')[0]
   }
 
   // Effective basics per millisecond, modifiers included.
@@ -553,7 +762,7 @@ export function simulateBattle(input: {
     for (const fighter of ready) {
       // A bar that filled earlier this instant suspends the rest of its side's basics.
       if (sideOf(fighter).queue) continue
-      const target = enemyTargets(fighter, 'firstEnemy')[0]
+      const target = basicTarget(fighter)
       fighter.basicProgress = 0
       if (!target) continue
       hit(fighter, target, effective(fighter, 'atk') * fighter.sheet.basic.coefficient, 'basic')

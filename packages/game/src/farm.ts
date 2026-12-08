@@ -2,6 +2,7 @@ import {
   BOSS_ABSENCE_MS,
   BOSS_CHANCE,
   BOSS_CYCLE_MS,
+  BOSS_START_ENERGY,
   bitsPerEnemy,
   DAY_MS,
   DAY_START_MS,
@@ -154,6 +155,7 @@ function farmBattle(input: {
   const fighters = input.farm.team.filter((member) => member.hp > 0)
   const allies = toTeam(
     fighters.map(({ digimon, hp }) => ({
+      species: digimon.species,
       sheet: speciesOf(input.world, digimon.species),
       level: digimon.level,
       size: digimon.size,
@@ -162,6 +164,8 @@ function farmBattle(input: {
   )
   if (!allies) return null
   const random = createRandom(`${input.seed}:${input.index}`)
+  // The battle draws from a stream of its own, so the draws of the farm keep their values.
+  const battleSeed = `${input.seed}:${input.index}:battle`
   const tamer = input.passive ? { tamer: input.passive } : {}
   const boss = input.map.boss
   if (boss?.length && input.boss) {
@@ -171,6 +175,7 @@ function farmBattle(input: {
       .map((slot) => (slots.indexOf(slot) + 1) as 1 | 2 | 3)
     const enemies = toTeam(
       boss.map((member) => ({
+        species: member.species,
         sheet: speciesOf(input.world, member.species),
         level: member.level,
         size: member.size,
@@ -184,20 +189,23 @@ function farmBattle(input: {
       enemies,
       ...tamer,
       skillOrder,
-      ...(setup ? { startEnergy: setup.energy, enemySkillOrder: setup.skillOrder } : {}),
+      startEnergy: BOSS_START_ENERGY,
+      ...(setup ? { enemySkillOrder: setup.skillOrder } : {}),
+      seed: battleSeed,
     })
     return { mode: 'boss' as const, fighters, random, enemies: boss, log }
   }
   const enemies = commonEnemies(input.map, input.hatched, random)
   const team = toTeam(
     enemies.map(({ species, level, size }) => ({
+      species,
       sheet: speciesOf(input.world, species),
       level,
       size,
     })),
   )
   if (!team) throw new Error(`Map ${input.map.id} has no enemies`)
-  const log = simulateBattle({ mode: 'farm', allies, enemies: team, ...tamer })
+  const log = simulateBattle({ mode: 'farm', allies, enemies: team, ...tamer, seed: battleSeed })
   return { mode: 'farm' as const, fighters, random, enemies, log }
 }
 

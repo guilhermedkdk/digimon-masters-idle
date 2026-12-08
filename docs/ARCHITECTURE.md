@@ -59,8 +59,9 @@ interface que os testes de TDD passam.
 - `simulateBattle` roda a batalha por eventos no tempo, em milissegundos inteiros: cada lutador tem o
   próximo instante de básico, e a barra de energia (no modo chefe) dispara a sequência de skills. Os
   efeitos expiram em tempo real e o relógio dos básicos é normalizado, para a lentidão mudar só a taxa
-  (fórmulas 3.10). Devolve o `BattleLog` com cada acontecimento e o desfecho. A batalha não tem nada
-  aleatório, então não recebe semente.
+  (fórmulas 3.10). Devolve o `BattleLog` com cada acontecimento e o desfecho. O único sorteio da
+  batalha (alvo aleatório) sai da semente que ela recebe; o farm a deriva do índice da batalha num fluxo
+  separado do que sorteia encontros e drops, que assim não mudam.
 - `settleFarm` pega o farm (mapa, equipe com HP atual, Tamer, conta, poção automática, último acerto,
   até quando o farm está online, a cota offline gasta no dia, início da próxima batalha e o seu
   índice, os relógios do chefe por mapa, quando a equipe saiu de combate e a primeira eclosão da

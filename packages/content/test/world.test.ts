@@ -70,6 +70,134 @@ test('the schema rejects a rookie skill with more than one effect', () => {
   expect(issues.map((issue) => issue.message)).toContain('a rookie skill has one effect')
 })
 
+test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team limit', () => {
+  const { agumon, gabumon, greymon } = world.species
+  if (!agumon || !gabumon || !greymon) throw new Error('no starters')
+  const valid: World = {
+    ...world,
+    species: {
+      ...world.species,
+      // A Rookie's damage keeps one effect with its Fragmentation (H14, D70).
+      agumon: {
+        ...agumon,
+        teamLimit: 2,
+        skill: {
+          ...agumon.skill,
+          effects: [
+            {
+              kind: 'damage',
+              target: 'firstEnemy',
+              coefficient: 1.2,
+              fragmentation: { intensity: { reference: 0.1, k0: 40 } },
+            },
+          ],
+        },
+      },
+      // A buff may pass 100% (D93).
+      gabumon: {
+        ...gabumon,
+        skill: {
+          ...gabumon.skill,
+          effects: [
+            {
+              kind: 'buff',
+              target: 'self',
+              property: 'basicRate',
+              magnitude: {
+                scales: 'duration',
+                intensity: 2,
+                durationMs: { reference: 8000, k0: 70 },
+              },
+            },
+          ],
+        },
+      },
+      greymon: {
+        ...greymon,
+        bond: { partner: 'agumon', basicDamageTaken: 0.85 },
+        skill: {
+          ...greymon.skill,
+          effects: [
+            {
+              kind: 'damage',
+              target: 'randomEnemy',
+              coefficient: 0.5,
+              hits: 4,
+              penetration: 0.1,
+              missingHpBonus: 1.6,
+              withAlly: { species: 'agumon', factor: 1.3 },
+            },
+            { kind: 'taunt', target: 'allEnemies', durationMs: 3000 },
+            { kind: 'mark', target: 'lastEnemy' },
+            { kind: 'energyDrain', amount: 200 },
+            {
+              kind: 'dot',
+              target: 'firstEnemy',
+              fractionOfMaxHp: 0.08,
+              tickMs: 1000,
+              durationMs: { reference: 5000, k0: 170, minimum: 1000 },
+              shieldBonus: 1.5,
+            },
+            {
+              kind: 'debuff',
+              target: 'firstEnemy',
+              property: 'healReceived',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.5,
+                durationMs: { reference: 5000, k0: 170 },
+              },
+              appropriation: 0.5,
+            },
+            {
+              kind: 'buff',
+              target: 'otherAllies',
+              property: 'def',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.2,
+                durationMs: { reference: 6000, k0: 50 },
+                perApplication: { step: 0.05, cap: 0.4 },
+              },
+            },
+          ],
+        },
+      },
+    },
+  }
+  expect(worldSchema.safeParse(valid).error?.issues ?? []).toEqual([])
+
+  const broken: World = {
+    ...valid,
+    species: {
+      ...valid.species,
+      gabumon: {
+        ...gabumon,
+        bond: { partner: 'nobody', basicDamageTaken: 0.85 },
+        skill: {
+          ...gabumon.skill,
+          effects: [
+            {
+              kind: 'debuff',
+              target: 'firstEnemy',
+              property: 'basicRate',
+              magnitude: {
+                scales: 'duration',
+                intensity: 1.5,
+                durationMs: { reference: 5000, k0: 55 },
+              },
+            },
+          ],
+        },
+      },
+    },
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+  expect(issues.map((issue) => issue.message)).toEqual(
+    expect.arrayContaining(['a debuff takes at most 100%', 'unknown bond partner nobody']),
+  )
+})
+
 test('the approved cast is the 13 Rookie, 13 Champion and seven Ultimate of GDD 0.47', () => {
   // GDD 12.44 for the starter lines, 12.52 and 12.53 for the five lines of Map 1.
   const approved = Object.values(world.species).filter((each) => each.state === 'approved')
@@ -101,7 +229,7 @@ test('every starter group, with either Tamer, beats each line of the first map a
       const allies = group.digimon.map((id) => {
         const sheet = world.species[id]
         if (!sheet) throw new Error(`unknown starter ${id}`)
-        return { sheet, level: group.level, size: 100 }
+        return { species: id, sheet, level: group.level, size: 100 }
       })
       const [first, second, third] = allies
       if (!first) throw new Error(`empty group ${group.id}`)
@@ -109,7 +237,7 @@ test('every starter group, with either Tamer, beats each line of the first map a
       const log = simulateBattle({
         mode: 'farm',
         allies: !second ? [first] : !third ? [first, second] : [first, second, third],
-        enemies: [{ sheet: enemy, level: firstMap.levels.min, size: 100 }],
+        enemies: [{ species: enemyId, sheet: enemy, level: firstMap.levels.min, size: 100 }],
         ...(passive ? { tamer: passive } : {}),
       })
       expect(log.outcome, `${group.id} with ${tamerId} against ${enemyId}`).toBe('victory')
@@ -130,6 +258,7 @@ test('the first boss falls to every starter group in some of its eight setups, a
     return each
   }
   const [goblimon, impmon] = map.boss.map(({ species, level, size }) => ({
+    species,
     sheet: sheet(species),
     level,
     size,
@@ -137,7 +266,12 @@ test('the first boss falls to every starter group in some of its eight setups, a
   if (!goblimon || !impmon) throw new Error('the first boss is a pair')
 
   const wins = world.starterGroups.map((group) => {
-    const [a, b] = group.digimon.map((id) => ({ sheet: sheet(id), level: group.level, size: 100 }))
+    const [a, b] = group.digimon.map((id) => ({
+      species: id,
+      sheet: sheet(id),
+      level: group.level,
+      size: 100,
+    }))
     if (!a || !b) throw new Error(`group ${group.id} is a pair`)
     let count = 0
     for (const tamerId of group.tamers) {

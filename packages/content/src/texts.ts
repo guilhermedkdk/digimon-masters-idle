@@ -316,6 +316,9 @@ const ui = {
       control: 'Atordoamento {target} por {seconds}',
       dot: 'Dano contínuo de {percent}% do HP máximo a cada {tick} {target}, por {seconds}',
       conversion: 'Converte {percent}% da DEF natural em ATK por {seconds}',
+      taunt: 'Provoca {target} por {seconds}: os básicos deles vão para este Digimon',
+      mark: 'Marca {target}: os básicos deste Digimon vão para ele enquanto o dano contínuo dele durar',
+      energyDrain: 'Tira {energy} de energia da barra inimiga',
     },
     targets: {
       firstEnemy: 'no primeiro inimigo vivo',
@@ -323,10 +326,13 @@ const ui = {
       priorityEnemy: 'no inimigo prioritário (posição 2, 1, 3)',
       lowestEhp: 'no inimigo com menos vida efetiva',
       castingEnemy: 'no inimigo que lança uma skill (ou no primeiro)',
+      lastEnemy: 'no último inimigo vivo',
+      randomEnemy: 'num inimigo vivo sorteado',
       firstAlly: 'no primeiro aliado vivo',
       allAllies: 'em todos os aliados vivos',
       self: 'em si mesmo',
       lowestHpAlly: 'no aliado com menos HP',
+      otherAllies: 'nos outros aliados vivos',
     },
     properties: {
       atk: 'ATK',

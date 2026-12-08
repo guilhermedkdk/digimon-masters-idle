@@ -6,7 +6,7 @@ import { frameAt } from './staging'
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
   if (!sheet) throw new Error(`unknown species ${species}`)
-  return { sheet, level: 1, size: 100, ...(hp === undefined ? {} : { hp }) }
+  return { species, sheet, level: 1, size: 100, ...(hp === undefined ? {} : { hp }) }
 }
 
 // The farm duel of the game tests, at half HP (VIT1 doubled it): Gabumon hits Agumon for 31 at

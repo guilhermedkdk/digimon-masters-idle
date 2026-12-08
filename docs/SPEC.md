@@ -220,7 +220,9 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   ELN (H13, fórmulas 3.22): `V = V_ref × F(r)`, com `r = SKI / (K0 × G(N)) × [1 + 0,10 × (1 − 1/G(N))]`,
   `F(r) = r` até 1,8 e teto suave abaixo de 2 depois disso. Dano, cura e escudo são lineares no SKI.
   Empilhamento conforme fórmulas 3.1.3.
-- Sem crítico, sem erro e sem sorteio: a batalha é determinística. Mesma entrada, mesmo registro.
+- Sem crítico e sem erro. O único sorteio é o da semente da batalha (alvo aleatório, H22), que o farm
+  deriva do índice da batalha num fluxo separado do que sorteia encontros e recompensas. Mesma entrada e
+  mesma semente, mesmo registro.
 - Inimigos usam as mesmas regras e as mesmas fichas.
 
 ## Farm e acerto

@@ -194,6 +194,8 @@ test('the skills of the boss fight run in the chosen order, skipping the fallen'
       enemies: [fighter(virusTarget)],
       tamer: { kind: 'atk', bonus: 0.1 },
       skillOrder,
+      // Every boss fight starts both bars at 60 (B6).
+      startEnergy: 600,
     })
 
   // Agumon, third in the team and second on the field, goes first.
