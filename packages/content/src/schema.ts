@@ -198,7 +198,6 @@ const map = z.object({
     .nullable(),
   bossSetup: z
     .object({
-      energy: z.number().int().min(0).max(1000),
       skillOrder: z
         .array(z.union([z.literal(1), z.literal(2), z.literal(3)]))
         .min(1)

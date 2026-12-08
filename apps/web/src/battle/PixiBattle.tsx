@@ -11,8 +11,8 @@ const FLOATS = 12
 // Felt tint per map, from its biome.
 const FLOOR: Record<string, number> = {
   forest: 0x3fbf6a,
-  wind: 0x4aa8e8,
-  earth: 0xd99a4a,
+  mountain: 0xa39a8c,
+  glacier: 0x8fd3ea,
   cave: 0x9a7ae0,
 }
 const FLOOR_DEFAULT = 0x6fa0c8

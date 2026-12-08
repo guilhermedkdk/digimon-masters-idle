@@ -38,7 +38,7 @@ test('the forest boss shows up in the farm, pays DNA and opens the next maps', a
   expect(state.dna.goblimon).toBeGreaterThanOrEqual(5)
   expect(state.dna.impmon).toBeGreaterThanOrEqual(5)
   expect(state.bosses).toEqual({ forest: server.now() })
-  expect(state.maps).toEqual(['forest', 'wind', 'cave'])
+  expect(state.maps).toEqual(['forest', 'mountain', 'cave'])
   expect(state.farm).toMatchObject({ status: 'farming', map: 'forest' })
   // The clock counts again from the boss, a battle or two of the minute.
   expect(state.farm.bossClocks.forest).toBeGreaterThan(0)
@@ -46,8 +46,8 @@ test('the forest boss shows up in the farm, pays DNA and opens the next maps', a
 })
 
 test('losing to the boss sends the team back to the Hub', async () => {
-  // A level-5 pair cannot beat the earth boss, a level-16 Growlmon.
-  await bossNow('earth')
+  // A level-5 pair cannot beat the glacier boss, Icemon and Garurumon at level 25.
+  await bossNow('glacier')
   server.advance(5 * 60_000)
 
   const state = await me()

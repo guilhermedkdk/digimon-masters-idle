@@ -4,9 +4,20 @@
  */
 export const speciesArt: Readonly<Record<string, string>> = {
   stingmon: 'dinohumon',
-  jewelbeemon: 'stingmon',
   gargomon: 'galgomon',
   magnaangemon: 'holyangemon',
+  megakabuterimon: 'atlurkabuterimon',
+  gotsumon: 'gottsumon',
+  coredramonblue: 'coredramon-blue',
+  gabumonblack: 'gabumon-black',
+  garurumonblack: 'garurumon-black',
+  weregarurumonblack: 'weregarurumon-black',
+  meteormon: 'insekimon',
+  // The data keeps these four under generic ids; the names inside match.
+  monodramon: 'demidevimon-zip',
+  strikedramon: 'desconhecido-585',
+  cyberdramon: 'desconhecido-455',
+  coredramongreen: 'desconhecido-130',
 }
 
 /**

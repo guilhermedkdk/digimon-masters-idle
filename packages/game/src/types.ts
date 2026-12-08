@@ -465,11 +465,8 @@ export interface MapDef {
   stage: Exclude<Stage, 'ultimate'>
   /** The encounter that interrupts the farm now and then: one to three enemies. */
   boss: readonly BossMember[] | null
-  /**
-   * How the boss fight starts when the design sets it: the energy both bars hold and the enemy
-   * slots in the order their skills run (PVE13).
-   */
-  bossSetup?: { energy: number; skillOrder: readonly (1 | 2 | 3)[] }
+  /** The boss slots in the order their skills run, when the design sets it (PVE13). */
+  bossSetup?: { skillOrder: readonly (1 | 2 | 3)[] }
   /**
    * Weights of a common encounter with one, two or three enemies, before and after the account's
    * first hatch (PVE6, PVE14). A map without them meets one enemy at a time.
