@@ -319,7 +319,8 @@ export function simulateBattle(input: {
   }
 
   // While a skill lands, each single-target selector keeps the enemy it first chose, so later
-  // effects miss once it falls (D57, D61; provisional for the others, DEV-36).
+  // effects miss once it falls (D57, D61; provisional for the others, DEV-36). The random
+  // selector draws again for each effect.
   let pinning = false
   const pinned = new Map<EnemyTarget, Fighter | undefined>()
 
