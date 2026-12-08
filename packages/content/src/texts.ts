@@ -319,6 +319,13 @@ const ui = {
       taunt: 'Provoca {target} por {seconds}: os básicos deles vão para este Digimon',
       mark: 'Marca {target}: os básicos deste Digimon vão para ele enquanto o dano contínuo dele durar',
       energyDrain: 'Tira {energy} de energia da barra inimiga',
+      bleed: 'Sangramento {target} por {seconds}: cada básico dele causa {percent}% do SKI de dano',
+      immunity: 'Imunidade a {property}↓ {target} por {seconds}',
+      cleanse: 'Remove {property}↓ de {count} com menos HP; se ninguém tiver: {otherwise}',
+      cleanseAll: 'todos os aliados',
+      cleanseCount: 'até {count} aliados',
+      barrage:
+        '{hits} golpes, cada um sorteado entre todos os Digimon vivos: inimigo leva {percent}% do SKI de dano, aliado ganha escudo de {shield}% do SKI por {seconds}, maiores a cada repetição',
     },
     targets: {
       firstEnemy: 'no primeiro inimigo vivo',
@@ -328,10 +335,12 @@ const ui = {
       castingEnemy: 'no inimigo que lança uma skill (ou no primeiro)',
       lastEnemy: 'no último inimigo vivo',
       randomEnemy: 'num inimigo vivo sorteado',
+      fastestEnemy: 'no inimigo vivo com básicos mais frequentes',
       firstAlly: 'no primeiro aliado vivo',
       allAllies: 'em todos os aliados vivos',
       self: 'em si mesmo',
       lowestHpAlly: 'no aliado com menos HP',
+      lowestAbsoluteHpAlly: 'no aliado com menos pontos de HP',
       otherAllies: 'nos outros aliados vivos',
     },
     properties: {
@@ -341,6 +350,7 @@ const ui = {
       basicRate: 'Frequência dos básicos',
       energyGain: 'Energia gerada',
       healReceived: 'Cura recebida',
+      directResistance: 'Resistência a dano direto',
     },
   },
   eggs: {

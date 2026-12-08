@@ -40,71 +40,101 @@ function magnitude(value: Magnitude, executor: Executor) {
 
 /** Each effect of the skill in one line, at the executor's SKI; Tamer and battle modifiers stay out. */
 export function describeEffects(sheet: Sheet, executor: Executor): string[] {
+  return sheet.skill.effects.map((effect) => describeEffect(effect, executor))
+}
+
+function describeEffect(effect: Effect, executor: Executor): string {
   const { effects, targets, properties } = texts.ui.sheet
-  return sheet.skill.effects.map((effect: Effect) => {
-    switch (effect.kind) {
-      case 'damage':
-        return effect.chain === undefined
-          ? fill(effects.damage, {
-              percent: percent(effect.coefficient),
-              target: targets[effect.target],
-            })
-          : fill(effects.chain, {
-              percent: percent(effect.coefficient),
-              target: targets[effect.target],
-              chain: percent(effect.chain),
-            })
-      case 'heal':
-        return fill(effects.heal, {
-          percent: percent(effect.coefficient),
-          target: targets[effect.target],
-        })
-      case 'shield':
-        return fill(effects.shield, {
-          percent: percent(effect.coefficient),
-          target: targets[effect.target],
-          seconds: seconds(effect.durationMs),
-        })
-      case 'buff':
-      case 'debuff': {
-        const { intensity, durationMs } = magnitude(effect.magnitude, executor)
-        return fill(effects[effect.kind], {
-          property: properties[effect.property],
-          percent: percent(intensity),
-          target: targets[effect.target],
-          seconds: seconds(durationMs),
-        })
-      }
-      case 'control':
-        return fill(effects.control, {
-          target: targets[effect.target],
-          seconds: seconds(eln(effect.durationMs, executor)),
-        })
-      case 'dot':
-        return fill(effects.dot, {
-          percent: percent(effect.fractionOfMaxHp),
-          target: targets[effect.target],
-          tick: seconds(effect.tickMs),
-          seconds: seconds(eln(effect.durationMs, executor)),
-        })
-      case 'conversion':
-        return fill(effects.conversion, {
-          percent: percent(effect.fraction),
-          seconds: seconds(eln(effect.durationMs, executor)),
-        })
-      case 'taunt':
-        return fill(effects.taunt, {
-          target: targets[effect.target],
-          seconds: seconds(effect.durationMs),
-        })
-      case 'mark':
-        return fill(effects.mark, { target: targets[effect.target] })
-      case 'energyDrain':
-        return fill(effects.energyDrain, { energy: decimal.format(effect.amount / ENERGY_TENTHS) })
-      default: {
-        const unknown: never = effect
-        throw new Error(`Unknown effect ${String(unknown)}`)
-      }
+  switch (effect.kind) {
+    case 'damage':
+      return effect.chain === undefined
+        ? fill(effects.damage, {
+            percent: percent(effect.coefficient),
+            target: targets[effect.target],
+          })
+        : fill(effects.chain, {
+            percent: percent(effect.coefficient),
+            target: targets[effect.target],
+            chain: percent(effect.chain),
+          })
+    case 'heal':
+      return fill(effects.heal, {
+        percent: percent(effect.coefficient),
+        target: targets[effect.target],
+      })
+    case 'shield':
+      return fill(effects.shield, {
+        percent: percent(effect.coefficient),
+        target: targets[effect.target],
+        seconds: seconds(effect.durationMs),
+      })
+    case 'buff':
+    case 'debuff': {
+      const { intensity, durationMs } = magnitude(effect.magnitude, executor)
+      return fill(effects[effect.kind], {
+        property: properties[effect.property],
+        percent: percent(intensity),
+        target: targets[effect.target],
+        seconds: seconds(durationMs),
+      })
     }
-  })
+    case 'control':
+      return fill(effects.control, {
+        target: targets[effect.target],
+        seconds: seconds(eln(effect.durationMs, executor)),
+      })
+    case 'dot':
+      return fill(effects.dot, {
+        percent: percent(effect.fractionOfMaxHp),
+        target: targets[effect.target],
+        tick: seconds(effect.tickMs),
+        seconds: seconds(eln(effect.durationMs, executor)),
+      })
+    case 'conversion':
+      return fill(effects.conversion, {
+        percent: percent(effect.fraction),
+        seconds: seconds(eln(effect.durationMs, executor)),
+      })
+    case 'taunt':
+      return fill(effects.taunt, {
+        target: targets[effect.target],
+        seconds: seconds(effect.durationMs),
+      })
+    case 'mark':
+      return fill(effects.mark, { target: targets[effect.target] })
+    case 'energyDrain':
+      return fill(effects.energyDrain, { energy: decimal.format(effect.amount / ENERGY_TENTHS) })
+    case 'bleed':
+      return fill(effects.bleed, {
+        target: targets[effect.target],
+        seconds: seconds(effect.durationMs),
+        percent: percent(effect.coefficient),
+      })
+    case 'immunity':
+      return fill(effects.immunity, {
+        property: properties[effect.property],
+        target: targets[effect.target],
+        seconds: seconds(eln(effect.durationMs, executor)),
+      })
+    case 'cleanse':
+      return fill(effects.cleanse, {
+        property: properties[effect.property],
+        count:
+          effect.count === 'all'
+            ? effects.cleanseAll
+            : fill(effects.cleanseCount, { count: String(effect.count) }),
+        otherwise: describeEffect(effect.otherwise, executor),
+      })
+    case 'barrage':
+      return fill(effects.barrage, {
+        hits: String(effect.hits),
+        percent: percent(effect.damage.coefficient),
+        shield: percent(effect.shield.coefficient),
+        seconds: seconds(effect.shield.durationMs),
+      })
+    default: {
+      const unknown: never = effect
+      throw new Error(`Unknown effect ${String(unknown)}`)
+    }
+  }
 }

@@ -198,6 +198,144 @@ test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team 
   )
 })
 
+test('the schema takes the effects of H29 to H36 and the new selectors', () => {
+  const { gabumon, greymon } = world.species
+  if (!gabumon || !greymon) throw new Error('no starters')
+  const defUp = {
+    kind: 'buff',
+    target: 'lowestAbsoluteHpAlly',
+    property: 'def',
+    magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 5000, k0: 40 } },
+  } as const
+  const valid: World = {
+    ...world,
+    species: {
+      ...world.species,
+      // A Rookie's cleanse and its fallback are one effect (H14, D85).
+      gabumon: {
+        ...gabumon,
+        skill: {
+          ...gabumon.skill,
+          effects: [{ kind: 'cleanse', property: 'def', count: 1, otherwise: defUp }],
+        },
+      },
+      greymon: {
+        ...greymon,
+        skill: {
+          ...greymon.skill,
+          effects: [
+            {
+              kind: 'damage',
+              target: 'randomEnemy',
+              coefficient: 0.4,
+              hits: 6,
+              growth: 0.1,
+            },
+            {
+              kind: 'barrage',
+              hits: 6,
+              damage: { coefficient: 0.55, growth: 0.1 },
+              shield: { coefficient: 0.25, growth: 0.06, durationMs: 5000 },
+            },
+            { kind: 'damage', target: 'fastestEnemy', coefficient: 1.25 },
+            { kind: 'bleed', target: 'fastestEnemy', coefficient: 1, durationMs: 8000 },
+            {
+              kind: 'cleanse',
+              property: 'def',
+              count: 'all',
+              otherwise: {
+                kind: 'immunity',
+                target: 'allAllies',
+                property: 'def',
+                durationMs: { reference: 5000, k0: 75 },
+              },
+            },
+            {
+              kind: 'damage',
+              target: 'firstEnemy',
+              coefficient: 1.6,
+              retaliation: { share: 0.5, cap: 1.5 },
+            },
+            {
+              kind: 'buff',
+              target: 'self',
+              property: 'directResistance',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.4,
+                durationMs: { reference: 6000, k0: 80 },
+              },
+            },
+            {
+              kind: 'buff',
+              target: 'self',
+              property: 'basicRate',
+              magnitude: {
+                scales: 'duration',
+                intensity: 2,
+                durationMs: { reference: 8000, k0: 70 },
+              },
+              energyPerBasic: 60,
+            },
+          ],
+        },
+      },
+    },
+  }
+  expect(worldSchema.safeParse(valid).error?.issues ?? []).toEqual([])
+
+  const broken: World = {
+    ...valid,
+    species: {
+      ...valid.species,
+      greymon: {
+        ...greymon,
+        skill: {
+          ...greymon.skill,
+          effects: [
+            {
+              kind: 'damage',
+              target: 'firstEnemy',
+              coefficient: 1.6,
+              hits: 2,
+              retaliation: { share: 0.5, cap: 1.5 },
+            },
+            {
+              kind: 'debuff',
+              target: 'firstEnemy',
+              property: 'directResistance',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.4,
+                durationMs: { reference: 6000, k0: 80 },
+              },
+            },
+            {
+              kind: 'buff',
+              target: 'otherAllies',
+              property: 'basicRate',
+              magnitude: {
+                scales: 'duration',
+                intensity: 0.2,
+                durationMs: { reference: 8000, k0: 70 },
+              },
+              energyPerBasic: 60,
+            },
+          ],
+        },
+      },
+    },
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+  expect(issues.map((issue) => issue.message)).toEqual(
+    expect.arrayContaining([
+      'a retaliation lands in one hit',
+      'a direct resistance is a buff',
+      'an energy override is for the executor alone',
+    ]),
+  )
+})
+
 test('the approved cast is the 13 Rookie, 13 Champion and seven Ultimate of GDD 0.47', () => {
   // GDD 12.44 for the starter lines, 12.52 and 12.53 for the five lines of Map 1.
   const approved = Object.values(world.species).filter((each) => each.state === 'approved')

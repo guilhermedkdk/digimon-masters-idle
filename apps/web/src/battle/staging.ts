@@ -53,8 +53,8 @@ function marksOf(past: BattleEvent[], ref: FighterRef, atMs: number): Mark[] {
     }
     if (!('untilMs' in event) || !sameRef(event.target, ref)) continue
     if (event.kind === 'shield') shield = { left: event.amount, untilMs: event.untilMs }
-    // A taunt has no mark of its own yet.
-    else if (event.kind === 'taunt') continue
+    // A taunt, a Bleed and an immunity have no mark of their own yet.
+    else if (event.kind === 'taunt' || event.kind === 'bleed' || event.kind === 'immunity') continue
     else if (atMs < event.untilMs) {
       active.add(event.kind === 'modifier' ? event.direction : event.kind)
     }

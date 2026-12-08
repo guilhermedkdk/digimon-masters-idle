@@ -28,6 +28,7 @@ interface Modifier {
   intensity: number
   expiresAt: number
   appropriation?: number
+  energyPerBasic?: number
 }
 
 interface Dot {
@@ -36,6 +37,14 @@ interface Dot {
   shieldBonus: number
   tickMs: number
   nextTickAt: number
+  expiresAt: number
+}
+
+interface Bleed {
+  source: Fighter
+  // The raw damage of each activation, from the executor's SKI at the application (provisional,
+  // DEV-35).
+  raw: number
   expiresAt: number
 }
 
@@ -63,6 +72,10 @@ interface Fighter {
   conversion: { fraction: number; expiresAt: number } | null
   stunnedUntil: number
   dots: Dot[]
+  bleeds: Bleed[]
+  immunities: { property: Modifiable; expiresAt: number }[]
+  // Raw damage stored for its next retaliating skill (H35).
+  retaliation: number
 }
 
 interface Execution {
@@ -82,6 +95,8 @@ interface SideState {
   queue: Fighter[] | null
   current: Execution | null
 }
+
+type Hit = Extract<BattleEvent, { kind: 'hit' }>
 
 const SLOTS = [1, 2, 3] as const
 
@@ -118,6 +133,9 @@ function createFighter(combatant: Combatant, side: Side, index: number): Fighter
     conversion: null,
     stunnedUntil: 0,
     dots: [],
+    bleeds: [],
+    immunities: [],
+    retaliation: 0,
   }
 }
 
@@ -258,12 +276,19 @@ export function simulateBattle(input: {
     return modified(fighter, stat, stat === 'def' ? natural.def - moved : natural[stat])
   }
 
+  const isImmune = (fighter: Fighter, property: Modifiable) =>
+    fighter.immunities.some((each) => each.property === property && each.expiresAt > now)
+
   // How fast the basic interval charges: 0 while stunned, below 1 while slowed.
   const basicRate = (fighter: Fighter) =>
     isStunned(fighter) ? 0 : modified(fighter, 'basicRate', 1 + bonus(fighter, 'basicRate'))
 
+  // Bleed and Fragmentation count as debuffs for Matt; a taunt does not (provisional, DEV-10).
   const isDebuffed = (fighter: Fighter) =>
-    fighter.modifiers.some((each) => each.direction === 'debuff' && each.expiresAt > now)
+    fighter.modifiers.some((each) => each.direction === 'debuff' && each.expiresAt > now) ||
+    fighter.bleeds.some((each) => each.expiresAt > now) ||
+    fighter.fragmentation.conventional > 0 ||
+    fighter.fragmentation.cumulative > 0
 
   // What one raw point of damage from `source` becomes on `target`. Penetration ignores part of
   // the effective DEF for this damage only (H18).
@@ -293,19 +318,19 @@ export function simulateBattle(input: {
     return best ? [best] : []
   }
 
-  // While a skill lands, the first enemy its first effect on the first enemy chose stays the target
-  // of the later ones, which miss once it falls (D57, D61).
+  // While a skill lands, each single-target selector keeps the enemy it first chose, so later
+  // effects miss once it falls (D57, D61; provisional for the others, DEV-36).
   let pinning = false
-  let pinnedFirst: Fighter | undefined
+  const pinned = new Map<EnemyTarget, Fighter | undefined>()
 
-  // A chain picks again after each kill, past the pin (GDD 12.44).
-  function enemyTargets(source: Fighter, target: EnemyTarget, repick = false): Fighter[] {
-    const living = opponentsOf(source).fighters.filter(isAlive)
+  // Basics per millisecond ignoring stun and the pause of a skill sequence (IC1).
+  const unpausedFrequency = (fighter: Fighter) =>
+    modified(fighter, 'basicRate', 1 + bonus(fighter, 'basicRate')) / fighter.sheet.basic.intervalMs
+
+  function pickEnemy(source: Fighter, target: EnemyTarget, living: Fighter[]): Fighter[] {
     switch (target) {
       case 'firstEnemy':
-        if (!pinning || repick) return living.slice(0, 1)
-        pinnedFirst ??= living[0]
-        return pinnedFirst && isAlive(pinnedFirst) ? [pinnedFirst] : []
+        return living.slice(0, 1)
       case 'allEnemies':
         return living
       case 'priorityEnemy':
@@ -328,11 +353,24 @@ export function simulateBattle(input: {
         const drawn = living[random.integer(0, living.length - 1)]
         return drawn ? [drawn] : []
       }
+      case 'fastestEnemy':
+        return lowest(living, (each) => -unpausedFrequency(each))
       default: {
         const unknown: never = target
         throw new Error(`Unknown target ${String(unknown)}`)
       }
     }
+  }
+
+  // A chain picks again after each kill, past the pin (GDD 12.44).
+  function enemyTargets(source: Fighter, target: EnemyTarget, repick = false): Fighter[] {
+    const living = opponentsOf(source).fighters.filter(isAlive)
+    if (!pinning || repick || target === 'allEnemies' || target === 'randomEnemy') {
+      return pickEnemy(source, target, living)
+    }
+    if (!pinned.has(target)) pinned.set(target, pickEnemy(source, target, living)[0])
+    const chosen = pinned.get(target)
+    return chosen && isAlive(chosen) ? [chosen] : []
   }
 
   function allyTargets(source: Fighter, target: AllyTarget): Fighter[] {
@@ -341,6 +379,7 @@ export function simulateBattle(input: {
     if (target === 'allAllies') return living
     if (target === 'otherAllies') return living.filter((each) => each !== source)
     if (target === 'lowestHpAlly') return lowest(living, (each) => each.hp / availableMaxHp(each))
+    if (target === 'lowestAbsoluteHpAlly') return lowest(living, (each) => each.hp)
     return living.slice(0, 1)
   }
 
@@ -357,22 +396,31 @@ export function simulateBattle(input: {
     return (1 - bonus(target, 'basicDamageReduction')) * bonded
   }
 
+  // Direct resistance cuts basics and skill damage only (H32); with Henry and a bond it
+  // multiplies (provisional, DEV-35).
+  function guardOf(target: Fighter, cause: Hit['cause']) {
+    if (cause === 'dot' || cause === 'bleed') return 1
+    const resisted = 1 - strongest(target, 'directResistance', 'buff')
+    return cause === 'basic' ? basicGuard(target) * resisted : resisted
+  }
+
   function hit(
     source: Fighter,
     target: Fighter,
     raw: number,
-    cause: 'basic' | 'skill' | 'dot',
+    cause: Hit['cause'],
     { penetration = 0, shieldBonus = 1 } = {},
   ) {
-    const guard = cause === 'basic' ? basicGuard(target) : 1
+    const guard = guardOf(target, cause)
     const damage =
       raw > 0 ? Math.max(1, Math.round(raw * damageFactor(source, target, penetration) * guard)) : 0
     // A shield bonus spends `shieldBonus` points of shield for each point of damage it stops
     // (H19); `absorbed` counts shield points, rounded like all damage (provisional, DEV-35).
     const absorbed = Math.min(shieldOf(target), Math.round(damage * shieldBonus))
     if (target.shield && absorbed > 0) target.shield.amount -= absorbed
-    const lost = Math.max(0, Math.round(damage - absorbed / shieldBonus))
-    target.hp = Math.max(0, target.hp - lost)
+    const lost = Math.min(target.hp, Math.max(0, Math.round(damage - absorbed / shieldBonus)))
+    target.hp -= lost
+    if (cause === 'basic' || cause === 'skill') retaliate(target, lost)
     events.push({
       kind: 'hit',
       atMs: now,
@@ -386,6 +434,19 @@ export function simulateBattle(input: {
     if (target.hp === 0) defeat(target)
   }
 
+  // A retaliating sheet stores part of the direct damage its fighter loses, overkill aside, with
+  // the cap read at that instant (H35; provisional, DEV-35).
+  function retaliate(fighter: Fighter, lost: number) {
+    for (const effect of fighter.sheet.skill.effects) {
+      if (effect.kind !== 'damage' || !effect.retaliation) continue
+      const { share, cap } = effect.retaliation
+      fighter.retaliation = Math.min(
+        cap * effective(fighter, 'ski'),
+        fighter.retaliation + share * lost,
+      )
+    }
+  }
+
   function defeat(fighter: Fighter) {
     events.push({ kind: 'defeat', atMs: now, fighter: fighter.ref })
     // A fallen executor loses what it had not applied (H5) and keeps its window, as an
@@ -394,10 +455,15 @@ export function simulateBattle(input: {
     if (execution?.fighter === fighter) execution.applied = true
   }
 
+  // The fighter's own buff may set the energy of its basics while it lasts (D93.1).
+  const basicEnergy = (fighter: Fighter) =>
+    fighter.modifiers.findLast((each) => each.energyPerBasic !== undefined && each.expiresAt > now)
+      ?.energyPerBasic ?? fighter.sheet.basic.energy
+
   function gainEnergy(fighter: Fighter) {
     const side = sideOf(fighter)
     // Suppression cuts what this fighter adds, never what the bar already holds (H16).
-    side.energy += modified(fighter, 'energyGain', fighter.sheet.basic.energy)
+    side.energy += modified(fighter, 'energyGain', basicEnergy(fighter))
     events.push({ kind: 'energy', atMs: now, side: fighter.ref.side, energy: side.energy })
     if (side.energy < ENERGY_CAPACITY) return
     // The whole bar is spent at once; any excess is lost (provisional).
@@ -471,6 +537,21 @@ export function simulateBattle(input: {
     })
   }
 
+  function shield(source: Fighter, target: Fighter, raw: number, durationMs: number) {
+    const amount = Math.round(raw * (1 + bonus(source, 'shield')))
+    // Shields never add up: a new one replaces the current only when it is larger (H11, H31).
+    if (amount <= shieldOf(target)) return
+    target.shield = { amount, expiresAt: now + durationMs }
+    events.push({
+      kind: 'shield',
+      atMs: now,
+      source: source.ref,
+      target: target.ref,
+      amount,
+      untilMs: now + durationMs,
+    })
+  }
+
   function heal(source: Fighter, target: Fighter, amount: number) {
     target.hp += amount
     events.push({
@@ -508,7 +589,10 @@ export function simulateBattle(input: {
     const executor = { ski, level: source.level }
     switch (effect.kind) {
       case 'damage': {
-        const raw = skillDamage(source, effect, ski)
+        // The store is spent whole at the application, even with no target left (H35).
+        const stored = effect.retaliation ? source.retaliation : 0
+        if (effect.retaliation) source.retaliation = 0
+        const raw = skillDamage(source, effect, ski) + stored
         const options = { penetration: effect.penetration ?? 0 }
         if (effect.chain !== undefined) {
           // The chain picks again after every kill and stops at the first hit that leaves its
@@ -525,19 +609,21 @@ export function simulateBattle(input: {
         }
         // Hits land in a row. A fixed target is chosen once and loses the hits left when it
         // falls; a random one is drawn again for each hit among the living (H22).
-        const struck = new Set<Fighter>()
+        // A repeated hit on the same target grows; the count restarts with each application (H30).
+        const struck = new Map<Fighter, number>()
         const fixed = effect.target === 'randomEnemy' ? [] : enemyTargets(source, effect.target)
         for (let count = 0; count < (effect.hits ?? 1); count++) {
           const targets =
             effect.target === 'randomEnemy' ? enemyTargets(source, 'randomEnemy') : fixed
           for (const target of targets) {
             if (!isAlive(target)) continue
-            hit(source, target, raw, 'skill', options)
-            struck.add(target)
+            const repeat = struck.get(target) ?? 0
+            hit(source, target, raw * (1 + (effect.growth ?? 0) * repeat), 'skill', options)
+            struck.set(target, repeat + 1)
           }
         }
         if (!effect.fragmentation) return
-        for (const target of struck) {
+        for (const target of struck.keys()) {
           if (isAlive(target)) fragment(source, target, effect.fragmentation, executor)
         }
         return
@@ -554,18 +640,7 @@ export function simulateBattle(input: {
         return
       case 'shield':
         for (const target of allyTargets(source, effect.target)) {
-          const amount = Math.round(ski * effect.coefficient * (1 + bonus(source, 'shield')))
-          // Shields never add up: a new one replaces the current only when it is larger (H11).
-          if (amount <= shieldOf(target)) continue
-          target.shield = { amount, expiresAt: now + effect.durationMs }
-          events.push({
-            kind: 'shield',
-            atMs: now,
-            source: source.ref,
-            target: target.ref,
-            amount,
-            untilMs: now + effect.durationMs,
-          })
+          shield(source, target, ski * effect.coefficient, effect.durationMs)
         }
         return
       case 'buff':
@@ -579,7 +654,9 @@ export function simulateBattle(input: {
         const { intensity } = magnitude
         const durationMs = Math.round(magnitude.durationMs)
         const appropriation = effect.kind === 'debuff' ? effect.appropriation : undefined
+        const energyPerBasic = effect.kind === 'buff' ? effect.energyPerBasic : undefined
         for (const target of targets) {
+          if (direction === 'debuff' && isImmune(target, effect.property)) continue
           target.modifiers.push({
             source,
             property: effect.property,
@@ -587,6 +664,8 @@ export function simulateBattle(input: {
             intensity,
             expiresAt: now + durationMs,
             ...(appropriation === undefined ? {} : { appropriation }),
+            // Only the executor's own basics change their energy (D93.1).
+            ...(energyPerBasic === undefined || target !== source ? {} : { energyPerBasic }),
           })
           events.push({
             kind: 'modifier',
@@ -684,12 +763,91 @@ export function simulateBattle(input: {
         events.push({ kind: 'mark', atMs: now, source: source.ref, target: target.ref })
         return
       }
+      case 'immunity': {
+        const untilMs = now + Math.round(eln(effect.durationMs, executor))
+        for (const target of allyTargets(source, effect.target)) {
+          // A new immunity renews the one of the same property (provisional, DEV-35).
+          target.immunities = [
+            ...target.immunities.filter((each) => each.property !== effect.property),
+            { property: effect.property, expiresAt: untilMs },
+          ]
+          events.push({
+            kind: 'immunity',
+            atMs: now,
+            source: source.ref,
+            target: target.ref,
+            property: effect.property,
+            untilMs,
+          })
+        }
+        return
+      }
+      case 'cleanse': {
+        const carries = (fighter: Fighter) =>
+          fighter.modifiers.some(
+            (each) =>
+              each.property === effect.property &&
+              each.direction === 'debuff' &&
+              each.expiresAt > now,
+          )
+        // One outcome per application: a cleanse, or the fallback when nobody needs it.
+        const affected = sideOf(source)
+          .fighters.filter((each) => isAlive(each) && carries(each))
+          .sort((a, b) => a.hp - b.hp || a.ref.slot - b.ref.slot)
+        if (affected.length === 0) {
+          applyEffect(source, effect.otherwise)
+          return
+        }
+        const chosen = effect.count === 'all' ? affected : affected.slice(0, effect.count)
+        for (const target of chosen) {
+          // Latent weaker ones go too, so none resurfaces (H34).
+          target.modifiers = target.modifiers.filter(
+            (each) => each.property !== effect.property || each.direction !== 'debuff',
+          )
+          events.push({
+            kind: 'cleanse',
+            atMs: now,
+            source: source.ref,
+            target: target.ref,
+            property: effect.property,
+          })
+        }
+        return
+      }
+      case 'bleed':
+        for (const target of enemyTargets(source, effect.target)) {
+          const untilMs = now + effect.durationMs
+          target.bleeds.push({ source, raw: ski * effect.coefficient, expiresAt: untilMs })
+          events.push({ kind: 'bleed', atMs: now, source: source.ref, target: target.ref, untilMs })
+        }
+        return
       case 'energyDrain': {
         // It lands even when the target of the same skill fell (D63).
         const side = opponentsOf(source)
         side.energy = Math.max(0, side.energy - effect.amount)
         const sideName = source.ref.side === 'ally' ? 'enemy' : 'ally'
         events.push({ kind: 'energy', atMs: now, side: sideName, energy: side.energy })
+        return
+      }
+      case 'barrage': {
+        // Each impact counts per fighter; the executor's side goes first in the draw.
+        const struck = new Map<Fighter, number>()
+        for (let count = 0; count < effect.hits && !isOver(); count++) {
+          const living = [...sideOf(source).fighters, ...opponentsOf(source).fighters].filter(
+            isAlive,
+          )
+          const target = living[random.integer(0, living.length - 1)]
+          if (!target) return
+          const repeat = struck.get(target) ?? 0
+          struck.set(target, repeat + 1)
+          if (target.ref.side === source.ref.side) {
+            const { coefficient, growth, durationMs } = effect.shield
+            shield(source, target, ski * (coefficient + growth * repeat), durationMs)
+          } else {
+            const { coefficient, growth } = effect.damage
+            hit(source, target, ski * coefficient * (1 + growth * repeat), 'skill')
+          }
+        }
         return
       }
       default: {
@@ -709,7 +867,7 @@ export function simulateBattle(input: {
       const source = execution.fighter
       source.applications += 1
       pinning = true
-      pinnedFirst = undefined
+      pinned.clear()
       for (const effect of source.sheet.skill.effects) applyEffect(source, effect)
       pinning = false
     }
@@ -767,6 +925,12 @@ export function simulateBattle(input: {
       if (!target) continue
       hit(fighter, target, effective(fighter, 'atk') * fighter.sheet.basic.coefficient, 'basic')
       if (input.mode === 'boss' && isAlive(fighter)) gainEnergy(fighter)
+      // The completed basic, energy included, comes before each Bleed it triggers; one exactly
+      // at the expiry triggers nothing (H33; provisional, DEV-35).
+      for (const bleed of fighter.bleeds) {
+        if (isOver() || !isAlive(fighter)) break
+        if (bleed.expiresAt > now) hit(bleed.source, fighter, bleed.raw, 'bleed')
+      }
     }
   }
 
@@ -810,6 +974,7 @@ export function simulateBattle(input: {
     now = next
     for (const fighter of [...allies.fighters, ...enemies.fighters]) {
       fighter.modifiers = fighter.modifiers.filter((modifier) => modifier.expiresAt > now)
+      fighter.bleeds = fighter.bleeds.filter((bleed) => bleed.expiresAt > now)
     }
 
     for (const side of sides) {

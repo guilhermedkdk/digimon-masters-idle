@@ -19,9 +19,25 @@ const enemyTarget = z.enum([
   'castingEnemy',
   'lastEnemy',
   'randomEnemy',
+  'fastestEnemy',
 ])
-const allyTarget = z.enum(['firstAlly', 'allAllies', 'self', 'lowestHpAlly', 'otherAllies'])
-const modifiable = z.enum(['atk', 'ski', 'def', 'basicRate', 'energyGain', 'healReceived'])
+const allyTarget = z.enum([
+  'firstAlly',
+  'allAllies',
+  'self',
+  'lowestHpAlly',
+  'lowestAbsoluteHpAlly',
+  'otherAllies',
+])
+const modifiable = z.enum([
+  'atk',
+  'ski',
+  'def',
+  'basicRate',
+  'energyGain',
+  'healReceived',
+  'directResistance',
+])
 // A fixed buff may pass 100% (D93); the world check keeps a debuff at most 100%.
 const magnitude = z.discriminatedUnion('scales', [
   z.object({ scales: z.literal('intensity'), intensity: scaled, durationMs: positiveMs }),
@@ -33,6 +49,20 @@ const magnitude = z.discriminatedUnion('scales', [
   }),
 ])
 
+const buff = z.object({
+  kind: z.literal('buff'),
+  target: allyTarget,
+  property: modifiable,
+  magnitude,
+  energyPerBasic: z.number().int().min(0).exactOptional(),
+})
+const immunity = z.object({
+  kind: z.literal('immunity'),
+  target: allyTarget,
+  property: modifiable,
+  durationMs: scaled,
+})
+
 const effect = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('damage'),
@@ -40,12 +70,14 @@ const effect = z.discriminatedUnion('kind', [
     coefficient: z.number().min(0),
     chain: z.number().gt(0).max(1).exactOptional(),
     hits: z.number().int().min(1).exactOptional(),
+    growth: z.number().min(0).exactOptional(),
     penetration: fraction.exactOptional(),
     missingHpBonus: z.number().min(0).exactOptional(),
     withAlly: z.object({ species: id, factor: z.number().positive() }).exactOptional(),
     fragmentation: z
       .object({ intensity: scaled, cumulativeCap: z.number().min(0).lt(1).exactOptional() })
       .exactOptional(),
+    retaliation: z.object({ share: fraction, cap: z.number().min(0) }).exactOptional(),
   }),
   z.object({ kind: z.literal('heal'), target: allyTarget, coefficient: z.number().min(0) }),
   z.object({
@@ -54,7 +86,7 @@ const effect = z.discriminatedUnion('kind', [
     coefficient: z.number().min(0),
     durationMs: positiveMs,
   }),
-  z.object({ kind: z.literal('buff'), target: allyTarget, property: modifiable, magnitude }),
+  buff,
   z.object({
     kind: z.literal('debuff'),
     target: enemyTarget,
@@ -75,6 +107,29 @@ const effect = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('taunt'), target: enemyTarget, durationMs: positiveMs }),
   z.object({ kind: z.literal('mark'), target: enemyTarget }),
   z.object({ kind: z.literal('energyDrain'), amount: z.number().int().positive() }),
+  z.object({
+    kind: z.literal('bleed'),
+    target: enemyTarget,
+    coefficient: z.number().min(0),
+    durationMs: positiveMs,
+  }),
+  immunity,
+  z.object({
+    kind: z.literal('cleanse'),
+    property: modifiable,
+    count: z.union([z.number().int().min(1), z.literal('all')]),
+    otherwise: z.discriminatedUnion('kind', [buff, immunity]),
+  }),
+  z.object({
+    kind: z.literal('barrage'),
+    hits: z.number().int().min(1),
+    damage: z.object({ coefficient: z.number().min(0), growth: z.number().min(0) }),
+    shield: z.object({
+      coefficient: z.number().min(0),
+      growth: z.number().min(0),
+      durationMs: positiveMs,
+    }),
+  }),
 ])
 
 const skill = z
@@ -247,6 +302,33 @@ export const worldSchema = z
         }
         if (skillEffect.kind === 'damage' && skillEffect.chain !== undefined && skillEffect.hits) {
           issue('a chain lands one hit at a time', ['species', speciesId, 'skill'])
+        }
+        if (
+          skillEffect.kind === 'damage' &&
+          skillEffect.retaliation &&
+          (skillEffect.hits !== undefined || skillEffect.chain !== undefined)
+        ) {
+          issue('a retaliation lands in one hit', ['species', speciesId, 'skill'])
+        }
+        // H32: resistance is something a fighter gains, never loses, and never past 100%.
+        if (skillEffect.kind === 'debuff' && skillEffect.property === 'directResistance') {
+          issue('a direct resistance is a buff', ['species', speciesId, 'skill'])
+        }
+        if (
+          skillEffect.kind === 'buff' &&
+          skillEffect.property === 'directResistance' &&
+          skillEffect.magnitude.scales === 'duration' &&
+          skillEffect.magnitude.intensity > 1
+        ) {
+          issue('a direct resistance takes at most 100%', ['species', speciesId, 'skill'])
+        }
+        // D93.1: the battle only lets a buff set the energy of its executor's basics.
+        if (
+          skillEffect.kind === 'buff' &&
+          skillEffect.energyPerBasic !== undefined &&
+          skillEffect.target !== 'self'
+        ) {
+          issue('an energy override is for the executor alone', ['species', speciesId, 'skill'])
         }
         if (skillEffect.kind === 'damage' && skillEffect.withAlly) {
           const { species: ally } = skillEffect.withAlly

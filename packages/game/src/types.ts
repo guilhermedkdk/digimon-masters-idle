@@ -63,8 +63,10 @@ export interface Basic {
 /**
  * Who a hostile effect lands on, among living enemies: the first by slot, all of them, the first
  * of the field priority 2 → 1 → 3, the one with the lowest effective HP against this executor,
- * the one casting a skill not yet applied (else the first), the last by slot, or one drawn from
- * the battle's seed.
+ * the one casting a skill not yet applied (else the first), the last by slot, one drawn from
+ * the battle's seed, or the one whose basics come most often, stun and pauses aside. Ties go to
+ * the lower slot. Within one application, a single-target selector keeps the enemy it first
+ * chose, so a follow-up lands only if that enemy survived (DEV-36).
  */
 export type EnemyTarget =
   | 'firstEnemy'
@@ -74,12 +76,20 @@ export type EnemyTarget =
   | 'castingEnemy'
   | 'lastEnemy'
   | 'randomEnemy'
+  | 'fastestEnemy'
 
 /**
  * Who a friendly effect lands on; the executor counts as an ally, except for `otherAllies`.
- * `lowestHpAlly` compares the share of HP left, against the max HP Fragmentation leaves.
+ * `lowestHpAlly` compares the share of HP left, against the max HP Fragmentation leaves;
+ * `lowestAbsoluteHpAlly` compares HP points. Ties go to the lower slot.
  */
-export type AllyTarget = 'firstAlly' | 'allAllies' | 'self' | 'lowestHpAlly' | 'otherAllies'
+export type AllyTarget =
+  | 'firstAlly'
+  | 'allAllies'
+  | 'self'
+  | 'lowestHpAlly'
+  | 'lowestAbsoluteHpAlly'
+  | 'otherAllies'
 
 /**
  * A limited effect scaled by the ELN (GDD H13): `reference` at the reference SKI `k0`, the
@@ -94,10 +104,18 @@ export interface Scaled {
 
 /**
  * What a buff raises or a debuff lowers. `basicRate` is how often basics come, `energyGain` the
- * energy a fighter's basics add to its side's bar (H16) and `healReceived` the healing skills give
- * it (H17).
+ * energy a fighter's basics add to its side's bar (H16), `healReceived` the healing skills give
+ * it (H17) and `directResistance` the share of basic and skill damage it shrugs off, after DEF
+ * and affinity and before the shield (H32).
  */
-export type Modifiable = 'atk' | 'ski' | 'def' | 'basicRate' | 'energyGain' | 'healReceived'
+export type Modifiable =
+  | 'atk'
+  | 'ski'
+  | 'def'
+  | 'basicRate'
+  | 'energyGain'
+  | 'healReceived'
+  | 'directResistance'
 
 /**
  * SKI scales either the intensity or the duration of an effect, never both (GDD H7). A fixed
@@ -123,6 +141,29 @@ export interface Fragmentation {
   cumulativeCap?: number
 }
 
+/**
+ * A buff on allies. `energyPerBasic`, in tenths, replaces the energy of the executor's own basics
+ * while this buff lasts on it (D93.1).
+ */
+export interface BuffEffect {
+  kind: 'buff'
+  target: AllyTarget
+  property: Modifiable
+  magnitude: Magnitude
+  energyPerBasic?: number
+}
+
+/**
+ * While it lasts, new debuffs of `property` do not land on the target; what is there stays
+ * (H36). A new one renews it.
+ */
+export interface ImmunityEffect {
+  kind: 'immunity'
+  target: AllyTarget
+  property: Modifiable
+  durationMs: Scaled
+}
+
 /** One thing a skill does, in one of seven categories (GDD H1, H14). */
 export type Effect =
   | {
@@ -136,6 +177,11 @@ export type Effect =
       chain?: number
       /** Hits in a row at the instant of application; a random target is drawn per hit (H22). */
       hits?: number
+      /**
+       * The n-th hit of one application on the same target deals `1 + growth × (n − 1)` times the
+       * damage (H30).
+       */
+      growth?: number
       /** Share of the target's effective DEF this damage ignores (H18). */
       penetration?: number
       /** Extra coefficient times the share of the executor's own HP it is missing (H26). */
@@ -144,10 +190,15 @@ export type Effect =
       withAlly?: { species: string; factor: number }
       /** Applied after the hits to each target that survived them. */
       fragmentation?: Fragmentation
+      /**
+       * The executor stores `share` of the HP it loses to basics and skills, up to `cap` times its
+       * SKI, and this damage spends the whole store as extra raw damage (H35).
+       */
+      retaliation?: { share: number; cap: number }
     }
   | { kind: 'heal'; target: AllyTarget; coefficient: number }
   | { kind: 'shield'; target: AllyTarget; coefficient: number; durationMs: number }
-  | { kind: 'buff'; target: AllyTarget; property: Modifiable; magnitude: Magnitude }
+  | BuffEffect
   | {
       kind: 'debuff'
       target: EnemyTarget
@@ -183,8 +234,35 @@ export type Effect =
    * (D66).
    */
   | { kind: 'mark'; target: EnemyTarget }
+  /**
+   * After each basic the target completes, deals `coefficient` times the executor's SKI at the
+   * application, through DEF, affinity and shield; applications add up (H33).
+   */
+  | { kind: 'bleed'; target: EnemyTarget; coefficient: number; durationMs: number }
+  | ImmunityEffect
+  /**
+   * Lifts every debuff of `property` from the `count` living allies carrying one with the fewest
+   * HP points, the executor included; with none to lift it applies `otherwise` (H34).
+   */
+  | {
+      kind: 'cleanse'
+      property: Modifiable
+      count: number | 'all'
+      otherwise: BuffEffect | ImmunityEffect
+    }
   /** Takes energy, in tenths, from the enemy bar without giving it to anyone (D63). */
   | { kind: 'energyDrain'; amount: number }
+  /**
+   * `hits` impacts in a row, each drawn among every living fighter of both sides, the executor
+   * included (H29). An enemy takes damage and an ally gets a shield, both growing with each
+   * impact on the same fighter in this application (H30); the shield follows H11 (H31).
+   */
+  | {
+      kind: 'barrage'
+      hits: number
+      damage: { coefficient: number; growth: number }
+      shield: { coefficient: number; growth: number; durationMs: number }
+    }
 
 /**
  * The active Tamer's passive: one fixed combat effect for the whole team, never scaled by the
@@ -268,7 +346,7 @@ export type BattleEvent =
       atMs: number
       source: FighterRef
       target: FighterRef
-      cause: 'basic' | 'skill' | 'dot'
+      cause: 'basic' | 'skill' | 'dot' | 'bleed'
       damage: number
       /**
        * The shield points the hit spent, present only when it spent some; above `damage` when a
@@ -306,9 +384,20 @@ export type BattleEvent =
     }
   | { kind: 'control'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'dot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  | { kind: 'bleed'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'conversion'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'taunt'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'mark'; atMs: number; source: FighterRef; target: FighterRef }
+  | {
+      kind: 'immunity'
+      atMs: number
+      source: FighterRef
+      target: FighterRef
+      property: Modifiable
+      untilMs: number
+    }
+  /** Every debuff of `property` left the target (H34). */
+  | { kind: 'cleanse'; atMs: number; source: FighterRef; target: FighterRef; property: Modifiable }
   /** The target's max HP for the rest of the battle after a Fragmentation, and its HP. */
   | {
       kind: 'fragment'
