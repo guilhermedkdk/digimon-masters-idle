@@ -31,6 +31,9 @@ const IDLE_FRAMES = 8
 const IDLE_FPS = 8
 // Action sheets carry 12 to 48 frames; 8 keep the motion readable at the battle's low fps.
 const MAX_FRAMES = 8
+// Ceiling of a farm battle per Digimon (SPEC, Arte e leveza); larger art drops frames, not pixels.
+const FARM_BUDGET = 2.9 * 1024 * 1024
+const MIN_FRAMES = 4
 
 // Walk sheets hold 8 directions; skill and fall sheets only the two the battle uses.
 const COLUMNS: Record<Direction, { walk: number; action: number }> = {
@@ -89,8 +92,9 @@ async function actionStrip(
   sheet: z.infer<typeof animation>,
   column: number,
   file: string,
+  maxFrames = MAX_FRAMES,
 ): Promise<SpriteStrip> {
-  const frames = pickFrames(sheet.quadros, MAX_FRAMES)
+  const frames = pickFrames(sheet.quadros, maxFrames)
   const strip = await prepareStrip({
     source: asset(sheet.src),
     columns: 2,
@@ -122,7 +126,10 @@ async function main() {
     const hitSheet = skills[String(acoes.hit)]
     if (!skillSheet || !hitSheet) throw new Error(`Missing skill sheets for ${id}`)
 
-    const strips = async (direction: Direction): Promise<Record<Animation, SpriteStrip>> => {
+    const strips = async (
+      direction: Direction,
+      maxFrames: number,
+    ): Promise<Record<Animation, SpriteStrip>> => {
       const base = `sprites/digimon/${id}-${direction}`
       const idleFile = `${base}-idle.webp`
       const idle = await prepareStrip({
@@ -130,13 +137,18 @@ async function main() {
         columns: source.colunas,
         rows: source.frames,
         column: COLUMNS[direction].walk,
-        frames: pickFrames(source.frames, IDLE_FRAMES),
-        fps: IDLE_FPS,
+        frames: pickFrames(source.frames, Math.min(IDLE_FRAMES, maxFrames)),
+        fps: (IDLE_FPS * Math.min(IDLE_FRAMES, maxFrames)) / IDLE_FRAMES,
         footY: null,
         scale: SCALE,
         output: join(PUBLIC, idleFile),
       })
-      const hit = await actionStrip(hitSheet, COLUMNS[direction].action, `${base}-hit.webp`)
+      const hit = await actionStrip(
+        hitSheet,
+        COLUMNS[direction].action,
+        `${base}-hit.webp`,
+        maxFrames,
+      )
       return {
         idle: toManifest(`/${idleFile}`, idle),
         hit,
@@ -145,13 +157,29 @@ async function main() {
           skillSheet.src === hitSheet.src
             ? hit
             : await actionStrip(skillSheet, COLUMNS[direction].action, `${base}-skill.webp`),
-        fall: await actionStrip(source.animQueda, COLUMNS[direction].action, `${base}-fall.webp`),
+        fall: await actionStrip(
+          source.animQueda,
+          COLUMNS[direction].action,
+          `${base}-fall.webp`,
+          maxFrames,
+        ),
       }
     }
-    const directions = { nw: await strips('nw'), se: await strips('se') }
+    let maxFrames = MAX_FRAMES
+    let directions = { nw: await strips('nw', maxFrames), se: await strips('se', maxFrames) }
+    let heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
+    // Bytes grow with the frame count, so one proportional cut lands under the budget.
+    while (heaviest > FARM_BUDGET && maxFrames > MIN_FRAMES) {
+      maxFrames = Math.max(
+        MIN_FRAMES,
+        Math.min(maxFrames - 1, Math.floor((maxFrames * FARM_BUDGET) / heaviest)),
+      )
+      directions = { nw: await strips('nw', maxFrames), se: await strips('se', maxFrames) }
+      heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
+    }
     manifest.species[id] = directions
     console.log(
-      `${id.padEnd(14)} ${(farmBytes(directions.se) / 1024 / 1024).toFixed(2)} MB in a farm battle`,
+      `${id.padEnd(18)} ${(heaviest / 1024 / 1024).toFixed(2)} MB in a farm battle, ${maxFrames} frames`,
     )
   }
 
