@@ -129,6 +129,19 @@ test('a boss that fell while away shows in the farm log', async () => {
   expect(entry?.textContent).not.toContain(fill(texts.ui.log.victories, { count: '0' }))
 })
 
+test('a boss that beat the team shows in the farm log as a stay on the map, not a trip to the Hub', async () => {
+  const state = sampleState()
+  state.sinceLastVisit = { ...state.sinceLastVisit, bossDefeats: 1 }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.log.open }))
+  const log = screen.getByRole('region', { name: texts.ui.log.title })
+  const entry = within(log).getByText(texts.ui.log.away).parentElement
+  expect(entry?.textContent).toContain(texts.ui.log.bossDefeat)
+  expect(entry?.textContent).not.toContain(texts.ui.log.defeated)
+  expect(log.textContent).toContain(fill(texts.ui.log.bossDefeatsTotal, { count: '1' }))
+})
+
 test('the boss result stays on the stage after the farm moves on to the next battle', async () => {
   const boss = sampleState()
   boss.farm.bossClocks = { [boss.farm.map]: 10 * 60_000 }
@@ -264,6 +277,37 @@ test("the Digimon sheet reads its basic and its skill, by name, with the skill's
   expect(screen.getByRole('region', { name: texts.ui.sheet.basic }).textContent).toContain(
     'A cada 2 s',
   )
+})
+
+test('the sheet of a 0.51 form reads its new rules and its place in the team', async () => {
+  const state = sampleState()
+  state.digimon = state.digimon.map((digimon) =>
+    digimon.id === 'd1' ? { ...digimon, species: 'dracomon' } : digimon,
+  )
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+
+  const skill = screen.getByRole('region', { name: texts.ui.sheet.skill })
+  expect(within(skill).getByRole('listitem').textContent).toContain(
+    fill(texts.ui.sheet.clauses.withAlly, { species: 'Dracomon', percent: '30' }),
+  )
+  expect(screen.getByRole('region', { name: texts.ui.sheet.basic }).textContent).toContain(
+    fill(texts.ui.sheet.teamLimit, { limit: '2' }),
+  )
+})
+
+test('the maps screen lists the mountain and the glacier with their bosses', async () => {
+  const state = sampleState()
+  state.maps = ['forest', 'mountain', 'glacier']
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.maps }))
+
+  const names = screen.getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)
+  expect(names).toEqual([texts.hub, 'Floresta', 'Montanha', 'Geleira', texts.maps.cave])
+  const boss = (map: string) =>
+    document.querySelector(`[data-map="${map}"] .map-boss`)?.textContent ?? ''
+  expect(boss('mountain')).toBe(fill(texts.ui.mapsScreen.boss, { species: '2× Dracomon' }))
+  expect(boss('glacier')).toBe(fill(texts.ui.mapsScreen.boss, { species: 'Icemon + Garurumon' }))
 })
 
 test('chips, energy and protections show on the items screen once the account has any', async () => {

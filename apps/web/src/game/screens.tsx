@@ -20,7 +20,7 @@ import type { Session } from '../battle/scene'
 import { ArtIcon, Confirm, formatNumber, formatSize, Icon, Portrait, TamerPortrait } from '../ui'
 import type { Run } from './Game'
 import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
-import { describeBasic, describeEffects, describeTiming } from './skill'
+import { describeBasic, describeEffects, describeTiming, describeTraits } from './skill'
 
 export type ScreenId =
   | 'team'
@@ -504,6 +504,11 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
         <section aria-label={texts.ui.sheet.basic}>
           <h4 className="subhead">{texts.ui.sheet.basic}</h4>
           <p className="small">{describeBasic(species)}</p>
+          {describeTraits(species).map((line) => (
+            <p key={line} className="muted small">
+              {line}
+            </p>
+          ))}
         </section>
         <section aria-label={texts.ui.sheet.skill}>
           <h4 className="subhead">
@@ -1160,6 +1165,18 @@ function TamersScreen({ state, api, act }: ScreenProps) {
   )
 }
 
+// A boss of one species twice reads "2× Dracomon", not the name twice.
+function bossNames(boss: readonly { species: string }[]): string {
+  const counts = new Map<string, number>()
+  for (const { species } of boss) counts.set(species, (counts.get(species) ?? 0) + 1)
+  return [...counts]
+    .map(([species, count]) => {
+      const name = texts.species[species] ?? species
+      return count > 1 ? `${count}× ${name}` : name
+    })
+    .join(' + ')
+}
+
 function MapsScreen({ state, api, act }: ScreenProps) {
   const inHub = state.farm.status === 'stopped'
   return (
@@ -1220,11 +1237,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                         : state.bosses[map.id] === undefined
                           ? texts.ui.mapsScreen.boss
                           : texts.ui.mapsScreen.bossDown,
-                      {
-                        species: map.boss
-                          .map(({ species }) => texts.species[species] ?? species)
-                          .join(' + '),
-                      },
+                      { species: bossNames(map.boss) },
                     )}
                   </span>
                 ) : null}

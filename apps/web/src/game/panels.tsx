@@ -133,6 +133,7 @@ function blend(from: Earnings, to: Earnings, progress: number): Earnings {
   return {
     victories: mix(from.victories, to.victories),
     bossVictories: mix(from.bossVictories, to.bossVictories),
+    bossDefeats: mix(from.bossDefeats, to.bossDefeats),
     bits: mix(from.bits, to.bits),
     protections: mix(from.protections, to.protections),
     dna: mixAll(from.dna, to.dna),
@@ -205,6 +206,16 @@ export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () 
         {earningsParts(session.total).map((part) => (
           <span key={part.key}>{part.text}</span>
         ))}
+        {session.total.bossDefeats > 0 ? (
+          <span className="error">
+            {fill(
+              session.total.bossDefeats === 1
+                ? texts.ui.log.bossDefeatsTotal
+                : texts.ui.log.bossDefeatsTotalPlural,
+              { count: formatNumber(session.total.bossDefeats) },
+            )}
+          </span>
+        ) : null}
         <span className="log-scope">{texts.ui.log.session}</span>
       </p>
       {session.entries.length ? (
@@ -216,6 +227,16 @@ export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () 
               </span>
               <span className="log-earned">
                 {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
+                {entry.bossDefeats > 0 ? (
+                  <span className="error">
+                    {entry.bossDefeats === 1
+                      ? texts.ui.log.bossDefeat
+                      : fill(texts.ui.log.bossDefeats, {
+                          count: formatNumber(entry.bossDefeats),
+                        })}
+                    .{' '}
+                  </span>
+                ) : null}
                 {entry.hatched.map((species) => (
                   <span key={species} className="lit">
                     {fill(texts.ui.log.hatched, { species: texts.species[species] ?? species })}.{' '}
