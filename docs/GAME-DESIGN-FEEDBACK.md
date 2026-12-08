@@ -95,6 +95,10 @@ Cada item segue este formato:
   dos Mapas 2 e 3, e se a vitória sobre o boss de Farm continua abrindo o mapa seguinte.
 - **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
   não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
+- **Na 0.51 (fase 10):** a B5 põe os bosses de Hunt a 100%, a B6 dá energia 60 a todo boss, a B7 deixa
+  a equipe no mapa depois da derrota, e a PVE18 e a PVE22 trazem os bosses dos Mapas 2 e 3. Seguem em
+  aberto os drops e a frequência do boss de Hunt, o nível e o tamanho do boss do Mapa 2 (DEV-30), a
+  B7.1 (DEV-31) e se a vitória continua abrindo o mapa seguinte.
 
 ### DEV-05 · Batalha sem fim no acerto do farm
 
@@ -157,21 +161,6 @@ Cada item segue este formato:
 - **Pergunta:** como desempatar o EHP na cadeia do Paildramon e os casts do Rapidmon; como o Digital
   Hazard (50% da DEF natural vira ATK) se combina com debuff de DEF e com os +8% de ATK do Tai.
 
-### DEV-09 · Espécies fora do elenco aprovado
-
-- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
-- **O que acontece:** o conteúdo do jogo, montado a partir dos dados de `assets/shared/`, tem espécies
-  e ramos que o elenco aprovado não inclui.
-- **O que o GDD diz:** seção 13, item 2: oito Rookie, oito Champion e sete Ultimate (seis
-  convencionais e o Paildramon). D33 a D36: quatro duplas iniciais; o Impmon solo saiu. D49: o
-  Dinobeemon saiu.
-- **O que o jogo faz hoje (fase 9):** tem também Veedramon, AeroVeedramon, JewelBeemon, BlackGatomon
-  e LadyDevimon, com fichas provisórias, e o Hawkmon como inimigo do mapa 4. A linha do Impmon, o
-  Palmon e o Tentomon ganharam fichas na 0.46 e na 0.47; IceDevimon e Mephistomon saíram, e quem tinha
-  essas formas virou Devimon.
-- **Pergunta:** essas espécies ficam no MVP como conteúdo provisório (inimigos, ramos extras) ou
-  saem?
-
 ### DEV-10 · Bônus de Matt no DoT
 
 - **Origem:** fase 7, 2026-12-02.
@@ -207,6 +196,9 @@ Cada item segue este formato:
   vem a espécie (o Greymon dá DNA de Agumon). Na fase 9, o boss de Farm dá 5 por integrante (HUNT2),
   e os de Champion dos Mapas 2 e 3 continuam dando DNA da linha.
 - **Pergunta:** Champion e Ultimate dão DNA de quê? Existe ovo de Champion?
+- **Na 0.51 (fase 10):** a PVE23 responde para o boss de Farm: o integrante evoluído dá DNA e ovo do
+  Rookie de origem, sem ovo de Champion, como o jogo já fazia. Seguem em aberto o aumento da taxa
+  (DEV-33) e o DNA de boss de Hunt.
 
 ### DEV-14 · Pontos de partida da progressão
 
@@ -340,15 +332,6 @@ Cada item segue este formato:
   inimigo no farm, e a do Gabumon sobra só no chefe do Mapa 3 (PVE23). Por decisão do responsável
   (2026-12-08), o alfa não cria mapa extra: essas linhas vêm do grupo inicial e do ovo de parceiro da
   trilha do Tamer. Fica a pergunta: onde se farma DNA das linhas iniciais?
-
-### DEV-24 · Ultimate das cinco linhas novas
-
-- **Origem:** conferência da 0.47 (PR #19), 2026-12-04.
-- **O que acontece:** Kabuterimon, Togemon, Seadramon, Devimon e Ogremon não têm para onde evoluir:
-  as fichas de MegaKabuterimon, Lillymon, MegaSeadramon, Mephistomon e Etemon não existem.
-- **O que o GDD diz:** 12.54, "Próxima frente": os cinco Ultimate sem ficha aprovada.
-- **O que o jogo faz hoje (fase 9):** os cinco Champions não evoluem.
-- **Pergunta:** as fichas dos cinco Ultimate.
 
 ### DEV-25 · Alcance do reset do relógio do chefe
 
@@ -532,6 +515,8 @@ Cada item segue este formato:
 
 ## Encerrados
 
+- **DEV-24 · Ultimate das cinco linhas novas:** respondido no complemento da 0.47 (12.55, D63 a D67), aplicado na fase 10 (PR a abrir).
+- **DEV-09 · Espécies fora do elenco aprovado:** respondido na 0.51 (elenco de 64 formas, sem as cinco provisórias, e o Hawkmon na D69), aplicado na fase 10 (PR a abrir). Os inimigos da Hunt seguem provisórios, nas Lacunas da SPEC.
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
 - **DEV-15 · Chip genérico ou por elemento:** respondido pela ECO20 ("chips genéricos"), já aplicado na fase 8.
 - **DEV-11 · Várias equipes salvas e o deploy de uma delas:** respondido na 0.45 (INV9, INV14), aplicado na fase 8 com as equipes salvas.

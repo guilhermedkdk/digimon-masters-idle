@@ -1264,7 +1264,7 @@ const maps: MapDef[] = [
   },
   {
     id: 'cave',
-    // Provisional (DEV-09): the Hunt's enemies.
+    // Provisional: the Hunt's enemies wait for the game design's PvE front.
     enemies: ['palmon', 'hawkmon', 'tentomon'],
     levels: { min: 10, max: 20 },
     reward: 'items',
