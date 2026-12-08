@@ -10,6 +10,7 @@ import {
   DROP_SCALE,
   experiencePerEnemy,
   FARM_BOSS,
+  farmBossEggChance,
   HUNT_BOSS_MULTIPLIER,
   HUNT_DROPS,
   OFFLINE_QUOTA_MS,
@@ -401,11 +402,12 @@ export function settleFarm(input: {
         tamer = gainExperience(tamer, pay('tamer', fighters.length * experience, factor))
         account = gainExperience(account, pay('account', fighters.length * experience, factor))
         report.bits += pay('bits', bitsWorth * bitsPerEnemy(enemyGrowth), factor)
-        const line = speciesOf(world, enemy.species).line
+        const { line, stage } = speciesOf(world, enemy.species)
         const hit = (chance: number) => random.integer(1, DROP_SCALE) <= chance
         if (farmBoss) {
+          // An evolved member pays DNA and eggs of its Rookie line, never a Champion egg (PVE23).
           add(report.dna, line, FARM_BOSS.dna)
-          if (hit(FARM_BOSS.eggChance)) report.eggs.push({ line, grade: drawGrade(random) })
+          if (hit(farmBossEggChance(stage))) report.eggs.push({ line, grade: drawGrade(random) })
         } else if (map.reward === 'dna') {
           add(report.dna, line, pay(`dna:${line}`, dnaFound(random), factor))
         } else {

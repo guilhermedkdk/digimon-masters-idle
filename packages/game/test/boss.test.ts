@@ -8,6 +8,7 @@ import {
   simulateBattle,
   type World,
 } from '../src'
+import { farmBossEggChance } from '../src/balance'
 import { agumon, fighter, gabumon, quiet, virusTarget } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 
@@ -322,6 +323,39 @@ test('a farm boss drops an egg of its line one time in twenty, at +0', () => {
   expect(eggs.length).toBeLessThan(30)
   expect(eggs.every((egg) => egg.line === 'agumon')).toBe(true)
   expect(eggs.every((egg) => ['D', 'C', 'B', 'A', 'S'].includes(egg.grade))).toBe(true)
+})
+
+test('an evolved farm boss pays DNA of its Rookie line and drops its egg a bit more often', () => {
+  // PVE23: DNA stays at 5; the egg goes from 5% to 6% (provisional, DEV-33). About 280 bosses.
+  const world: World = {
+    ...testWorld,
+    species: {
+      ...testWorld.species,
+      greymon: { ...agumon, stage: 'champion', line: 'agumon', state: 'approved' },
+    },
+    maps: testWorld.maps.map((map) =>
+      map.id === 'lair' ? { ...map, boss: [{ species: 'greymon', level: 5, size: 100 }] } : map,
+    ),
+  }
+  const { bossVictories, eggs, dna } = settleFarm({
+    farm: farm({
+      map: 'lair',
+      team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+      potion: { kind: 'superior', stock: 10_000 },
+    }),
+    now: 3 * 24 * 3_600_000,
+    world,
+    seed: 'farm-1',
+  })
+
+  expect(farmBossEggChance('champion')).toBe(6000)
+  expect(farmBossEggChance('ultimate')).toBe(6000)
+  expect(farmBossEggChance('rookie')).toBe(5000)
+  expect(bossVictories).toBeGreaterThan(200)
+  expect(dna.agumon).toBe(5 * bossVictories)
+  expect(eggs.length).toBeGreaterThan(6)
+  expect(eggs.length).toBeLessThan(34)
+  expect(eggs.every((egg) => egg.line === 'agumon')).toBe(true)
 })
 
 test('a map without a boss never meets one', () => {
