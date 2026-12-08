@@ -18,6 +18,7 @@ import { type CSSProperties, useId, useState } from 'react'
 import type { Api } from '../api'
 import type { Session } from '../battle/scene'
 import { ArtIcon, Confirm, formatNumber, formatSize, Icon, Portrait, TamerPortrait } from '../ui'
+import { AdminScreen } from './admin'
 import type { Run } from './Game'
 import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
 import { describeBasic, describeEffects, describeTiming } from './skill'
@@ -33,6 +34,7 @@ export type ScreenId =
   | 'maps'
   | 'credits'
   | 'log'
+  | 'admin'
 
 /** Opens a screen; `focus` picks the Digimon a team screen starts on. */
 export type Open = (screen: ScreenId, focus?: string) => void
@@ -59,6 +61,7 @@ const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   maps: { title: texts.ui.mapsScreen.title, icon: 'maps' },
   credits: { title: texts.ui.credits.title, icon: 'credits' },
   log: { title: texts.ui.log.title, icon: 'log' },
+  admin: { title: texts.ui.admin.title, icon: 'edit' },
 }
 
 /** The screen the player opened, risen over the lower half of the table while the battle runs. */
@@ -97,6 +100,7 @@ export function Screens(
         {props.screen === 'tamers' ? <TamersScreen {...props} /> : null}
         {props.screen === 'maps' ? <MapsScreen {...props} /> : null}
         {props.screen === 'credits' ? <CreditsScreen /> : null}
+        {props.screen === 'admin' ? <AdminScreen {...props} /> : null}
         {props.screen === 'log' ? (
           <FarmLogBody session={props.session} onSeen={props.onSeen} />
         ) : null}

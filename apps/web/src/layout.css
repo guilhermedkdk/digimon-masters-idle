@@ -2243,3 +2243,41 @@
 .tamer-account {
   margin: 4px 0 0;
 }
+
+/* Admin panel: development-only shortcuts, plain rows of fields with their action at the end. */
+.admin section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.admin-subhead {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.admin-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.admin-field input {
+  width: 9ch;
+}
+
+.admin-field select {
+  min-height: 40px;
+  max-width: 22ch;
+  padding: 8px 12px;
+  border: 1px solid var(--rim-strong);
+  border-radius: 10px;
+  background: var(--raised-lo);
+}

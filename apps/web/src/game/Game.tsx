@@ -195,6 +195,9 @@ export function Game(props: {
         <SessionEarnings session={session} onOpen={onOpen} />
         <ResourceBar state={state} />
         <span className="top-links">
+          {import.meta.env.DEV ? (
+            <TopLink label={texts.ui.admin.open} onClick={() => toggle('admin')} />
+          ) : null}
           <TopLink label={texts.ui.nav.credits} onClick={() => toggle('credits')} />
           <TopLink label={texts.ui.nav.logout} icon="logout" onClick={() => void logout()} />
         </span>

@@ -1,5 +1,11 @@
 import type { PotionKind } from '@dmi/game'
-import type { EvolveResponse, GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
+import type {
+  AdminCommand,
+  EvolveResponse,
+  GameState,
+  HatchResponse,
+  UpgradeResponse,
+} from '@dmi/protocol'
 
 /** A refusal from the server, with its error code, or `network` when it could not be reached. */
 export class ApiError extends Error {
@@ -44,6 +50,10 @@ export interface Api {
   savePreset(name: string): Promise<GameState>
   applyPreset(id: string): Promise<GameState>
   deletePreset(id: string): Promise<GameState>
+  /** The admin panel, in development only: a change to the signed-in account. */
+  admin(command: AdminCommand): Promise<GameState>
+  /** The admin panel: a throwaway account, signed in in place of the current one. */
+  createTestAccount(input: { starterGroup: string; tamer: string }): Promise<GameState>
 }
 
 async function call<T>(method: string, url: string, body?: object): Promise<T> {
@@ -100,4 +110,6 @@ export const httpApi: Api = {
   savePreset: (name) => call('POST', '/api/presets', { name }),
   applyPreset: (id) => call('POST', `/api/presets/${id}/apply`),
   deletePreset: (id) => call('DELETE', `/api/presets/${id}`),
+  admin: (command) => call('POST', '/api/admin/commands', command),
+  createTestAccount: (input) => call('POST', '/api/admin/accounts', input),
 }

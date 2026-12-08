@@ -36,6 +36,8 @@ function fakeApi(overrides: Partial<Api>): Api {
     savePreset: unexpected,
     applyPreset: unexpected,
     deletePreset: unexpected,
+    admin: unexpected,
+    createTestAccount: unexpected,
     ...overrides,
   }
 }
@@ -443,4 +445,31 @@ test('a signup whose session expired goes back to the sign-in', async () => {
   fireEvent.click(screen.getByRole('button', { name: texts.ui.createAccount.start }))
 
   expect(await screen.findByRole('link', { name: texts.ui.signIn.discord })).toBeDefined()
+})
+
+test('in development the admin panel summons the boss and sets items of the account', async () => {
+  const state = sampleState()
+  const admin = vi.fn(() => Promise.resolve(state))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), admin })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.admin.open }))
+  const panel = screen.getByRole('region', { name: texts.ui.admin.title })
+  const map = texts.maps[state.farm.map] ?? ''
+  fireEvent.click(
+    within(panel).getByRole('button', { name: fill(texts.ui.admin.bossNow, { map }) }),
+  )
+  await waitFor(() => expect(admin).toHaveBeenCalledWith({ kind: 'bossNow' }))
+
+  const items = within(panel).getByRole('heading', { name: texts.ui.admin.items }).parentElement
+  if (!items) throw new Error('no items section')
+  fireEvent.change(within(items).getByRole('combobox', { name: texts.ui.admin.item }), {
+    target: { value: 'protection' },
+  })
+  const quantity = within(items).getAllByRole('spinbutton', { name: texts.ui.admin.quantity })[0]
+  if (!quantity) throw new Error('no quantity field')
+  fireEvent.change(quantity, { target: { value: '42' } })
+  fireEvent.click(within(items).getAllByRole('button', { name: texts.ui.admin.set })[0] as Element)
+  await waitFor(() =>
+    expect(admin).toHaveBeenCalledWith({ kind: 'item', item: 'protection', quantity: 42 }),
+  )
 })
