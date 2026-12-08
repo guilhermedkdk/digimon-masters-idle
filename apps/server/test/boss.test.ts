@@ -45,16 +45,27 @@ test('the forest boss shows up in the farm, pays DNA and opens the next maps', a
   expect(state.farm.bossClocks.forest).toBeLessThan(60_000)
 })
 
-test('losing to the boss sends the team back to the Hub', async () => {
-  // A level-5 pair cannot beat the glacier boss, Icemon and Garurumon at level 25.
+test('losing to the boss keeps the team on the map, healed, with a new cycle', async () => {
+  // B7, with B7.1 provisional (DEV-31). A level-5 pair cannot beat the glacier boss, Icemon and
+  // Garurumon at level 25. A request every second catches the settlement of the boss fight before
+  // the next battle, a common one, can end.
   await bossNow('glacier')
-  server.advance(5 * 60_000)
+  let state = await me()
+  for (let second = 0; second < 130 && state.sinceLastVisit.bossDefeats === 0; second++) {
+    server.advance(1000)
+    state = await me()
+  }
 
-  const state = await me()
-  expect(state.sinceLastVisit).toMatchObject({ bossVictories: 0, defeated: true })
-  expect(state.farm).toMatchObject({ status: 'stopped', bossClocks: {} })
+  expect(state.sinceLastVisit).toMatchObject({ bossVictories: 0, bossDefeats: 1, defeated: false })
+  expect(state.farm).toMatchObject({ status: 'farming', map: 'glacier', bossClocks: {} })
   expect(state.bosses).toEqual({})
   expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
+
+  // A common defeat still sends the team to the Hub.
+  server.advance(5 * 60_000)
+  const after = await me()
+  expect(after.sinceLastVisit).toMatchObject({ bossDefeats: 0, defeated: true })
+  expect(after.farm).toMatchObject({ status: 'stopped', map: 'glacier' })
 })
 
 test('the Hub pauses the boss clock, and ten minutes out of combat reset it', async () => {

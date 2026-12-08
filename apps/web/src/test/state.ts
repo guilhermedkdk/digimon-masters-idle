@@ -70,6 +70,7 @@ export function sampleState(): GameState {
     sinceLastVisit: {
       victories: 3,
       bossVictories: 0,
+      bossDefeats: 0,
       defeated: false,
       bits: 45,
       dna: { agumon: 12 },

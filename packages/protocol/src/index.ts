@@ -82,6 +82,9 @@ export const presetRequest = z.object({ name: z.string().trim().min(1).max(20) }
 export interface SinceLastVisit {
   victories: number
   bossVictories: number
+  /** Boss fights lost; the team stayed on the map (B7). */
+  bossDefeats: number
+  /** Whether the team fell to common enemies and went back to the Hub. */
   defeated: boolean
   bits: number
   dna: Record<string, number>

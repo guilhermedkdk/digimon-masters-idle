@@ -574,7 +574,7 @@ export interface Farm {
   bossClocks: Record<string, number>
   /** When the team left combat for the Hub or a defeat; null while it farms (HUNT6). */
   leftAt: number | null
-  /** A farm stops when the whole team falls, until the player sends it out again. */
+  /** A farm stops when the whole team falls to common enemies, until the player sends it out again. */
   status: 'farming' | 'stopped'
 }
 
@@ -583,6 +583,9 @@ export interface Settlement {
   farm: Farm
   victories: number
   bossVictories: number
+  /** Boss fights lost; the team stays on the map (B7). */
+  bossDefeats: number
+  /** Whether the team fell to common enemies and went back to the Hub. */
   defeated: boolean
   bits: number
   dna: Record<string, number>

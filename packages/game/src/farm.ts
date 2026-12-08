@@ -267,8 +267,9 @@ export function bossClocksAfterAbsence(
  *
  * A battle that starts after `onlineUntil` is offline: it pays half, meets no boss and spends the
  * daily quota, after which the farm waits for the next server day (PROG12 to PROG18). Every full
- * cycle of online farm time rolls for the map's boss, and the farm goes on after it (HUNT5). When
- * the whole team falls, it returns to the Hub at full HP and the farm stops.
+ * cycle of online farm time rolls for the map's boss, and the farm goes on after it, won or lost
+ * (HUNT5, B7). When the whole team falls to common enemies, it returns to the Hub at full HP and the
+ * farm stops.
  */
 export function settleFarm(input: {
   farm: Farm
@@ -298,6 +299,7 @@ export function settleFarm(input: {
   const report: Omit<Settlement, 'farm'> = {
     victories: 0,
     bossVictories: 0,
+    bossDefeats: 0,
     defeated: false,
     bits: 0,
     dna: {},
@@ -372,13 +374,19 @@ export function settleFarm(input: {
     fighters.forEach((member, index) => {
       member.hp = log.end.allies[index] ?? 0
     })
-    if (log.outcome === 'defeat') {
+    if (log.outcome === 'defeat' && battle.mode === 'farm') {
       spendOffline(online, nextBattleAt, endsAt)
       report.defeated = true
-      // The boss encounter happened, so its cycle starts over even in defeat (HUNT5).
+      // The roll happened, so its cycle starts over even in defeat (HUNT5).
       if (rolls) bossClockMs = 0
       backToHub(endsAt)
       break
+    }
+    if (log.outcome === 'defeat') {
+      // A boss defeat keeps the team on the map (B7). Provisional (DEV-31): the whole team is back at
+      // full HP, and the farm and a new boss cycle go on after the normal rest.
+      report.bossDefeats += 1
+      for (const member of team) member.hp = fullHp(world, member)
     }
 
     // An impasse earns nothing (provisional, DEV-05) and the farm moves on to the next battle.

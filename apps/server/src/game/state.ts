@@ -45,6 +45,7 @@ type DigimonRow = typeof digimon.$inferSelect
 export const NOTHING_NEW: SinceLastVisit = {
   victories: 0,
   bossVictories: 0,
+  bossDefeats: 0,
   defeated: false,
   bits: 0,
   dna: {},
