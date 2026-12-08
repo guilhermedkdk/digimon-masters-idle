@@ -1,5 +1,6 @@
 export {
   BITS_PER_EGG,
+  BOSS_CYCLE_MS,
   DNA_PER_EGG,
   EGG_LIMIT,
   experienceToNext,
@@ -33,7 +34,13 @@ export {
   roundSize,
   totalExperience,
 } from './evolution'
-export { bossClocksAfterAbsence, nextFarmBattle, serverDay, settleFarm } from './farm'
+export {
+  bossBattleIndex,
+  bossClocksAfterAbsence,
+  nextFarmBattle,
+  serverDay,
+  settleFarm,
+} from './farm'
 export { openMaps, openMilestones } from './progression'
 export { eln, growth, maxHp, naturalStats } from './stats'
 export { formConflicts, hasRepeatedForm } from './team'

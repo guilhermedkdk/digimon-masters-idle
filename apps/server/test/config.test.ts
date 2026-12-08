@@ -3,13 +3,14 @@ import { readConfig } from '../src/config'
 
 const database = { DATABASE_URL: 'postgres://dmi@localhost:5432/dmi' }
 
-test('defaults bind to localhost, plain cookies, no proxy trust, no dev login and no Discord', () => {
+test('defaults bind to localhost, plain cookies, no proxy trust, no dev tools and no Discord', () => {
   expect(readConfig(database)).toEqual({
     HOST: '127.0.0.1',
     PORT: 3000,
     TRUST_PROXY: false,
     SECURE_COOKIES: false,
     DEV_LOGIN: false,
+    ADMIN_TOOLS: false,
     DATABASE_URL: database.DATABASE_URL,
     discord: null,
   })
@@ -48,6 +49,12 @@ test('empty Discord lines of a .env leave Discord off', () => {
 test('refuses the dev login in production', () => {
   expect(() => readConfig({ ...database, DEV_LOGIN: 'true', NODE_ENV: 'production' })).toThrow(
     /DEV_LOGIN/,
+  )
+})
+
+test('refuses the admin tools in production', () => {
+  expect(() => readConfig({ ...database, ADMIN_TOOLS: 'true', NODE_ENV: 'production' })).toThrow(
+    /ADMIN_TOOLS/,
   )
 })
 

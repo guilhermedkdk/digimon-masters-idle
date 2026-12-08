@@ -28,7 +28,7 @@ export interface TestServer {
 }
 
 export async function startServer(
-  options: { devLogin?: boolean; world?: World } = {},
+  options: { devLogin?: boolean; adminTools?: boolean; world?: World } = {},
 ): Promise<TestServer> {
   const client = new PGlite()
   const db = drizzle(client, { schema, casing: 'snake_case' })
@@ -42,6 +42,7 @@ export async function startServer(
     world: options.world ?? world,
     secureCookies: false,
     devLogin: options.devLogin ?? false,
+    adminTools: options.adminTools ?? false,
     logger: false,
   })
 

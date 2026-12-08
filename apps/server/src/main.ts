@@ -29,6 +29,7 @@ const app = buildApp({
   world,
   secureCookies: config.SECURE_COOKIES,
   devLogin: config.DEV_LOGIN,
+  adminTools: config.ADMIN_TOOLS,
   logger: true,
   trustProxy: config.TRUST_PROXY,
 })

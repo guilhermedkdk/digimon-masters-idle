@@ -78,6 +78,63 @@ export const milestoneRequest = z.object({
 
 export const presetRequest = z.object({ name: z.string().trim().min(1).max(20) })
 
+const grade = z.enum(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'])
+const level = z.number().int().min(1).max(200)
+const size = z.number().min(50).max(200)
+const quantity = z.number().int().min(0).max(1_000_000_000)
+
+/**
+ * A change the admin panel makes to the signed-in account, in development only. The server checks
+ * every id against the world.
+ */
+export const adminCommand = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('bits'), bits: quantity }),
+  z.object({ kind: z.literal('accountLevel'), level }),
+  z.object({ kind: z.literal('tamerLevel'), tamer: id, level }),
+  // `potion:<kind>`, `protection`, `energy` or `chip:<id>`, as the inventory keeps them.
+  z.object({ kind: z.literal('item'), item: id, quantity }),
+  z.object({ kind: z.literal('dna'), line: id, amount: quantity }),
+  z.object({
+    kind: z.literal('addDigimon'),
+    species: id,
+    level,
+    size,
+    grade,
+    upgrade: z.number().int().min(0).max(10),
+  }),
+  z.object({
+    kind: z.literal('editDigimon'),
+    digimon: z.uuid(),
+    level: level.optional(),
+    size: size.optional(),
+  }),
+  z.object({
+    kind: z.literal('addEggs'),
+    line: id,
+    grade,
+    upgrade: z.number().int().min(0).max(10),
+    count: z.number().int().min(1).max(100),
+  }),
+  z.object({ kind: z.literal('hatchNow') }),
+  z.object({ kind: z.literal('bossNow') }),
+  z.object({ kind: z.literal('defeatBoss'), map: id }),
+  // Moves the account's clocks back, as if the player had been away that long.
+  z.object({
+    kind: z.literal('absence'),
+    minutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(3 * 24 * 60),
+  }),
+  z.object({ kind: z.literal('resetOffline') }),
+])
+
+export type AdminCommand = z.infer<typeof adminCommand>
+
+/** A throwaway account for manual tests, signed in at once. */
+export const testAccountRequest = z.object({ starterGroup: id, tamer: id })
+
 /** What the farm earned since the previous request of the account. */
 export interface SinceLastVisit {
   victories: number

@@ -88,6 +88,16 @@ function bossShowsUp(index: number, seed: string): boolean {
   return createRandom(`${seed}:boss:${index}`).integer(1, DROP_SCALE) <= BOSS_CHANCE
 }
 
+/**
+ * The first battle index from `from` on whose roll brings the boss, once the map's clock is full.
+ * Moving the farm there summons the boss without waiting for the roll.
+ */
+export function bossBattleIndex(seed: string, from: number): number {
+  let index = from
+  while (!bossShowsUp(index, seed)) index += 1
+  return index
+}
+
 function dnaFound(random: Random): number {
   let roll = random.integer(1, DROP_SCALE)
   for (const { amount, chance } of DNA_ODDS) {

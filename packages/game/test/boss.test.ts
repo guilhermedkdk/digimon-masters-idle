@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  bossBattleIndex,
   type Farm,
   maxHp,
   nextFarmBattle,
@@ -43,6 +44,19 @@ test('the boss shows up after a full cycle, with the energy bar, skills and the 
   // A member at 0 HP stays out; the other enters with what it had left.
   expect(next?.log.start.allies).toEqual([{ maxHp: 258, hp: 100 }])
   expect(next?.log.events.some((event) => event.kind === 'energy')).toBe(true)
+})
+
+test('bossBattleIndex finds the first battle from a given one whose roll brings the boss', () => {
+  // The admin's "boss now" moves the farm there instead of waiting for the 66% roll.
+  const start = farm({ map: 'lair', bossClocks: { lair: CYCLE } })
+  for (const seed of ['farm-1', 'farm-2', 'farm-3', 'farm-4']) {
+    const index = bossBattleIndex(seed, 3)
+    expect(index).toBeGreaterThanOrEqual(3)
+    const at = (battleIndex: number) =>
+      nextFarmBattle({ farm: { ...start, battleIndex }, world: testWorld, seed })?.mode
+    expect(at(index)).toBe('boss')
+    for (let earlier = 3; earlier < index; earlier++) expect(at(earlier)).toBe('farm')
+  }
 })
 
 test('before a full cycle of farm time there is no roll for the boss', () => {
