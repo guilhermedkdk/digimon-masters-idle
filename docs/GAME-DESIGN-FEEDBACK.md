@@ -515,8 +515,8 @@ Cada item segue este formato:
 
 ## Encerrados
 
-- **DEV-24 · Ultimate das cinco linhas novas:** respondido no complemento da 0.47 (12.55, D63 a D67), aplicado na fase 10 (PR a abrir).
-- **DEV-09 · Espécies fora do elenco aprovado:** respondido na 0.51 (elenco de 64 formas, sem as cinco provisórias, e o Hawkmon na D69), aplicado na fase 10 (PR a abrir). Os inimigos da Hunt seguem provisórios, nas Lacunas da SPEC.
+- **DEV-24 · Ultimate das cinco linhas novas:** respondido no complemento da 0.47 (12.55, D63 a D67), aplicado na fase 10 (PR #27).
+- **DEV-09 · Espécies fora do elenco aprovado:** respondido na 0.51 (elenco de 64 formas, sem as cinco provisórias, e o Hawkmon na D69), aplicado na fase 10 (PR #27). Os inimigos da Hunt seguem provisórios, nas Lacunas da SPEC.
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
 - **DEV-15 · Chip genérico ou por elemento:** respondido pela ECO20 ("chips genéricos"), já aplicado na fase 8.
 - **DEV-11 · Várias equipes salvas e o deploy de uma delas:** respondido na 0.45 (INV9, INV14), aplicado na fase 8 com as equipes salvas.
