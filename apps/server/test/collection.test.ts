@@ -202,6 +202,40 @@ test('a team saved before the rule loses its repeated form on the next request',
   expect(me.farm.skillOrder).toEqual([high.id])
 })
 
+test('two Dracomon play together everywhere a team is checked, and a third never does', async () => {
+  // H24: Dracomon declares a limit of two; the others keep INV7 and INV13.
+  const me = await state('GET', '/api/me')
+  const agumon = me.digimon.find(({ species }) => species === 'agumon')
+  const [low, high, mid] = await server.db
+    .insert(digimon)
+    .values([20, 22, 21].map((level) => ({ accountId, species: 'dracomon', level, size: 100 })))
+    .returning({ id: digimon.id })
+  if (!agumon || !low || !high || !mid) throw new Error('no team')
+
+  const three = await browser.request('PUT', '/api/team', { digimon: [low.id, high.id, mid.id] })
+  expect(three.json()).toEqual({ error: 'repeated-form' })
+  const pair = await state('PUT', '/api/team', { digimon: [agumon.id, low.id, high.id] })
+  expect(pair.farm.team).toEqual([agumon.id, low.id, high.id])
+
+  const [preset] = (await state('POST', '/api/presets', { name: 'Dracomon' })).presets
+  await state('PUT', '/api/team', { digimon: [agumon.id] })
+  const applied = await state('POST', `/api/presets/${preset?.id}/apply`)
+  expect(applied.farm.team).toEqual([agumon.id, low.id, high.id])
+
+  await server.db.update(digimon).set({ level: 20 }).where(eq(digimon.id, agumon.id))
+  await server.db.insert(inventory).values({ accountId, item: 'chip:evolution', quantity: 20 })
+  const evolved = (
+    await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
+  ).json<EvolveResponse>()
+  expect(evolved.result.removed).toEqual([])
+
+  // A saved team with three loses the lowest.
+  await server.db.update(farms).set({ team: [low.id, high.id, mid.id], skillOrder: [low.id] })
+  const saved = await state('GET', '/api/me')
+  expect(saved.farm.team).toEqual([high.id, mid.id])
+  expect(saved.farm.skillOrder).toEqual([])
+})
+
 test('a Jogress spends 180 chips, averages the parents and takes them out of team and presets', async () => {
   // J4, J5, J6, J8 and J11. The starter pair is the team; ExVeemon takes Agumon's place in it.
   const parents = await server.db

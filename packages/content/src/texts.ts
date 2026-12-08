@@ -121,7 +121,7 @@ const errors: Names = {
   'egg-limit': 'Seus ovos estão no limite de 100. Choque ou recicle algum.',
   'no-protection': 'Você não tem proteção.',
   favorite: 'Tire o favorito antes de reciclar.',
-  'repeated-form': 'A equipe não leva duas vezes a mesma forma.',
+  'repeated-form': 'A equipe não leva duas vezes a mesma forma. Só o Dracomon vai até dois.',
   'milestone-closed': 'Esse marco não está aberto.',
   'preset-limit': 'Você já tem 5 equipes salvas. Apague uma antes.',
   'preset-invalid': 'Essa equipe salva não serve mais: algum Digimon mudou de forma ou saiu.',
@@ -281,7 +281,7 @@ const ui = {
     presetDelete: 'Apagar',
     presetNone: 'Nenhuma equipe salva ainda.',
     removedTitle: 'Saiu da equipe',
-    removed: '{names} saiu da equipe: a mesma forma não joga duas vezes.',
+    removed: '{names} saiu da equipe: a mesma forma não joga duas vezes, fora o Dracomon.',
     removedClose: 'Entendi',
   },
   collection: {

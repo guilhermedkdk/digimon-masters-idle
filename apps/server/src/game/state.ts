@@ -194,7 +194,8 @@ export async function settleAccount(
         .from(digimon)
         .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, row.team)))
     : []
-  // A team saved before INV7 may repeat a form: the same tie-break as after an evolution applies.
+  // A team saved before INV7, or before a species left the world, may pass a form's limit: the same
+  // tie-break as after an evolution applies.
   const repeated = formConflicts(
     row.team
       .flatMap((id) => rows.filter((each) => each.id === id))
@@ -202,6 +203,7 @@ export async function settleAccount(
         ...toDigimon(each),
         id: each.id,
       })),
+    world.species,
   )
   if (repeated.length) {
     row.team = row.team.filter((id) => !repeated.includes(id))
