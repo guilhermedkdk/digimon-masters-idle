@@ -107,7 +107,14 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Cinco Champions da 0.47, com supressão de energia e anticura (D57 a D61, H15 a H17)                                                                          | 9    | `effects.test.ts`, `eln.test.ts`, `world.test.ts`                                                                  |
 | [x] | Jogress da 0.46: 180 chips, média de XP, tamanho e grade pelo tamanho (J1 a J12)                                                                             | 9    | `evolution.test.ts`, `collection.test.ts` (servidor); prévia conferida no navegador                                |
 | [x] | Tamanho com duas casas (BAL3), confirmação de aprimoramento sem proteção (BAL4) e Farm e Hunt (TERM1)                                                        | 9    | `eggs.test.ts` (BAL3); BAL4 e TERM1 conferidos no navegador                                                        |
-| [ ] | No ar para os testers do Alfa 1                                                                                                                              | 10   |                                                                                                                    |
+| [ ] | Regras de combate H18 a H27: penetração, bônus contra escudo, Provocar, contador por skill, multihit, Fragmentação, dano por HP faltante e Vínculo Dracônico | 10   |                                                                                                                    |
+| [ ] | Regras de combate H28 a H36: alvo aleatório, contador por alvo, resistência a dano direto, Bleed, Cleanse, Retaliação, imunidade seletiva e seletores novos  | 10   |                                                                                                                    |
+| [ ] | Ultimate do Mapa 1: MegaKabuterimon, Lillymon, MegaSeadramon, Mephistomon e Etemon (D63 a D67)                                                               | 10   |                                                                                                                    |
+| [ ] | Mapa 2 da 0.48: Gotsumon, Hawkmon, Monodramon e Dracomon, os seus Champions e Ultimates, Silphymon e o chefe de dois Dracomon (D68 a D82, PVE18)             | 10   |                                                                                                                    |
+| [ ] | Mapa 3 da 0.51: Gomamon, Gaomon e Gabumon Black, os seus Champions e Ultimates e o chefe glacial Icemon + Garurumon (D83 a D93.1, PVE21, PVE22)              | 10   |                                                                                                                    |
+| [ ] | Bosses da 0.48: Hunt a 100%, energia 60 e derrota de volta ao mapa (B5 a B7); duas Dracomon na mesma equipe (H24)                                            | 10   |                                                                                                                    |
+| [ ] | Elenco de 64 formas, sem Veedramon, AeroVeedramon, JewelBeemon, BlackGatomon e LadyDevimon                                                                   | 10   |                                                                                                                    |
+| [ ] | No ar para os testers do Alfa 1                                                                                                                              | 11   |                                                                                                                    |
 
 ## Conta e acesso
 
@@ -509,7 +516,10 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
    sequência e oito Tamers no alfa); e a calibração provisória das recompensas por inimigo.
 9. **Conformidade com o GDD 0.47:** HP derivado, chefes de Farm, Mapa 1 com as cinco linhas novas,
    Champions com supressão e anticura, Jogress, a economia aprovada por abate e as convenções BAL.
-10. **Alfa 1:** hospedagem e os testers jogando.
+10. **Conformidade com o GDD 0.51:** as regras de combate H18 a H36, os Ultimate do Mapa 1, os Mapas
+    2 e 3 com as suas linhas e os seus chefes, os bosses da B5 à B7, as duas Dracomon na equipe e o
+    elenco de 64 formas, da 0.48 à 0.51.
+11. **Alfa 1:** hospedagem e os testers jogando.
 
 ## Roteiro depois do MVP
 
