@@ -55,3 +55,8 @@ export function pickFrames(total: number, count: number): number[] {
   if (total <= count) return Array.from({ length: total }, (_, index) => index)
   return Array.from({ length: count }, (_, index) => Math.floor((index * total) / count))
 }
+
+/** The fps that plays `kept` of `total` frames in the time `total` take at `fps`, to 0.01. */
+export function thinnedFps(fps: number, kept: number, total: number): number {
+  return Math.round(((fps * kept) / total) * 100) / 100
+}

@@ -227,6 +227,13 @@ const milestone = z.object({
   partnerEgg: z.enum(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS']).nullable(),
 })
 
+// The highest intensity a magnitude reaches: ELN at most doubles a scaled reference (H13), and
+// a per-application growth climbs to its cap.
+const ceiling = (value: z.infer<typeof magnitude>) =>
+  value.scales === 'intensity'
+    ? 2 * value.intensity.reference
+    : Math.max(value.intensity, value.perApplication?.cap ?? 0)
+
 const NEXT_STAGE = { rookie: 'champion', champion: 'ultimate', ultimate: null } as const
 
 /**
@@ -291,16 +298,24 @@ export const worldSchema = z
       if (each.bond && !world.species[each.bond.partner]) {
         issue(`unknown bond partner ${each.bond.partner}`, ['species', speciesId, 'bond'])
       }
-      for (const skillEffect of each.skill.effects) {
-        if (
-          skillEffect.kind === 'debuff' &&
-          skillEffect.magnitude.scales === 'duration' &&
-          skillEffect.magnitude.intensity > 1
-        ) {
+      // A cleanse's fallback meets the same checks as any other effect.
+      const effects = each.skill.effects.flatMap((skillEffect): z.infer<typeof effect>[] =>
+        skillEffect.kind === 'cleanse' ? [skillEffect, skillEffect.otherwise] : [skillEffect],
+      )
+      for (const skillEffect of effects) {
+        if (skillEffect.kind === 'debuff' && ceiling(skillEffect.magnitude) > 1) {
           issue('a debuff takes at most 100%', ['species', speciesId, 'skill'])
         }
         if (skillEffect.kind === 'damage' && skillEffect.chain !== undefined && skillEffect.hits) {
           issue('a chain lands one hit at a time', ['species', speciesId, 'skill'])
+        }
+        // The chain's damage path applies neither.
+        if (
+          skillEffect.kind === 'damage' &&
+          skillEffect.chain !== undefined &&
+          (skillEffect.growth !== undefined || skillEffect.fragmentation)
+        ) {
+          issue('a chain carries no growth or Fragmentation', ['species', speciesId, 'skill'])
         }
         if (
           skillEffect.kind === 'damage' &&
@@ -309,6 +324,14 @@ export const worldSchema = z
         ) {
           issue('a retaliation lands in one hit', ['species', speciesId, 'skill'])
         }
+        // The store is spent once, so it may not reach several enemies.
+        if (
+          skillEffect.kind === 'damage' &&
+          skillEffect.retaliation &&
+          skillEffect.target === 'allEnemies'
+        ) {
+          issue('a retaliation lands on one enemy', ['species', speciesId, 'skill'])
+        }
         // H32: resistance is something a fighter gains, never loses, and never past 100%.
         if (skillEffect.kind === 'debuff' && skillEffect.property === 'directResistance') {
           issue('a direct resistance is a buff', ['species', speciesId, 'skill'])
@@ -316,8 +339,7 @@ export const worldSchema = z
         if (
           skillEffect.kind === 'buff' &&
           skillEffect.property === 'directResistance' &&
-          skillEffect.magnitude.scales === 'duration' &&
-          skillEffect.magnitude.intensity > 1
+          ceiling(skillEffect.magnitude) > 1
         ) {
           issue('a direct resistance takes at most 100%', ['species', speciesId, 'skill'])
         }
@@ -348,14 +370,6 @@ export const worldSchema = z
           skillEffect.magnitude.scales !== 'duration'
         ) {
           issue('a DEF debuff scales its duration', ['species', speciesId, 'skill'])
-        }
-        // H13: a scaled reduction stays under 100%, so its reference is at most half of it.
-        if (
-          skillEffect.kind === 'debuff' &&
-          skillEffect.magnitude.scales === 'intensity' &&
-          skillEffect.magnitude.intensity.reference > 0.5
-        ) {
-          issue('a scaled debuff has a reference of at most 50%', ['species', speciesId, 'skill'])
         }
       }
     }

@@ -1,4 +1,12 @@
-import { BOSS_START_ENERGY, type Combatant, simulateBattle, type World } from '@dmi/game'
+import {
+  type AllyTarget,
+  BOSS_START_ENERGY,
+  type Combatant,
+  type Effect,
+  type Magnitude,
+  simulateBattle,
+  type World,
+} from '@dmi/game'
 import { expect, test } from 'vitest'
 import { texts, world, worldSchema } from '../src'
 
@@ -334,6 +342,107 @@ test('the schema takes the effects of H29 to H36 and the new selectors', () => {
       'an energy override is for the executor alone',
     ]),
   )
+})
+
+test('the schema checks cleanse fallbacks, growing and scaled ceilings, and what a chain or a retaliation can carry', () => {
+  const { greymon } = world.species
+  if (!greymon) throw new Error('no greymon')
+  const withEffects = (effects: Effect[]): World => ({
+    ...world,
+    species: {
+      ...world.species,
+      greymon: { ...greymon, skill: { ...greymon.skill, effects: effects as [Effect] } },
+    },
+  })
+  const resistance = (magnitude: Magnitude, target: AllyTarget = 'self') =>
+    ({ kind: 'buff', target, property: 'directResistance', magnitude }) as const
+  const messages = (effects: Effect[]) =>
+    (worldSchema.safeParse(withEffects(effects)).error?.issues ?? [])
+      .map((issue) => issue.message)
+      .sort()
+
+  // ELN at most doubles a scaled reference, so 50% stays under 100%.
+  expect(
+    messages([
+      resistance({ scales: 'intensity', intensity: { reference: 0.5, k0: 80 }, durationMs: 5000 }),
+      {
+        kind: 'cleanse',
+        property: 'def',
+        count: 1,
+        otherwise: {
+          ...resistance({
+            scales: 'duration',
+            intensity: 2,
+            durationMs: { reference: 8000, k0: 70 },
+          }),
+          property: 'basicRate',
+          energyPerBasic: 60,
+        },
+      },
+      {
+        kind: 'damage',
+        target: 'lowestEhp',
+        coefficient: 1.6,
+        retaliation: { share: 0.5, cap: 1.5 },
+      },
+    ]),
+  ).toEqual([])
+
+  expect(
+    messages([
+      {
+        kind: 'damage',
+        target: 'allEnemies',
+        coefficient: 1.6,
+        retaliation: { share: 0.5, cap: 1.5 },
+      },
+      { kind: 'damage', target: 'lowestEhp', coefficient: 1, chain: 0.8, growth: 0.1 },
+      {
+        kind: 'damage',
+        target: 'lowestEhp',
+        coefficient: 1,
+        chain: 0.8,
+        fragmentation: { intensity: { reference: 0.1, k0: 40 } },
+      },
+      {
+        kind: 'debuff',
+        target: 'firstEnemy',
+        property: 'atk',
+        magnitude: {
+          scales: 'duration',
+          intensity: 0.4,
+          durationMs: { reference: 5000, k0: 55 },
+          perApplication: { step: 0.2, cap: 1.2 },
+        },
+      },
+      resistance({ scales: 'intensity', intensity: { reference: 0.6, k0: 80 }, durationMs: 5000 }),
+      {
+        kind: 'cleanse',
+        property: 'def',
+        count: 1,
+        otherwise: {
+          ...resistance(
+            {
+              scales: 'duration',
+              intensity: 0.4,
+              durationMs: { reference: 5000, k0: 80 },
+              perApplication: { step: 0.1, cap: 1.5 },
+            },
+            'otherAllies',
+          ),
+          energyPerBasic: 60,
+        },
+      },
+    ]),
+  ).toEqual([
+    'a chain carries no growth or Fragmentation',
+    'a chain carries no growth or Fragmentation',
+    'a debuff takes at most 100%',
+    'a direct resistance takes at most 100%',
+    'a direct resistance takes at most 100%',
+    'a retaliation lands on one enemy',
+    'an energy override is for the executor alone',
+  ])
 })
 
 test('the cast is the 64 approved forms of GDD 0.51, with two Jogress', () => {

@@ -12,7 +12,7 @@ import {
 } from '@dmi/content'
 import { z } from 'zod'
 import { prepareBrand } from './brand'
-import { pickFrames } from './frames'
+import { pickFrames, thinnedFps } from './frames'
 import { prepareIcons } from './icons'
 import { prepareStrip, type Strip } from './sheet'
 
@@ -101,7 +101,7 @@ async function actionStrip(
     rows: sheet.quadros,
     column,
     frames,
-    fps: Math.round(((sheet.fps * frames.length) / sheet.quadros) * 100) / 100,
+    fps: thinnedFps(sheet.fps, frames.length, sheet.quadros),
     footY: sheet.pe,
     scale: SCALE,
     output: join(PUBLIC, file),
@@ -132,13 +132,14 @@ async function main() {
     ): Promise<Record<Animation, SpriteStrip>> => {
       const base = `sprites/digimon/${id}-${direction}`
       const idleFile = `${base}-idle.webp`
+      const idleFrames = pickFrames(source.frames, Math.min(IDLE_FRAMES, maxFrames))
       const idle = await prepareStrip({
         source: asset(`/img/digimon/${art}.png`),
         columns: source.colunas,
         rows: source.frames,
         column: COLUMNS[direction].walk,
-        frames: pickFrames(source.frames, Math.min(IDLE_FRAMES, maxFrames)),
-        fps: (IDLE_FPS * Math.min(IDLE_FRAMES, maxFrames)) / IDLE_FRAMES,
+        frames: idleFrames,
+        fps: thinnedFps(IDLE_FPS, idleFrames.length, IDLE_FRAMES),
         footY: null,
         scale: SCALE,
         output: join(PUBLIC, idleFile),
@@ -176,6 +177,9 @@ async function main() {
       )
       directions = { nw: await strips('nw', maxFrames), se: await strips('se', maxFrames) }
       heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
+    }
+    if (heaviest > FARM_BUDGET) {
+      throw new Error(`${id} still takes ${heaviest} bytes in a farm battle at ${maxFrames} frames`)
     }
     manifest.species[id] = directions
     console.log(

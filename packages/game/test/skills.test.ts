@@ -116,6 +116,38 @@ test('a chain hits the lowest EHP and repeats 20% weaker on each kill until a hi
   ])
 })
 
+test('the lowest EHP counts the direct resistance a skill hit meets (H32)', () => {
+  // From 2 s slot 1 resists half: its 20 HP take 70 raw, more than the 50 of slot 2 (30 HP).
+  const resisting: Sheet = {
+    ...virusTarget,
+    basic: { intervalMs: 1000, energy: 1000, coefficient: 0 },
+    skill: {
+      ...virusTarget.skill,
+      effects: [
+        {
+          kind: 'buff',
+          target: 'self',
+          property: 'directResistance',
+          magnitude: {
+            scales: 'duration',
+            intensity: 0.5,
+            durationMs: { reference: 20_000, k0: 35, minimum: 20_000 },
+          },
+        },
+      ],
+    },
+  }
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(caster({ kind: 'damage', target: 'lowestEhp', coefficient: 1, chain: 0.8 }))],
+    enemies: [fighter(resisting, { hp: 20 }), fighter(virusTarget, { hp: 30 })],
+  })
+
+  expect(log.events.find((event) => event.kind === 'hit' && event.cause === 'skill')).toMatchObject(
+    { atMs: 3000, target: enemy(2), damage: 21, hp: 9 },
+  )
+})
+
 test('a chain on the first enemy moves on to the next one after each kill', () => {
   // The skill's first enemy stays its target for later effects, but the chain picks again.
   const log = simulateBattle({

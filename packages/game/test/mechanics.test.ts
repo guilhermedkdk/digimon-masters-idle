@@ -12,10 +12,8 @@ import { agumon, fighter, quiet, virusTarget } from './fixtures'
 
 // The combat rules of GDD 0.48 to 0.51 (H18 to H28) and the unique mechanics of D63 to D71.
 
-/**
- * A quiet Agumon (SKI 35) whose first basic fills the bar, so its skill starts at 2 s, lands at
- * 3 s and ends at 3.5 s; it casts again every 3.5 s.
- */
+// A quiet Agumon (SKI 35) whose first basic fills the bar, so its skill starts at 2 s, lands at
+// 3 s and ends at 3.5 s; it casts again every 3.5 s.
 function caster(...effects: [Effect, ...Effect[]]): Sheet {
   return {
     ...quiet(agumon),
@@ -446,6 +444,26 @@ test('an anticure hands half of the healing it prevents to its most wounded ally
     ['enemy', 'enemy', 70, 100],
     ['ally', 'ally', 15, 115],
   ])
+})
+
+test('an appropriation with no room to heal emits nothing (D64)', () => {
+  const lillymon = caster({
+    kind: 'debuff',
+    target: 'firstEnemy',
+    property: 'healReceived',
+    magnitude: { scales: 'duration', intensity: 0.5, durationMs: { reference: 5000, k0: 35 } },
+    appropriation: 0.5,
+  })
+  const log = boss(
+    [fighter(lillymon)],
+    [fighter(caster({ kind: 'heal', target: 'self', coefficient: 4 }), { hp: 30 })],
+  )
+
+  expect(
+    eventsOf(log, 'heal')
+      .filter((event) => event.atMs === 3000)
+      .map(({ target }) => target.side),
+  ).toEqual(['enemy'])
 })
 
 // H29 to H36 and the unique mechanics of the Map 2 and 3 sheets (D85 to D93, GG1, IC1, GB-C1).

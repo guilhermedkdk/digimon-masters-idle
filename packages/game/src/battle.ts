@@ -307,9 +307,9 @@ export function simulateBattle(input: {
   const shieldOf = (fighter: Fighter) =>
     fighter.shield && fighter.shield.expiresAt > now ? fighter.shield.amount : 0
 
-  // The raw damage `source` needs to fell `target` (GDD 12.44).
+  // The raw skill damage `source` needs to fell `target` (GDD 12.44).
   const effectiveHp = (source: Fighter, target: Fighter) =>
-    (target.hp + shieldOf(target)) / damageFactor(source, target)
+    (target.hp + shieldOf(target)) / (damageFactor(source, target) * guardOf(target, 'skill'))
 
   // The fighter with the lowest score; a tie goes to the lower slot (provisional).
   function lowest(fighters: Fighter[], score: (fighter: Fighter) => number): Fighter[] {
@@ -581,7 +581,7 @@ export function simulateBattle(input: {
       availableMaxHp(recipient) - recipient.hp,
       Math.round(modified(recipient, 'healReceived', anticure.appropriation * prevented)),
     )
-    heal(anticure.source, recipient, amount)
+    if (amount > 0) heal(anticure.source, recipient, amount)
   }
 
   function applyEffect(source: Fighter, effect: Effect) {

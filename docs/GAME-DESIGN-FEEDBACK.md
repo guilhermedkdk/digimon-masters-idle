@@ -510,7 +510,7 @@ Cada item segue este formato:
 - **O que o GDD diz:** as fichas citadas, sem regra geral de seletor.
 - **O que o jogo faz hoje (fase 10, provisório):** empate em qualquer seletor fica com o menor slot,
   como nos atuais; a frequência é a efetiva, com buffs e debuffs; o efeito "se o alvo sobreviver" cai
-  sempre no mesmo alvo do dano.
+  sempre no mesmo alvo do dano, salvo no seletor sorteado, que sorteia de novo a cada efeito.
 - **Pergunta:** ratificar o empate, a frequência efetiva e a fixação do alvo.
 
 ## Encerrados

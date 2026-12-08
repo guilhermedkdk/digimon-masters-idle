@@ -66,7 +66,8 @@ export interface Basic {
  * the one casting a skill not yet applied (else the first), the last by slot, one drawn from
  * the battle's seed, or the one whose basics come most often, stun and pauses aside. Ties go to
  * the lower slot. Within one application, a single-target selector keeps the enemy it first
- * chose, so a follow-up lands only if that enemy survived (DEV-36).
+ * chose, so a follow-up lands only if that enemy survived; `randomEnemy` draws again for each
+ * effect (DEV-36).
  */
 export type EnemyTarget =
   | 'firstEnemy'
