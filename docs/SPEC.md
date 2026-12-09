@@ -471,12 +471,12 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
 | Linha         | Rookie (afinidade)    | Champion (afinidade)                                | Ultimate (afinidade)                              |
 | ------------- | --------------------- | --------------------------------------------------- | ------------------------------------------------- |
 | Agumon        | Agumon (Vaccine)      | Greymon (Vaccine)                                   | MetalGreymon (Vaccine)                            |
-| Gabumon       | Gabumon (Data)        | Garurumon (Vaccine)                                 | WereGarurumon (Vaccine)                           |
+| Gabumon       | Gabumon (Data)        | Garurumon (Data)                                    | WereGarurumon (Data)                              |
 | V-mon         | V-mon (Free)          | ExVeemon (Free)                                     | Paildramon (Free) por Jogress                     |
 | Wormmon       | Wormmon (Free)        | Stingmon (Free)                                     | Paildramon (Free) por Jogress                     |
 | Guilmon       | Guilmon (Virus)       | Growlmon (Virus)                                    | WarGrowlmon (Virus)                               |
 | Terriermon    | Terriermon (Vaccine)  | Gargomon (Vaccine)                                  | Rapidmon (Vaccine)                                |
-| Patamon       | Patamon (Data)        | Angemon (Vaccine)                                   | MagnaAngemon (Vaccine)                            |
+| Patamon       | Patamon (Vaccine)     | Angemon (Vaccine)                                   | MagnaAngemon (Vaccine)                            |
 | Salamon       | Salamon (Vaccine)     | Gatomon (Vaccine)                                   | Angewomon (Vaccine); Silphymon (Free) por Jogress |
 | Tentomon      | Tentomon (Vaccine)    | Kabuterimon (Vaccine)                               | MegaKabuterimon (Vaccine)                         |
 | Palmon        | Palmon (Data)         | Togemon (Data)                                      | Lillymon (Data)                                   |
