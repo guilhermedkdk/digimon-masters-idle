@@ -410,7 +410,7 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
 export function BossClock(props: { clockMs: number; onOpen: () => void }) {
   const left = BOSS_CYCLE_MS - props.clockMs
   return (
-    <button className="chip numeric" type="button" onClick={props.onOpen}>
+    <button className="chip boss-clock numeric" type="button" onClick={props.onOpen}>
       <ArtIcon name="boss" size={20} />
       {left > 0
         ? fill(texts.ui.bossScreen.clock, { time: formatDuration(left) })

@@ -2015,7 +2015,7 @@
     font-size: 20px;
   }
 
-  .stage-head .chip {
+  .stage-head .chip:not(.boss-clock) {
     display: none;
   }
 
