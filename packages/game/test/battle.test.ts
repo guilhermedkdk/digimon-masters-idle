@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { simulateBattle } from '../src'
+import { type Sheet, simulateBattle } from '../src'
 import { agumon, fighter, gabumon, quiet, terriermon, virusTarget } from './fixtures'
 
 test('a farm duel trades basic attacks until one side falls', () => {
@@ -226,6 +226,45 @@ test('a stun on the executor cancels its pending effect and keeps its window res
     fighter: { side: 'ally', slot: 2 },
     endsAtMs: 10_200,
   })
+})
+
+test('a Digimon stunned when its slot starts loses its skill, and its whole window elapses (C15)', () => {
+  // The enemy stuns the last ally at 7.9 s for about 3 s; Agumon's slot comes at 8.7 s, after
+  // Gabumon's, so its 1.5 s window runs to 10.2 s with no effect.
+  const stunner: Sheet = {
+    ...terriermon,
+    affinity: 'virus',
+    distribution: { vit: 0.6, atk: 0, ski: 0.2, def: 0.2 },
+    basic: { intervalMs: 7400, energy: 1000, coefficient: 1 },
+    skill: {
+      executionMs: 1000,
+      applicationMs: 500,
+      effects: [{ kind: 'control', target: 'lastEnemy', durationMs: { reference: 3000, k0: 35 } }],
+    },
+  }
+  const log = simulateBattle({
+    mode: 'boss',
+    allies: [fighter(quietGabumon), fighter(quietAgumon)],
+    enemies: [fighter(stunner)],
+  })
+
+  const back = { side: 'ally', slot: 2 } as const
+  expect(log.events).toContainEqual({
+    kind: 'skillStart',
+    atMs: 8700,
+    fighter: back,
+    endsAtMs: 10_200,
+  })
+  expect(log.events).toContainEqual({ kind: 'interrupt', atMs: 8700, fighter: back })
+  expect(
+    log.events.some(
+      (event) =>
+        event.kind === 'hit' &&
+        event.cause === 'skill' &&
+        event.source.slot === 2 &&
+        event.atMs <= 10_200,
+    ),
+  ).toBe(false)
 })
 
 test('basics ready at the same instant on both sides all land, and a mutual fall is a defeat', () => {

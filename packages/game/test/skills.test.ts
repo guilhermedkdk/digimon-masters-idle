@@ -17,9 +17,9 @@ const at = (atMs: number) => (event: BattleEvent) => event.atMs === atMs && even
 const ally = (slot: 1 | 2 | 3) => ({ side: 'ally', slot }) as const
 const enemy = (slot: 1 | 2 | 3) => ({ side: 'enemy', slot }) as const
 
-test('a hybrid skill applies every effect at once, damage first, support even after the end', () => {
-  // 1.0 × 35 = 35 raw → 21 fells the last enemy (20 HP); the heal of 0.5 × 35 = 17.5 → 18 still
-  // lands on every living ally (GDD 12.43, convention to ratify).
+test('a hybrid skill applies every effect at once, its heal before its damage (C14)', () => {
+  // The heal of 0.5 × 35 = 17.5 → 18 lands on every living ally first; then 1.0 × 35 = 35 raw →
+  // 21 fells the last enemy (20 HP).
   const log = simulateBattle({
     mode: 'boss',
     allies: [
@@ -36,6 +36,8 @@ test('a hybrid skill applies every effect at once, damage first, support even af
   })
 
   expect(log.events.filter(at(3000))).toEqual([
+    { kind: 'heal', atMs: 3000, source: ally(1), target: ally(1), amount: 18, hp: 58 },
+    { kind: 'heal', atMs: 3000, source: ally(1), target: ally(2), amount: 5, hp: 130 },
     {
       kind: 'hit',
       atMs: 3000,
@@ -46,8 +48,6 @@ test('a hybrid skill applies every effect at once, damage first, support even af
       hp: 0,
     },
     { kind: 'defeat', atMs: 3000, fighter: enemy(1) },
-    { kind: 'heal', atMs: 3000, source: ally(1), target: ally(1), amount: 18, hp: 58 },
-    { kind: 'heal', atMs: 3000, source: ally(1), target: ally(2), amount: 5, hp: 130 },
   ])
   expect(log.outcome).toBe('victory')
 })

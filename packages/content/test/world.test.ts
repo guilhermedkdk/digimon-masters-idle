@@ -706,8 +706,9 @@ test('every starter group, with either Tamer, beats each line of the first map a
 test('the first boss falls to every starter group in some of its eight setups, at level 5', () => {
   // PVE13: Goblimon and Impmon at level 5, both bars at 60, enemy skills Impmon → Goblimon. The
   // design reports wins in 8, 8, 6 and 4 of the eight setups (two Tamers, two formations, two skill
-  // orders) and asks for no forced defeat; the engine gave 8, 7, 6 and 4 until Patamon turned
-  // Vaccine in GDD 0.53 (D30–D32), which lets the light group beat the Virus pair in all eight.
+  // orders) and asks for no forced defeat. The engine gave 8, 7, 6 and 4 until GDD 0.53: Patamon
+  // turned Vaccine (D30–D32) and the combat of D13, C14 and H10 changed, so the light and the
+  // adventure02 groups now win all eight.
   const map = world.maps[0]
   const setup = map?.bossSetup
   if (!map?.boss || !setup) throw new Error('the first map needs a boss with its setup')
@@ -753,7 +754,7 @@ test('the first boss falls to every starter group in some of its eight setups, a
     return [group.id, count] as const
   })
 
-  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 7, tamers: 6, light: 8 })
+  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 8, tamers: 6, light: 8 })
 })
 
 test('every species, map, Tamer, group and chip has a name', () => {

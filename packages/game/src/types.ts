@@ -319,6 +319,8 @@ export interface Combatant {
   level: number
   /** In percent, from 80 to 180. */
   size: number
+  /** The grade of the egg it hatched from, for the tie-break of H4; none for enemies. */
+  grade?: Grade
   /** Current HP when entering wounded; full HP when omitted. */
   hp?: number
 }

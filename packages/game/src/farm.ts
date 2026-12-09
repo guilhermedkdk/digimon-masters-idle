@@ -184,6 +184,7 @@ function farmBattle(input: {
       sheet: speciesOf(input.world, digimon.species),
       level: digimon.level,
       size: digimon.size,
+      ...(digimon.origin ? { grade: digimon.origin.grade } : {}),
       hp,
     })),
   )
