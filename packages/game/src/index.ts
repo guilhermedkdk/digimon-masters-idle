@@ -28,11 +28,11 @@ export {
   upgradeEgg,
 } from './eggs'
 export {
+  ceilHundredths,
   type EvolveResult,
   evolve,
   type FuseResult,
   fuse,
-  roundSize,
   totalExperience,
 } from './evolution'
 export {

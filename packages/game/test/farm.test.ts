@@ -97,6 +97,21 @@ test('settling in steps gives the same result as settling once', () => {
   expect(first.victories + second.victories).toBe(once.victories)
 })
 
+test('a level up keeps the share of HP the Digimon had, rounded up (VIT1)', () => {
+  // 10 XP short of level 51, Agumon wins its first battle with 343 of 362 HP.
+  const { farm: after } = settleFarm({
+    farm: farm({ team: [{ digimon: digimon('agumon', 50, { xp: 34_800 }), hp: 362 }] }),
+    now: 2000,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  const full = maxHp({ sheet: agumon, level: 51, size: 100 })
+  expect(full).toBeGreaterThan(362)
+  expect(after.team[0]?.digimon.level).toBe(51)
+  expect(after.team[0]?.hp).toBe(Math.ceil((full * 343) / 362))
+})
+
 test('a potion is used between battles once HP falls under the threshold', () => {
   // After its first battle Agumon has 171 of 362 HP, under 50%; a Small HP Potion heals 100
   // (ECO37).

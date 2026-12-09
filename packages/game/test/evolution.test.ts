@@ -89,6 +89,18 @@ test('the size of a Jogress keeps two decimals and sets its grade by the Jogress
   expect(fused(80.33, 80.01)).toMatchObject({ digimon: { size: 80.17 } })
 })
 
+test('a Jogress rounds a half cent of experience and of size up (BAL3, J4, J5)', () => {
+  // The totals 1,937,695.01 and 2,008,259.02 average 1,972,977.015, kept as 35,287.02 toward 76;
+  // 100.01% and 100.02% average 100.015%, kept as 100.02%.
+  const result = fuse({
+    first: { ...exveemon, xp: 5.01, size: 100.01 },
+    second: { ...stingmon, xp: stingmon.xp + 0.02, size: 100.02 },
+    recipe: paildramon,
+    chips: 180,
+  })
+  expect(result).toMatchObject({ digimon: { level: 75, xp: 35_287.02, size: 100.02 } })
+})
+
 test('a Jogress needs the recipe species, the level on both and the chips', () => {
   expect(fuse({ first: exveemon, second: exveemon, recipe: paildramon, chips: 180 })).toEqual({
     kind: 'refused',

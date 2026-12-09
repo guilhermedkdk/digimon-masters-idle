@@ -431,7 +431,11 @@ export function settleFarm(input: {
         const experience = experienceWorth * experiencePerEnemy(enemy.level)
         for (const member of fighters) {
           const amount = pay(`xp:${team.indexOf(member)}`, experience, factor, 0.01)
+          const before = fullHp(world, member)
           member.digimon = gainExperience(member.digimon, amount)
+          // A level up keeps the share of HP (VIT1); HP stays whole for now (DEV-41).
+          const after = fullHp(world, member)
+          if (after !== before) member.hp = Math.ceil((after * member.hp) / before)
         }
         tamer = gainExperience(tamer, pay('tamer', experience, factor, 0.01))
         account = gainExperience(account, pay('account', experience, factor, 0.01))

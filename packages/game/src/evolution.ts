@@ -41,9 +41,9 @@ export function totalExperience(digimon: Pick<Digimon, 'level' | 'xp'>): number 
   return total
 }
 
-/** A size rounded to its two decimals (BAL3). */
-export function roundSize(size: number): number {
-  return Math.round(size * 100) / 100
+/** A persisted fraction raised to its second decimal (BAL3), past float noise in the third. */
+export function ceilHundredths(value: number): number {
+  return Math.ceil(Math.round(value * 1000) / 10) / 100
 }
 
 function jogressGrade(size: number): Grade {
@@ -72,10 +72,9 @@ export function fuse(input: {
     return { kind: 'refused', reason: 'levelTooLow' }
   }
   if (input.chips < recipe.chipCost) return { kind: 'refused', reason: 'missingChip' }
-  // Provisional: a half point of experience from the average is dropped.
-  const experience = Math.floor((totalExperience(first) + totalExperience(second)) / 2)
+  const experience = ceilHundredths((totalExperience(first) + totalExperience(second)) / 2)
   const { level, xp } = gainExperience({ level: 1, xp: 0 }, experience)
-  const size = roundSize((first.size + second.size) / 2)
+  const size = ceilHundredths((first.size + second.size) / 2)
   return {
     kind: 'fused',
     digimon: {

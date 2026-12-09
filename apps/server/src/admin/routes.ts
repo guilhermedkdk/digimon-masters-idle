@@ -2,9 +2,9 @@ import { randomBytes } from 'node:crypto'
 import {
   BOSS_CYCLE_MS,
   bossBattleIndex,
+  ceilHundredths,
   EGG_LIMIT,
   POTIONS,
-  roundSize,
   type World,
 } from '@dmi/game'
 import {
@@ -134,7 +134,7 @@ async function apply(tx: Database, { accountId, now, world }: Target, command: A
         accountId,
         species: command.species,
         level: command.level,
-        size: roundSize(command.size),
+        size: ceilHundredths(command.size),
         originGrade: command.grade,
         originUpgrade: command.upgrade,
       })
@@ -145,7 +145,7 @@ async function apply(tx: Database, { accountId, now, world }: Target, command: A
         .update(digimon)
         .set({
           ...(command.level !== undefined ? { level: command.level, xp: 0 } : {}),
-          ...(command.size !== undefined ? { size: roundSize(command.size) } : {}),
+          ...(command.size !== undefined ? { size: ceilHundredths(command.size) } : {}),
           hp: null,
         })
         .where(and(eq(digimon.accountId, accountId), eq(digimon.id, command.digimon)))
