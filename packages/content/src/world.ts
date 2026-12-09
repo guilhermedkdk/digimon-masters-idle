@@ -172,7 +172,7 @@ const speciesList = {
   patamon: species({
     line: 'patamon',
     stage: 'rookie',
-    affinity: 'data',
+    affinity: 'vaccine',
     points: points(50, 35, 80, 35),
     basic: { intervalMs: 1400, energy: 160 },
     skill: skill(1300, 900, { kind: 'heal', target: 'lowestHpAlly', coefficient: 0.9 }),
@@ -210,7 +210,7 @@ const speciesList = {
   garurumon: species({
     line: 'gabumon',
     stage: 'champion',
-    affinity: 'vaccine',
+    affinity: 'data',
     points: points(85, 70, 100, 45),
     basic: { intervalMs: 1400, energy: 150 },
     skill: skill(1300, 800, {
@@ -330,7 +330,7 @@ const speciesList = {
   weregarurumon: species({
     line: 'gabumon',
     stage: 'ultimate',
-    affinity: 'vaccine',
+    affinity: 'data',
     points: points(130, 105, 140, 75),
     basic: { intervalMs: 1500, energy: 150 },
     skill: skill(
@@ -503,7 +503,7 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Goburi Intimidation: ATK −35% on the first enemy at the reference SKI, for 5 s.
+  // Goblin Strike: ATK −35% on the first enemy at the reference SKI, for 5 s.
   goblimon: species({
     line: 'goblimon',
     stage: 'rookie',
@@ -957,7 +957,7 @@ const speciesList = {
     bond: draconicBond('groundramon'),
     state: 'approved',
   }),
-  // Scrapless Claw (D81): 200% SKI on the first enemy, plus up to 180% more as its own HP runs out.
+  // Blaze Terra Breath (D81): 200% SKI on the first enemy, plus up to 180% more as its own HP runs out.
   groundramon: species({
     line: 'dracomon',
     stage: 'ultimate',
@@ -994,7 +994,7 @@ const speciesList = {
 
   // Map 3, the glacier (GDD 0.50 for D83 to D85, 0.51 for the Champions and D90 to D93.1).
 
-  // Arctic Guard (D83): its own direct resistance +40% for 5 s (H32).
+  // Marching Fishes (D83): its own direct resistance +40% for 5 s (H32).
   gomamon: species({
     line: 'gomamon',
     stage: 'rookie',
@@ -1024,7 +1024,7 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Black Purge (D85): lifts DEF debuffs from the ally with the fewest HP points that has one;
+  // Dark Purge (D85): lifts DEF debuffs from the ally with the fewest HP points that has one;
   // with none, that ally's DEF +30% for 5 s (H34).
   gabumonblack: species({
     line: 'gabumonblack',
@@ -1065,7 +1065,7 @@ const speciesList = {
     ),
     state: 'approved',
   }),
-  // Spiral Blow (GG1): 120% SKI on the first enemy, and a Bleed of 95% SKI on a survivor for 8 s.
+  // Dash Double Claw (GG1): 120% SKI on the first enemy, and a Bleed of 95% SKI on a survivor for 8 s.
   gaogamon: species({
     line: 'gaomon',
     stage: 'champion',
@@ -1080,7 +1080,7 @@ const speciesList = {
     ),
     state: 'approved',
   }),
-  // Black Purge (GB-C1): lifts DEF debuffs from up to two allies, fewest HP points first; with none,
+  // Black Hole (GB-C1): lifts DEF debuffs from up to two allies, fewest HP points first; with none,
   // the first ally's DEF +30% for 5 s.
   garurumonblack: species({
     line: 'gabumonblack',
@@ -1101,7 +1101,7 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Glacial Strike (IC1): 160% SKI on the enemy with the most frequent basics, and a survivor's
+  // Iceball Bomb (IC1): 160% SKI on the enemy with the most frequent basics, and a survivor's
   // basics 35% slower for 5 s.
   icemon: species({
     line: 'gotsumon',
@@ -1164,7 +1164,7 @@ const speciesList = {
     ),
     state: 'approved',
   }),
-  // Black Purge (D92): lifts DEF debuffs from every ally; with none, every ally ignores new ones for
+  // Shadow Purification (D92): lifts DEF debuffs from every ally; with none, every ally ignores new ones for
   // 5 s (H36).
   weregarurumonblack: species({
     line: 'gabumonblack',
@@ -1185,7 +1185,7 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Orbital Resonance (D93, D93.1): its own basics three times as fast for 8 s, worth 6 energy
+  // Galactic Flare (D93, D93.1): its own basics three times as fast for 8 s, worth 6 energy
   // meanwhile, and the other allies' 20% faster.
   meteormon: species({
     line: 'gotsumon',

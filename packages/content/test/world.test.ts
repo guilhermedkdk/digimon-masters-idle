@@ -562,7 +562,7 @@ function fighter(species: string, level: number): Combatant {
   return { species, sheet, level, size: 100 }
 }
 
-test('the glacier boss opens with Fox Fire, then Glacial Strike', () => {
+test('the glacier boss opens with Fox Fire, then Iceball Bomb', () => {
   const glacier = world.maps.find((each) => each.id === 'glacier')
   const [icemon, garurumon] = glacier?.boss ?? []
   if (!glacier?.bossSetup || !icemon || !garurumon) throw new Error('the glacier needs its boss')
@@ -607,11 +607,30 @@ function firstSkillHit(allies: Combatant[], enemies: Combatant[], slot: 1 | 2 | 
   return hit.damage
 }
 
+test('the affinities and skill names of GDD 0.53', () => {
+  // D30–D32 and PVE22: Patamon is Vaccine, Garurumon and WereGarurumon are Data.
+  expect(world.species.patamon?.affinity).toBe('vaccine')
+  expect(world.species.garurumon?.affinity).toBe('data')
+  expect(world.species.weregarurumon?.affinity).toBe('data')
+  expect(texts.skills).toMatchObject({
+    goblimon: 'Goblin Strike',
+    groundramon: 'Blaze Terra Breath',
+    gomamon: 'Marching Fishes',
+    gabumonblack: 'Dark Purge',
+    gaogamon: 'Dash Double Claw',
+    garurumonblack: 'Black Hole',
+    icemon: 'Iceball Bomb',
+    weregarurumonblack: 'Shadow Purification',
+    meteormon: 'Galactic Flare',
+  })
+})
+
 test('Baby Breath hits 1.3 times as hard beside another Dracomon', () => {
-  // Patamon's skill moves neither its DEF nor the damage Dracomon deals.
-  const enemy = [fighter('patamon', 25)]
-  const alone = firstSkillHit([fighter('dracomon', 15)], enemy)
-  const paired = firstSkillHit([fighter('dracomon', 15), fighter('dracomon', 15)], enemy)
+  // Icemon, of Dracomon's own affinity, lasts until the skill, and its Slow moves neither its DEF
+  // nor the damage Dracomon deals.
+  const enemy = [fighter('icemon', 15)]
+  const alone = firstSkillHit([fighter('dracomon', 20)], enemy)
+  const paired = firstSkillHit([fighter('dracomon', 20), fighter('dracomon', 20)], enemy)
 
   expect(Math.abs(paired - alone * 1.3)).toBeLessThanOrEqual(1)
 })
@@ -687,7 +706,8 @@ test('every starter group, with either Tamer, beats each line of the first map a
 test('the first boss falls to every starter group in some of its eight setups, at level 5', () => {
   // PVE13: Goblimon and Impmon at level 5, both bars at 60, enemy skills Impmon → Goblimon. The
   // design reports wins in 8, 8, 6 and 4 of the eight setups (two Tamers, two formations, two skill
-  // orders) and asks for no forced defeat; the engine gives 8, 7, 6 and 4.
+  // orders) and asks for no forced defeat; the engine gave 8, 7, 6 and 4 until Patamon turned
+  // Vaccine in GDD 0.53 (D30–D32), which lets the light group beat the Virus pair in all eight.
   const map = world.maps[0]
   const setup = map?.bossSetup
   if (!map?.boss || !setup) throw new Error('the first map needs a boss with its setup')
@@ -733,7 +753,7 @@ test('the first boss falls to every starter group in some of its eight setups, a
     return [group.id, count] as const
   })
 
-  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 7, tamers: 6, light: 4 })
+  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 7, tamers: 6, light: 8 })
 })
 
 test('every species, map, Tamer, group and chip has a name', () => {

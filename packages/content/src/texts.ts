@@ -547,8 +547,7 @@ const ui = {
   },
 } as const
 
-// Skill names from the game design, working names it may still revise (GDD 0.51). Black Purge
-// names three different skills: the rule belongs to the species.
+// Skill names from the game design (GDD 0.53).
 const skills: Names = {
   agumon: 'Pepper Breath',
   gabumon: 'Blue Blaster',
@@ -577,7 +576,7 @@ const skills: Names = {
   palmon: 'Poison Ivy',
   betamon: 'Electric Shock',
   impmon: 'Night of Fire',
-  goblimon: 'Goburi Intimidation',
+  goblimon: 'Goblin Strike',
   kabuterimon: 'Electro Shocker',
   togemon: 'Needle Spray',
   seadramon: 'Ice Arrow',
@@ -601,19 +600,19 @@ const skills: Names = {
   garudamon: 'Wing Blade',
   cyberdramon: 'Erase Claw',
   wingdramon: 'Blaze Sonic Breath',
-  groundramon: 'Scrapless Claw',
+  groundramon: 'Blaze Terra Breath',
   silphymon: 'Dual Sonic Arrow',
-  gomamon: 'Arctic Guard',
+  gomamon: 'Marching Fishes',
   gaomon: 'Double Backhand',
-  gabumonblack: 'Black Purge',
+  gabumonblack: 'Dark Purge',
   ikkakumon: 'Harpoon Torpedo',
-  gaogamon: 'Spiral Blow',
-  garurumonblack: 'Black Purge',
-  icemon: 'Glacial Strike',
+  gaogamon: 'Dash Double Claw',
+  garurumonblack: 'Black Hole',
+  icemon: 'Iceball Bomb',
   zudomon: "Vulcan's Hammer",
   machgaogamon: 'Winning Knuckle',
-  weregarurumonblack: 'Black Purge',
-  meteormon: 'Orbital Resonance',
+  weregarurumonblack: 'Shadow Purification',
+  meteormon: 'Galactic Flare',
 }
 
 /** Every user-facing string, in pt-BR. */
