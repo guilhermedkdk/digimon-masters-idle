@@ -2,6 +2,7 @@ import {
   BOSS_ABSENCE_MS,
   BOSS_CHANCE,
   BOSS_CYCLE_MS,
+  BOSS_START_ENERGY,
   bitsPerEnemy,
   DAY_MS,
   DAY_START_MS,
@@ -9,13 +10,11 @@ import {
   DROP_SCALE,
   experiencePerEnemy,
   FARM_BOSS,
-  HUNT_BOSS_MULTIPLIER,
-  HUNT_DROPS,
   OFFLINE_QUOTA_MS,
   OFFLINE_REWARD,
   OUT_OF_COMBAT_MS,
-  POTION_MS,
   POTIONS,
+  RESOURCE_DROPS,
   REST_MS,
   SETTLEMENT_LOOKBACK_MS,
 } from './balance'
@@ -23,7 +22,7 @@ import { simulateBattle } from './battle'
 import { drawGrade } from './eggs'
 import { gainExperience } from './progression'
 import { createRandom, type Random } from './random'
-import { growth, maxHp } from './stats'
+import { maxHp } from './stats'
 import type {
   BattleLog,
   BattleMode,
@@ -33,6 +32,7 @@ import type {
   FarmMember,
   MapDef,
   Passive,
+  PotionKind,
   Settlement,
   SpeciesDef,
   Team,
@@ -79,13 +79,42 @@ function add(counts: Record<string, number>, key: string, amount: number) {
 }
 
 // Whether the map's boss takes this battle: online, after a full cycle of farm time, on a 66%
-// roll of the battle's own seed (HUNT5). Hit or miss, the roll starts a new cycle.
+// roll of the battle's own seed. Hit or miss, the roll starts a new cycle. Only Farm maps keep the
+// clock (HUNT5).
+/** Whether the map runs a boss clock: only a Farm map with a boss does (HUNT5). */
+export function hasBossClock(map: MapDef): boolean {
+  return map.reward === 'dna' && Boolean(map.boss?.length)
+}
+
 function bossRolls(clockMs: number, map: MapDef, online: boolean): boolean {
-  return Boolean(map.boss?.length) && online && clockMs >= BOSS_CYCLE_MS
+  return hasBossClock(map) && online && clockMs >= BOSS_CYCLE_MS
 }
 
 function bossShowsUp(index: number, seed: string): boolean {
   return createRandom(`${seed}:boss:${index}`).integer(1, DROP_SCALE) <= BOSS_CHANCE
+}
+
+/**
+ * Whether the farm's battle at `battleIndex`, fought online, is the map's boss: the clock full and
+ * the roll a hit (HUNT5). Leaving the map during that battle gives the boss up (B7.1).
+ */
+export function isBossBattle(input: {
+  map: MapDef
+  bossClockMs: number
+  battleIndex: number
+  seed: string
+}): boolean {
+  return bossRolls(input.bossClockMs, input.map, true) && bossShowsUp(input.battleIndex, input.seed)
+}
+
+/**
+ * The first battle index from `from` on whose roll brings the boss, once the map's clock is full.
+ * Moving the farm there summons the boss without waiting for the roll.
+ */
+export function bossBattleIndex(seed: string, from: number): number {
+  let index = from
+  while (!bossShowsUp(index, seed)) index += 1
+  return index
 }
 
 function dnaFound(random: Random): number {
@@ -105,7 +134,7 @@ export function serverDay(at: number): number {
 const dayStart = (day: number) => day * DAY_MS + DAY_START_MS
 
 // The enemies of a common battle: how many by the map's weights, distinct species in a drawn
-// formation, each at its own level (PVE5, PVE6, PVE14).
+// formation, all at one level drawn from the map's range (PVE5, PVE6, PVE14, PVE20).
 function commonEnemies(map: MapDef, hatched: boolean, random: Random): BossMember[] {
   const weights = map.encounters
     ? hatched
@@ -124,11 +153,11 @@ function commonEnemies(map: MapDef, hatched: boolean, random: Random): BossMembe
       break
     }
   }
+  const level = random.integer(map.levels.min, map.levels.max)
   const pool = [...map.enemies]
   const enemies: BossMember[] = []
   while (enemies.length < count && pool.length) {
     const [species = ''] = pool.splice(random.integer(0, pool.length - 1), 1)
-    const level = random.integer(map.levels.min, map.levels.max)
     enemies.push({ species, level, size: 100 })
   }
   return enemies
@@ -154,14 +183,18 @@ function farmBattle(input: {
   const fighters = input.farm.team.filter((member) => member.hp > 0)
   const allies = toTeam(
     fighters.map(({ digimon, hp }) => ({
+      species: digimon.species,
       sheet: speciesOf(input.world, digimon.species),
       level: digimon.level,
       size: digimon.size,
+      ...(digimon.origin ? { grade: digimon.origin.grade } : {}),
       hp,
     })),
   )
   if (!allies) return null
   const random = createRandom(`${input.seed}:${input.index}`)
+  // The battle draws from a stream of its own, so the draws of the farm keep their values.
+  const battleSeed = `${input.seed}:${input.index}:battle`
   const tamer = input.passive ? { tamer: input.passive } : {}
   const boss = input.map.boss
   if (boss?.length && input.boss) {
@@ -171,6 +204,7 @@ function farmBattle(input: {
       .map((slot) => (slots.indexOf(slot) + 1) as 1 | 2 | 3)
     const enemies = toTeam(
       boss.map((member) => ({
+        species: member.species,
         sheet: speciesOf(input.world, member.species),
         level: member.level,
         size: member.size,
@@ -184,20 +218,23 @@ function farmBattle(input: {
       enemies,
       ...tamer,
       skillOrder,
-      ...(setup ? { startEnergy: setup.energy, enemySkillOrder: setup.skillOrder } : {}),
+      startEnergy: BOSS_START_ENERGY,
+      ...(setup ? { enemySkillOrder: setup.skillOrder } : {}),
+      seed: battleSeed,
     })
     return { mode: 'boss' as const, fighters, random, enemies: boss, log }
   }
   const enemies = commonEnemies(input.map, input.hatched, random)
   const team = toTeam(
     enemies.map(({ species, level, size }) => ({
+      species,
       sheet: speciesOf(input.world, species),
       level,
       size,
     })),
   )
   if (!team) throw new Error(`Map ${input.map.id} has no enemies`)
-  const log = simulateBattle({ mode: 'farm', allies, enemies: team, ...tamer })
+  const log = simulateBattle({ mode: 'farm', allies, enemies: team, ...tamer, seed: battleSeed })
   return { mode: 'farm' as const, fighters, random, enemies, log }
 }
 
@@ -238,8 +275,7 @@ export function nextFarmBattle(input: { farm: Farm; world: World; seed: string }
 
 /**
  * The boss clocks left at `now`: more than a minute without a request, or ten minutes out of combat,
- * resets them (HUNT6). Resetting every map's clock, not only the one left, is the reading the design
- * leaves to ratify (DEV-25).
+ * resets every map's clock, not only the one left (HUNT6).
  */
 export function bossClocksAfterAbsence(
   farm: Pick<Farm, 'bossClocks' | 'lastSeenAt' | 'status' | 'leftAt'>,
@@ -257,9 +293,10 @@ export function bossClocksAfterAbsence(
  * battle's draws come from `seed` and its index.
  *
  * A battle that starts after `onlineUntil` is offline: it pays half, meets no boss and spends the
- * daily quota, after which the farm waits for the next server day (PROG12 to PROG18). Every full
- * cycle of online farm time rolls for the map's boss, and the farm goes on after it (HUNT5). When
- * the whole team falls, it returns to the Hub at full HP and the farm stops.
+ * daily quota, after which the farm waits for the next server day (the responsible's decision for
+ * the alpha, DEV-40). Every full cycle of online farm time on a Farm map rolls for its boss
+ * (HUNT5). When the whole team falls, to common enemies or to the boss, it returns to the Hub at
+ * full HP and the farm stops (B7.1).
  */
 export function settleFarm(input: {
   farm: Farm
@@ -274,7 +311,7 @@ export function settleFarm(input: {
   const team: FarmMember[] = input.farm.team.map((member) => ({ ...member }))
   let tamer = { ...input.farm.tamer }
   let account = { ...input.farm.account }
-  let stock = input.farm.potion.stock
+  const potions = { ...input.farm.potions }
   let offline = { ...input.farm.offline }
   let { nextBattleAt, battleIndex, status, leftAt } = input.farm
   let clocks = { ...input.farm.bossClocks }
@@ -289,6 +326,7 @@ export function settleFarm(input: {
   const report: Omit<Settlement, 'farm'> = {
     victories: 0,
     bossVictories: 0,
+    bossDefeats: 0,
     defeated: false,
     bits: 0,
     dna: {},
@@ -300,14 +338,15 @@ export function settleFarm(input: {
   }
 
   // Offline rewards pay half; the fractions add up inside the settlement instead of being lost per
-  // battle (provisional, DEV-17).
+  // battle, down to the unit of each reward: hundredths of experience, whole bits and DNA
+  // (provisional, DEV-40).
   const carried = new Map<string, number>()
-  const pay = (key: string, amount: number, factor: number) => {
+  const pay = (key: string, amount: number, factor: number, unit = 1) => {
     if (factor === 1) return amount
     const total = (carried.get(key) ?? 0) + amount * factor
-    const whole = Math.floor(total)
-    carried.set(key, total - whole)
-    return whole
+    const paid = Math.floor(Math.round(total * 1e6) / 1e6 / unit) * unit
+    carried.set(key, total - paid)
+    return Math.round(paid * 100) / 100
   }
   const spendOffline = (online: boolean, from: number, until: number) => {
     if (online) return
@@ -363,11 +402,19 @@ export function settleFarm(input: {
     fighters.forEach((member, index) => {
       member.hp = log.end.allies[index] ?? 0
     })
-    if (log.outcome === 'defeat') {
+    if (log.outcome === 'defeat' && battle.mode === 'farm') {
       spendOffline(online, nextBattleAt, endsAt)
       report.defeated = true
-      // The boss encounter happened, so its cycle starts over even in defeat (HUNT5).
+      // The roll happened, so its cycle starts over even in defeat (HUNT5).
       if (rolls) bossClockMs = 0
+      backToHub(endsAt)
+      break
+    }
+    if (log.outcome === 'defeat') {
+      // A boss defeat sends the team to the Hub, everyone revived and healed, with that boss's
+      // clock back to zero; the player sends the team out again (B7.1).
+      report.bossDefeats += 1
+      bossClockMs = 0
       backToHub(endsAt)
       break
     }
@@ -378,34 +425,36 @@ export function settleFarm(input: {
       const farmBoss = boss && map.reward === 'dna'
       const factor = online ? 1 : OFFLINE_REWARD
       const keep = () => online || random.next() < OFFLINE_REWARD
-      const experienceWorth = farmBoss ? FARM_BOSS.experience : boss ? HUNT_BOSS_MULTIPLIER : 1
-      const bitsWorth = farmBoss ? FARM_BOSS.bits : boss ? HUNT_BOSS_MULTIPLIER : 1
+      const experienceWorth = farmBoss ? FARM_BOSS.experience : 1
+      const bitsWorth = farmBoss ? FARM_BOSS.bits : 1
       // Every member that started the battle earns the whole reward, even if it fell in it; the
-      // Tamer and the account earn it once per member (XP9, BAL2). Bits and DNA come once per
-      // enemy (ECO14).
+      // Tamer and the account earn it once (XP9, BAL2). Bits and DNA come once per enemy (ECO14),
+      // and a boss member draws its bits as a common enemy before the multiplier (HUNT3).
       for (const enemy of battle.enemies) {
-        const enemyGrowth = growth(enemy.level)
-        const experience = experienceWorth * experiencePerEnemy(enemyGrowth)
+        const experience = experienceWorth * experiencePerEnemy(enemy.level)
         for (const member of fighters) {
-          const amount = pay(`xp:${team.indexOf(member)}`, experience, factor)
+          const amount = pay(`xp:${team.indexOf(member)}`, experience, factor, 0.01)
+          const before = fullHp(world, member)
           member.digimon = gainExperience(member.digimon, amount)
+          // A level up keeps the share of HP (VIT1); HP stays whole for now (DEV-41).
+          const after = fullHp(world, member)
+          if (after !== before) member.hp = Math.ceil((after * member.hp) / before)
         }
-        tamer = gainExperience(tamer, pay('tamer', fighters.length * experience, factor))
-        account = gainExperience(account, pay('account', fighters.length * experience, factor))
-        report.bits += pay('bits', bitsWorth * bitsPerEnemy(enemyGrowth), factor)
-        const line = speciesOf(world, enemy.species).line
+        tamer = gainExperience(tamer, pay('tamer', experience, factor, 0.01))
+        account = gainExperience(account, pay('account', experience, factor, 0.01))
+        report.bits += pay('bits', bitsWorth * bitsPerEnemy(enemy.level, random), factor)
+        const { line } = speciesOf(world, enemy.species)
         const hit = (chance: number) => random.integer(1, DROP_SCALE) <= chance
         if (farmBoss) {
+          // An evolved member pays DNA and eggs of its Rookie line, at the same odds (PVE23).
           add(report.dna, line, FARM_BOSS.dna)
           if (hit(FARM_BOSS.eggChance)) report.eggs.push({ line, grade: drawGrade(random) })
         } else if (map.reward === 'dna') {
           add(report.dna, line, pay(`dna:${line}`, dnaFound(random), factor))
         } else {
-          const drops = HUNT_DROPS[map.stage]
-          for (let roll = 0; roll < (boss ? HUNT_BOSS_MULTIPLIER : 1); roll++) {
-            if (hit(drops.chip) && keep()) dropChip(random)
-            if (hit(drops.protection) && keep()) report.protections += 1
-          }
+          const drops = RESOURCE_DROPS[map.stage]
+          if (hit(drops.chip) && keep()) dropChip(random)
+          if (hit(drops.protection) && keep()) report.protections += 1
         }
       }
       if (boss) report.bossVictories += 1
@@ -417,34 +466,30 @@ export function settleFarm(input: {
     // the approved B5 until game design revises it (DEV-28).
     for (const member of team) if (member.hp <= 0) member.hp = fullHp(world, member)
 
-    // Between battles, every member under the threshold drinks one potion each turn, until it is
-    // over the threshold or the stock runs out; the rest lasts as long as the longest sequence.
-    let turns = 0
+    // Between battles, in slot order, each living member drinks at once until it reaches the
+    // threshold or the stock runs out, always the largest potion left, then the next one drinks
+    // (ECO10). A fractional heal goes up to the next whole HP (provisional, DEV-41).
     if (input.farm.autoPotion) {
-      const { heal, share } = POTIONS[input.farm.potion.kind]
-      while (stock > 0) {
-        const thirsty = team.filter(
-          (member) =>
-            member.hp > 0 && member.hp < input.farm.potionThreshold * fullHp(world, member),
-        )
-        if (!thirsty.length) break
-        for (const member of thirsty) {
-          if (stock <= 0) break
-          const full = fullHp(world, member)
-          member.hp = Math.min(full, member.hp + Math.round(heal + share * full))
-          stock -= 1
+      for (const member of team) {
+        const full = fullHp(world, member)
+        while (member.hp > 0 && member.hp < input.farm.potionThreshold * full) {
+          const kind = (Object.keys(POTIONS) as PotionKind[]).find((each) => potions[each] > 0)
+          if (!kind) break
+          const { heal, share } = POTIONS[kind]
+          member.hp = Math.min(full, Math.ceil(member.hp + heal + share * full))
+          potions[kind] -= 1
           report.potionsUsed += 1
         }
-        turns += 1
       }
     }
-    const restEnds = endsAt + Math.max(REST_MS, turns * POTION_MS)
+    const restEnds = endsAt + REST_MS
     spendOffline(online, nextBattleAt, restEnds)
     // A roll starts a new cycle, the boss fight does not count and offline time resets the clock
     // (HUNT5, HUNT6).
     if (rolls || !online) bossClockMs = 0
     if (!online) clocks = {}
-    if (online && battle.mode === 'farm' && map.boss?.length) bossClockMs += restEnds - nextBattleAt
+    if (online && battle.mode === 'farm' && hasBossClock(map))
+      bossClockMs += restEnds - nextBattleAt
     nextBattleAt = restEnds
   }
 
@@ -462,7 +507,7 @@ export function settleFarm(input: {
       team: toFarmTeam(team),
       tamer,
       account,
-      potion: { ...input.farm.potion, stock },
+      potions,
       offline,
       lastSettledAt: input.now,
       nextBattleAt,

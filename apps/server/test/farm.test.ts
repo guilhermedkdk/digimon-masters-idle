@@ -39,7 +39,7 @@ test('time away pays the farm on the next request, and only once', async () => {
 })
 
 test('without requests the farm goes offline after two minutes and pays half from then on', async () => {
-  // PROG11 to PROG14; the two minutes are provisional (DEV-17). A strong team, so it lasts.
+  // PROG11 to PROG14; the two minutes are provisional (DEV-40). A strong team, so it lasts.
   const { browser } = await newPlayer(server, 'taichi')
   await fixSeed()
   await server.db.update(digimon).set({ level: 40 })
@@ -47,10 +47,11 @@ test('without requests the farm goes offline after two minutes and pays half fro
     .update(inventory)
     .set({ item: 'potion:superior', quantity: 1000 })
     .where(eq(inventory.item, 'potion:small'))
-  await server.db.update(accounts).set({ potion: 'superior' })
   server.advance(HOUR)
 
   const back = (await browser.request('GET', '/api/me')).json<GameState>()
+  // The team drinks the largest potion it holds (ECO10).
+  expect(back.inventory.potions.superior).toBeLessThan(1000)
   expect(back.sinceLastVisit.offlineMs).toBeGreaterThan(HOUR - 3 * 60_000)
   expect(back.sinceLastVisit.offlineMs).toBeLessThanOrEqual(HOUR)
   expect(back.offline).toEqual({ usedMs: back.sinceLastVisit.offlineMs, quotaMs: 6 * HOUR })
@@ -121,7 +122,7 @@ test('the Hub stops the farm and heals every Digimon', async () => {
 
 test('a locked map refuses the farm', async () => {
   const { browser } = await newPlayer(server, 'taichi')
-  const locked = await browser.request('PUT', '/api/farm', { map: 'wind' })
+  const locked = await browser.request('PUT', '/api/farm', { map: 'mountain' })
 
   expect(locked.statusCode).toBe(409)
   expect(locked.json()).toEqual({ error: 'map-locked' })
@@ -154,28 +155,30 @@ test('a new account starts with bits and Small potions, and buys any of the five
   expect(bought.account.bits).toBe(850)
 })
 
-test('the automatic potion is the player’s: which one, under which HP and whether at all', async () => {
-  // ECO9.
+test('the automatic potion is the player’s: under which HP, in steps of ten, and whether at all', async () => {
+  // ECO9: no choice of potion in the MVP (ECO10).
   const { browser } = await newPlayer(server, 'taichi')
   const set = (
-    await browser.request('PUT', '/api/potions', { potion: 'medium', threshold: 85, auto: false })
+    await browser.request('PUT', '/api/potions', { threshold: 80, auto: false })
   ).json<GameState>()
-  expect(set.account).toMatchObject({ potion: 'medium', potionThreshold: 85, autoPotion: false })
+  expect(set.account).toMatchObject({ potionThreshold: 80, autoPotion: false })
   const [row] = await server.db.select().from(accounts)
-  expect(row).toMatchObject({ potion: 'medium', potionThreshold: 85, autoPotion: false })
+  expect(row).toMatchObject({ potionThreshold: 80, autoPotion: false })
+  const odd = await browser.request('PUT', '/api/potions', { threshold: 85 })
+  expect(odd.statusCode).toBe(400)
 })
 
 test('farming stores HP between requests and a fall of the whole team stops the farm', async () => {
   const { browser } = await newPlayer(server, 'taichi')
   await fixSeed()
-  // A level-1 pair cannot hold the line against the earth map forever.
-  await server.db.update(farms).set({ map: 'earth' })
+  // A level-1 pair cannot hold the line against the glacier forever.
+  await server.db.update(farms).set({ map: 'glacier' })
   server.advance(HOUR)
 
   const state = (await browser.request('GET', '/api/me')).json<GameState>()
   expect(state.sinceLastVisit.defeated).toBe(true)
   expect(state.farm.status).toBe('stopped')
   expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
-  const [row] = await server.db.select().from(farms).where(eq(farms.map, 'earth'))
+  const [row] = await server.db.select().from(farms).where(eq(farms.map, 'glacier'))
   expect(row?.status).toBe('stopped')
 })

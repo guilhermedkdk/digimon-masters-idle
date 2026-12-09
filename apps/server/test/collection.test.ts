@@ -1,7 +1,7 @@
 import type { EvolveResponse, GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { accounts, digimon, dna, eggs, farms, inventory, tamers } from '../src/db/schema'
+import { accounts, bossEggs, digimon, dna, eggs, farms, inventory, tamers } from '../src/db/schema'
 import { type Browser, newPlayer, startServer, type TestServer } from './harness'
 
 let server: TestServer
@@ -202,7 +202,41 @@ test('a team saved before the rule loses its repeated form on the next request',
   expect(me.farm.skillOrder).toEqual([high.id])
 })
 
-test('a Jogress spends 180 chips, averages the parents and takes them out of team and presets', async () => {
+test('two Dracomon play together everywhere a team is checked, and a third never does', async () => {
+  // H24: Dracomon declares a limit of two; the others keep INV7 and INV13.
+  const me = await state('GET', '/api/me')
+  const agumon = me.digimon.find(({ species }) => species === 'agumon')
+  const [low, high, mid] = await server.db
+    .insert(digimon)
+    .values([20, 22, 21].map((level) => ({ accountId, species: 'dracomon', level, size: 100 })))
+    .returning({ id: digimon.id })
+  if (!agumon || !low || !high || !mid) throw new Error('no team')
+
+  const three = await browser.request('PUT', '/api/team', { digimon: [low.id, high.id, mid.id] })
+  expect(three.json()).toEqual({ error: 'repeated-form' })
+  const pair = await state('PUT', '/api/team', { digimon: [agumon.id, low.id, high.id] })
+  expect(pair.farm.team).toEqual([agumon.id, low.id, high.id])
+
+  const [preset] = (await state('POST', '/api/presets', { name: 'Dracomon' })).presets
+  await state('PUT', '/api/team', { digimon: [agumon.id] })
+  const applied = await state('POST', `/api/presets/${preset?.id}/apply`)
+  expect(applied.farm.team).toEqual([agumon.id, low.id, high.id])
+
+  await server.db.update(digimon).set({ level: 20 }).where(eq(digimon.id, agumon.id))
+  await server.db.insert(inventory).values({ accountId, item: 'chip:evolution', quantity: 20 })
+  const evolved = (
+    await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
+  ).json<EvolveResponse>()
+  expect(evolved.result.removed).toEqual([])
+
+  // A saved team with three loses the lowest.
+  await server.db.update(farms).set({ team: [low.id, high.id, mid.id], skillOrder: [low.id] })
+  const saved = await state('GET', '/api/me')
+  expect(saved.farm.team).toEqual([high.id, mid.id])
+  expect(saved.farm.skillOrder).toEqual([])
+})
+
+test('a Jogress spends 180 chips, averages the parents and blocks the presets that held them', async () => {
   // J4, J5, J6, J8 and J11. The starter pair is the team; ExVeemon takes Agumon's place in it.
   const parents = await server.db
     .insert(digimon)
@@ -238,10 +272,22 @@ test('a Jogress spends 180 chips, averages the parents and takes them out of tea
   expect(fused.state.digimon.some(({ id }) => id === first.id || id === second.id)).toBe(false)
   expect(fused.state.inventory.chips.evolution).toBe(20)
   expect(fused.state.farm).toMatchObject({ team: [], skillOrder: [], status: 'stopped' })
-  // The preset that kept the partner stays without ExVeemon; the one with only ExVeemon is gone.
-  expect(fused.state.presets.map(({ name, team }) => ({ name, team }))).toEqual([
-    { name: 'Jogress', team: [partner] },
+  // J11 and INV14: both presets stay as they were, blocked whole until the player edits them.
+  expect(fused.state.presets.map(({ name, team, valid }) => ({ name, team, valid }))).toEqual([
+    { name: 'Jogress', team: [first.id, partner], valid: false },
+    { name: 'Sozinho', team: [first.id], valid: false },
   ])
+  const [blocked] = fused.state.presets
+  const refused = await browser.request('POST', `/api/presets/${blocked?.id}/apply`)
+  expect(refused.json()).toEqual({ error: 'preset-invalid' })
+  // Editing it with the current team fixes it, under the same name.
+  await state('PUT', '/api/team', { digimon: [fused.result.digimon] })
+  const fixed = await state('PUT', `/api/presets/${blocked?.id}`)
+  expect(fixed.presets[0]).toMatchObject({
+    name: 'Jogress',
+    team: [fused.result.digimon],
+    valid: true,
+  })
   const [row] = await server.db
     .select({ provenance: digimon.provenance })
     .from(digimon)
@@ -282,23 +328,32 @@ test('milestones are claimed once, by hand, when the level reaches them', async 
 })
 
 test('a preset saves the team and its settings and puts them back in play', async () => {
-  // GDD INV9 and INV14.
+  // GDD INV9 and INV14: up to ten per account.
   const me = await state('GET', '/api/me')
   const saved = await state('POST', '/api/presets', { name: 'Farm' })
+  for (let more = 1; more < 10; more++) await state('POST', '/api/presets', { name: `E${more}` })
+  const full = await browser.request('POST', '/api/presets', { name: 'Demais' })
+  expect(full.json()).toEqual({ error: 'preset-limit' })
   expect(saved.presets).toEqual([
-    expect.objectContaining({ name: 'Farm', team: me.farm.team, tamer: 'tai', potion: 'small' }),
+    expect.objectContaining({
+      name: 'Farm',
+      team: me.farm.team,
+      tamer: 'tai',
+      potionThreshold: 100,
+    }),
   ])
 
   const [first] = me.farm.team
   await state('PUT', '/api/team', { digimon: [first] })
-  await state('PUT', '/api/potions', { potion: 'medium', threshold: 80, auto: false })
+  await state('PUT', '/api/potions', { threshold: 80, auto: false })
   const [preset] = saved.presets
   const applied = await state('POST', `/api/presets/${preset?.id}/apply`)
   expect(applied.farm.team).toEqual(me.farm.team)
-  expect(applied.account).toMatchObject({ potion: 'small', potionThreshold: 50, autoPotion: true })
+  expect(applied.account).toMatchObject({ potionThreshold: 100, autoPotion: true })
 
   const gone = await state('DELETE', `/api/presets/${preset?.id}`)
-  expect(gone.presets).toEqual([])
+  expect(gone.presets.map(({ name }) => name)).not.toContain('Farm')
+  expect(gone.presets).toHaveLength(9)
   const [farm] = await server.db.select().from(farms)
   expect(farm?.team).toEqual(me.farm.team)
 })
@@ -312,4 +367,33 @@ test('a Digimon off the team never shows more HP than its max', async () => {
 
   const after = await state('GET', '/api/me')
   expect(after.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
+})
+
+test('rescuing boss eggs moves the oldest ones up to the limit and keeps the rest in line', async () => {
+  // HUNT2 and INV17: every boss egg waits in the queue, with no deadline, oldest first.
+  await server.db.insert(bossEggs).values([
+    { accountId, line: 'goblimon', grade: 'D' },
+    { accountId, line: 'impmon', grade: 'S' },
+    { accountId, line: 'dracomon', grade: 'B' },
+  ])
+  await server.db
+    .insert(eggs)
+    .values(Array.from({ length: 98 }, () => ({ accountId, line: 'agumon', grade: 'D' as const })))
+  expect((await state('GET', '/api/me')).bossEggs).toEqual([
+    expect.objectContaining({ line: 'goblimon', grade: 'D' }),
+    expect.objectContaining({ line: 'impmon', grade: 'S' }),
+    expect.objectContaining({ line: 'dracomon', grade: 'B' }),
+  ])
+
+  const rescued = await state('POST', '/api/boss-eggs/claim')
+  expect(rescued.eggs).toHaveLength(100)
+  expect(rescued.eggs.filter(({ line }) => line !== 'agumon')).toEqual([
+    expect.objectContaining({ line: 'goblimon', grade: 'D', upgrade: 0 }),
+    expect.objectContaining({ line: 'impmon', grade: 'S', upgrade: 0 }),
+  ])
+  expect(rescued.bossEggs).toEqual([expect.objectContaining({ line: 'dracomon', grade: 'B' })])
+
+  const full = await browser.request('POST', '/api/boss-eggs/claim')
+  expect(full.statusCode).toBe(409)
+  expect(full.json()).toEqual({ error: 'egg-limit' })
 })

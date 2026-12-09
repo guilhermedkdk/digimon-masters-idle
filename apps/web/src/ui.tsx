@@ -1,8 +1,8 @@
-import { type IconArt, sprites, texts } from '@dmi/content'
+import { fill, type IconArt, sprites, texts } from '@dmi/content'
 import close from 'pixelarticons/svg/close.svg?url'
 import login from 'pixelarticons/svg/login.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 const ICONS = {
   close,
@@ -79,6 +79,9 @@ export function Bar(props: {
   )
 }
 
+// A portrait never draws the art past 70% of its own size, so small Digimon stay small.
+const PORTRAIT_ART = 0.7
+
 /**
  * A species facing the camera, cut from its idle strip. `height` is the box it fits in; small
  * Digimon keep their size relative to the big ones up to that box. `animate` plays the idle loop.
@@ -87,7 +90,7 @@ export function Portrait(props: { species: string; height?: number; animate?: bo
   const { species, height = 56, animate = false } = props
   const strip = sprites.species[species]?.se.idle
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
-  const scale = Math.min(1, height / strip.frameHeight)
+  const scale = Math.min(PORTRAIT_ART / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} animate={animate} />
 }
 
@@ -95,7 +98,7 @@ export function Portrait(props: { species: string; height?: number; animate?: bo
 export function TamerPortrait({ tamer, height = 72 }: { tamer: string; height?: number }) {
   const strip = sprites.tamers[tamer]
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
-  const scale = Math.min(1.2, height / strip.frameHeight)
+  const scale = Math.min((PORTRAIT_ART * 1.2) / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} animate={false} />
 }
 
@@ -128,6 +131,11 @@ export function formatNumber(value: number): string {
   return numbers.format(Math.round(value))
 }
 
+/** A map's range of enemy levels (PVE20). */
+export function formatLevels(levels: { min: number; max: number }): string {
+  return fill(texts.ui.battle.levels, levels)
+}
+
 const sizes = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
 /** A Digimon's size, with its two decimals when it has them (BAL3): "130,5%". */
@@ -145,7 +153,15 @@ export function Confirm(props: {
   onConfirm: () => void
   onCancel: () => void
   children: ReactNode
+  /** Seconds the confirm button stays locked, counting down on it (J2). */
+  lockSeconds?: number
 }) {
+  const [locked, setLocked] = useState(props.lockSeconds ?? 0)
+  useEffect(() => {
+    if (locked <= 0) return
+    const timer = setTimeout(() => setLocked(locked - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [locked])
   // It opens under the button that asked, often below the fold on a phone; the safe answer takes
   // the focus so Enter never confirms by accident.
   const box = useRef<HTMLDivElement>(null)
@@ -162,8 +178,15 @@ export function Confirm(props: {
         <button className="button" type="button" onClick={props.onCancel} ref={cancel}>
           {texts.ui.confirm.cancel}
         </button>
-        <button className="button button-primary" type="button" onClick={props.onConfirm}>
-          {props.confirm}
+        <button
+          className="button button-primary"
+          type="button"
+          disabled={locked > 0}
+          onClick={props.onConfirm}
+        >
+          {locked > 0
+            ? fill(texts.ui.confirm.wait, { label: props.confirm, seconds: locked })
+            : props.confirm}
         </button>
       </div>
     </div>

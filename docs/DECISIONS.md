@@ -1,5 +1,168 @@
 # Decisões e aprendizados
 
+### 2026-12-09 — O dano lê os modificadores de antes do instante
+
+**Armadilha:** com a H10 o modificador mais forte tira o mais fraco na hora. Se a remoção apagasse a
+linha, o dano do mesmo instante não veria nem o antigo (removido) nem o novo (que a C14 ignora), e um
+golpe sairia como se o alvo não tivesse debuff nenhum.
+**Regra:** cada modificador guarda `appliedAt`, e a troca pela H10 ou o Cleanse só marca
+`supersededAt`. Enquanto o dano resolve (`strike`), valem os aplicados antes do instante e ainda no
+prazo, os substituídos agora incluídos; fora do dano, só os ativos. As curas e escudos de todas as
+skills que aplicam no instante vêm antes de qualquer outro efeito, e a barra cheia só dispara depois
+de todos os básicos do instante (D13).
+**Onde:** `simulateBattle` em `packages/game/src/battle.ts`.
+
+### 2026-12-09 — XP com duas casas e a fila de resgate
+
+**Regra:** a XP de Digimon, Tamer e conta é `numeric(14,2)` lida como número (migration 0016), e
+`gainExperience` conta em centésimos para não acumular erro de ponto flutuante. A média da Jogress e
+o tamanho usam `ceilHundredths`, que arredonda o milésimo antes do teto: sem isso, 100,015 vira
+100,01 ou 100,02 conforme o ruído do float.
+**Regra:** todo ovo de chefe entra em `boss_eggs` (migration 0018), mesmo com vaga; o resgate leva os
+mais antigos por `seq` até o limite de 100 ovos fora da incubadora e responde `egg-limit` quando já
+está cheio.
+**Onde:** `packages/game/src/progression.ts` e `evolution.ts`; `apps/server/src/game/state.ts` e
+`routes.ts`.
+
+### 2026-12-09 — Python no Windows grava CRLF e o Biome reprova
+
+**Armadilha:** `open(p, 'w')` em modo texto no Windows troca `
+` por `
+`; o `pnpm check` falha no
+formatador em todo arquivo tocado. Também: `toMatchObject` casa objetos aninhados só em parte, e um
+teste de "relógio zerado" passou sem a implementação.
+**Regra:** script que edita arquivo do repo abre com `newline=''`, ou roda `pnpm format` antes do
+check. Para afirmar que um mapa de relógios ficou vazio ou exato, use `toEqual` nele.
+**Onde:** qualquer edição por script; `apps/server/test/boss.test.ts`.
+
+### 2026-12-08 — A ficha e o palco depois das fichas da 0.51
+
+**Armadilha:** as skills da 0.51 (Silphymon, Meteormon, Lillymon) e as evoluções da Dracomon passavam
+o orçamento da ficha em 1440 × 900 por 16 a 61 px. Mexer só na proporção entre básico e skill troca
+uma ficha que estoura por outra: cada largura faz um texto diferente quebrar linha.
+**Regra:** a dica geral das skills aparece uma vez, na linha de Editar e Trocar; os traços da espécie
+(limite na equipe, Vínculo Dracônico) ficam no quadro da skill, que é largo; a coluna dos atributos
+tem 230 px, a skill 2 partes contra 1 do básico, e o título longo de evolução cai para 13 px. Na
+coluna da carta, de 160 px, um texto de traço vira cinco linhas e estoura por baixo.
+**Regra:** a arte parada mais larga que 220 px (MegaSeadramon, Groundramon) é desenhada nesse teto, e
+todo corpo desliza para dentro do palco perto da borda (`MAX_ART_WIDE` em `PixiBattle.tsx`). Os
+fundos da Montanha e da Geleira são janelas de `steelBiome` e `iceBiome` em `mapArt`; o palco amplia
+o fundo, então só o centro da janela aparece.
+**Onde:** `apps/web/src/game/screens.tsx`, `layout.css` e `battle/PixiBattle.tsx`;
+`packages/content/src/art.ts`.
+
+### 2026-12-08 — A batalha sorteia num fluxo próprio da semente do farm
+
+**Armadilha:** dar à batalha o gerador do farm, ou derivar a semente dela no mesmo fluxo dos
+encontros e drops. Cada alvo sorteado (H22, H29) mudaria todos os sorteios seguintes do farm, e as
+batalhas e recompensas já testadas e encenadas mudariam de valor.
+**Regra:** `simulateBattle` recebe uma semente; o farm a deriva como `<semente>:<índice>:battle`,
+separada do que sorteia encontros, chefe e drops. Mesma semente, mesmo registro, no servidor e na
+encenação.
+**Onde:** `settleFarm` e `nextFarmBattle` em `packages/game/src/farm.ts`; `simulateBattle` em
+`packages/game/src/battle.ts`.
+
+### 2026-12-08 — A Fragmentação é uma cláusula do dano, não um efeito
+
+**Armadilha:** modelar a Fragmentação (H23, H28) como um efeito à parte. A skill de Rookie tem um
+efeito só (H14), e o esquema recusa outro; um efeito à parte também teria de achar de novo o alvo
+que sobreviveu ao dano.
+**Regra:** `fragmentation` fica dentro do efeito `damage` e cai em cada alvo que sobreviveu aos
+golpes. Mesmo caminho para a Retaliação e os outros modificadores de um dano.
+**Onde:** `Effect` em `packages/game/src/types.ts`; `packages/content/src/schema.ts`.
+
+### 2026-12-08 — Trocar id salvo que é chave ou mora dentro de jsonb
+
+**Armadilha:** um `UPDATE` direto do mapa em `boss_wins` fere a chave `(account_id, map)` quando a
+conta já tem vitória no id novo; e o `jsonb_agg` que reescreve os pais da Jogress devolve NULL para
+uma lista sem elementos, então rodar em toda linha estraga o que não precisava mudar.
+**Regra:** a vitória vai para o id novo com `ON CONFLICT` guardando a data mais recente, e a antiga
+sai depois. A troca dentro do jsonb só roda nas linhas que citam uma espécie que saiu
+(`provenance @> ANY (...)`).
+**Onde:** `apps/server/drizzle/0015_maps_species_051_data.sql`.
+
+### 2026-12-08 — Migration de dados se testa num banco parado na anterior
+
+**Armadilha:** confiar no PGlite dos testes, que roda todas as migrations num banco vazio. Uma
+migration de dados passa sem tocar em linha nenhuma.
+**Regra:** copiar as migrations até a anterior para uma pasta temporária, com o journal cortado,
+migrar até ali, inserir as linhas no formato antigo e só então rodar a pasta real.
+**Onde:** `apps/server/test/migrations.test.ts`.
+
+### 2026-12-08 — Sem mapa extra para as linhas iniciais
+
+**Armadilha:** manter Vento e Terra como mapas provisórios fora da cadeia, para as linhas iniciais
+terem DNA no farm. Os Mapas 2 e 3 da 0.51 não trazem essas linhas (DEV-23).
+**Decisão:** o responsável quer o alfa só nos mapas aprovados. As linhas iniciais vêm do grupo
+inicial e do ovo do parceiro na trilha do Tamer, e o farm, a vitória e o relógio de chefe salvos em
+`wind` e `earth` foram para `mountain` e `glacier`, na mesma posição da cadeia.
+**Onde:** `maps` em `packages/content/src/world.ts`; `0015` em `apps/server/drizzle/`.
+
+### 2026-12-08 — Sem fantasma na saída do golpe; o campo baixo junta os lutadores
+
+**Regra:** o golpe toca inteiro e troca seco para o parado, que recomeça do primeiro quadro
+(`poseStartedAt` do parado). O cruzamento de 180 ms da entrada de 2026-12-05 foi retirado: a arte
+termina o golpe numa pose diferente do parado, e o último quadro esmaecendo por cima virava uma
+imagem dupla visível. Não reponha um cruzamento sem uma arte de transição.
+**Regra:** os lutadores ficam numa faixa central de no máximo 1,9 × a altura do campo
+(`FIELD_ASPECT`); com um painel aberto o campo fica baixo e largo, e as posições em fração da largura
+inteira os espalhavam. Abaixo de 320 px de altura eles crescem até 20%.
+**Armadilha:** o cliente só sabe que o farm parou por derrota pelo `sinceLastVisit.defeated` da
+resposta que trouxe a derrota; o campo usa a última entrada da sessão, então depois de recarregar a
+página a mesma parada aparece como Hub.
+
+### 2026-12-08 — A moldura do retângulo é a arte pintada; a ficha cabe sem rolar no PC
+
+**Regra:** o retângulo de Digimon é a moldura de `assets/molduras/` por cima de duas camadas (janela e
+painel), posicionadas em porcentagens do recorte que `tools/assets/src/card-frames.ts` faz. As quatro
+molduras têm o mesmo desenho; trocar a arte por outra de geometria diferente exige medir de novo o
+recorte e as porcentagens de `.member-window` e `.member-panel`.
+**Armadilha:** as cores das molduras invertem as antigas (Vaccine é verde, Data é azul), e os tokens
+de afinidade seguiram a arte. O canvas usava esses tokens para cura e escudo; os números ganharam
+cores próprias (`float-heal`, `float-shield`) e não mudaram.
+**Regra:** a ficha da equipe cabe no painel de 1440 × 900 sem rolagem (palco a `20dvh` com painel
+aberto, atributos só nas pontas do losango). Conteúdo novo na ficha precisa caber nesse orçamento ou
+ir para outra tela; no celular a ficha rola.
+
+### 2026-12-05 — O golpe toca inteiro; a sombra é o próprio quadro; o contorno some com o serrilhado
+
+**Armadilha:** a janela de 600 ms do básico cortava animações de 0,8 a 1,6 s no meio do salto, e o
+Digimon "teleportava" de volta ao parado. A sombra pronta de `digimon-sombra` só existe para o parado,
+então ficava parada no chão enquanto o Digimon pulava.
+**Regra:** o básico toca a animação inteira numa janela de 900 ms (o mais rápido repete a cada 1,2 s),
+com o golpe a uns 40% dela, e a saída de uma ação cruza com a pose seguinte por 180 ms (`StagedFighter.from`); a entrada não,
+porque a ação abre na postura do parado e o cruzamento só dobraria o desenho.
+A sombra é o quadro atual pintado de preto, achatado e deitado para a direita como a das árvores do
+fundo, com a base presa no chão pelo `trim`: pula, golpeia e cai junto. Inclinada pouco, ela ficava
+escondida atrás do corpo. Cada quadro sai com um contorno escuro de um pixel da arte, que
+esconde a escada do desenho ampliado. Sem avanço no golpe nem ícone de afinidade sobre o nome.
+**Onde:** `apps/web/src/battle/staging.ts` e `PixiBattle.tsx`; `tools/assets/src/sheet.ts`.
+
+### 2026-12-05 — A folha de andar abre com o parado; a arte vai na resolução original
+
+**Armadilha:** tirar o parado espalhando 8 quadros pelas 16 linhas da folha de andar. As linhas
+`0..quadrosParado-1` são o Digimon parado e o resto é o passo, então o idle misturava os dois e o
+Digimon "andava" entre os golpes. A escala 0,7 também saía cara: a batalha desenha um rookie maior que
+os ~80 px da arte, e a redução voltava ampliada como borrão e contorno serrilhado.
+**Regra:** o parado usa só as primeiras `quadrosParado` linhas. Cada faixa guarda a própria `scale`
+e sai em 1, com alfa sem perda; golpe, skill e queda recortam cada quadro pelo próprio desenho
+(`trim`, que o PixiJS lê como textura aparada), e a espécie que passa de 2,4 MB no farm sai de novo na
+escala que cabe. A redução é em laço, e o preparo falha se nada couber: o recorte e o contorno
+afastam a memória do quadrado da escala, e um corte só deixava o Growlmon com 2,52 MB. Os tiles de `assets/mapas/<bioma>/t` se chamam
+`coluna_linha`, não `linha_coluna`.
+**Onde:** `tools/assets/src/sheet.ts`, `main.ts` e `maps.ts`; `apps/web/src/battle/PixiBattle.tsx`.
+
+### 2026-12-05 — O painel de admin acerta antes e depois do comando
+
+**Armadilha:** mudar o banco direto e esperar o próximo pedido. Chocar agora e simular ausência só
+viram resultado num acerto, e o cliente encena a batalha seguinte pela semente e pelo índice.
+**Regra:** cada comando roda na transação do acerto: acerta, muda a conta, acerta de novo no mesmo
+instante e devolve a soma dos dois relatórios. Chocar agora põe `readyAt` no agora; a ausência recua
+os instantes do farm, da conta e da incubadora; o chefe agora enche o relógio do mapa e avança o
+índice até o primeiro sorteio que acerta (`bossBattleIndex`), sem estado novo no farm. As rotas só
+existem com `ADMIN_TOOLS`, recusado em produção como o `DEV_LOGIN`.
+**Onde:** `apps/server/src/admin/routes.ts`; `packages/game/src/farm.ts`.
+
 ### 2026-12-05 — Um relógio de chefe por mapa, zerado pela ausência no acerto
 
 **Armadilha:** zerar o relógio nas rotas (Hub, troca de mapa), como na fase 9. A HUNT6 pausa ao sair e

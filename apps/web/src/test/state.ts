@@ -12,7 +12,6 @@ export function sampleState(): GameState {
       xp: 40,
       bits: 500,
       activeTamer: 'tai',
-      potion: 'small',
       potionThreshold: 30,
       autoPotion: true,
       firstHatchAt: null,
@@ -43,6 +42,7 @@ export function sampleState(): GameState {
       },
     ],
     eggs: [],
+    bossEggs: [],
     incubator: null,
     inventory: {
       potions: { small: 2, medium: 0, large: 0, superior: 0, ultimate: 0 },
@@ -70,6 +70,7 @@ export function sampleState(): GameState {
     sinceLastVisit: {
       victories: 3,
       bossVictories: 0,
+      bossDefeats: 0,
       defeated: false,
       bits: 45,
       dna: { agumon: 12 },

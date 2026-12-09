@@ -26,9 +26,10 @@ export interface FusionParent {
 // Game instants (settlements, battles, hatching) are epoch milliseconds, the unit packages/game
 // works in.
 const epochMs = (name: string) => bigint(name, { mode: 'number' })
+// Experience keeps two decimals (XP10).
+const experience = () => numeric({ precision: 14, scale: 2, mode: 'number' })
 
 const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const
-const POTIONS = ['small', 'medium', 'large', 'superior', 'ultimate'] as const
 
 export const accounts = pgTable('accounts', {
   id: uuid().primaryKey().defaultRandom(),
@@ -37,11 +38,10 @@ export const accounts = pgTable('accounts', {
   activeTamer: text().notNull(),
   // The account's own progression (GDD 12.46).
   level: integer().notNull().default(1),
-  xp: bigint({ mode: 'number' }).notNull().default(0),
+  xp: experience().notNull().default(0),
   bits: bigint({ mode: 'number' }).notNull().default(0),
-  // The automatic potion: which one, under which percent of max HP, and whether it runs (ECO9).
-  potion: text({ enum: POTIONS }).notNull().default('small'),
-  potionThreshold: smallint().notNull().default(50),
+  // The automatic potion: up to which percent of max HP, and whether it runs (ECO9).
+  potionThreshold: smallint().notNull().default(100),
   autoPotion: boolean().notNull().default(true),
   // The last request; the farm counts as offline from a while after it (PROG11).
   lastSeenAt: epochMs('last_seen_at'),
@@ -94,7 +94,7 @@ export const tamers = pgTable(
       .references(() => accounts.id, { onDelete: 'cascade' }),
     tamer: text().notNull(),
     level: integer().notNull().default(1),
-    xp: bigint({ mode: 'number' }).notNull().default(0),
+    xp: experience().notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.tamer] })],
 )
@@ -108,7 +108,7 @@ export const digimon = pgTable('digimon', {
     .references(() => accounts.id, { onDelete: 'cascade' }),
   species: text().notNull(),
   level: integer().notNull(),
-  xp: bigint({ mode: 'number' }).notNull().default(0),
+  xp: experience().notNull().default(0),
   // Two decimals (BAL3).
   size: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
   originGrade: text({ enum: GRADES }),
@@ -131,6 +131,18 @@ export const eggs = pgTable('eggs', {
   grade: text({ enum: GRADES }).notNull(),
   upgrade: smallint().notNull().default(0),
   favorite: boolean().notNull().default(false),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+})
+
+/** Boss eggs waiting, oldest first, for room among the account's eggs (HUNT2, INV17). */
+export const bossEggs = pgTable('boss_eggs', {
+  id: uuid().primaryKey().defaultRandom(),
+  seq: integer().generatedAlwaysAsIdentity(),
+  accountId: uuid()
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  line: text().notNull(),
+  grade: text({ enum: GRADES }).notNull(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -234,7 +246,6 @@ export const presets = pgTable('presets', {
   team: uuid().array().notNull(),
   skillOrder: uuid().array().notNull(),
   tamer: text().notNull(),
-  potion: text({ enum: POTIONS }).notNull(),
   potionThreshold: smallint().notNull(),
   autoPotion: boolean().notNull(),
 })

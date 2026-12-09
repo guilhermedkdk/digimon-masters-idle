@@ -1,3 +1,4 @@
+import type { Random } from './random'
 import type { Grade, PotionKind, Stage } from './types'
 
 type MapStage = Exclude<Stage, 'ultimate'>
@@ -25,6 +26,7 @@ export const FREE_ADVANTAGE = 1.1 // approved, offensive only (GDD 12.26)
 export const ENERGY_CAPACITY = 1000 // approved as 100 points (D13), kept in tenths
 
 export const MAX_BATTLE_MS = 120_000 // provisional (DEV-05): no winner by then is an impasse
+export const BOSS_START_ENERGY = 600 // approved (B6): both bars of every Farm and Hunt boss fight
 
 export const STAGE_MULTIPLIER = {
   rookie: 1,
@@ -116,24 +118,22 @@ export function experienceToNext(level: number): number {
 
 export const OFFLINE_REWARD = 0.5 // approved (PROG13): offline farm pays half
 export const OFFLINE_QUOTA_MS = 6 * 3_600_000 // approved (PROG14): offline farm time per server day
-export const ONLINE_GRACE_MS = 2 * 60_000 // provisional (DEV-17): online until this long after a request
+export const ONLINE_GRACE_MS = 2 * 60_000 // provisional (DEV-40): online until this long after a request
 export const DAY_MS = 24 * 3_600_000
-export const DAY_START_MS = 3 * 3_600_000 // provisional (DEV-17): the server day turns at 0 h in Brasília
-// Provisional (DEV-17): one settlement looks back at most this far, so a long absence stays cheap.
+export const DAY_START_MS = 3 * 3_600_000 // provisional (DEV-40): the server day turns at 0 h in Brasília
+// Provisional (DEV-40): one settlement looks back at most this far, so a long absence stays cheap.
 export const SETTLEMENT_LOOKBACK_MS = 3 * DAY_MS
 
-export const REST_MS = 3000 // provisional: interval between farm battles, when potions are used
-// The responsible's decision (DEV-20): between battles each potion takes this long, one after
-// another, until the Digimon is over the threshold.
-export const POTION_MS = 500
+export const REST_MS = 2000 // approved (Digi-C11): interval between farm battles, potions included
 
-// Price in bits and heal of each potion: absolute HP plus a share of max HP (ECO7, ECO8, ECO37).
+// Price in bits and heal of each potion: absolute HP plus a share of max HP (ECO7, ECO8, ECO37),
+// from the largest, which the automatic potion drinks first (ECO10).
 export const POTIONS = {
-  small: { price: 30, heal: 100, share: 0 },
-  medium: { price: 75, heal: 300, share: 0 },
-  large: { price: 180, heal: 800, share: 0 },
-  superior: { price: 375, heal: 2000, share: 0 },
   ultimate: { price: 600, heal: 0, share: 0.5 },
+  superior: { price: 375, heal: 2000, share: 0 },
+  large: { price: 180, heal: 800, share: 0 },
+  medium: { price: 75, heal: 300, share: 0 },
+  small: { price: 30, heal: 100, share: 0 },
 } as const satisfies Record<PotionKind, { price: number; heal: number; share: number }>
 
 export const START_BITS = 1000 // approved (ECO27)
@@ -148,23 +148,28 @@ export const DNA_ODDS = [
   { amount: 2, chance: 30_000 },
   { amount: 3, chance: 10_000 },
 ] as const
-// ECO35 and ECO36: independent chip and protection rolls per enemy, by the Hunt's stage.
-export const HUNT_DROPS = {
+// Independent chip and protection rolls per enemy of the resource map, by its stage. GDD 0.53
+// replaces these rates of ECO35 and ECO36 with Hunts by ticket still undefined; the responsible
+// keeps them for the cave meanwhile (provisional, DEV-37).
+export const RESOURCE_DROPS = {
   rookie: { chip: 15_000, protection: 300 },
   champion: { chip: 25_000, protection: 400 },
 } as const satisfies Record<MapStage, { chip: number; protection: number }>
 
 /**
- * Experience per defeated enemy for each standing Digimon (provisional, DEV-16): about 3 levels an
- * hour for a level-5 pair in the forest (XP8).
+ * XP-B (XP10): experience per defeated enemy of `level` for each eligible Digimon, whatever the
+ * player's level. The credit keeps two decimals, rounded up (BAL3); where to round is provisional
+ * (DEV-41).
  */
-export function experiencePerEnemy(enemyGrowth: number): number {
-  return Math.round(10 * enemyGrowth)
+export function experiencePerEnemy(level: number): number {
+  // (4N² + 84N + 446) / 30 in hundredths, kept whole so the rounding sees no float error.
+  return Math.ceil(((4 * level ** 2 + 84 * level + 446) * 10) / 3) / 100
 }
 
-/** Bits per defeated enemy (provisional, DEV-16): about 3,500 an hour in the forest (ECO13). */
-export function bitsPerEnemy(enemyGrowth: number): number {
-  return Math.round(5 * enemyGrowth)
+/** ECO33: bits per defeated enemy, a whole number drawn evenly between the two lines of its level. */
+export function bitsPerEnemy(level: number, random: Random): number {
+  const above = level - 1
+  return random.integer(8 + Math.ceil((942 * above) / 199), 11 + Math.floor((1039 * above) / 199))
 }
 
 // HUNT5: every 10 full minutes of online farm, the boss of a farm map shows up on a 66% roll.
@@ -177,7 +182,5 @@ export const OUT_OF_COMBAT_MS = 10 * 60_000
 // HUNT2 and HUNT3: each member of a farm map's boss pays 5 DNA of its line, a 5% roll for an egg
 // of it, five times the bits and three times the experience of a common enemy of its level.
 export const FARM_BOSS = { dna: 5, eggChance: 5000, bits: 5, experience: 3 } as const
-// Provisional (HUNT4, DEV-03): a Hunt's boss pays like ten enemies of its level, drops included.
-export const HUNT_BOSS_MULTIPLIER = 10
 
 export const EGG_LIMIT = 100 // approved (INV2): eggs outside the incubator

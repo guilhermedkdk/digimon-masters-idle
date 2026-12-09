@@ -58,6 +58,7 @@ test('one direction is cropped to the box its frames share, scaled and laid side
     fps: 10,
     anchor: { x: 3, y: 6 },
     bytes: 10 * 6 * 4,
+    scale: 0.5,
   })
   const written = await sharp(output).metadata()
   expect([written.format, written.width, written.height]).toEqual(['webp', 10, 6])
@@ -77,4 +78,56 @@ test('the sheet foot line sets the anchor when it is known', async () => {
   })
 
   expect(strip.anchor).toEqual({ x: 3, y: 5 })
+})
+
+test('trimmed, each frame keeps only its drawing and says where it sits in the shared box', async () => {
+  const output = join(folder, 'trimmed.webp')
+  const strip = await prepareStrip({
+    source: await sheet(),
+    columns: 3,
+    rows: 2,
+    column: 1,
+    frames: [0, 1],
+    fps: 10,
+    footY: null,
+    scale: 1,
+    trim: true,
+    output,
+  })
+
+  // The shared box is 10 × 12 from (4, 6); each 8 × 10 block sits at its corner of it.
+  expect(strip).toMatchObject({ frameWidth: 10, frameHeight: 12, anchor: { x: 6, y: 12 } })
+  expect(strip.trim).toEqual([
+    { x: 0, left: 0, top: 0, width: 8, height: 10 },
+    { x: 8, left: 2, top: 2, width: 8, height: 10 },
+  ])
+  expect(strip.bytes).toBe(16 * 10 * 4)
+  const written = await sharp(output).metadata()
+  expect([written.width, written.height]).toEqual([16, 10])
+})
+
+test('an outline rims every frame and moves the anchor with the room it adds', async () => {
+  const output = join(folder, 'outlined.webp')
+  const strip = await prepareStrip({
+    source: await sheet(),
+    columns: 3,
+    rows: 2,
+    column: 1,
+    frames: [0, 1],
+    fps: 10,
+    footY: null,
+    scale: 1,
+    outline: true,
+    output,
+  })
+
+  // The 10 × 12 box gains 2 px on each side; the feet move with it.
+  expect(strip).toMatchObject({ frameWidth: 14, frameHeight: 16, anchor: { x: 8, y: 14 } })
+  // The rim is dark and opaque right outside the drawing: x 2 + 8, y 2 + 5 of the first frame.
+  const { data, info } = await sharp(output).raw().toBuffer({ resolveWithObject: true })
+  const at = (x: number, y: number) =>
+    data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4)
+  const [r, g, b, a] = at(10, 7)
+  expect(a).toBeGreaterThan(200)
+  expect(Math.max(r ?? 0, g ?? 0, b ?? 0)).toBeLessThan(60)
 })

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  bossBattleIndex,
   type Farm,
   maxHp,
   nextFarmBattle,
@@ -9,7 +10,7 @@ import {
   type World,
 } from '../src'
 import { agumon, fighter, gabumon, quiet, virusTarget } from './fixtures'
-import { digimon, farm, testWorld } from './world'
+import { digimon, farm, potions, testWorld } from './world'
 
 // The lair boss is a level-5 Agumon: G(5) = 1.08^1.5 = 1.1224, so one enemy of its level is worth
 // round(11.2) = 11 experience and round(5.6) = 6 bits (provisional, ECO33 pending).
@@ -45,6 +46,19 @@ test('the boss shows up after a full cycle, with the energy bar, skills and the 
   expect(next?.log.events.some((event) => event.kind === 'energy')).toBe(true)
 })
 
+test('bossBattleIndex finds the first battle from a given one whose roll brings the boss', () => {
+  // The admin's "boss now" moves the farm there instead of waiting for the 66% roll.
+  const start = farm({ map: 'lair', bossClocks: { lair: CYCLE } })
+  for (const seed of ['farm-1', 'farm-2', 'farm-3', 'farm-4']) {
+    const index = bossBattleIndex(seed, 3)
+    expect(index).toBeGreaterThanOrEqual(3)
+    const at = (battleIndex: number) =>
+      nextFarmBattle({ farm: { ...start, battleIndex }, world: testWorld, seed })?.mode
+    expect(at(index)).toBe('boss')
+    for (let earlier = 3; earlier < index; earlier++) expect(at(earlier)).toBe('farm')
+  }
+})
+
 test('before a full cycle of farm time there is no roll for the boss', () => {
   const almost = farm({ map: 'lair', bossClocks: { lair: CYCLE - 1 } })
   for (const seed of ['farm-1', 'farm-2', 'farm-3']) {
@@ -70,7 +84,6 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
     victories: 0,
     bossVictories: 1,
     defeated: false,
-    bits: 30,
     dna: { agumon: 5 },
     chips: {},
     protections: 0,
@@ -78,12 +91,17 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
   expect(after).toMatchObject({
     status: 'farming',
     battleIndex: 1,
-    nextBattleAt: boss.log.endMs + 3000,
+    nextBattleAt: boss.log.endMs + 2000,
     bossClocks: {},
-    team: [{ digimon: { level: 50, xp: 33 }, hp: boss.log.end.allies[0] }],
-    tamer: { level: 1, xp: 33 },
-    account: { level: 1, xp: 33 },
+    // Three times the XP-B of level 5, 32.2 (HUNT3, XP10).
+    team: [{ digimon: { level: 50, xp: 96.6 }, hp: boss.log.end.allies[0] }],
+    tamer: { level: 1, xp: 96.6 },
+    account: { level: 1, xp: 96.6 },
   })
+  // Five times one level-5 draw of 27 to 31 bits (HUNT3, ECO33).
+  expect(report.bits % 5).toBe(0)
+  expect(report.bits).toBeGreaterThanOrEqual(135)
+  expect(report.bits).toBeLessThanOrEqual(155)
   // A new cycle starts after the boss, and the next battle is a common one.
   expect(nextFarmBattle({ farm: after, world: testWorld, seed })?.mode).toBe('farm')
 })
@@ -97,24 +115,50 @@ test('a missed roll starts a new cycle that counts the battle it rolled on', () 
 
   const { farm: after } = settleFarm({ farm: start, now: 2000, world: testWorld, seed })
 
-  expect(after).toMatchObject({ battleIndex: 1, nextBattleAt: 5000, bossClocks: { lair: 5000 } })
+  expect(after).toMatchObject({ battleIndex: 1, nextBattleAt: 4000, bossClocks: { lair: 4000 } })
 })
 
-test('losing to the boss sends the team back to the Hub healed, and the clock starts over', () => {
-  // The arena boss is a level-50 Agumon.
+test('losing to a farm boss sends the team to the Hub, revived and healed, and zeroes its clock', () => {
+  // B7.1: the Hub, everyone revived at full HP, a manual return and that boss's clock back to zero;
+  // the other maps' clocks wait paused. The boss is a level-50 Agumon.
   const { start, seed } = due({
     map: 'arena',
-    team: [{ digimon: digimon('agumon', 1), hp: 130 }],
+    team: [
+      { digimon: digimon('agumon', 1), hp: 60 },
+      { digimon: digimon('gabumon', 1), hp: 0 },
+    ],
   })
+  const paused = { ...start, bossClocks: { ...start.bossClocks, lair: 60_000 } }
+  const boss = nextFarmBattle({ farm: paused, world: testWorld, seed })
+  if (!boss) throw new Error('expected the boss')
+  const endsAt = boss.log.endMs
+
   const { farm: after, ...report } = settleFarm({
-    farm: start,
-    now: 3_600_000,
+    farm: paused,
+    now: endsAt + 60_000,
     world: testWorld,
     seed,
   })
 
-  expect(report).toMatchObject({ bossVictories: 0, defeated: true, bits: 0, dna: {} })
-  expect(after).toMatchObject({ status: 'stopped', bossClocks: {}, team: [{ hp: 130 }] })
+  expect(boss.log.outcome).toBe('defeat')
+  expect(report).toMatchObject({
+    bossVictories: 0,
+    bossDefeats: 1,
+    defeated: false,
+    bits: 0,
+    dna: {},
+  })
+  expect(after).toMatchObject({
+    map: 'arena',
+    status: 'stopped',
+    leftAt: endsAt,
+    battleIndex: 1,
+    bossClocks: { lair: 60_000 },
+    team: [
+      { hp: maxHp({ sheet: agumon, level: 1, size: 100 }) },
+      { hp: maxHp({ sheet: gabumon, level: 1, size: 100 }) },
+    ],
+  })
 })
 
 test('an impasse with the boss earns nothing and the farm goes on', () => {
@@ -131,7 +175,7 @@ test('an impasse with the boss earns nothing and the farm goes on', () => {
         reward: 'dna',
         stage: 'rookie',
         boss: [{ species: 'wall', level: 1, size: 100 }],
-        unlock: { afterBossOf: null, tamerLevel: 1 },
+        unlock: { accountLevel: 1 },
       },
     ],
   }
@@ -145,7 +189,7 @@ test('an impasse with the boss earns nothing and the farm goes on', () => {
   expect(after).toMatchObject({
     status: 'farming',
     battleIndex: 1,
-    nextBattleAt: 123_000,
+    nextBattleAt: 122_000,
     bossClocks: {},
   })
 })
@@ -169,7 +213,7 @@ test('the skills of the boss fight run in the chosen order, skipping the fallen'
         reward: 'dna',
         stage: 'rookie',
         boss: [{ species: 'target', level: 1, size: 100 }],
-        unlock: { afterBossOf: null, tamerLevel: 1 },
+        unlock: { accountLevel: 1 },
       },
     ],
   }
@@ -194,6 +238,8 @@ test('the skills of the boss fight run in the chosen order, skipping the fallen'
       enemies: [fighter(virusTarget)],
       tamer: { kind: 'atk', bonus: 0.1 },
       skillOrder,
+      // Every boss fight starts both bars at 60 (B6).
+      startEnergy: 600,
     })
 
   // Agumon, third in the team and second on the field, goes first.
@@ -205,7 +251,7 @@ test('settling in steps meets the same bosses as settling once', () => {
   const start = farm({
     map: 'lair',
     team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-    potion: { kind: 'superior', stock: 1_000 },
+    potions: potions({ superior: 1_000 }),
   })
   const hours = 3_600_000
   const once = settleFarm({ farm: start, now: 2 * hours, world: testWorld, seed: 'farm-1' })
@@ -221,14 +267,14 @@ test('offline the boss never shows up, and the clock starts over', () => {
   const start = farm({
     map: 'lair',
     team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-    potion: { kind: 'superior', stock: 1_000 },
+    potions: potions({ superior: 1_000 }),
     bossClocks: { lair: CYCLE },
     onlineUntil: 0,
   })
   const away = settleFarm({ farm: start, now: 3_600_000, world: testWorld, seed: 'farm-1' })
 
   expect(away.bossVictories).toBe(0)
-  expect(away.victories).toBe(720)
+  expect(away.victories).toBe(900)
   expect(away.farm.bossClocks).toEqual({})
 })
 
@@ -246,40 +292,30 @@ test('time away resets the clock even when the offline quota of the day is spent
   expect(away.farm.bossClocks).toEqual({})
 })
 
-test('two bosses fight together in a Hunt, and each pays as ten enemies', () => {
-  // GDD 12.48: the Hunt brings two enemies, each at 130%; its rewards are provisional (HUNT4).
+test('a resource map keeps no boss clock and never meets a boss', () => {
+  // HUNT5: the clock belongs to the Farm maps. The cave keeps farming without one (the
+  // responsible's decision, DEV-37), even with a boss written in and a full clock.
   const world: World = {
     ...testWorld,
-    maps: [
-      {
-        id: 'challenge',
-        enemies: ['gabumon'],
-        levels: { min: 1, max: 1 },
-        reward: 'items',
-        stage: 'rookie',
-        boss: [
-          { species: 'agumon', level: 5, size: 130 },
-          { species: 'gabumon', level: 5, size: 130 },
-        ],
-        unlock: { afterBossOf: null, tamerLevel: 1 },
-      },
-    ],
+    maps: testWorld.maps.map((map) =>
+      map.id === 'cave' ? { ...map, boss: [{ species: 'agumon', level: 5, size: 100 }] } : map,
+    ),
   }
-  const { start, seed } = due(
-    { map: 'challenge', team: [{ digimon: digimon('agumon', 200), hp: 10_000 }] },
+  const start = farm({
+    map: 'cave',
+    team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+    bossClocks: { cave: CYCLE },
+  })
+  const { farm: after, bossVictories } = settleFarm({
+    farm: start,
+    now: 3_600_000,
     world,
-  )
-  const next = nextFarmBattle({ farm: start, world, seed })
+    seed: 'farm-1',
+  })
 
-  expect(next?.mode).toBe('boss')
-  expect(next?.enemies).toEqual([
-    { species: 'agumon', level: 5, size: 130 },
-    { species: 'gabumon', level: 5, size: 130 },
-  ])
-  expect(next?.log.start.enemies).toHaveLength(2)
-  const settled = settleFarm({ farm: start, now: next?.log.endMs ?? 0, world, seed })
-  // Ten enemies' worth for each boss: 2 × 10 × round(5 × G(5)) = 120 bits.
-  expect(settled).toMatchObject({ bossVictories: 1, bits: 120 })
+  expect(nextFarmBattle({ farm: start, world, seed: 'farm-1' })?.mode).toBe('farm')
+  expect(bossVictories).toBe(0)
+  expect(after.bossClocks).toEqual({})
 })
 
 test('online, the boss shows up about every 15 minutes and drops no chip', () => {
@@ -288,7 +324,7 @@ test('online, the boss shows up about every 15 minutes and drops no chip', () =>
     farm: farm({
       map: 'lair',
       team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-      potion: { kind: 'superior', stock: 1_000 },
+      potions: potions({ superior: 1_000 }),
     }),
     now: 8 * 3_600_000,
     world: testWorld,
@@ -308,7 +344,7 @@ test('a farm boss drops an egg of its line one time in twenty, at +0', () => {
     farm: farm({
       map: 'lair',
       team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-      potion: { kind: 'superior', stock: 10_000 },
+      potions: potions({ superior: 10_000 }),
     }),
     now: 3 * 24 * 3_600_000,
     world: testWorld,
@@ -320,6 +356,36 @@ test('a farm boss drops an egg of its line one time in twenty, at +0', () => {
   expect(eggs.length).toBeLessThan(30)
   expect(eggs.every((egg) => egg.line === 'agumon')).toBe(true)
   expect(eggs.every((egg) => ['D', 'C', 'B', 'A', 'S'].includes(egg.grade))).toBe(true)
+})
+
+test('an evolved farm boss pays DNA and eggs of its Rookie line at the usual odds', () => {
+  // PVE23: 5 DNA and a 5% egg, as any farm boss. About 280 bosses.
+  const world: World = {
+    ...testWorld,
+    species: {
+      ...testWorld.species,
+      greymon: { ...agumon, stage: 'champion', line: 'agumon', state: 'approved' },
+    },
+    maps: testWorld.maps.map((map) =>
+      map.id === 'lair' ? { ...map, boss: [{ species: 'greymon', level: 5, size: 100 }] } : map,
+    ),
+  }
+  const { bossVictories, eggs, dna } = settleFarm({
+    farm: farm({
+      map: 'lair',
+      team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+      potions: potions({ superior: 10_000 }),
+    }),
+    now: 3 * 24 * 3_600_000,
+    world,
+    seed: 'farm-1',
+  })
+
+  expect(bossVictories).toBeGreaterThan(200)
+  expect(dna.agumon).toBe(5 * bossVictories)
+  expect(eggs.length).toBeGreaterThan(6)
+  expect(eggs.length).toBeLessThan(34)
+  expect(eggs.every((egg) => egg.line === 'agumon')).toBe(true)
 })
 
 test('a map without a boss never meets one', () => {
@@ -339,7 +405,7 @@ test('each map keeps its own clock: only the map in farm runs, the others wait p
   const start = farm({ map: 'lair', bossClocks: { arena: CYCLE - 1 } })
   const { farm: after } = settleFarm({ farm: start, now: 2000, world: testWorld, seed: 'farm-1' })
 
-  expect(after.bossClocks).toEqual({ arena: CYCLE - 1, lair: 5000 })
+  expect(after.bossClocks).toEqual({ arena: CYCLE - 1, lair: 4000 })
 })
 
 test('a defeat pauses the clock, and ten minutes out of combat reset every clock', () => {
@@ -363,7 +429,7 @@ test('a defeat pauses the clock, and ten minutes out of combat reset every clock
 
 test('more than a minute without a request resets every clock, even at the Hub', () => {
   // HUNT6: offline for more than 1 min, the brief-disconnection tolerance, resets the progress,
-  // although the farm itself stays online a while longer (DEV-17).
+  // although the farm itself stays online a while longer (DEV-40).
   const stopped = farm({
     status: 'stopped',
     leftAt: 0,

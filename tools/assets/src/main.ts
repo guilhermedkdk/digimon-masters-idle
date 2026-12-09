@@ -3,34 +3,44 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   type Animation,
+  type AttackLook,
   type Direction,
+  mapArt,
   type SpriteManifest,
   type SpriteStrip,
   speciesArt,
   tamerArt,
   world,
 } from '@dmi/content'
+import sharp from 'sharp'
 import { z } from 'zod'
 import { prepareBrand } from './brand'
-import { pickFrames } from './frames'
+import { prepareCardFrames } from './card-frames'
+import { pickFrames, thinnedFps } from './frames'
 import { prepareIcons } from './icons'
-import { prepareStrip, type Strip } from './sheet'
+import { prepareBackground } from './maps'
+import { prepareEffect, prepareStrip, type Strip } from './sheet'
 
-// Prepares the sprites, icons and logo the site loads from the original art in assets/
-// (docs/ARCHITECTURE.md, Assets). Run it with `pnpm assets` whenever the art, the icons, the logo
-// or the MVP species change.
+// Prepares the sprites, effects, backgrounds, icons, card frames and logo the site loads from the original art
+// in assets/ (docs/ARCHITECTURE.md, Assets). Run it with `pnpm assets` whenever the art, the
+// icons, the logo or the MVP species change.
 
 const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 const ASSETS = join(ROOT, 'assets')
 const PUBLIC = join(ROOT, 'apps', 'web', 'public')
 const MANIFEST = join(ROOT, 'packages', 'content', 'src', 'sprites.json')
 
-// Share of the original resolution kept: rookies end near 55 px tall, ultimates near 180 px.
-const SCALE = 0.7
-const IDLE_FRAMES = 8
+// The art's own resolution: the battle draws a rookie larger than its ~80 px, so any reduction
+// here is magnified back on screen as blur and jagged outlines.
+const SCALE = 1
+// What one Digimon may hold in a farm battle (docs/SPEC.md, Arte e leveza). The few large
+// species above it are prepared again at the scale that fits.
+const FARM_BUDGET = 2.4 * 1024 * 1024
 const IDLE_FPS = 8
 // Action sheets carry 12 to 48 frames; 8 keep the motion readable at the battle's low fps.
 const MAX_FRAMES = 8
+// A battle background covers the stage: 1280 × 800 map pixels, the stage's 16:10 at its widest.
+const BACKGROUND = { width: 1280, height: 800 }
 
 // Walk sheets hold 8 directions; skill and fall sheets only the two the battle uses.
 const COLUMNS: Record<Direction, { walk: number; action: number }> = {
@@ -40,16 +50,34 @@ const COLUMNS: Record<Direction, { walk: number; action: number }> = {
 const TAMER_COLUMNS = 8
 const TAMER_ROWS = 16
 
+// The deletion burst: a 4 × 10 grid of 128 px cells whose columns are copies; one column plays.
+const DEFEAT = {
+  file: 'assets/fx/digimon-death-outfit-32-v231.png',
+  cell: 128,
+  columns: 4,
+  rows: 10,
+}
+
 const animation = z.object({
   fps: z.number(),
   pe: z.number(),
   quadros: z.number(),
   src: z.string(),
 })
+const vfx = z.object({
+  id: z.string(),
+  escala: z.number(),
+  dur: z.number(),
+  modo: z.enum(['impact', 'projectile']),
+})
 const speciesData = z.object({
   id: z.string(),
   colunas: z.number(),
   frames: z.number(),
+  // The walk sheet opens with the standing loop; its other rows are the walk.
+  quadrosParado: z.number().default(8),
+  investida: z.object({ vfx }),
+  golpes: z.array(z.string()),
   animQueda: animation,
   animSkill: z.object({
     acoes: z.object({ hit: z.number(), singleSkill: z.number(), aoeSkill: z.number() }),
@@ -57,9 +85,16 @@ const speciesData = z.object({
   }),
 })
 type SpeciesData = z.infer<typeof speciesData>
+const moves = z.record(z.string(), z.object({ acao: z.string(), vfx }))
+// Effect id → [cell width, cell height, …].
+const effectCells = z.record(z.string(), z.array(z.number()).min(2))
+
+async function readJson(file: string): Promise<unknown> {
+  return JSON.parse(await readFile(join(ASSETS, 'shared', file), 'utf8'))
+}
 
 async function loadSpeciesData(): Promise<Map<string, SpeciesData>> {
-  const raw: unknown = JSON.parse(await readFile(join(ASSETS, 'shared', 'especies.json'), 'utf8'))
+  const raw = await readJson('especies.json')
   const list = z
     .array(z.unknown())
     .parse(Array.isArray(raw) ? raw : Object.values(z.record(z.string(), z.unknown()).parse(raw)))
@@ -84,10 +119,21 @@ function toManifest(file: string, strip: Strip): SpriteStrip {
   return { file, ...strip }
 }
 
-// Thins long animations to MAX_FRAMES and slows their fps to keep the same duration.
+function look(source: z.infer<typeof vfx>, basicScale: number): AttackLook {
+  return {
+    effect: source.id,
+    scale: Math.round((source.escala / basicScale) * 100) / 100,
+    durationMs: source.dur,
+    mode: source.modo,
+  }
+}
+
+// Thins long animations to MAX_FRAMES and slows their fps to keep the same duration. Each frame
+// keeps only its own drawing: a lunge or a fall reaches far, but never with every frame at once.
 async function actionStrip(
   sheet: z.infer<typeof animation>,
   column: number,
+  scale: number,
   file: string,
 ): Promise<SpriteStrip> {
   const frames = pickFrames(sheet.quadros, MAX_FRAMES)
@@ -97,19 +143,20 @@ async function actionStrip(
     rows: sheet.quadros,
     column,
     frames,
-    fps: Math.round(((sheet.fps * frames.length) / sheet.quadros) * 100) / 100,
+    fps: thinnedFps(sheet.fps, frames.length, sheet.quadros),
     footY: sheet.pe,
-    scale: SCALE,
+    scale,
+    outline: true,
+    trim: true,
     output: join(PUBLIC, file),
   })
   return toManifest(`/${file}`, strip)
 }
 
-async function main() {
-  const data = await loadSpeciesData()
-  await rm(join(PUBLIC, 'sprites'), { recursive: true, force: true })
-  const manifest: SpriteManifest = { scale: SCALE, species: {}, tamers: {} }
-
+async function prepareSpecies(manifest: SpriteManifest, data: Map<string, SpeciesData>) {
+  const allMoves = moves.parse(await readJson('golpes.json'))
+  // The usual basic sets the unit the other effects are sized against.
+  const basicScale = 0.64
   for (const [id, species] of Object.entries(world.species)) {
     const art = speciesArt[id] ?? id
     const source = data.get(art)
@@ -121,22 +168,31 @@ async function main() {
     const skillSheet = skills[String(area ? acoes.aoeSkill : acoes.singleSkill)]
     const hitSheet = skills[String(acoes.hit)]
     if (!skillSheet || !hitSheet) throw new Error(`Missing skill sheets for ${id}`)
+    const idleRows = pickFrames(source.quadrosParado, source.quadrosParado)
 
-    const strips = async (direction: Direction): Promise<Record<Animation, SpriteStrip>> => {
+    const strips = async (
+      direction: Direction,
+      scale: number,
+    ): Promise<Record<Animation, SpriteStrip>> => {
       const base = `sprites/digimon/${id}-${direction}`
       const idleFile = `${base}-idle.webp`
-      const idle = await prepareStrip({
+      const body = {
         source: asset(`/img/digimon/${art}.png`),
         columns: source.colunas,
         rows: source.frames,
         column: COLUMNS[direction].walk,
-        frames: pickFrames(source.frames, IDLE_FRAMES),
+        frames: idleRows,
+      }
+      const idle = await prepareStrip({
+        ...body,
         fps: IDLE_FPS,
         footY: null,
-        scale: SCALE,
+        scale,
+        outline: true,
         output: join(PUBLIC, idleFile),
       })
-      const hit = await actionStrip(hitSheet, COLUMNS[direction].action, `${base}-hit.webp`)
+      const action = COLUMNS[direction].action
+      const hit = await actionStrip(hitSheet, action, scale, `${base}-hit.webp`)
       return {
         idle: toManifest(`/${idleFile}`, idle),
         hit,
@@ -144,16 +200,110 @@ async function main() {
         skill:
           skillSheet.src === hitSheet.src
             ? hit
-            : await actionStrip(skillSheet, COLUMNS[direction].action, `${base}-skill.webp`),
-        fall: await actionStrip(source.animQueda, COLUMNS[direction].action, `${base}-fall.webp`),
+            : await actionStrip(skillSheet, action, scale, `${base}-skill.webp`),
+        fall: await actionStrip(source.animQueda, action, scale, `${base}-fall.webp`),
       }
     }
-    const directions = { nw: await strips('nw'), se: await strips('se') }
+    const prepare = async (scale: number) => ({
+      nw: await strips('nw', scale),
+      se: await strips('se', scale),
+    })
+    let scale = SCALE
+    let directions = await prepare(scale)
+    let heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
+    while (heaviest > FARM_BUDGET) {
+      // Memory grows about with the square of the scale; trim and outline make it inexact.
+      scale = Math.min(
+        scale - 0.01,
+        Math.floor(scale * Math.sqrt(FARM_BUDGET / heaviest) * 100) / 100,
+      )
+      if (scale <= 0) throw new Error(`${id} does not fit the farm budget at any scale`)
+      directions = await prepare(scale)
+      heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
+    }
     manifest.species[id] = directions
-    console.log(
-      `${id.padEnd(14)} ${(farmBytes(directions.se) / 1024 / 1024).toFixed(2)} MB in a farm battle`,
-    )
+
+    const skillMove = source.golpes
+      .map((move) => allMoves[move])
+      .find((move) => move?.acao === (area ? 'aoeSkill' : 'singleSkill'))
+    manifest.attacks[id] = {
+      basic: look(source.investida.vfx, basicScale),
+      skill: look(skillMove?.vfx ?? source.investida.vfx, basicScale),
+    }
+    const megabytes = (farmBytes(directions.se) / 1024 / 1024).toFixed(2)
+    console.log(`${id.padEnd(14)} ${megabytes} MB in a farm battle at ${directions.se.idle.scale}`)
   }
+}
+
+async function prepareEffects(manifest: SpriteManifest) {
+  const cells = effectCells.parse(await readJson('fx.json'))
+  const used = new Set(
+    Object.values(manifest.attacks).flatMap(({ basic, skill }) => [basic.effect, skill.effect]),
+  )
+  for (const id of used) {
+    const [cellWidth = 0, cellHeight = 0] = cells[id] ?? []
+    const source = asset(`/game/assets/fx/combat-actions-v896/${id}.png`)
+    const { width = 0, height = 0 } = await sharp(source).metadata()
+    const columns = Math.floor(width / cellWidth)
+    const count = columns * Math.floor(height / cellHeight)
+    if (!count) throw new Error(`No frames in effect ${id}`)
+    const file = `fx/${id}.webp`
+    const strip = await prepareEffect({
+      source,
+      cellWidth,
+      cellHeight,
+      columns,
+      frames: pickFrames(count, count),
+      output: join(PUBLIC, file),
+    })
+    manifest.effects[id] = { file: `/${file}`, ...strip }
+  }
+  const defeat = await prepareEffect({
+    source: asset(DEFEAT.file),
+    cellWidth: DEFEAT.cell,
+    cellHeight: DEFEAT.cell,
+    columns: DEFEAT.columns,
+    frames: Array.from({ length: DEFEAT.rows }, (_, row) => row * DEFEAT.columns),
+    output: join(PUBLIC, 'fx', 'defeat.webp'),
+  })
+  manifest.effects.defeat = { file: '/fx/defeat.webp', ...defeat }
+  console.log(`${Object.keys(manifest.effects).length} effects`)
+}
+
+async function prepareBackgrounds(manifest: SpriteManifest) {
+  for (const [id, art] of Object.entries(mapArt)) {
+    const file = `maps/${id}.webp`
+    await prepareBackground({
+      mapsDir: join(ASSETS, 'mapas'),
+      window: {
+        biome: art.biome,
+        x: art.x - BACKGROUND.width / 2,
+        y: art.y - BACKGROUND.height / 2,
+        ...BACKGROUND,
+      },
+      ...(art.brightness ? { brightness: art.brightness } : {}),
+      outputWidth: BACKGROUND.width,
+      output: join(PUBLIC, file),
+    })
+    manifest.backgrounds[id] = `/${file}`
+  }
+  console.log(`${Object.keys(manifest.backgrounds).length} backgrounds`)
+}
+
+async function main() {
+  const data = await loadSpeciesData()
+  for (const folder of ['sprites', 'fx', 'maps']) {
+    await rm(join(PUBLIC, folder), { recursive: true, force: true })
+  }
+  const manifest: SpriteManifest = {
+    species: {},
+    tamers: {},
+    effects: {},
+    attacks: {},
+    backgrounds: {},
+  }
+
+  await prepareSpecies(manifest, data)
 
   for (const [id, art] of Object.entries(tamerArt)) {
     const file = `sprites/tamers/${id}.webp`
@@ -162,20 +312,25 @@ async function main() {
       columns: TAMER_COLUMNS,
       rows: TAMER_ROWS,
       column: COLUMNS.se.walk,
-      frames: pickFrames(TAMER_ROWS, IDLE_FRAMES),
+      frames: pickFrames(TAMER_ROWS / 2, TAMER_ROWS / 2),
       fps: IDLE_FPS,
       footY: null,
       scale: SCALE,
+      outline: true,
       output: join(PUBLIC, file),
     })
     manifest.tamers[id] = toManifest(`/${file}`, strip)
   }
+
+  await prepareEffects(manifest)
+  await prepareBackgrounds(manifest)
 
   await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)
   const total = Object.values(manifest.species).flatMap((directions) => Object.values(directions))
   console.log(`\n${total.length} species directions, manifest at ${MANIFEST}`)
 
   await prepareIcons(ASSETS, PUBLIC)
+  await prepareCardFrames(ASSETS, PUBLIC)
   await prepareBrand(ASSETS, PUBLIC)
 }
 

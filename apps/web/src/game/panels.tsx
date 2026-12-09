@@ -1,5 +1,5 @@
 import { fill, texts, world } from '@dmi/content'
-import { experienceToNext, naturalStats, POTIONS, type PotionKind } from '@dmi/game'
+import { BOSS_CYCLE_MS, experienceToNext, naturalStats, POTIONS, type PotionKind } from '@dmi/game'
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
@@ -9,7 +9,6 @@ import {
   Bar,
   formatDuration,
   formatNumber,
-  formatSize,
   Icon,
   Panel,
   Portrait,
@@ -56,8 +55,8 @@ export function ResourceBar({ state }: { state: GameState }) {
     {
       key: 'potions',
       icon: 'potion',
-      label: texts.ui.potions.names[state.account.potion],
-      value: state.inventory.potions[state.account.potion],
+      label: texts.ui.resources.potions,
+      value: Object.values(state.inventory.potions).reduce((sum, count) => sum + count, 0),
     },
     {
       key: 'protections',
@@ -133,6 +132,7 @@ function blend(from: Earnings, to: Earnings, progress: number): Earnings {
   return {
     victories: mix(from.victories, to.victories),
     bossVictories: mix(from.bossVictories, to.bossVictories),
+    bossDefeats: mix(from.bossDefeats, to.bossDefeats),
     bits: mix(from.bits, to.bits),
     protections: mix(from.protections, to.protections),
     dna: mixAll(from.dna, to.dna),
@@ -205,6 +205,16 @@ export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () 
         {earningsParts(session.total).map((part) => (
           <span key={part.key}>{part.text}</span>
         ))}
+        {session.total.bossDefeats > 0 ? (
+          <span className="error">
+            {fill(
+              session.total.bossDefeats === 1
+                ? texts.ui.log.bossDefeatsTotal
+                : texts.ui.log.bossDefeatsTotalPlural,
+              { count: formatNumber(session.total.bossDefeats) },
+            )}
+          </span>
+        ) : null}
         <span className="log-scope">{texts.ui.log.session}</span>
       </p>
       {session.entries.length ? (
@@ -216,6 +226,16 @@ export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () 
               </span>
               <span className="log-earned">
                 {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
+                {entry.bossDefeats > 0 ? (
+                  <span className="error">
+                    {entry.bossDefeats === 1
+                      ? texts.ui.log.bossDefeat
+                      : fill(texts.ui.log.bossDefeats, {
+                          count: formatNumber(entry.bossDefeats),
+                        })}
+                    .{' '}
+                  </span>
+                ) : null}
                 {entry.hatched.map((species) => (
                   <span key={species} className="lit">
                     {fill(texts.ui.log.hatched, { species: texts.species[species] ?? species })}.{' '}
@@ -311,8 +331,8 @@ const healText = (kind: PotionKind) => {
 }
 
 /**
- * The automatic potion (ECO9): which one the whole team drinks, the HP it drinks up to, whether it
- * runs, and the shop for the chosen one.
+ * The automatic potion: whether it runs and the HP it drinks up to, in steps of ten (ECO9). The
+ * team drinks the largest potion it holds (ECO10), so each kind only shows its stock and its shop.
  */
 export function PotionsControl(props: { state: GameState; act: Act; api: Api }) {
   const { state, act, api } = props
@@ -322,8 +342,6 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
   const save = () => {
     if (threshold !== state.account.potionThreshold) void act(() => api.setPotions({ threshold }))
   }
-  const kind = state.account.potion
-  const { price } = POTIONS[kind]
   return (
     <section className="potions" aria-label={texts.ui.potions.title}>
       <label className="potion-auto">
@@ -334,24 +352,6 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
         />
         <span>{texts.ui.potions.auto}</span>
       </label>
-      <fieldset className="potion-kinds">
-        <legend className="subhead">{texts.ui.potions.pick}</legend>
-        {POTION_KINDS.map((each) => (
-          <label key={each} className={`potion-kind ${each === kind ? 'potion-kind-on' : ''}`}>
-            <input
-              type="radio"
-              name="potion-kind"
-              checked={each === kind}
-              onChange={() => act(() => api.setPotions({ potion: each }))}
-            />
-            <span className="potion-kind-name">{texts.ui.potions.names[each]}</span>
-            <span className="muted small numeric">
-              {healText(each)} ·{' '}
-              {fill(texts.ui.potions.stock, { count: formatNumber(state.inventory.potions[each]) })}
-            </span>
-          </label>
-        ))}
-      </fieldset>
       <label className="potion-threshold" htmlFor={sliderId}>
         <ArtIcon name="potion" size={28} />
         <span>{fill(texts.ui.potions.threshold, { value: threshold })}</span>
@@ -361,33 +361,60 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
         type="range"
         min={0}
         max={100}
-        step={5}
+        step={10}
         value={threshold}
         disabled={!state.account.autoPotion}
         onChange={(event) => setThreshold(Number(event.target.value))}
         onPointerUp={save}
         onKeyUp={save}
       />
-      <div className="potion-buy">
-        {(
-          [
-            [1, texts.ui.potions.buyOne],
-            [10, texts.ui.potions.buy],
-          ] as const
-        ).map(([quantity, label]) => (
-          <button
-            key={quantity}
-            className="button button-small"
-            type="button"
-            disabled={state.account.bits < price * quantity}
-            onClick={() => act(() => api.buyPotions(kind, quantity))}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="muted small">{fill(texts.ui.potions.price, { price })}</span>
-      </div>
+      <p className="muted small">{texts.ui.potions.order}</p>
+      <ul className="potion-kinds">
+        {POTION_KINDS.map((kind) => {
+          const { price } = POTIONS[kind]
+          const name = texts.ui.potions.names[kind]
+          return (
+            <li key={kind} className="potion-kind">
+              <span className="potion-kind-name">{name}</span>
+              <span className="muted small numeric">
+                {healText(kind)} ·{' '}
+                {fill(texts.ui.potions.stock, {
+                  count: formatNumber(state.inventory.potions[kind]),
+                })}{' '}
+                · {fill(texts.ui.potions.price, { price })}
+              </span>
+              <span className="potion-buy">
+                {[1, 10].map((quantity) => (
+                  <button
+                    key={quantity}
+                    className="button button-small"
+                    type="button"
+                    aria-label={fill(texts.ui.potions.buyKind, { count: quantity, potion: name })}
+                    disabled={state.account.bits < price * quantity}
+                    onClick={() => act(() => api.buyPotions(kind, quantity))}
+                  >
+                    +{quantity}
+                  </button>
+                ))}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     </section>
+  )
+}
+
+/** How much online farm the map's boss still needs (HUNT5); opens the boss screen (INV17). */
+export function BossClock(props: { clockMs: number; onOpen: () => void }) {
+  const left = BOSS_CYCLE_MS - props.clockMs
+  return (
+    <button className="chip boss-clock numeric" type="button" onClick={props.onOpen}>
+      <ArtIcon name="boss" size={20} />
+      {left > 0
+        ? fill(texts.ui.bossScreen.clock, { time: formatDuration(left) })
+        : texts.ui.bossScreen.clockReady}
+    </button>
   )
 }
 
@@ -424,16 +451,10 @@ export function NextCallout(props: { action: NextAction; onOpen: Open }) {
 }
 
 /**
- * A Digimon on its light rectangle, framed by its affinity: level, name, portrait, HP, XP and
- * attributes. The fan wraps it in a button; the sheet shows it as is.
+ * A Digimon in the painted frame of its affinity: level, portrait, HP and XP in the window, name
+ * and attributes on the panel below. The fan wraps it in a button; the sheet shows it as is.
  */
-export function DigimonFace({
-  digimon,
-  artHeight = 92,
-}: {
-  digimon: DigimonView
-  artHeight?: number
-}) {
+export function DigimonFace({ digimon }: { digimon: DigimonView }) {
   const species = world.species[digimon.species]
   const stats = species
     ? naturalStats({ ...species, level: digimon.level, size: digimon.size })
@@ -443,52 +464,58 @@ export function DigimonFace({
   const toNext = experienceToNext(digimon.level)
   return (
     <>
-      <span className="member-head">
+      <span className="member-window">
         <span className="member-level numeric">
           {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
         </span>
-        <span className="member-name">{name}</span>
-        <span className="member-affinity">
-          {species ? texts.ui.collection.affinity[species.affinity] : ''}
+        <span className="member-art">
+          <Portrait species={digimon.species} height={104} animate={!fallen} />
         </span>
-      </span>
-      <span className="member-art">
-        <span className="member-size numeric">{formatSize(digimon.size)}</span>
-        <Portrait species={digimon.species} height={artHeight} animate={!fallen} />
-      </span>
-      <span className="member-meter">
-        <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
-        <Bar
-          value={digimon.hp}
-          max={digimon.maxHp}
-          label={fill(texts.ui.team.hp, { species: name })}
-        />
-        <span className="numeric">
-          {fallen
-            ? texts.ui.team.fallen
-            : `${formatNumber(digimon.hp)}/${formatNumber(digimon.maxHp)}`}
-        </span>
-      </span>
-      <span className="member-meter">
-        <span className="member-meter-label">{texts.ui.tamer.xp}</span>
-        <Bar
-          value={digimon.xp}
-          max={toNext}
-          tone="xp"
-          label={fill(texts.ui.team.xp, { species: name })}
-        />
-        <span className="numeric">{Math.floor((digimon.xp / toNext) * 100)}%</span>
-      </span>
-      {stats ? (
-        <span className="member-stats">
-          {(['atk', 'ski', 'def'] as const).map((stat) => (
-            <span key={stat}>
-              {texts.ui.collection.statNames[stat]}
-              <span className="numeric">{formatNumber(stats[stat])}</span>
+        <span className="member-meters">
+          <span className="member-meter">
+            <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
+            <Bar
+              value={digimon.hp}
+              max={digimon.maxHp}
+              label={fill(texts.ui.team.hp, { species: name })}
+            />
+            <span className="numeric">
+              {fallen
+                ? texts.ui.team.fallen
+                : `${formatNumber(digimon.hp)}/${formatNumber(digimon.maxHp)}`}
             </span>
-          ))}
+          </span>
+          <span className="member-meter">
+            <span className="member-meter-label">{texts.ui.tamer.xp}</span>
+            <Bar
+              value={digimon.xp}
+              max={toNext}
+              tone="xp"
+              label={fill(texts.ui.team.xp, { species: name })}
+            />
+            <span className="numeric">{Math.floor((digimon.xp / toNext) * 100)}%</span>
+          </span>
         </span>
-      ) : null}
+      </span>
+      <img
+        className="member-frame"
+        src={`/frames/${species?.affinity ?? 'free'}.webp`}
+        alt=""
+        draggable={false}
+      />
+      <span className="member-panel">
+        <span className="member-name">{name}</span>
+        {stats ? (
+          <span className="member-stats">
+            {(['atk', 'ski', 'def'] as const).map((stat) => (
+              <span key={stat}>
+                {texts.ui.collection.statNames[stat]}
+                <span className="numeric">{formatNumber(stats[stat])}</span>
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </span>
     </>
   )
 }

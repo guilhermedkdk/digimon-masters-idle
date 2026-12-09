@@ -1,23 +1,67 @@
-import { type Animation, type Direction, type SpriteStrip, sprites } from '@dmi/content'
-import { Application, Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
-import { useEffect, useRef, useState } from 'react'
+import {
+  type Animation,
+  type AttackLook,
+  type Direction,
+  type EffectStrip,
+  type SpriteStrip,
+  sprites,
+  texts,
+  world,
+} from '@dmi/content'
+import { type Affinity, affinity } from '@dmi/game'
+import {
+  Application,
+  Assets,
+  Container,
+  Graphics,
+  Rectangle,
+  Sprite,
+  Text,
+  type TextStyleOptions,
+  Texture,
+} from 'pixi.js'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { type BattleScene, type BattleView, refKey } from './scene'
 import { createSpriteCache } from './sprites'
-import { frameAt, type Mark } from './staging'
+import { type Float, frameAt, type Mark, type Pose, type Pulse, type Strike } from './staging'
 
 const MAX_FPS = 30
 const FLOATS = 12
-
-// Felt tint per map, from its biome.
-const FLOOR: Record<string, number> = {
-  forest: 0x3fbf6a,
-  wind: 0x4aa8e8,
-  earth: 0xd99a4a,
-  cave: 0x9a7ae0,
-}
-const FLOOR_DEFAULT = 0x6fa0c8
+const TAGS = 6
+const EFFECTS = 16
+const GLOWS = 16
+// Art pixels the stage's height spans: a rookie of ~80 px stands a little under a quarter of it.
+const STAGE_IN_ART_PX = 357
+// The widest idle art drawn at full size (Seadramon); longer serpents shrink to it so three allies
+// still fit the field.
+const MAX_ART_WIDE = 220
+const FLASH_MS = 160
+// A projectile flies this long before it lands (staging shows strikes 360 ms ahead).
+const FLIGHT_MS = 320
+const SPARK_MS = 220
+// After the fall plays, the deletion burst takes the body away.
+const DELETE_DELAY_MS = 150
+const DELETE_MS = 700
+// The cast shadow: how dark, how flat on the ground and how far it leans from the light.
+const SHADOW_ALPHA = 0.5
+const SHADOW_FLAT = 0.62
+const SHADOW_SKEW = -1.15
+// The soft dark patch right under the feet that sets every Digimon on the ground.
+const CONTACT_ALPHA = 0.55
+// Below the stage head, so no number or name runs into the map's title.
+const HEAD_PX = 124
+const LABEL_MIN_PX = 64
 // The table's dark well, under every bar the canvas draws.
 const TRACK = 0x141c26
+const FONT = 'Saira Condensed'
+const NAME_STYLE: TextStyleOptions = {
+  fontFamily: FONT,
+  fontSize: 14,
+  fontWeight: '700',
+  fill: 0xffffff,
+  stroke: { color: 0x0b1118, width: 3 },
+  letterSpacing: 0.3,
+}
 
 const cache = createSpriteCache<Texture>({
   load: (url) => Assets.load<Texture>(url),
@@ -35,36 +79,62 @@ interface LoadedStrip {
   frames: Texture[]
 }
 
+interface LoadedEffect {
+  file: string
+  frames: Texture[]
+  height: number
+}
+
 interface Actor {
   key: string
   side: 'ally' | 'enemy'
   slot: number
   size: number
+  species: string
+  affinity: Affinity
   strips: Partial<Record<Animation, LoadedStrip>>
   root: Container
-  shadow: Graphics
+  contact: Sprite
+  shadow: Sprite
   body: Sprite
+  // An additive copy of the body: the white flash of a hit.
+  flash: Sprite
+  label: Container
   hp: Graphics
 }
 
 // Battle positions as fractions of the stage, slot 1 in front. Allies stand lower right, their
-// backs to the camera; enemies upper left, facing it.
+// backs to the camera; enemies upper left, facing it, low enough that the back row's name clears
+// the stage head.
+// Width over height of the field the spots are laid on: the stage of a closed table.
+const FIELD_ASPECT = 1.9
 const SPOTS: Record<'ally' | 'enemy', [number, number][]> = {
   ally: [
-    [0.6, 0.82],
-    [0.76, 0.7],
-    [0.82, 0.93],
+    [0.6, 0.84],
+    [0.77, 0.73],
+    [0.83, 0.95],
   ],
   enemy: [
-    [0.36, 0.55],
-    [0.2, 0.46],
-    [0.18, 0.66],
+    [0.36, 0.6],
+    [0.2, 0.53],
+    [0.17, 0.74],
   ],
 }
 
-// Numbers stay white; the outline tells damage, heal and shield apart.
-const FLOAT_STROKE = { damage: 0xd7262e, heal: 0x2e9e4f, shield: 0x1e6fd9 } as const
-const FLOAT_FONT = 'Saira Condensed'
+// Numbers stay white; the outline tells damage, heal and shield apart. An effective blow is
+// gold, a resisted one dimmer.
+type FloatLook = 'damage' | 'effective' | 'resisted' | 'heal' | 'shield'
+const FLOAT_STYLE: Record<FloatLook, { fill: number; stroke: number; size: number }> = {
+  damage: { fill: 0xffffff, stroke: 0xd7262e, size: 1 },
+  effective: { fill: 0xffd23f, stroke: 0xb3261e, size: 1.3 },
+  resisted: { fill: 0xd5dde6, stroke: 0x4b5a6b, size: 0.82 },
+  heal: { fill: 0xffffff, stroke: 0x2e9e4f, size: 1 },
+  shield: { fill: 0xffffff, stroke: 0x1e6fd9, size: 1 },
+}
+const TAG_STYLE = {
+  effective: { fill: 0xffd23f, stroke: 0x6b1410 },
+  resisted: { fill: 0xb8c4d0, stroke: 0x1d2630 },
+} as const
 
 const MARK_COLOR: Record<Mark, number> = {
   buff: 0x4fd98a,
@@ -73,6 +143,18 @@ const MARK_COLOR: Record<Mark, number> = {
   control: 0xf2c230,
   dot: 0x9a6ad6,
   conversion: 0xf0883e,
+  immunity: 0x8fe8ff,
+  bleed: 0xc0182a,
+  taunt: 0xff7ad9,
+}
+const PULSE_COLOR: Record<Pulse['kind'], number> = {
+  heal: 0x5dff8f,
+  shield: 0x5aa8ff,
+  buff: 0x8dffb4,
+  debuff: 0xff6b7a,
+  control: 0xffd84a,
+  dot: 0xb57dff,
+  conversion: 0xff9a3d,
 }
 
 // A 6px glyph per running effect, so each reads by shape as well as by color.
@@ -82,20 +164,11 @@ function drawMark(graphics: Graphics, mark: Mark, x: number, y: number) {
   else if (mark === 'debuff') graphics.poly([x, y, x + 6, y, x + 3, y + 6])
   else if (mark === 'shield') graphics.poly([x + 3, y, x + 6, y + 3, x + 3, y + 6, x, y + 3])
   else if (mark === 'dot') graphics.circle(x + 3, y + 3, 3)
+  else if (mark === 'bleed') graphics.poly([x + 3, y, x + 6, y + 4, x + 3, y + 6, x, y + 4])
+  else if (mark === 'immunity') graphics.rect(x + 2, y, 2, 6).rect(x, y + 2, 6, 2)
+  else if (mark === 'taunt') graphics.rect(x + 2, y, 2, 4).rect(x + 2, y + 5, 2, 1)
   else graphics.rect(x, y, 6, 6)
   graphics.fill({ color })
-}
-
-// The field printed on the felt: a tinted patch in the map's colour inside a faint white ring.
-function drawFloor(floor: Graphics, width: number, height: number, tint: number) {
-  floor.clear()
-  const cx = width * 0.5
-  const cy = height * 0.66
-  floor.ellipse(cx, cy, width * 0.46, height * 0.34).fill({ color: tint, alpha: 0.1 })
-  floor.ellipse(cx, cy, width * 0.36, height * 0.25).fill({ color: tint, alpha: 0.22 })
-  floor
-    .ellipse(cx, cy, width * 0.47, height * 0.35)
-    .stroke({ width: 2, color: 0xffffff, alpha: 0.16 })
 }
 
 // The energy bar's rhythm: 7px of fill, then a 1px gap.
@@ -104,16 +177,43 @@ function segment(graphics: Graphics, x: number, y: number, width: number, height
   graphics.fill({ color: TRACK })
 }
 
+// A soft white disc, tinted and scaled for sparks, auras and pulses.
+function glowTexture(): Texture {
+  const size = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')
+  if (context) {
+    const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32)
+    gradient.addColorStop(0, 'rgba(255,255,255,1)')
+    gradient.addColorStop(0.35, 'rgba(255,255,255,0.55)')
+    gradient.addColorStop(1, 'rgba(255,255,255,0)')
+    context.fillStyle = gradient
+    context.fillRect(0, 0, size, size)
+  }
+  return Texture.from(canvas)
+}
+
 async function loadStrip(strip: SpriteStrip): Promise<LoadedStrip> {
   const base = await cache.acquire({ url: strip.file, bytes: strip.bytes })
-  const frames = Array.from(
-    { length: strip.frames },
-    (_, index) =>
-      new Texture({
+  const orig = new Rectangle(0, 0, strip.frameWidth, strip.frameHeight)
+  const frames = Array.from({ length: strip.frames }, (_, index) => {
+    const trim = strip.trim?.[index]
+    // A trimmed frame keeps its place inside the full frame, so the anchor still finds the feet.
+    if (trim) {
+      return new Texture({
         source: base.source,
-        frame: new Rectangle(index * strip.frameWidth, 0, strip.frameWidth, strip.frameHeight),
-      }),
-  )
+        frame: new Rectangle(trim.x, 0, trim.width, trim.height),
+        orig,
+        trim: new Rectangle(trim.left, trim.top, trim.width, trim.height),
+      })
+    }
+    return new Texture({
+      source: base.source,
+      frame: new Rectangle(index * strip.frameWidth, 0, strip.frameWidth, strip.frameHeight),
+    })
+  })
   return { strip, frames }
 }
 
@@ -122,10 +222,35 @@ function freeStrip(loaded: LoadedStrip) {
   cache.release(loaded.strip.file)
 }
 
+async function loadEffect(effect: EffectStrip): Promise<LoadedEffect> {
+  const base = await cache.acquire({ url: effect.file, bytes: effect.bytes })
+  const frames = Array.from(
+    { length: effect.frames },
+    (_, index) =>
+      new Texture({
+        source: base.source,
+        frame: new Rectangle(index * effect.frameWidth, 0, effect.frameWidth, effect.frameHeight),
+      }),
+  )
+  return { file: effect.file, frames, height: effect.frameHeight }
+}
+
+function freeEffect(loaded: LoadedEffect) {
+  for (const frame of loaded.frames) frame.destroy(false)
+  cache.release(loaded.file)
+}
+
+function freeActor(actor: Actor) {
+  for (const loaded of Object.values(actor.strips)) freeStrip(loaded)
+}
+
 interface Layers {
-  floor: Graphics
   actors: Container
+  effects: Sprite[]
+  glows: Sprite[]
+  overlay: Container
   floats: Text[]
+  tags: Text[]
   energy: Graphics
 }
 
@@ -133,8 +258,99 @@ interface FrameRefs {
   layers: Layers | null
   scene: BattleScene | null
   actors: Actor[]
+  effects: Map<string, LoadedEffect>
   ended: { current: string | null }
   callbacks: { serverNow: () => number; onEnd: (key: string) => void }
+}
+
+// Hands out pooled display objects for one frame; the rest stay hidden.
+function pool<T extends { visible: boolean }>(items: T[]) {
+  for (const item of items) item.visible = false
+  let next = 0
+  return () => {
+    const item = items[next]
+    next += 1
+    if (item) item.visible = true
+    return item
+  }
+}
+
+function floatLook(float: Float, attackerOf: (key: string) => Actor | undefined, target: Actor) {
+  if (float.kind !== 'damage') return float.kind
+  if (!float.hit || float.hit.cause === 'dot') return 'damage'
+  const attacker = attackerOf(refKey(float.hit.source))
+  if (!attacker) return 'damage'
+  const factor = affinity({ attacker: attacker.affinity, target: target.affinity })
+  return factor > 1 ? 'effective' : factor < 1 ? 'resisted' : 'damage'
+}
+
+interface Shown {
+  strip: SpriteStrip
+  texture: Texture
+}
+
+// The frame of `pose` at `atMs`. Idle loops on the battle clock; an action plays whole inside
+// its window, sped up or slowed to fit; the fall plays at its own pace.
+function frameOf(
+  actor: Actor,
+  pose: Pose,
+  startedAt: number,
+  endsAt: number | null,
+  atMs: number,
+): Shown | null {
+  const own = actor.strips[pose]
+  const loaded = own ?? actor.strips.idle
+  if (!loaded) return null
+  const { strip } = loaded
+  const elapsed = atMs - startedAt
+  // Idle restarts its loop when an action ends, so the strike gives way to the first idle frame
+  // instead of a random point of the cycle.
+  const step = !own
+    ? Math.floor((atMs / 1000) * strip.fps) % strip.frames
+    : pose === 'idle'
+      ? Math.floor((elapsed / 1000) * strip.fps) % strip.frames
+      : endsAt !== null && endsAt > startedAt
+        ? Math.floor((elapsed / (endsAt - startedAt)) * strip.frames)
+        : Math.floor((elapsed / 1000) * strip.fps)
+  const index = Math.max(0, Math.min(strip.frames - 1, step))
+  const texture = loaded.frames[index]
+  return texture ? { strip, texture } : null
+}
+
+function show(sprite: Sprite, shown: Shown, artScale: number) {
+  const { strip, texture } = shown
+  sprite.texture = texture
+  sprite.anchor.set(strip.anchor.x / strip.frameWidth, strip.anchor.y / strip.frameHeight)
+  sprite.scale.set(artScale / strip.scale)
+}
+
+// The shadow is the frame itself, flattened onto the ground and leaning away from the light, so
+// it jumps, strikes and falls with the Digimon. When the drawing leaves the ground the shadow
+// stays on it, thinner, and the dark patch under the feet shrinks.
+function ground(actor: Actor, shown: Shown, artScale: number, idleTall: number, presence: number) {
+  const { strip, texture } = shown
+  const scale = artScale / strip.scale
+  const trim = texture.trim
+  const left = trim ? trim.x : 0
+  const drawn = trim ? trim.width : strip.frameWidth
+  const bottom = trim ? trim.y + trim.height : strip.frameHeight
+  const lift = Math.max(0, strip.anchor.y - bottom)
+  const high = Math.min(1, (lift * scale) / Math.max(1, idleTall * 0.9))
+
+  const { shadow, contact } = actor
+  shadow.texture = texture
+  shadow.anchor.copyFrom(actor.body.anchor)
+  shadow.scale.set(scale, scale * SHADOW_FLAT)
+  shadow.skew.x = SHADOW_SKEW
+  const squash = scale * SHADOW_FLAT * lift
+  shadow.position.set(Math.sin(SHADOW_SKEW) * squash, Math.cos(SHADOW_SKEW) * squash)
+  shadow.alpha = SHADOW_ALPHA * (1 - high * 0.6) * presence
+
+  const centre = (left + drawn / 2 - strip.anchor.x) * scale
+  const wide = drawn * scale * 0.7 * (1 - high * 0.4)
+  contact.position.set(centre, 0)
+  contact.scale.set(wide / 64, (wide * 0.3) / 64)
+  contact.alpha = CONTACT_ALPHA * (1 - high * 0.7) * presence
 }
 
 function drawFrame(app: Application, refs: FrameRefs) {
@@ -142,8 +358,10 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const current = refs.scene
   if (!ready) return
   const { width, height } = app.screen
-  drawFloor(ready.floor, width, height, FLOOR[current?.map ?? ''] ?? FLOOR_DEFAULT)
-  for (const text of ready.floats) text.visible = false
+  const nextFloat = pool(ready.floats)
+  const nextTag = pool(ready.tags)
+  const nextEffect = pool(ready.effects)
+  const nextGlow = pool(ready.glows)
   if (!current) {
     ready.energy.clear()
     return
@@ -156,65 +374,269 @@ function drawFrame(app: Application, refs: FrameRefs) {
     refs.callbacks.onEnd(current.key)
   }
 
-  const unit = height / 250
+  // A short stage (a panel open below) draws its fighters up to a fifth larger: the field's spare
+  // rows above the back line absorb it.
+  const boost = 1 + 0.2 * Math.min(1, Math.max(0, (320 - height) / 120))
+  const unit = (height / STAGE_IN_ART_PX) * boost
+  // The fighters stand on a field no wider than the stage's usual shape, centred: on the short
+  // stage above an open panel they shrink with the height and must close ranks too.
+  const field = Math.min(width, height * FIELD_ASPECT)
+  const fieldLeft = (width - field) / 2
+  // Names and bars shrink a little on a narrow field, so neighbours do not overlap.
+  const labelScale = Math.min(1, Math.max(0.78, field / 560))
+  const byKey = new Map(refs.actors.map((actor) => [actor.key, actor]))
+  const spotOf = (side: 'ally' | 'enemy', slot: number) => {
+    const spot = SPOTS[side][slot - 1] ?? [0.5, 0.5]
+    return { x: fieldLeft + spot[0] * field, y: spot[1] * height }
+  }
+  // Where each fighter's chest is this frame, for effects to land on.
+  const chest = new Map<string, { x: number; y: number; tall: number; wide: number }>()
+
   for (const actor of refs.actors) {
     const staged = frame.fighters.find(({ ref }) => refKey(ref) === actor.key)
-    const spot = SPOTS[actor.side][actor.slot - 1] ?? [0.5, 0.5]
-    const x = spot[0] * width
-    const y = spot[1] * height
-    actor.root.position.set(x, y)
+    const spot = spotOf(actor.side, actor.slot)
+    const { y } = spot
     actor.root.zIndex = Math.round(y)
-    if (!staged) continue
-
-    const loaded = actor.strips[staged.pose] ?? actor.strips.idle
-    if (loaded) {
-      const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
-      const step = Math.floor((elapsed / 1000) * loaded.strip.fps)
-      const index =
-        staged.pose === 'idle'
-          ? step % loaded.strip.frames
-          : Math.min(step, loaded.strip.frames - 1)
-      actor.body.texture = loaded.frames[index] ?? actor.body.texture
-      actor.body.anchor.set(
-        loaded.strip.anchor.x / loaded.strip.frameWidth,
-        loaded.strip.anchor.y / loaded.strip.frameHeight,
-      )
+    if (!staged) {
+      actor.root.visible = false
+      actor.label.visible = false
+      actor.hp.visible = false
+      continue
     }
-    const scale = unit * (actor.size / 100)
-    actor.body.scale.set(scale)
-    actor.body.alpha = staged.pose === 'fall' && battleTime - staged.poseStartedAt > 1400 ? 0.35 : 1
+    const idle = actor.strips.idle?.strip
+    const artWide = idle ? idle.frameWidth / idle.scale : 70
+    const artScale = unit * (actor.size / 100) * Math.min(1, MAX_ART_WIDE / artWide)
+    // A wide body near the edge slides in so none of it leaves the stage.
+    const half = (artWide * artScale) / 2
+    const x = half * 2 < width ? Math.min(Math.max(spot.x, half), width - half) : width / 2
+    actor.root.position.set(x, y)
+    const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
+    const shown = frameOf(actor, staged.pose, staged.poseStartedAt, staged.poseEndsAt, battleTime)
+    if (shown) {
+      show(actor.body, shown, artScale)
+      show(actor.flash, shown, artScale)
+    }
 
-    actor.shadow.clear()
-    actor.shadow.ellipse(0, 0, 26 * scale, 8 * scale).fill({ color: 0x000000, alpha: 0.35 })
+    // The fall plays, then the Digimon is deleted in a burst of data.
+    const fallMs =
+      shown && staged.pose === 'fall' ? (shown.strip.frames / shown.strip.fps) * 1000 : 0
+    const deleting = staged.pose === 'fall' ? elapsed - fallMs - DELETE_DELAY_MS : -1
+    const presence = deleting > 0 ? Math.max(0, 1 - deleting / (DELETE_MS * 0.7)) : 1
+    actor.body.alpha = presence
+    actor.flash.alpha =
+      staged.hurtAge !== null && staged.hurtAge < FLASH_MS
+        ? 0.75 * (1 - staged.hurtAge / FLASH_MS) * presence
+        : 0
 
-    // A back-row enemy on the short stage of an open screen would lift its bar off the canvas.
-    const top = Math.max(-(loaded ? loaded.strip.anchor.y : 60) * scale - 10, 4 - y)
-    const barWidth = 56
+    const idleTall = (idle ? idle.anchor.y / idle.scale : 70) * artScale
+    const idleWide = artWide * artScale
+    if (shown) ground(actor, shown, artScale, idleTall, presence)
+
+    if (deleting >= 0 && deleting < DELETE_MS) {
+      const effect = refs.effects.get('defeat')
+      const sprite = effect ? nextEffect() : undefined
+      if (effect && sprite) {
+        sprite.texture =
+          effect.frames[
+            Math.min(
+              effect.frames.length - 1,
+              Math.floor((deleting / DELETE_MS) * effect.frames.length),
+            )
+          ] ?? sprite.texture
+        // The fall carries the body away from its spot; the burst follows the drawing.
+        const bounds = actor.body.getBounds()
+        sprite.anchor.set(0.5)
+        sprite.position.set(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+        sprite.scale.set(Math.max(idleTall * 1.3, 90) / effect.height)
+        sprite.rotation = 0
+        sprite.alpha = 1
+        sprite.blendMode = 'normal'
+      }
+    }
+
+    // Name and bar float above the idle height, so they hold still through the actions.
+    const top = Math.max(-idleTall - 12, LABEL_MIN_PX - y)
+    chest.set(actor.key, { x, y: y - idleTall * 0.5, tall: idleTall, wide: idleWide })
+    const barWidth = 64
     const ratio = staged.maxHp > 0 ? staged.hp / staged.maxHp : 0
+    const trail = staged.maxHp > 0 ? staged.trailHp / staged.maxHp : 0
+    actor.hp.visible = presence > 0
+    actor.label.visible = presence > 0
+    actor.hp.alpha = presence
+    actor.label.alpha = presence
+    actor.hp.position.set(x, y + top)
+    actor.hp.scale.set(labelScale)
+    actor.label.scale.set(labelScale)
+    actor.label.position.set(x, y + top - 3 * labelScale)
     actor.hp.clear()
-    actor.hp.roundRect(-barWidth / 2 - 1, top - 1, barWidth + 2, 8, 4).fill({ color: TRACK })
-    if (ratio > 0)
+    actor.hp.roundRect(-barWidth / 2 - 1, -1, barWidth + 2, 9, 4).fill({ color: TRACK })
+    if (trail > ratio) {
       actor.hp
-        .roundRect(-barWidth / 2, top, Math.max(6, barWidth * ratio), 6, 3)
+        .roundRect(-barWidth / 2, 0, Math.max(6, barWidth * trail), 7, 3)
+        .fill({ color: 0xfff1c9, alpha: 0.85 })
+    }
+    if (ratio > 0) {
+      actor.hp
+        .roundRect(-barWidth / 2, 0, Math.max(6, barWidth * ratio), 7, 3)
         .fill({ color: ratio < 0.3 ? 0xff5f6d : actor.side === 'ally' ? 0x4fd98a : 0xf2c230 })
+      actor.hp.rect(-barWidth / 2 + 2, 1, Math.max(2, barWidth * ratio - 4), 2).fill({
+        color: 0xffffff,
+        alpha: 0.25,
+      })
+    }
     staged.marks.forEach((mark, index) => {
-      drawMark(actor.hp, mark, -barWidth / 2 + index * 9, top + 8)
+      drawMark(actor.hp, mark, -barWidth / 2 + index * 9, 10)
     })
 
+    // A skill gathers light around its user.
+    if (staged.pose === 'skill') {
+      const glow = nextGlow()
+      if (glow) {
+        const pulse = 0.85 + 0.15 * Math.sin(elapsed / 90)
+        glow.tint = 0xffe08a
+        glow.blendMode = 'add'
+        glow.position.set(x, y - idleTall * 0.4)
+        glow.scale.set(((idleTall * 1.6) / 64) * pulse)
+        glow.alpha = 0.55 * Math.min(1, elapsed / 200)
+      }
+    }
+  }
+
+  const attackLook = (strike: Strike): AttackLook | undefined => {
+    const attacker = byKey.get(refKey(strike.source))
+    if (!attacker) return undefined
+    const looks = sprites.attacks[attacker.species]
+    return strike.cause === 'skill' ? looks?.skill : looks?.basic
+  }
+
+  for (const strike of frame.strikes) {
+    const target = chest.get(refKey(strike.target))
+    const source = chest.get(refKey(strike.source))
+    if (!target) continue
+    if (strike.cause === 'dot') {
+      if (strike.age < 0 || strike.age > SPARK_MS * 2) continue
+      const glow = nextGlow()
+      if (!glow) continue
+      glow.tint = PULSE_COLOR.dot
+      glow.blendMode = 'add'
+      glow.position.set(target.x, target.y)
+      glow.scale.set((target.tall / 64) * (0.8 + strike.age / 400))
+      glow.alpha = 0.7 * (1 - strike.age / (SPARK_MS * 2))
+      continue
+    }
+    const look = attackLook(strike)
+    const effect = look ? refs.effects.get(look.effect) : undefined
+    // Effects are sized against the stage, not the target, so a blow reads the same on anyone.
+    const size = unit * 78 * (look?.scale ?? 1) * (strike.cause === 'skill' ? 1.15 : 1)
+    if (effect && look) {
+      const flying = look.mode === 'projectile' && source && strike.age < 0
+      if (flying && strike.age >= -FLIGHT_MS) {
+        const progress = 1 + strike.age / FLIGHT_MS
+        const sprite = nextEffect()
+        if (sprite) {
+          const index = Math.floor(((strike.age + FLIGHT_MS) / 60) % effect.frames.length)
+          sprite.texture = effect.frames[index] ?? sprite.texture
+          sprite.anchor.set(0.5)
+          sprite.position.set(
+            source.x + (target.x - source.x) * progress,
+            source.y + (target.y - source.y) * progress,
+          )
+          sprite.rotation = 0
+          sprite.scale.set((size * 0.7) / effect.height)
+          sprite.alpha = 1
+          sprite.blendMode = 'normal'
+        }
+      } else if (strike.age >= 0 && strike.age < look.durationMs) {
+        const sprite = nextEffect()
+        if (sprite) {
+          const index = Math.min(
+            effect.frames.length - 1,
+            Math.floor((strike.age / look.durationMs) * effect.frames.length),
+          )
+          sprite.texture = effect.frames[index] ?? sprite.texture
+          sprite.anchor.set(0.5)
+          sprite.position.set(target.x, target.y)
+          sprite.rotation = 0
+          sprite.scale.set(size / effect.height)
+          sprite.alpha = 1
+          sprite.blendMode = 'normal'
+        }
+      }
+    }
+    // Every blow that lands flares white for an instant.
+    if (strike.age >= 0 && strike.age < SPARK_MS) {
+      const glow = nextGlow()
+      if (glow) {
+        const t = strike.age / SPARK_MS
+        glow.tint = strike.cause === 'skill' ? 0xffe9a8 : 0xffffff
+        glow.blendMode = 'add'
+        glow.position.set(target.x, target.y)
+        glow.scale.set((size / 64) * (0.6 + t * 0.8))
+        glow.alpha = 0.9 * (1 - t)
+      }
+    }
+  }
+
+  for (const pulse of frame.pulses) {
+    const target = chest.get(refKey(pulse.target))
+    const glow = target ? nextGlow() : undefined
+    if (!target || !glow) continue
+    const t = pulse.age / 900
+    glow.tint = PULSE_COLOR[pulse.kind]
+    glow.blendMode = 'add'
+    // Healing rises, everything else swells in place.
+    const rise = pulse.kind === 'heal' || pulse.kind === 'buff' ? t * target.tall * 0.5 : 0
+    glow.position.set(target.x, target.y - rise)
+    glow.scale.set((target.tall / 64) * (1 + t * 0.9))
+    glow.alpha = 0.65 * Math.sin(Math.PI * Math.min(1, t))
+  }
+
+  for (const actor of refs.actors) {
+    const anchor = chest.get(actor.key)
+    if (!anchor) continue
+    // Numbers rise beside the body at chest height, towards the open side of the field, so they
+    // never land on a name.
+    const side = actor.side === 'enemy' ? 1 : -1
+    const top = Math.max(anchor.y, HEAD_PX)
+    // Newest first: each older number is pushed above the one after it, so hits close together
+    // stack instead of overlapping.
+    let ceiling = Number.POSITIVE_INFINITY
     frame.floats
       .filter(({ target }) => refKey(target) === actor.key)
-      .forEach((float, index) => {
-        const text = ready.floats.find((each) => !each.visible)
+      .sort((a, b) => a.age - b.age)
+      .forEach((float) => {
+        const text = nextFloat()
         if (!text) return
-        text.visible = true
+        const look = floatLook(float, (key) => byKey.get(key), actor)
+        const tagged = look === 'effective' || look === 'resisted'
         text.text = `${float.kind === 'damage' ? '-' : '+'}${float.amount}`
-        // A new stroke rasterizes the text again, so it only changes with the kind.
-        if (text.label !== float.kind) {
-          text.label = float.kind
-          text.style.stroke = { color: FLOAT_STROKE[float.kind], width: 5 }
+        // A new style rasterizes the text again, so it only changes with the look.
+        if (text.label !== look) {
+          text.label = look
+          text.style.fill = FLOAT_STYLE[look].fill
+          text.style.stroke = { color: FLOAT_STYLE[look].stroke, width: 5 }
         }
-        text.alpha = 1 - float.age / 900
-        text.position.set(x + index * 12, y + top - 6 - float.age / 30)
+        // A quick pop, then a slow rise and fade.
+        const pop = 1 + 0.4 * Math.max(0, 1 - float.age / 140)
+        text.scale.set(FLOAT_STYLE[look].size * pop)
+        text.alpha = Math.min(1, 1.6 - (float.age / 900) * 1.6)
+        const fx = anchor.x + side * (anchor.wide * 0.5 + 16)
+        const fy = Math.min(top - float.age / 28, ceiling)
+        ceiling = fy - 26 * FLOAT_STYLE[look].size - (tagged ? 20 : 2)
+        text.position.set(fx, fy)
+        if (tagged) {
+          const tag = nextTag()
+          if (!tag) return
+          if (tag.label !== look) {
+            tag.label = look
+            tag.text = look === 'effective' ? texts.ui.battle.effective : texts.ui.battle.resisted
+            tag.style.fill = TAG_STYLE[look].fill
+            tag.style.stroke = { color: TAG_STYLE[look].stroke, width: 4 }
+          }
+          tag.alpha = text.alpha
+          tag.scale.set(Math.min(1, 0.7 + float.age / 300))
+          tag.position.set(fx, fy - 26 * FLOAT_STYLE[look].size)
+        }
       })
   }
 
@@ -241,6 +663,8 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
   const layers = useRef<Layers | null>(null)
   const sceneRef = useRef<BattleScene | null>(scene)
   const actorsRef = useRef<Actor[]>([])
+  const effectsRef = useRef<Map<string, LoadedEffect>>(new Map())
+  const glowRef = useRef<Texture | null>(null)
   const ended = useRef<string | null>(null)
   // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
   const [ready, setReady] = useState(false)
@@ -262,8 +686,11 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     const observer = new ResizeObserver(() => appRef.current?.queueResize())
     observer.observe(element)
 
-    // The canvas text rasterizes once, so its face has to be loaded before the floats exist.
-    const font = document.fonts.load(`800 24px "${FLOAT_FONT}"`).catch(() => [])
+    // The canvas text rasterizes once, so its faces have to be loaded before the texts exist.
+    const fonts = Promise.all([
+      document.fonts.load(`800 24px "${FONT}"`),
+      document.fonts.load(`700 14px "${FONT}"`),
+    ]).catch(() => [])
     void Promise.all([
       app.init({
         resizeTo: element,
@@ -272,7 +699,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
         autoDensity: true,
         resolution: window.devicePixelRatio,
       }),
-      font,
+      fonts,
     ]).then(() => {
       if (disposed) {
         app.destroy(true)
@@ -280,31 +707,65 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       }
       element.appendChild(app.canvas)
       app.ticker.maxFPS = MAX_FPS
-      const floor = new Graphics()
       const actors = new Container()
       actors.sortableChildren = true
+      const glowLayer = new Container()
+      const glow = glowTexture()
+      glowRef.current = glow
+      const glows = Array.from({ length: GLOWS }, () => {
+        const sprite = new Sprite(glow)
+        sprite.anchor.set(0.5)
+        sprite.visible = false
+        glowLayer.addChild(sprite)
+        return sprite
+      })
+      const effectLayer = new Container()
+      const effects = Array.from({ length: EFFECTS }, () => {
+        const sprite = new Sprite(Texture.EMPTY)
+        sprite.visible = false
+        effectLayer.addChild(sprite)
+        return sprite
+      })
       const overlay = new Container()
+      const textLayer = new Container()
       const floats = Array.from({ length: FLOATS }, () => {
         const text = new Text({
           text: '',
           style: {
-            fontFamily: FLOAT_FONT,
+            fontFamily: FONT,
             fontSize: 24,
             fontWeight: '800',
-            fill: 0xffffff,
-            stroke: { color: FLOAT_STROKE.damage, width: 5 },
+            fill: FLOAT_STYLE.damage.fill,
+            stroke: { color: FLOAT_STYLE.damage.stroke, width: 5 },
           },
         })
         text.label = 'damage'
         text.anchor.set(0.5, 1)
         text.visible = false
-        overlay.addChild(text)
+        textLayer.addChild(text)
+        return text
+      })
+      const tags = Array.from({ length: TAGS }, () => {
+        const text = new Text({
+          text: texts.ui.battle.effective,
+          style: {
+            fontFamily: FONT,
+            fontSize: 15,
+            fontWeight: '800',
+            fill: TAG_STYLE.effective.fill,
+            stroke: { color: TAG_STYLE.effective.stroke, width: 4 },
+            letterSpacing: 0.5,
+          },
+        })
+        text.label = 'effective'
+        text.anchor.set(0.5, 1)
+        text.visible = false
+        textLayer.addChild(text)
         return text
       })
       const energy = new Graphics()
-      overlay.addChild(energy)
-      app.stage.addChild(floor, actors, overlay)
-      layers.current = { floor, actors, floats, energy }
+      app.stage.addChild(actors, effectLayer, glowLayer, overlay, textLayer, energy)
+      layers.current = { actors, effects, glows, overlay, floats, tags, energy }
       appRef.current = app
       setReady(true)
       app.ticker.add(() =>
@@ -312,6 +773,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
           layers: layers.current,
           scene: sceneRef.current,
           actors: actorsRef.current,
+          effects: effectsRef.current,
           ended,
           callbacks: callbacks.current,
         }),
@@ -323,10 +785,10 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       disposed = true
       observer.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
-      for (const actor of actorsRef.current) {
-        for (const loaded of Object.values(actor.strips)) freeStrip(loaded)
-      }
+      for (const actor of actorsRef.current) freeActor(actor)
       actorsRef.current = []
+      for (const effect of effectsRef.current.values()) freeEffect(effect)
+      effectsRef.current = new Map()
       if (appRef.current) appRef.current.destroy(true, { children: true })
       appRef.current = null
       layers.current = null
@@ -334,17 +796,23 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     }
   }, [])
 
-  // A new scene swaps the fighters: load what enters, free what leaves.
+  // A new scene swaps the fighters and their effects: load what enters, free what leaves.
   const sceneKey = scene?.key
   useEffect(() => {
     let cancelled = false
     const previous = actorsRef.current
+    const previousEffects = effectsRef.current
     actorsRef.current = []
     ended.current = null
 
     async function build() {
       const scene = sceneRef.current
-      if (!ready || !layers.current || !scene || scene.key !== sceneKey) return
+      if (!ready || !layers.current) return
+      if (!scene || scene.key !== sceneKey) {
+        // With no battle on, nothing stays in memory (docs/SPEC.md, Arte e leveza).
+        effectsRef.current = new Map()
+        return
+      }
       const fighters = [
         ...scene.allies.map((each, index) => ({ ...each, side: 'ally' as const, slot: index + 1 })),
         ...scene.enemies.map((each, index) => ({
@@ -353,13 +821,16 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
           slot: index + 1,
         })),
       ]
-      const animations: Animation[] =
-        scene.mode === 'boss' ? ['idle', 'hit', 'skill', 'fall'] : ['idle', 'hit', 'fall']
+      const boss = scene.mode === 'boss'
+      const animations: Animation[] = boss
+        ? ['idle', 'hit', 'skill', 'fall']
+        : ['idle', 'hit', 'fall']
       const built = await Promise.all(
         fighters.map(async (fighter): Promise<Actor | null> => {
           const direction: Direction = fighter.side === 'ally' ? 'nw' : 'se'
           const set = sprites.species[fighter.species]?.[direction]
-          if (!set) return null
+          const species = world.species[fighter.species]
+          if (!set || !species) return null
           const strips: Partial<Record<Animation, LoadedStrip>> = {}
           try {
             for (const animation of animations) strips[animation] = await loadStrip(set[animation])
@@ -369,37 +840,88 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
             return null
           }
           const root = new Container()
-          const shadow = new Graphics()
+          const contact = new Sprite(glowRef.current ?? Texture.EMPTY)
+          contact.anchor.set(0.5)
+          contact.tint = 0x000000
           const body = new Sprite(strips.idle?.frames[0] ?? Texture.EMPTY)
+          const shadow = new Sprite(body.texture)
+          shadow.tint = 0x000000
+          const flash = new Sprite(body.texture)
+          flash.blendMode = 'add'
+          flash.alpha = 0
+          root.addChild(contact, shadow, body, flash)
+
+          const label = new Container()
+          const name = new Text({
+            text: texts.species[fighter.species] ?? fighter.species,
+            style: NAME_STYLE,
+          })
+          name.anchor.set(0.5, 1)
+          name.position.set(0, 2)
+          label.addChild(name)
           const hp = new Graphics()
-          root.addChild(shadow, body, hp)
           return {
             key: refKey(fighter),
             side: fighter.side,
             slot: fighter.slot,
             size: fighter.size,
+            species: fighter.species,
+            affinity: species.affinity,
             strips,
             root,
+            contact,
             shadow,
             body,
+            flash,
+            label,
             hp,
           }
         }),
       )
       const actors = built.flatMap((actor) => (actor ? [actor] : []))
+
+      // The effects of whoever fights, each loaded once.
+      const wanted = new Set(['defeat'])
+      for (const fighter of fighters) {
+        const looks = sprites.attacks[fighter.species]
+        if (looks) wanted.add(looks.basic.effect)
+        if (looks && boss) wanted.add(looks.skill.effect)
+      }
+      const effects = new Map<string, LoadedEffect>()
+      await Promise.all(
+        [...wanted].map(async (id) => {
+          const effect = sprites.effects[id]
+          if (!effect) return
+          try {
+            effects.set(id, await loadEffect(effect))
+          } catch {
+            // A missing effect only costs its flourish.
+          }
+        }),
+      )
+
       if (cancelled || !layers.current) {
-        for (const actor of actors)
-          for (const loaded of Object.values(actor.strips)) freeStrip(loaded)
+        for (const actor of actors) freeActor(actor)
+        for (const effect of effects.values()) freeEffect(effect)
         return
       }
-      for (const actor of actors) layers.current.actors.addChild(actor.root)
+      for (const actor of actors) {
+        layers.current.actors.addChild(actor.root)
+        layers.current.overlay.addChild(actor.hp, actor.label)
+      }
       actorsRef.current = actors
+      effectsRef.current = effects
     }
 
     void build().then(() => {
       for (const actor of previous) {
         actor.root.destroy({ children: true })
-        for (const loaded of Object.values(actor.strips)) freeStrip(loaded)
+        actor.hp.destroy()
+        actor.label.destroy({ children: true })
+        freeActor(actor)
+      }
+      if (effectsRef.current !== previousEffects) {
+        for (const effect of previousEffects.values()) freeEffect(effect)
       }
     })
     return () => {
@@ -407,5 +929,15 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     }
   }, [sceneKey, ready])
 
-  return <div className="battle-canvas" ref={host} />
+  const background = scene ? sprites.backgrounds[scene.map] : undefined
+  const style = background
+    ? ({ '--battle-ground': `url("${background}")` } as CSSProperties)
+    : undefined
+  return (
+    <div
+      className={`battle-canvas${background ? ' battle-ground' : ''}`}
+      style={style}
+      ref={host}
+    />
+  )
 }

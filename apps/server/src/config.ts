@@ -16,6 +16,8 @@ const configSchema = z
     SECURE_COOKIES: z.stringbool().default(false),
     // Sign-in without Discord, for local development only.
     DEV_LOGIN: z.stringbool().default(false),
+    // The admin panel's routes, which rewrite the signed-in account; local development only.
+    ADMIN_TOOLS: z.stringbool().default(false),
     NODE_ENV: z.string().optional(),
     DATABASE_URL: z.string().min(1),
     DISCORD_CLIENT_ID: optionalText,
@@ -24,6 +26,9 @@ const configSchema = z
   })
   .refine((env) => !(env.DEV_LOGIN && env.NODE_ENV === 'production'), {
     message: 'DEV_LOGIN must never be on with NODE_ENV=production',
+  })
+  .refine((env) => !(env.ADMIN_TOOLS && env.NODE_ENV === 'production'), {
+    message: 'ADMIN_TOOLS must never be on with NODE_ENV=production',
   })
   .transform(
     ({

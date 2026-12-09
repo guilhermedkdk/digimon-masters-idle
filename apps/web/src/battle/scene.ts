@@ -77,10 +77,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
       skillOrder,
       tamer,
       account: { level: state.account.level, xp: state.account.xp },
-      potion: {
-        kind: state.account.potion,
-        stock: state.inventory.potions[state.account.potion],
-      },
+      potions: state.inventory.potions,
       autoPotion: state.account.autoPotion,
       potionThreshold: state.account.potionThreshold / 100,
       // The next request hatches a ready egg and dates the first hatch at its readyAt.
@@ -145,7 +142,7 @@ export interface LogEntry extends SinceLastVisit {
 export interface Session {
   total: Pick<
     SinceLastVisit,
-    'victories' | 'bossVictories' | 'bits' | 'dna' | 'chips' | 'protections'
+    'victories' | 'bossVictories' | 'bossDefeats' | 'bits' | 'dna' | 'chips' | 'protections'
   >
   entries: LogEntry[]
 }
@@ -162,7 +159,11 @@ function merge(a: Record<string, number>, b: Record<string, number>) {
 export function addVisit(session: Session, state: GameState, { away }: { away: boolean }): Session {
   const earned = state.sinceLastVisit
   const quiet =
-    earned.victories === 0 && !earned.defeated && earned.bits === 0 && !earned.hatched.length
+    earned.victories === 0 &&
+    earned.bossDefeats === 0 &&
+    !earned.defeated &&
+    earned.bits === 0 &&
+    !earned.hatched.length
   if (quiet) return session
   const entry: LogEntry = {
     ...earned,
@@ -175,6 +176,7 @@ export function addVisit(session: Session, state: GameState, { away }: { away: b
     total: {
       victories: session.total.victories + earned.victories,
       bossVictories: session.total.bossVictories + earned.bossVictories,
+      bossDefeats: session.total.bossDefeats + earned.bossDefeats,
       bits: session.total.bits + earned.bits,
       dna: merge(session.total.dna, earned.dna),
       chips: merge(session.total.chips, earned.chips),
@@ -185,6 +187,14 @@ export function addVisit(session: Session, state: GameState, { away }: { away: b
 }
 
 export const EMPTY_SESSION: Session = {
-  total: { victories: 0, bossVictories: 0, bits: 0, dna: {}, chips: {}, protections: 0 },
+  total: {
+    victories: 0,
+    bossVictories: 0,
+    bossDefeats: 0,
+    bits: 0,
+    dna: {},
+    chips: {},
+    protections: 0,
+  },
   entries: [],
 }

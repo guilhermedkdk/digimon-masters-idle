@@ -1,5 +1,7 @@
 export {
   BITS_PER_EGG,
+  BOSS_CYCLE_MS,
+  BOSS_START_ENERGY,
   DNA_PER_EGG,
   EGG_LIMIT,
   experienceToNext,
@@ -26,14 +28,22 @@ export {
   upgradeEgg,
 } from './eggs'
 export {
+  ceilHundredths,
   type EvolveResult,
   evolve,
   type FuseResult,
   fuse,
-  roundSize,
   totalExperience,
 } from './evolution'
-export { bossClocksAfterAbsence, nextFarmBattle, serverDay, settleFarm } from './farm'
+export {
+  bossBattleIndex,
+  bossClocksAfterAbsence,
+  hasBossClock,
+  isBossBattle,
+  nextFarmBattle,
+  serverDay,
+  settleFarm,
+} from './farm'
 export { openMaps, openMilestones } from './progression'
 export { eln, growth, maxHp, naturalStats } from './stats'
 export { formConflicts, hasRepeatedForm } from './team'
@@ -55,6 +65,7 @@ export type {
   Farm,
   FarmMember,
   FighterRef,
+  Fragmentation,
   FusionRecipe,
   Grade,
   Magnitude,

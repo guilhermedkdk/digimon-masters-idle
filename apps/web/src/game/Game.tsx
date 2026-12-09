@@ -1,7 +1,7 @@
-import { fill, type IconArt, texts, world } from '@dmi/content'
+import { type IconArt, sprites, texts, world } from '@dmi/content'
 import type { BattleLog } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type Api, ApiError } from '../api'
 import {
   addVisit,
@@ -11,8 +11,9 @@ import {
   farmScene,
   nextAction,
 } from '../battle/scene'
-import { ArtIcon } from '../ui'
+import { ArtIcon, formatLevels, Portrait } from '../ui'
 import {
+  BossClock,
   ChatPanel,
   IncubatorPanel,
   NextCallout,
@@ -195,6 +196,9 @@ export function Game(props: {
         <SessionEarnings session={session} onOpen={onOpen} />
         <ResourceBar state={state} />
         <span className="top-links">
+          {import.meta.env.DEV ? (
+            <TopLink label={texts.ui.admin.open} onClick={() => toggle('admin')} />
+          ) : null}
           <TopLink label={texts.ui.nav.credits} onClick={() => toggle('credits')} />
           <TopLink label={texts.ui.nav.logout} icon="logout" onClick={() => void logout()} />
         </span>
@@ -226,23 +230,30 @@ export function Game(props: {
             <h2 className="stage-map">
               {scene?.mode === 'boss' ? `${texts.ui.battle.boss} · ${mapName}` : mapName}
             </h2>
-            {mapDef ? (
-              <span className="chip numeric">{fill(texts.ui.battle.levels, mapDef.levels)}</span>
-            ) : null}
+            {mapDef ? <span className="chip numeric">{formatLevels(mapDef.levels)}</span> : null}
             <span className="chip">
               {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
             </span>
+            {mapDef?.reward === 'dna' && mapDef.boss?.length ? (
+              <BossClock
+                clockMs={state.farm.bossClocks[mapDef.id] ?? 0}
+                onOpen={() => onOpen('boss')}
+              />
+            ) : null}
             <NextCallout action={next} onOpen={onOpen} />
           </div>
           <div className="stage-view">
             <Battle scene={scene} serverNow={serverNow} onEnd={onEnd} />
             {!scene && state.farm.status === 'stopped' ? (
-              <div className="stage-idle">
-                <p className="stage-hint">{texts.ui.battle.stoppedHint}</p>
-                <button className="button" type="button" onClick={() => onOpen('maps')}>
-                  {texts.ui.battle.resume}
-                </button>
-              </div>
+              <StageIdle
+                state={state}
+                defeated={
+                  session.entries[0]?.defeated === true ||
+                  (session.entries[0]?.bossDefeats ?? 0) > 0
+                }
+                onResume={() => void act(() => api.farm(state.farm.map))}
+                onOpen={onOpen}
+              />
             ) : null}
             {bossResult && now < bossResult.until ? (
               <div className="stage-result">
@@ -283,6 +294,45 @@ export function Game(props: {
       <aside className="game-chat">
         <ChatPanel />
       </aside>
+    </div>
+  )
+}
+
+// The stopped farm on its own map: the team standing healed in the Hub, stamped after a defeat,
+// one click from farming the same map again.
+function StageIdle(props: {
+  state: GameState
+  defeated: boolean
+  onResume: () => void
+  onOpen: Open
+}) {
+  const { state, defeated } = props
+  const ground = sprites.backgrounds[state.farm.map]
+  const team = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
+  return (
+    <div
+      className={`stage-idle ${defeated ? 'stage-idle-defeat' : ''}`}
+      style={ground ? ({ '--battle-ground': `url("${ground}")` } as CSSProperties) : undefined}
+    >
+      {defeated ? <p className="stamp stamp-defeat">{texts.ui.battle.defeat}</p> : null}
+      <ul className="stage-team" aria-hidden="true">
+        {team.map((digimon) => (
+          <li key={digimon.id}>
+            <Portrait species={digimon.species} height={72} animate />
+          </li>
+        ))}
+      </ul>
+      <p className="stage-hint">
+        {defeated ? texts.ui.battle.defeatHint : texts.ui.battle.stoppedHint}
+      </p>
+      <div className="stage-idle-actions">
+        <button className="button button-primary" type="button" onClick={props.onResume}>
+          {texts.ui.battle.resume}
+        </button>
+        <button className="button" type="button" onClick={() => props.onOpen('maps')}>
+          {texts.ui.battle.otherMap}
+        </button>
+      </div>
     </div>
   )
 }

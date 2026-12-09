@@ -48,3 +48,17 @@ test('a quiet first response does not turn the next earnings into time away', ()
 
   expect(later.entries.map(({ away }) => away)).toEqual([false])
 })
+
+test('a boss that beat the team counts in the session, even with nothing else earned', () => {
+  // B7: the team stays on the map after losing to a boss, so the farm goes on.
+  const lost = sampleState()
+  lost.sinceLastVisit = { ...lost.sinceLastVisit, victories: 0, bits: 0, dna: {}, bossDefeats: 1 }
+  const once = addVisit(EMPTY_SESSION, lost, { away: false })
+  const twice = addVisit(once, { ...lost, now: NOW + 5000 }, { away: false })
+
+  expect(twice.entries.map(({ bossDefeats, defeated }) => ({ bossDefeats, defeated }))).toEqual([
+    { bossDefeats: 1, defeated: false },
+    { bossDefeats: 1, defeated: false },
+  ])
+  expect(twice.total.bossDefeats).toBe(2)
+})

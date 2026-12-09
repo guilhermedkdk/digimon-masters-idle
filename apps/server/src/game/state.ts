@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto'
 import {
   bossClocksAfterAbsence,
   type Digimon,
-  EGG_LIMIT,
   type Farm,
   type FarmMember,
   formConflicts,
+  hasRepeatedForm,
   hatch,
   maxHp,
   OFFLINE_QUOTA_MS,
@@ -22,10 +22,11 @@ import {
   type World,
 } from '@dmi/game'
 import type { DigimonView, GameState, SinceLastVisit } from '@dmi/protocol'
-import { and, asc, count, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, like, lte, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
   accounts,
+  bossEggs,
   bossWins,
   digimon,
   dna,
@@ -45,6 +46,7 @@ type DigimonRow = typeof digimon.$inferSelect
 export const NOTHING_NEW: SinceLastVisit = {
   victories: 0,
   bossVictories: 0,
+  bossDefeats: 0,
   defeated: false,
   bits: 0,
   dna: {},
@@ -193,7 +195,8 @@ export async function settleAccount(
         .from(digimon)
         .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, row.team)))
     : []
-  // A team saved before INV7 may repeat a form: the same tie-break as after an evolution applies.
+  // A team saved before INV7, or before a species left the world, may pass a form's limit: the same
+  // tie-break as after an evolution applies.
   const repeated = formConflicts(
     row.team
       .flatMap((id) => rows.filter((each) => each.id === id))
@@ -201,6 +204,7 @@ export async function settleAccount(
         ...toDigimon(each),
         id: each.id,
       })),
+    world.species,
   )
   if (repeated.length) {
     row.team = row.team.filter((id) => !repeated.includes(id))
@@ -235,7 +239,14 @@ export async function settleAccount(
     return slot ? [slot] : []
   })
 
-  const stock = await itemCount(tx, accountId, potionItem(account.potion))
+  const kinds = Object.keys(POTIONS) as PotionKind[]
+  const held = await tx
+    .select()
+    .from(inventory)
+    .where(and(eq(inventory.accountId, accountId), like(inventory.item, 'potion:%')))
+  const potions = Object.fromEntries(
+    kinds.map((kind) => [kind, held.find((each) => each.item === potionItem(kind))?.quantity ?? 0]),
+  ) as Record<PotionKind, number>
   const result = settleFarm({
     farm: {
       map: row.map,
@@ -243,7 +254,7 @@ export async function settleAccount(
       skillOrder,
       tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
       account: { level: account.level, xp: account.xp },
-      potion: { kind: account.potion, stock },
+      potions,
       autoPotion: account.autoPotion,
       potionThreshold: account.potionThreshold / 100,
       firstHatchAt: account.firstHatchAt,
@@ -307,21 +318,21 @@ export async function settleAccount(
       })
   }
 
-  await addItem(tx, accountId, potionItem(account.potion), -result.potionsUsed)
+  for (const kind of kinds) {
+    await addItem(tx, accountId, potionItem(kind), result.farm.potions[kind] - potions[kind])
+  }
   await addItem(tx, accountId, 'protection', result.protections)
   for (const [chip, count] of Object.entries(result.chips))
     await addItem(tx, accountId, `chip:${chip}`, count)
   for (const [line, amount] of Object.entries(result.dna)) await addDna(tx, accountId, line, amount)
   await addBits(tx, accountId, result.bits)
-  // Provisional (DEV-26): an egg a boss drops into a full bag is lost.
-  const room = Math.max(0, EGG_LIMIT - (await eggCount(tx, accountId)))
-  const kept = result.eggs.slice(0, room)
-  if (kept.length) {
-    await tx.insert(eggs).values(kept.map((egg) => ({ accountId, ...egg, upgrade: 0 })))
+  // Every boss egg waits in the queue, even with room among the eggs (HUNT2, INV17).
+  if (result.eggs.length) {
+    await tx.insert(bossEggs).values(result.eggs.map((egg) => ({ accountId, ...egg })))
   }
 
   const { farm: _, ...report } = result
-  return { ...report, eggs: kept, hatched }
+  return { ...report, hatched }
 }
 
 /** Everything the client shows, read after the request's own work. */
@@ -351,6 +362,11 @@ export async function readState(
     .from(eggs)
     .where(eq(eggs.accountId, accountId))
     .orderBy(asc(eggs.seq))
+  const queued = await tx
+    .select({ id: bossEggs.id, line: bossEggs.line, grade: bossEggs.grade })
+    .from(bossEggs)
+    .where(eq(bossEggs.accountId, accountId))
+    .orderBy(asc(bossEggs.seq))
   const [incubation] = await tx
     .select()
     .from(incubations)
@@ -374,7 +390,6 @@ export async function readState(
         .filter(({ item, quantity }) => item.startsWith(prefix) && quantity > 0)
         .map(({ item, quantity }) => [item.slice(prefix.length), quantity]),
     )
-  const highestTamerLevel = Math.max(1, ...tamerRows.map(({ level }) => level))
   const count = (item: string) => items.find((each) => each.item === item)?.quantity ?? 0
   const claimed = (track: string) =>
     claims.filter((each) => each.track === track).map(({ level }) => level)
@@ -387,7 +402,6 @@ export async function readState(
       xp: account.xp,
       bits: account.bits,
       activeTamer: account.activeTamer,
-      potion: account.potion,
       potionThreshold: account.potionThreshold,
       autoPotion: account.autoPotion,
       firstHatchAt: account.firstHatchAt,
@@ -411,6 +425,7 @@ export async function readState(
       upgrade,
       favorite,
     })),
+    bossEggs: queued,
     incubator: incubation
       ? {
           line: incubation.line,
@@ -446,27 +461,23 @@ export async function readState(
       usedMs: farm.offlineDay === serverDay(now) ? farm.offlineUsedMs : 0,
       quotaMs: OFFLINE_QUOTA_MS,
     },
-    maps: openMaps({
-      maps: world.maps,
-      bossesDefeated: wins.map(({ map }) => map),
-      tamerLevel: highestTamerLevel,
-    }),
+    maps: openMaps({ maps: world.maps, accountLevel: account.level }),
     bosses: Object.fromEntries(wins.map(({ map, lastWinAt }) => [map, lastWinAt])),
     milestones: {
       account: claimed('account'),
       tamers: Object.fromEntries(tamerRows.map(({ tamer }) => [tamer, claimed(tamer)])),
     },
     presets: presetRows.map(
-      ({ id, name, team, skillOrder, tamer, potion, potionThreshold, autoPotion }) => ({
-        id,
-        name,
-        team,
-        skillOrder,
-        tamer,
-        potion,
-        potionThreshold,
-        autoPotion,
-      }),
+      ({ id, name, team, skillOrder, tamer, potionThreshold, autoPotion }) => {
+        // A preset applies whole or not at all: every Digimon still owned, no form past its limit
+        // and its Tamer in the account (INV14).
+        const species = team.map((each) => digimonRows.find((row) => row.id === each)?.species)
+        const valid =
+          species.every((each) => each !== undefined) &&
+          !hasRepeatedForm(species as string[], world.species) &&
+          tamerRows.some((row) => row.tamer === tamer)
+        return { id, name, team, skillOrder, tamer, potionThreshold, autoPotion, valid }
+      },
     ),
     sinceLastVisit,
   }

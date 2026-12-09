@@ -2,35 +2,28 @@ import { experienceToNext } from './balance'
 import type { MapDef, Milestone } from './types'
 
 /**
- * The maps an account can farm, in world order: a map opens once the boss it depends on has
- * fallen and the account's highest Tamer level reaches the map's requirement.
+ * The maps an account can farm, in world order: each opens at its account level (PVE20). No boss
+ * victory is needed, the responsible's reading until the game design answers (DEV-38).
  */
-export function openMaps(input: {
-  maps: readonly MapDef[]
-  bossesDefeated: readonly string[]
-  tamerLevel: number
-}): string[] {
+export function openMaps(input: { maps: readonly MapDef[]; accountLevel: number }): string[] {
   return input.maps
-    .filter(({ unlock }) => {
-      const bossDown =
-        unlock.afterBossOf === null || input.bossesDefeated.includes(unlock.afterBossOf)
-      return bossDown && input.tamerLevel >= unlock.tamerLevel
-    })
+    .filter(({ unlock }) => input.accountLevel >= unlock.accountLevel)
     .map(({ id }) => id)
 }
 
-// Adds experience and rolls levels over; several levels can come from one gain.
+// Adds experience and rolls levels over, the excess kept; several levels can come from one gain
+// (XP5). Experience holds two decimals (XP10), so each sum is snapped to hundredths.
 export function gainExperience<T extends { level: number; xp: number }>(
   holder: T,
   amount: number,
 ): T {
-  let { level, xp } = holder
-  xp += amount
-  while (xp >= experienceToNext(level)) {
-    xp -= experienceToNext(level)
+  let { level } = holder
+  let cents = Math.round((holder.xp + amount) * 100)
+  while (cents >= experienceToNext(level) * 100) {
+    cents -= experienceToNext(level) * 100
     level += 1
   }
-  return { ...holder, level, xp }
+  return { ...holder, level, xp: cents / 100 }
 }
 
 /** The milestones of a track that the level has reached and nobody has claimed yet (PROG5). */

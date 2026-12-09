@@ -36,11 +36,13 @@ export const tamerRequest = z.object({ tamer: id })
 
 export const farmRequest = z.object({ map: id })
 
-/** The automatic potion: which one the team drinks, under which percent of HP, and whether at all. */
+/**
+ * The automatic potion: the percent of HP it drinks up to, in steps of ten, and whether at all
+ * (ECO9). The team always drinks the largest potion it holds (ECO10).
+ */
 export const potionsRequest = z
   .object({
-    potion: potionKind.optional(),
-    threshold: z.number().int().min(0).max(100).optional(),
+    threshold: z.number().int().min(0).max(100).multipleOf(10).optional(),
     auto: z.boolean().optional(),
   })
   .refine((settings) => Object.values(settings).some((value) => value !== undefined), {
@@ -78,10 +80,70 @@ export const milestoneRequest = z.object({
 
 export const presetRequest = z.object({ name: z.string().trim().min(1).max(20) })
 
+const grade = z.enum(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'])
+const level = z.number().int().min(1).max(200)
+const size = z.number().min(50).max(200)
+const quantity = z.number().int().min(0).max(1_000_000_000)
+
+/**
+ * A change the admin panel makes to the signed-in account, in development only. The server checks
+ * every id against the world.
+ */
+export const adminCommand = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('bits'), bits: quantity }),
+  z.object({ kind: z.literal('accountLevel'), level }),
+  z.object({ kind: z.literal('tamerLevel'), tamer: id, level }),
+  // `potion:<kind>`, `protection`, `energy` or `chip:<id>`, as the inventory keeps them.
+  z.object({ kind: z.literal('item'), item: id, quantity }),
+  z.object({ kind: z.literal('dna'), line: id, amount: quantity }),
+  z.object({
+    kind: z.literal('addDigimon'),
+    species: id,
+    level,
+    size,
+    grade,
+    upgrade: z.number().int().min(0).max(10),
+  }),
+  z.object({
+    kind: z.literal('editDigimon'),
+    digimon: z.uuid(),
+    level: level.optional(),
+    size: size.optional(),
+  }),
+  z.object({
+    kind: z.literal('addEggs'),
+    line: id,
+    grade,
+    upgrade: z.number().int().min(0).max(10),
+    count: z.number().int().min(1).max(100),
+  }),
+  z.object({ kind: z.literal('hatchNow') }),
+  z.object({ kind: z.literal('bossNow') }),
+  z.object({ kind: z.literal('defeatBoss'), map: id }),
+  // Moves the account's clocks back, as if the player had been away that long.
+  z.object({
+    kind: z.literal('absence'),
+    minutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(3 * 24 * 60),
+  }),
+  z.object({ kind: z.literal('resetOffline') }),
+])
+
+export type AdminCommand = z.infer<typeof adminCommand>
+
+/** A throwaway account for manual tests, signed in at once. */
+export const testAccountRequest = z.object({ starterGroup: id, tamer: id })
+
 /** What the farm earned since the previous request of the account. */
 export interface SinceLastVisit {
   victories: number
   bossVictories: number
+  /** Boss fights lost; the team went back to the Hub, healed (B7.1). */
+  bossDefeats: number
+  /** Whether the team fell to common enemies and went back to the Hub. */
   defeated: boolean
   bits: number
   dna: Record<string, number>
@@ -90,7 +152,7 @@ export interface SinceLastVisit {
   potionsUsed: number
   /** Farm time spent offline, which paid half. */
   offlineMs: number
-  /** Eggs a farm boss dropped into the bag (HUNT2). */
+  /** Eggs a farm boss dropped into the rescue queue (HUNT2). */
   eggs: { line: string; grade: Grade }[]
   /** Species of the eggs that hatched meanwhile. */
   hatched: string[]
@@ -116,9 +178,10 @@ export interface PresetView {
   team: string[]
   skillOrder: string[]
   tamer: string
-  potion: PotionKind
   potionThreshold: number
   autoPotion: boolean
+  /** Whether it can be applied: a preset that lost a Digimon or repeats a form is blocked (INV14). */
+  valid: boolean
 }
 
 /** Everything the client shows, after the settlement of the request. */
@@ -130,7 +193,6 @@ export interface GameState {
     xp: number
     bits: number
     activeTamer: string
-    potion: PotionKind
     potionThreshold: number
     autoPotion: boolean
     /** When the account's first egg hatched; the farm meets more enemies from then on (PVE14). */
@@ -139,6 +201,8 @@ export interface GameState {
   tamers: { id: string; level: number; xp: number }[]
   digimon: DigimonView[]
   eggs: { id: string; line: string; grade: Grade; upgrade: number; favorite: boolean }[]
+  /** Boss eggs waiting for room, oldest first (HUNT2, INV17). */
+  bossEggs: { id: string; line: string; grade: Grade }[]
   incubator: {
     line: string
     grade: Grade
