@@ -1,3 +1,4 @@
+import type { Random } from './random'
 import type { Grade, PotionKind, Stage } from './types'
 
 type MapStage = Exclude<Stage, 'ultimate'>
@@ -156,16 +157,19 @@ export const HUNT_DROPS = {
 } as const satisfies Record<MapStage, { chip: number; protection: number }>
 
 /**
- * Experience per defeated enemy for each standing Digimon (provisional, DEV-16): about 3 levels an
- * hour for a level-5 pair in the forest (XP8).
+ * XP-B (XP10): experience per defeated enemy of `level` for each eligible Digimon, whatever the
+ * player's level. The credit keeps two decimals, rounded up (BAL3); where to round is provisional
+ * (DEV-41).
  */
-export function experiencePerEnemy(enemyGrowth: number): number {
-  return Math.round(10 * enemyGrowth)
+export function experiencePerEnemy(level: number): number {
+  // (4N² + 84N + 446) / 30 in hundredths, kept whole so the rounding sees no float error.
+  return Math.ceil(((4 * level ** 2 + 84 * level + 446) * 10) / 3) / 100
 }
 
-/** Bits per defeated enemy (provisional, DEV-16): about 3,500 an hour in the forest (ECO13). */
-export function bitsPerEnemy(enemyGrowth: number): number {
-  return Math.round(5 * enemyGrowth)
+/** ECO33: bits per defeated enemy, a whole number drawn evenly between the two lines of its level. */
+export function bitsPerEnemy(level: number, random: Random): number {
+  const above = level - 1
+  return random.integer(8 + Math.ceil((942 * above) / 199), 11 + Math.floor((1039 * above) / 199))
 }
 
 // HUNT5: every 10 full minutes of online farm, the boss of a farm map shows up on a 66% roll.
@@ -178,13 +182,6 @@ export const OUT_OF_COMBAT_MS = 10 * 60_000
 // HUNT2 and HUNT3: each member of a farm map's boss pays 5 DNA of its line, a 5% roll for an egg
 // of it, five times the bits and three times the experience of a common enemy of its level.
 export const FARM_BOSS = { dna: 5, eggChance: 5000, bits: 5, experience: 3 } as const
-// Provisional (DEV-33): PVE23 raises the egg of an evolved member a little, without the value.
-const EVOLVED_FARM_BOSS_EGG_CHANCE = 6000
-
-/** A farm boss member's egg roll out of DROP_SCALE: higher from Champion on (PVE23). */
-export function farmBossEggChance(stage: Stage): number {
-  return stage === 'rookie' ? FARM_BOSS.eggChance : EVOLVED_FARM_BOSS_EGG_CHANCE
-}
 // Provisional (HUNT4, DEV-03): a Hunt's boss pays like ten enemies of its level, drops included.
 export const HUNT_BOSS_MULTIPLIER = 10
 

@@ -26,6 +26,8 @@ export interface FusionParent {
 // Game instants (settlements, battles, hatching) are epoch milliseconds, the unit packages/game
 // works in.
 const epochMs = (name: string) => bigint(name, { mode: 'number' })
+// Experience keeps two decimals (XP10).
+const experience = () => numeric({ precision: 14, scale: 2, mode: 'number' })
 
 const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const
 const POTIONS = ['small', 'medium', 'large', 'superior', 'ultimate'] as const
@@ -37,7 +39,7 @@ export const accounts = pgTable('accounts', {
   activeTamer: text().notNull(),
   // The account's own progression (GDD 12.46).
   level: integer().notNull().default(1),
-  xp: bigint({ mode: 'number' }).notNull().default(0),
+  xp: experience().notNull().default(0),
   bits: bigint({ mode: 'number' }).notNull().default(0),
   // The automatic potion: which one, under which percent of max HP, and whether it runs (ECO9).
   potion: text({ enum: POTIONS }).notNull().default('small'),
@@ -94,7 +96,7 @@ export const tamers = pgTable(
       .references(() => accounts.id, { onDelete: 'cascade' }),
     tamer: text().notNull(),
     level: integer().notNull().default(1),
-    xp: bigint({ mode: 'number' }).notNull().default(0),
+    xp: experience().notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.tamer] })],
 )
@@ -108,7 +110,7 @@ export const digimon = pgTable('digimon', {
     .references(() => accounts.id, { onDelete: 'cascade' }),
   species: text().notNull(),
   level: integer().notNull(),
-  xp: bigint({ mode: 'number' }).notNull().default(0),
+  xp: experience().notNull().default(0),
   // Two decimals (BAL3).
   size: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
   originGrade: text({ enum: GRADES }),

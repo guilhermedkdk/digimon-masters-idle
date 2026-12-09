@@ -9,7 +9,6 @@ import {
   simulateBattle,
   type World,
 } from '../src'
-import { farmBossEggChance } from '../src/balance'
 import { agumon, fighter, gabumon, quiet, virusTarget } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 
@@ -85,7 +84,6 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
     victories: 0,
     bossVictories: 1,
     defeated: false,
-    bits: 30,
     dna: { agumon: 5 },
     chips: {},
     protections: 0,
@@ -95,10 +93,15 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
     battleIndex: 1,
     nextBattleAt: boss.log.endMs + 3000,
     bossClocks: {},
-    team: [{ digimon: { level: 50, xp: 33 }, hp: boss.log.end.allies[0] }],
-    tamer: { level: 1, xp: 33 },
-    account: { level: 1, xp: 33 },
+    // Three times the XP-B of level 5, 32.2 (HUNT3, XP10).
+    team: [{ digimon: { level: 50, xp: 96.6 }, hp: boss.log.end.allies[0] }],
+    tamer: { level: 1, xp: 96.6 },
+    account: { level: 1, xp: 96.6 },
   })
+  // Five times one level-5 draw of 27 to 31 bits (HUNT3, ECO33).
+  expect(report.bits % 5).toBe(0)
+  expect(report.bits).toBeGreaterThanOrEqual(135)
+  expect(report.bits).toBeLessThanOrEqual(155)
   // A new cycle starts after the boss, and the next battle is a common one.
   expect(nextFarmBattle({ farm: after, world: testWorld, seed })?.mode).toBe('farm')
 })
@@ -346,8 +349,10 @@ test('two bosses fight together in a Hunt, and each pays as ten enemies', () => 
   ])
   expect(next?.log.start.enemies).toHaveLength(2)
   const settled = settleFarm({ farm: start, now: next?.log.endMs ?? 0, world, seed })
-  // Ten enemies' worth for each boss: 2 × 10 × round(5 × G(5)) = 120 bits.
-  expect(settled).toMatchObject({ bossVictories: 1, bits: 120 })
+  // Ten enemies' worth for each boss: 2 × 10 × a level-5 draw of 27 to 31 bits.
+  expect(settled).toMatchObject({ bossVictories: 1 })
+  expect(settled.bits).toBeGreaterThanOrEqual(540)
+  expect(settled.bits).toBeLessThanOrEqual(620)
 })
 
 test('online, the boss shows up about every 15 minutes and drops no chip', () => {
@@ -390,8 +395,8 @@ test('a farm boss drops an egg of its line one time in twenty, at +0', () => {
   expect(eggs.every((egg) => ['D', 'C', 'B', 'A', 'S'].includes(egg.grade))).toBe(true)
 })
 
-test('an evolved farm boss pays DNA of its Rookie line and drops its egg a bit more often', () => {
-  // PVE23: DNA stays at 5; the egg goes from 5% to 6% (provisional, DEV-33). About 280 bosses.
+test('an evolved farm boss pays DNA and eggs of its Rookie line at the usual odds', () => {
+  // PVE23: 5 DNA and a 5% egg, as any farm boss. About 280 bosses.
   const world: World = {
     ...testWorld,
     species: {
@@ -413,9 +418,6 @@ test('an evolved farm boss pays DNA of its Rookie line and drops its egg a bit m
     seed: 'farm-1',
   })
 
-  expect(farmBossEggChance('champion')).toBe(6000)
-  expect(farmBossEggChance('ultimate')).toBe(6000)
-  expect(farmBossEggChance('rookie')).toBe(5000)
   expect(bossVictories).toBeGreaterThan(200)
   expect(dna.agumon).toBe(5 * bossVictories)
   expect(eggs.length).toBeGreaterThan(6)

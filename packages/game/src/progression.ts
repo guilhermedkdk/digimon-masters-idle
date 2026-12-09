@@ -19,18 +19,19 @@ export function openMaps(input: {
     .map(({ id }) => id)
 }
 
-// Adds experience and rolls levels over; several levels can come from one gain.
+// Adds experience and rolls levels over, the excess kept; several levels can come from one gain
+// (XP5). Experience holds two decimals (XP10), so each sum is snapped to hundredths.
 export function gainExperience<T extends { level: number; xp: number }>(
   holder: T,
   amount: number,
 ): T {
-  let { level, xp } = holder
-  xp += amount
-  while (xp >= experienceToNext(level)) {
-    xp -= experienceToNext(level)
+  let { level } = holder
+  let cents = Math.round((holder.xp + amount) * 100)
+  while (cents >= experienceToNext(level) * 100) {
+    cents -= experienceToNext(level) * 100
     level += 1
   }
-  return { ...holder, level, xp }
+  return { ...holder, level, xp: cents / 100 }
 }
 
 /** The milestones of a track that the level has reached and nobody has claimed yet (PROG5). */

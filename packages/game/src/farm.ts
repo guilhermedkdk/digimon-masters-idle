@@ -10,7 +10,6 @@ import {
   DROP_SCALE,
   experiencePerEnemy,
   FARM_BOSS,
-  farmBossEggChance,
   HUNT_BOSS_MULTIPLIER,
   HUNT_DROPS,
   OFFLINE_QUOTA_MS,
@@ -25,7 +24,7 @@ import { simulateBattle } from './battle'
 import { drawGrade } from './eggs'
 import { gainExperience } from './progression'
 import { createRandom, type Random } from './random'
-import { growth, maxHp } from './stats'
+import { maxHp } from './stats'
 import type {
   BattleLog,
   BattleMode,
@@ -321,14 +320,15 @@ export function settleFarm(input: {
   }
 
   // Offline rewards pay half; the fractions add up inside the settlement instead of being lost per
-  // battle (provisional, DEV-17).
+  // battle, down to the unit of each reward: hundredths of experience, whole bits and DNA
+  // (provisional, DEV-40).
   const carried = new Map<string, number>()
-  const pay = (key: string, amount: number, factor: number) => {
+  const pay = (key: string, amount: number, factor: number, unit = 1) => {
     if (factor === 1) return amount
     const total = (carried.get(key) ?? 0) + amount * factor
-    const whole = Math.floor(total)
-    carried.set(key, total - whole)
-    return whole
+    const paid = Math.floor(Math.round(total * 1e6) / 1e6 / unit) * unit
+    carried.set(key, total - paid)
+    return Math.round(paid * 100) / 100
   }
   const spendOffline = (online: boolean, from: number, until: number) => {
     if (online) return
@@ -408,24 +408,23 @@ export function settleFarm(input: {
       const experienceWorth = farmBoss ? FARM_BOSS.experience : boss ? HUNT_BOSS_MULTIPLIER : 1
       const bitsWorth = farmBoss ? FARM_BOSS.bits : boss ? HUNT_BOSS_MULTIPLIER : 1
       // Every member that started the battle earns the whole reward, even if it fell in it; the
-      // Tamer and the account earn it once per member (XP9, BAL2). Bits and DNA come once per
-      // enemy (ECO14).
+      // Tamer and the account earn it once (XP9, BAL2). Bits and DNA come once per enemy (ECO14),
+      // and a boss member draws its bits as a common enemy before the multiplier (HUNT3).
       for (const enemy of battle.enemies) {
-        const enemyGrowth = growth(enemy.level)
-        const experience = experienceWorth * experiencePerEnemy(enemyGrowth)
+        const experience = experienceWorth * experiencePerEnemy(enemy.level)
         for (const member of fighters) {
-          const amount = pay(`xp:${team.indexOf(member)}`, experience, factor)
+          const amount = pay(`xp:${team.indexOf(member)}`, experience, factor, 0.01)
           member.digimon = gainExperience(member.digimon, amount)
         }
-        tamer = gainExperience(tamer, pay('tamer', fighters.length * experience, factor))
-        account = gainExperience(account, pay('account', fighters.length * experience, factor))
-        report.bits += pay('bits', bitsWorth * bitsPerEnemy(enemyGrowth), factor)
-        const { line, stage } = speciesOf(world, enemy.species)
+        tamer = gainExperience(tamer, pay('tamer', experience, factor, 0.01))
+        account = gainExperience(account, pay('account', experience, factor, 0.01))
+        report.bits += pay('bits', bitsWorth * bitsPerEnemy(enemy.level, random), factor)
+        const { line } = speciesOf(world, enemy.species)
         const hit = (chance: number) => random.integer(1, DROP_SCALE) <= chance
         if (farmBoss) {
-          // An evolved member pays DNA and eggs of its Rookie line, never a Champion egg (PVE23).
+          // An evolved member pays DNA and eggs of its Rookie line, at the same odds (PVE23).
           add(report.dna, line, FARM_BOSS.dna)
-          if (hit(farmBossEggChance(stage))) report.eggs.push({ line, grade: drawGrade(random) })
+          if (hit(FARM_BOSS.eggChance)) report.eggs.push({ line, grade: drawGrade(random) })
         } else if (map.reward === 'dna') {
           add(report.dna, line, pay(`dna:${line}`, dnaFound(random), factor))
         } else {

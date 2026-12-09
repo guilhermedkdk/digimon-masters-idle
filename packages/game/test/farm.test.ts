@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
 import { maxHp, nextFarmBattle, serverDay, settleFarm, type World } from '../src'
+import { bitsPerEnemy, experiencePerEnemy } from '../src/balance'
+import { createRandom } from '../src/random'
 import { agumon } from './fixtures'
 import { digimon, farm, testWorld } from './world'
 
@@ -20,7 +22,7 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     bossVictories: 0,
     bossDefeats: 0,
     defeated: false,
-    bits: 10,
+    bits: expect.any(Number),
     dna: expect.any(Object),
     chips: {},
     protections: 0,
@@ -33,14 +35,41 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     battleIndex: 2,
     lastSettledAt: 10_000,
     status: 'farming',
-    team: [{ digimon: { level: 50, xp: 20 }, hp: 362 - 38 }],
-    tamer: { level: 1, xp: 20 },
-    account: { level: 1, xp: 20 },
+    // XP-B of a level-1 enemy: (4 + 84 + 446) / 30 = 17.8 each (XP10).
+    team: [{ digimon: { level: 50, xp: 35.6 }, hp: 362 - 38 }],
+    tamer: { level: 1, xp: 35.6 },
+    account: { level: 1, xp: 35.6 },
   })
+  // ECO33: 8 to 11 bits for each level-1 enemy.
+  expect(report.bits).toBeGreaterThanOrEqual(16)
+  expect(report.bits).toBeLessThanOrEqual(22)
 })
 
-test('the Tamer and the account earn the reward once for every Digimon standing', () => {
-  // GDD 12.46: x for each eligible Digimon, n·x for the active Tamer and for the account.
+test('bits per enemy are drawn evenly between the two lines of its level', () => {
+  // ECO33: from 8 + ⌈942(N − 1)/199⌉ to 11 + ⌊1039(N − 1)/199⌋, so 8 to 11 at level 1 and 950 to
+  // 1,050 at level 200.
+  const draws = (level: number) => {
+    const seen = new Set<number>()
+    for (let draw = 0; draw < 400; draw++) seen.add(bitsPerEnemy(level, createRandom(`b${draw}`)))
+    return [...seen].sort((a, b) => a - b)
+  }
+
+  expect(draws(1)).toEqual([8, 9, 10, 11])
+  expect(Math.min(...draws(200))).toBe(950)
+  expect(Math.max(...draws(200))).toBe(1050)
+})
+
+test('experience per enemy follows the XP-B of its level, with two decimals', () => {
+  // XP10: x(N) = (4N² + 84N + 446) / 30.
+  expect(experiencePerEnemy(1)).toBe(17.8)
+  expect(experiencePerEnemy(5)).toBe(32.2)
+  expect(experiencePerEnemy(25)).toBe(168.2)
+  // Fractions past the second decimal go up (BAL3).
+  expect(experiencePerEnemy(3)).toBe(24.47)
+})
+
+test('the Tamer and the account earn the reward once, whatever the team size', () => {
+  // XP9: x for each eligible Digimon, and the same x once for the active Tamer and the account.
   const { farm: after } = settleFarm({
     farm: farm({
       team: [
@@ -53,10 +82,10 @@ test('the Tamer and the account earn the reward once for every Digimon standing'
     seed: 'farm-1',
   })
 
-  // Two victories of 10 experience each.
-  expect(after.team.map((member) => member.digimon.xp)).toEqual([20, 20])
-  expect(after.tamer.xp).toBe(40)
-  expect(after.account.xp).toBe(40)
+  // Two victories of 17.8 experience each.
+  expect(after.team.map((member) => member.digimon.xp)).toEqual([35.6, 35.6])
+  expect(after.tamer.xp).toBe(35.6)
+  expect(after.account.xp).toBe(35.6)
 })
 
 test('settling in steps gives the same result as settling once', () => {
@@ -183,8 +212,8 @@ test('a Digimon that falls earns its battle and is back with full HP for the nex
 
   // It fell in the first battle and fought the second too.
   expect(after.team[0]?.hp).toBeGreaterThan(0)
-  expect(after.team[0]).toMatchObject({ digimon: { xp: 20 } })
-  expect(after.team[1]).toMatchObject({ digimon: { xp: 20 } })
+  expect(after.team[0]).toMatchObject({ digimon: { xp: 35.6 } })
+  expect(after.team[1]).toMatchObject({ digimon: { xp: 35.6 } })
 })
 
 test('a fallen Digimon revives with full HP between battles, before any potion', () => {
@@ -249,14 +278,19 @@ test('offline battles pay half and spend the offline quota', () => {
     seed: 'farm-1',
   })
 
-  expect(online).toMatchObject({ victories: 720, bits: 3600, offlineMs: 0 })
-  expect(offline).toMatchObject({ victories: 720, bits: 1800, offlineMs: hours })
+  expect(online).toMatchObject({ victories: 720, offlineMs: 0 })
+  expect(online.bits).toBeGreaterThanOrEqual(720 * 8)
+  expect(online.bits).toBeLessThanOrEqual(720 * 11)
+  expect(offline).toMatchObject({ victories: 720, bits: Math.floor(online.bits / 2) })
+  expect(offline.offlineMs).toBe(hours)
   // Each victory drops 1, 2 or 3 DNA at 60/30/10% (ECO34): about 1,080 an hour, half offline.
   const found = online.dna.gabumon ?? 0
   expect(found).toBeGreaterThan(1000)
   expect(found).toBeLessThan(1160)
   expect(offline.dna.gabumon).toBe(Math.floor(found / 2))
-  expect(offline.farm.team[0]?.digimon.xp).toBe((online.farm.team[0]?.digimon.xp ?? 0) / 2)
+  // 720 × 17.8 online, and half of it offline, to the hundredth.
+  expect(online.farm.team[0]?.digimon.xp).toBe(12_816)
+  expect(offline.farm.team[0]?.digimon.xp).toBe(6408)
   expect(offline.farm.offline).toEqual({ day: serverDay(0), usedMs: hours })
 })
 
