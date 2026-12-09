@@ -135,6 +135,9 @@ Cada item segue este formato:
 - **Pergunta:** a janela reservada de C15 vale também quando o executor é derrotado, e não só
   interrompido? Um aliado ainda atordoado na vez dele é pulado ou a sequência espera? A convenção das
   híbridas (dano antes do suporte, suporte mesmo sem inimigo vivo) vira regra?
+- **Na 0.53 (PR #28):** a C15 responde ao controle: quem está atordoado ao começar o seu slot tem a
+  skill cancelada e a janela inteira passa; a fase 11 aplica. Falta dizer se a janela de um executor
+  que cai fica reservada, como numa interrupção (Lacunas, Executor que cai durante a skill).
 
 ### DEV-07 · Eventos simultâneos e energia
 
@@ -151,6 +154,10 @@ Cada item segue este formato:
   ficam suspensos, e o excedente é descartado (Lacunas, Empate no mesmo milissegundo e Energia).
 - **Pergunta:** a ordem entre tipos de evento no mesmo instante; se o critério candidato dentro da
   equipe vira regra; se o básico sem alvo gera energia; o que fazer com o excedente da barra.
+- **Na 0.53 (PR #28):** a D13 fecha a energia (todas as ações do instante antes do gatilho, excedente
+  consumido, os dois lados podem disparar juntos) e a C14 põe cura e escudo antes do dano, com buff e
+  debuff do instante valendo só depois; a fase 11 aplica. Segue aberta a ordem dos básicos da mesma
+  equipe, que a C14 mantém como candidata (frequência efetiva e depois slot).
 
 ### DEV-08 · Interações dos efeitos novos
 
@@ -165,6 +172,9 @@ Cada item segue este formato:
   convertida (Lacunas, Alvos e Combinação de buff e debuff).
 - **Pergunta:** como desempatar o EHP na cadeia do Paildramon e os casts do Rapidmon; como o Digital
   Hazard (50% da DEF natural vira ATK) se combina com debuff de DEF e com os +8% de ATK do Tai.
+- **Na 0.53 (PR #28):** a H4 dá o desempate depois de qualquer seletor, o EHP do Paildramon incluído;
+  a fase 11 aplica. A combinação do Digital Hazard com debuff de DEF e com o Tai segue "a homologar"
+  (H10, H32).
 
 ### DEV-10 · Bônus de Matt no DoT
 
@@ -178,6 +188,10 @@ Cada item segue este formato:
 - **Na 0.51 (PR #25):** o Bleed (H33) e a Fragmentação (H23, H28) são efeitos nocivos no alvo, e o
   jogo os conta como debuff para o bônus de Matt; o Provocar fica no provocador e não conta. Vale a
   mesma pergunta para eles.
+- **Na 0.53 (PR #28):** a T24 diz que só debuff de propriedade conta, e que atordoamento, Poison,
+  Burn e Bleed não contam por si. A fase 11 tira do bônus o Bleed e a Fragmentação, que não reduz
+  propriedade, e mantém a anticura e a supressão, que reduzem. Segue a pergunta: o bônus vale para o
+  dano do DoT?
 
 ### DEV-12 · Famílias de energia
 
@@ -204,6 +218,9 @@ Cada item segue este formato:
 - **Na 0.51 (fase 10):** a PVE23 responde para o boss de Farm: o integrante evoluído dá DNA e ovo do
   Rookie de origem, sem ovo de Champion, como o jogo já fazia. Seguem em aberto o aumento da taxa
   (DEV-33) e o DNA de boss de Hunt.
+- **Na 0.53 (PR #28):** a HUNT4 diz que os chefes de Hunt não seguem as recompensas dos de Farm, e a
+  fase 11 tira o chefe da caverna (decisão do responsável, DEV-37). O DNA de chefe de Hunt fica com o
+  DEV-37.
 
 ### DEV-14 · Pontos de partida da progressão
 
@@ -380,6 +397,9 @@ Cada item segue este formato:
   com HP cheio e sem favorito; o preset que fica vazio é apagado; o meio centésimo segue o
   arredondamento do JavaScript; a confirmação só aparece do +5 em diante.
 - **Pergunta:** confirmar ou trocar cada um.
+- **Na 0.53 (PR #28):** a BAL3, a J4 e a J5 dão o teto decimal, o resultado nasce com HP cheio, fundir
+  favorito pede confirmação de 5 s (J2) e o preset que cita os pais fica bloqueado (J11, INV14); a fase
+  11 aplica. O favorito do resultado segue a homologar.
 
 ### DEV-28 · Quem cai revive na batalha seguinte
 
@@ -393,6 +413,8 @@ Cada item segue este formato:
 - **Pergunta:** ratificar a regra, ou trocar o HP com que o Digimon volta ou a forma de reviver.
 - **Na 0.48 (12.56):** o GDD diz que "a regra de desmaio em vitória anterior não foi revogada", o
   oposto desta decisão, sem citar o item. O jogo mantém a decisão do responsável até a resposta.
+- **Na 0.53 (PR #28):** a B5 é reafirmada ("vitória/poção comum não revive"), de novo sem citar o
+  item. O responsável manteve a decisão em 2026-12-09, e o item segue aberto.
 
 ### DEV-29 · O GDD e as fórmulas viraram registro, e ler a regra vigente custa caro
 
@@ -514,6 +536,9 @@ Cada item segue este formato:
     HP máximo depois da Fragmentação.
   - **D74:** a 12.56 e a 3.40 ainda dizem 25%/50%, e a 0.48 e a 0.50 dizem 20%/40%; vale 20%/40%.
 - **Pergunta:** ratificar ou trocar cada um.
+- **Na 0.53 (PR #28):** confirmados a H26, a D74 (20% e 40%) e a H35. Mudaram a H33 e a H15 (o
+  Sangramento lê o SKI atual do aplicador vivo), a H10 (sem efeito latente) e o desempate da D64 (H4);
+  a fase 11 aplica. Seguem abertos a H19, a H20, a H30 e a reaplicação da H36.
 
 ### DEV-36 · Seletores novos e o efeito "se o alvo sobreviver"
 
@@ -527,6 +552,8 @@ Cada item segue este formato:
   como nos atuais; a frequência é a efetiva, com buffs e debuffs; o efeito "se o alvo sobreviver" cai
   sempre no mesmo alvo do dano, salvo no seletor sorteado, que sorteia de novo a cada efeito.
 - **Pergunta:** ratificar o empate, a frequência efetiva e a fixação do alvo.
+- **Na 0.53 (PR #28):** a H4 troca o empate pelo menor slot por sete critérios, e a frequência efetiva
+  fica; a fase 11 aplica. Falta a fixação do alvo no efeito "se o alvo sobreviver".
 
 ### DEV-37 · Entrada e recompensas das Hunts por ticket
 
@@ -535,6 +562,8 @@ Cada item segue este formato:
   e seis duplas. HUNT5 limita o relógio de 10 minutos ao Farm.
 - **Pergunta:** como obter, consumir ou reembolsar o ticket, quais são os limites de acesso e quais
   recompensas a Hunt concede na conclusão? O formato completo da dungeon segue em definição.
+- **O que o jogo faz na fase 11 (decisão do responsável, 2026-12-09):** a caverna segue farmável, com
+  as chances de chip e de proteção por abate da ECO35 e da ECO36, sem relógio nem chefe.
 
 ### DEV-38 · Desbloqueio de mapas após vitória sobre boss de Farm
 
@@ -542,6 +571,8 @@ Cada item segue este formato:
 - **O que o GDD diz:** PVE20 fixa níveis mínimos de conta 1/10/20 para os três mapas.
 - **O que o jogo faz na fase 10 (PR #27):** a primeira vitória sobre o boss de Farm abre o mapa seguinte.
 - **Pergunta:** o nível de conta basta para acesso ou a primeira vitória continua sendo um requisito?
+- **O que o jogo faz na fase 11 (decisão do responsável, 2026-12-09):** só o nível de conta, 1, 10 e
+  20; a caverna pede 5. A vitória sobre o chefe não abre mais mapa.
 
 ### DEV-39 · Fontes de DNA das demais linhas iniciais
 
@@ -551,6 +582,41 @@ Cada item segue este formato:
   como formas de obter as demais linhas no alfa.
 - **Pergunta:** quais fontes, se houver, concederão DNA de Agumon, V-mon, Wormmon, Patamon,
   Salamon, Guilmon e Terriermon no MVP?
+
+### DEV-40 · Farm offline no alfa
+
+- **Origem:** conferência da 0.53 (PR #28), decisão do responsável, 2026-12-09.
+- **O que acontece:** a 0.53 adia o farm offline para depois do MVP (PROG11 a PROG20) e diz que,
+  desconectado, não há farm nem recompensa (HUNT6). As mesmas entradas dão 50% e 6 h por dia como
+  referência para o alfa (PROG13, PROG14), e o Alfa 1 é a próxima fase.
+- **O que o jogo faz hoje:** o farm offline da fase 8 continua: metade das recompensas, cota de 6 h por
+  dia com a virada à meia-noite de Brasília, sem chefe, 2 min de tolerância depois da última
+  requisição e no máximo 3 dias por acerto (Lacunas, Farm offline). Os detalhes eram o DEV-17.
+- **Pergunta:** o alfa pode ter o farm offline com essas referências? Se sim, quais detalhes da
+  PROG16 a PROG20 valem para ele?
+
+### DEV-41 · Casas decimais no HP
+
+- **Origem:** conferência da 0.53 (PR #28), 2026-12-09.
+- **O que acontece:** a ECO37 guarda a cura fracionária com duas casas, a VIT1 recalcula o HP pela %
+  no level up e a BAL3 arredonda para cima na segunda casa. O motor aplica dano, cura e escudo
+  inteiros (Lacunas, Arredondamento) e guarda o HP inteiro.
+- **O que o GDD diz:** ECO37, VIT1 e BAL3; a XP10 dá duas casas à XP e deixa a homologar o ponto em
+  que o crédito por abate é arredondado.
+- **O que o jogo faz hoje (fase 11, provisório):** o HP continua inteiro, e a cura e o HP do level up
+  sobem para o inteiro seguinte. A XP guarda duas casas, e cada abate é arredondado ao ser creditado.
+- **Pergunta:** o HP atual passa a ter duas casas dentro e fora do combate? E a XP-B se arredonda por
+  abate ou por batalha?
+
+### DEV-42 · Desempate da H4 sem grade de origem
+
+- **Origem:** conferência da 0.53 (PR #28), 2026-12-09.
+- **O que acontece:** a H4 desempata pela grade original do ovo, mas inimigos não vêm de ovo.
+- **O que o GDD diz:** a H4 deixa "a convenção de representação a homologar".
+- **O que o jogo faz hoje (fase 11, provisório):** quem não tem grade de origem pula esse critério, e
+  o desempate segue para a afinidade. O resultado de uma Jogress usa a grade que ganhou pelo tamanho
+  (J6).
+- **Pergunta:** que grade representa um inimigo e uma Jogress na H4?
 
 ## Encerrados
 
