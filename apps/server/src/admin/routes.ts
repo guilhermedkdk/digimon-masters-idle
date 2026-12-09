@@ -4,6 +4,7 @@ import {
   bossBattleIndex,
   ceilHundredths,
   EGG_LIMIT,
+  hasBossClock,
   POTIONS,
   type World,
 } from '@dmi/game'
@@ -180,7 +181,8 @@ async function apply(tx: Database, { accountId, now, world }: Target, command: A
       const [farm] = await tx.select().from(farms).where(mine)
       if (!farm) throw new HttpError(404, 'account-not-found')
       if (!farm.team.length) throw new HttpError(409, 'no-team')
-      if (!world.maps.find(({ id }) => id === farm.map)?.boss?.length) {
+      const map = world.maps.find(({ id }) => id === farm.map)
+      if (!map || !hasBossClock(map)) {
         throw new HttpError(409, 'no-boss')
       }
       // A full clock and a battle index whose roll hits: the battle that starts now is the boss.

@@ -216,24 +216,21 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
 
   const fighters = refs.map((ref): StagedFighter => {
     let { maxHp, hp } = startOf(ref)
+    // The HP before the hits still inside the trail window, read from the HP each hit left: the
+    // shield points of a hit are not HP (H19).
+    let trailHp = 0
+    let hurtAge: number | null = null
     for (const event of past) {
       if (!('target' in event) || !sameRef(event.target, ref)) continue
-      if (event.kind === 'hit' || event.kind === 'heal') hp = event.hp
+      if (event.kind === 'hit') {
+        if (atMs - event.atMs < TRAIL_MS) trailHp = Math.max(trailHp, hp)
+        if (event.hp < hp && atMs - event.atMs < HURT_MS) hurtAge = atMs - event.atMs
+        hp = event.hp
+      } else if (event.kind === 'heal') hp = event.hp
       // A Fragmentation cuts the max HP for the rest of the battle (H23).
       else if (event.kind === 'fragment') ({ maxHp, hp } = event)
     }
-    // The HP before the hits still inside the trail window.
-    let trailHp = hp
-    let hurtAge: number | null = null
-    for (const event of past) {
-      if (event.kind !== 'hit' || !sameRef(event.target, ref)) continue
-      if (atMs - event.atMs < TRAIL_MS)
-        trailHp = Math.max(trailHp, event.hp + event.damage - (event.absorbed ?? 0))
-      if (event.damage > (event.absorbed ?? 0) && atMs - event.atMs < HURT_MS) {
-        hurtAge = atMs - event.atMs
-      }
-    }
-    trailHp = Math.min(maxHp, trailHp)
+    trailHp = Math.min(maxHp, Math.max(trailHp, hp))
     const defeat = past.find((event) => event.kind === 'defeat' && sameRef(event.fighter, ref))
     const spans = spansOf(log, ref)
     const current = defeat

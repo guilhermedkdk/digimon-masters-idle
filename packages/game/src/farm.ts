@@ -81,7 +81,10 @@ function add(counts: Record<string, number>, key: string, amount: number) {
 // Whether the map's boss takes this battle: online, after a full cycle of farm time, on a 66%
 // roll of the battle's own seed. Hit or miss, the roll starts a new cycle. Only Farm maps keep the
 // clock (HUNT5).
-const hasBossClock = (map: MapDef) => map.reward === 'dna' && Boolean(map.boss?.length)
+/** Whether the map runs a boss clock: only a Farm map with a boss does (HUNT5). */
+export function hasBossClock(map: MapDef): boolean {
+  return map.reward === 'dna' && Boolean(map.boss?.length)
+}
 
 function bossRolls(clockMs: number, map: MapDef, online: boolean): boolean {
   return hasBossClock(map) && online && clockMs >= BOSS_CYCLE_MS

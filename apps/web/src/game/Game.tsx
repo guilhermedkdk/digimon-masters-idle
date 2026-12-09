@@ -247,7 +247,10 @@ export function Game(props: {
             {!scene && state.farm.status === 'stopped' ? (
               <StageIdle
                 state={state}
-                defeated={session.entries[0]?.defeated === true}
+                defeated={
+                  session.entries[0]?.defeated === true ||
+                  (session.entries[0]?.bossDefeats ?? 0) > 0
+                }
                 onResume={() => void act(() => api.farm(state.farm.map))}
                 onOpen={onOpen}
               />

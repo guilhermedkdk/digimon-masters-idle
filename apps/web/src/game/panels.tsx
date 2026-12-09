@@ -405,7 +405,6 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
   )
 }
 
-/** The one thing worth doing now, over the battle; nothing shows while the farm just runs. */
 /** How much online farm the map's boss still needs (HUNT5); opens the boss screen (INV17). */
 export function BossClock(props: { clockMs: number; onOpen: () => void }) {
   const left = BOSS_CYCLE_MS - props.clockMs
@@ -419,6 +418,7 @@ export function BossClock(props: { clockMs: number; onOpen: () => void }) {
   )
 }
 
+/** The one thing worth doing now, over the battle; nothing shows while the farm just runs. */
 export function NextCallout(props: { action: NextAction; onOpen: Open }) {
   const { action, onOpen } = props
   if (action.kind === 'nothing') return null

@@ -89,9 +89,9 @@ async function farmOf(tx: Database, accountId: string) {
   return row
 }
 
-// The boss clocks once the player leaves the farm's map: a boss fight under way is given up, which
-// zeroes that boss's clock as a defeat would (B7.1).
-async function clocksOnLeaving(tx: Database, accountId: string, now: number, world: World) {
+// The boss clocks once the battle under way is dropped, by leaving the map or changing the team or
+// the Tamer: a boss fight is given up, which zeroes that boss's clock as a defeat would (B7.1).
+async function clocksOnDrop(tx: Database, accountId: string, now: number, world: World) {
   const farm = await farmOf(tx, accountId)
   const map = world.maps.find((each) => each.id === farm.map)
   const { [farm.map]: clock = 0, ...others } = farm.bossClocks
@@ -121,8 +121,7 @@ async function ownedEgg(tx: Database, accountId: string, id: string) {
   return row
 }
 
-// Presets the account can keep; the quantity belongs to the interface (INV9), provisional.
-const PRESET_LIMIT = 10 // approved (INV9)
+const PRESET_LIMIT = 10 // approved (INV9): presets the account can keep
 
 // The species of the given Digimon, in the given order; refuses ids the account does not own.
 async function speciesOfTeam(tx: Database, accountId: string, ids: readonly string[]) {
@@ -177,15 +176,16 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         throw new HttpError(409, 'repeated-form')
       }
       // The battle in progress is dropped; the new team starts fighting now.
+      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
-        .set({ team: ids, skillOrder, nextBattleAt: now })
+        .set({ team: ids, skillOrder, nextBattleAt: now, bossClocks })
         .where(eq(farms.accountId, accountId))
     }),
   )
 
   app.put('/api/tamer', (request) =>
-    stateOnly(request, async ({ tx, accountId, now }) => {
+    stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { tamer } = tamerRequest.parse(request.body)
       const [owned] = await tx
         .select()
@@ -193,7 +193,11 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, tamer)))
       if (!owned) throw new HttpError(404, 'tamer-not-found')
       await tx.update(accounts).set({ activeTamer: tamer }).where(eq(accounts.id, accountId))
-      await tx.update(farms).set({ nextBattleAt: now }).where(eq(farms.accountId, accountId))
+      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      await tx
+        .update(farms)
+        .set({ nextBattleAt: now, bossClocks })
+        .where(eq(farms.accountId, accountId))
     }),
   )
 
@@ -201,7 +205,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { map } = farmRequest.parse(request.body)
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
-      const bossClocks = await clocksOnLeaving(tx, accountId, now, world)
+      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
         // Each map keeps its own boss clock; the settlement already reset them after an absence.
@@ -213,7 +217,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   // The Hub has no combat: going there stops the farm and heals every Digimon.
   app.post('/api/hub', (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
-      const bossClocks = await clocksOnLeaving(tx, accountId, now, world)
+      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
         .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})`, bossClocks })
@@ -555,9 +559,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .from(tamers)
         .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, preset.tamer)))
       if (!tamer) throw new HttpError(409, 'preset-invalid')
+      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
-        .set({ team: preset.team, skillOrder: preset.skillOrder, nextBattleAt: now })
+        .set({ team: preset.team, skillOrder: preset.skillOrder, nextBattleAt: now, bossClocks })
         .where(eq(farms.accountId, accountId))
       await tx
         .update(accounts)

@@ -1055,7 +1055,6 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
   )
 }
 
-// Potions, DNA per line, energy, chips and protections: what the account holds besides bits.
 function BossScreen({ state, act, api }: ScreenProps) {
   return (
     <div className="screen-body">
@@ -1097,6 +1096,7 @@ function BossScreen({ state, act, api }: ScreenProps) {
   )
 }
 
+// Potions, DNA per line, energy, chips and protections: what the account holds besides bits.
 function ItemsScreen({ state, act, api }: ScreenProps) {
   const lines = Object.entries(state.dna)
   const items = [

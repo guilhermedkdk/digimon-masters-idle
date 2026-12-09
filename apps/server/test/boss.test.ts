@@ -80,6 +80,19 @@ test('leaving the map in the middle of the boss fight gives it up and zeroes its
   expect(state.farm.bossClocks).toEqual({ mountain: 120_000 })
 })
 
+test('changing the Tamer in the middle of the boss fight gives it up too, without a rerun', async () => {
+  // B7.1: a new team or Tamer drops the battle under way; against the boss that is giving up.
+  await server.db.update(digimon).set({ level: 50 })
+  await bossNow('forest')
+
+  const changed = await browser.request('PUT', '/api/tamer', { tamer: 'matt' })
+  expect(changed.statusCode).toBe(200)
+  const state = await me()
+
+  expect(state.farm.status).toBe('farming')
+  expect(state.farm.bossClocks).toEqual({})
+})
+
 test('the Hub pauses the boss clock, and ten minutes out of combat reset it', async () => {
   // HUNT6: leaving combat pauses the map's clock; more than 10 min out of it, online, resets it.
   // A starter pair falls in the first minutes of Map 1 (DEV-22), so the team is strong here.
