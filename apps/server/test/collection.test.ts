@@ -236,7 +236,7 @@ test('two Dracomon play together everywhere a team is checked, and a third never
   expect(saved.farm.skillOrder).toEqual([])
 })
 
-test('a Jogress spends 180 chips, averages the parents and takes them out of team and presets', async () => {
+test('a Jogress spends 180 chips, averages the parents and blocks the presets that held them', async () => {
   // J4, J5, J6, J8 and J11. The starter pair is the team; ExVeemon takes Agumon's place in it.
   const parents = await server.db
     .insert(digimon)
@@ -272,10 +272,22 @@ test('a Jogress spends 180 chips, averages the parents and takes them out of tea
   expect(fused.state.digimon.some(({ id }) => id === first.id || id === second.id)).toBe(false)
   expect(fused.state.inventory.chips.evolution).toBe(20)
   expect(fused.state.farm).toMatchObject({ team: [], skillOrder: [], status: 'stopped' })
-  // The preset that kept the partner stays without ExVeemon; the one with only ExVeemon is gone.
-  expect(fused.state.presets.map(({ name, team }) => ({ name, team }))).toEqual([
-    { name: 'Jogress', team: [partner] },
+  // J11 and INV14: both presets stay as they were, blocked whole until the player edits them.
+  expect(fused.state.presets.map(({ name, team, valid }) => ({ name, team, valid }))).toEqual([
+    { name: 'Jogress', team: [first.id, partner], valid: false },
+    { name: 'Sozinho', team: [first.id], valid: false },
   ])
+  const [blocked] = fused.state.presets
+  const refused = await browser.request('POST', `/api/presets/${blocked?.id}/apply`)
+  expect(refused.json()).toEqual({ error: 'preset-invalid' })
+  // Editing it with the current team fixes it, under the same name.
+  await state('PUT', '/api/team', { digimon: [fused.result.digimon] })
+  const fixed = await state('PUT', `/api/presets/${blocked?.id}`)
+  expect(fixed.presets[0]).toMatchObject({
+    name: 'Jogress',
+    team: [fused.result.digimon],
+    valid: true,
+  })
   const [row] = await server.db
     .select({ provenance: digimon.provenance })
     .from(digimon)
@@ -316,9 +328,12 @@ test('milestones are claimed once, by hand, when the level reaches them', async 
 })
 
 test('a preset saves the team and its settings and puts them back in play', async () => {
-  // GDD INV9 and INV14.
+  // GDD INV9 and INV14: up to ten per account.
   const me = await state('GET', '/api/me')
   const saved = await state('POST', '/api/presets', { name: 'Farm' })
+  for (let more = 1; more < 10; more++) await state('POST', '/api/presets', { name: `E${more}` })
+  const full = await browser.request('POST', '/api/presets', { name: 'Demais' })
+  expect(full.json()).toEqual({ error: 'preset-limit' })
   expect(saved.presets).toEqual([
     expect.objectContaining({
       name: 'Farm',
@@ -337,7 +352,8 @@ test('a preset saves the team and its settings and puts them back in play', asyn
   expect(applied.account).toMatchObject({ potionThreshold: 100, autoPotion: true })
 
   const gone = await state('DELETE', `/api/presets/${preset?.id}`)
-  expect(gone.presets).toEqual([])
+  expect(gone.presets.map(({ name }) => name)).not.toContain('Farm')
+  expect(gone.presets).toHaveLength(9)
   const [farm] = await server.db.select().from(farms)
   expect(farm?.team).toEqual(me.farm.team)
 })

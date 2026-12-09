@@ -238,14 +238,24 @@ function Presets({ state, api, act }: Pick<ScreenProps, 'state' | 'api' | 'act'>
             <li key={preset.id}>
               <span className="team-name">{preset.name}</span>
               <span className="muted small">
-                {preset.team.map(nameOf).join(' · ')} · {texts.tamers[preset.tamer]}
+                {preset.valid
+                  ? `${preset.team.map(nameOf).join(' · ')} · ${texts.tamers[preset.tamer]}`
+                  : texts.ui.teamScreen.presetBlocked}
               </span>
               <button
                 className="button button-small button-primary"
                 type="button"
+                disabled={!preset.valid}
                 onClick={() => act(() => api.applyPreset(preset.id))}
               >
                 {texts.ui.teamScreen.presetApply}
+              </button>
+              <button
+                className="button button-small"
+                type="button"
+                onClick={() => act(() => api.updatePreset(preset.id))}
+              >
+                {texts.ui.teamScreen.presetUpdate}
               </button>
               <button
                 className="button button-small button-quiet"

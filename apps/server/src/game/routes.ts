@@ -121,7 +121,7 @@ async function ownedEgg(tx: Database, accountId: string, id: string) {
 }
 
 // Presets the account can keep; the quantity belongs to the interface (INV9), provisional.
-const PRESET_LIMIT = 5
+const PRESET_LIMIT = 10 // approved (INV9)
 
 // The species of the given Digimon, in the given order; refuses ids the account does not own.
 async function speciesOfTeam(tx: Database, accountId: string, ids: readonly string[]) {
@@ -410,22 +410,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           })
           .where(eq(farms.accountId, accountId))
       }
-      // Provisional: a preset left with nobody goes away.
-      for (const preset of await tx
-        .select()
-        .from(presets)
-        .where(eq(presets.accountId, accountId))) {
-        if (!parents.some((id) => preset.team.includes(id))) continue
-        const team = preset.team.filter((id) => !parents.includes(id))
-        if (!team.length) {
-          await tx.delete(presets).where(eq(presets.id, preset.id))
-          continue
-        }
-        await tx
-          .update(presets)
-          .set({ team, skillOrder: preset.skillOrder.filter((id) => !parents.includes(id)) })
-          .where(eq(presets.id, preset.id))
-      }
+      // A preset that held a parent stays as it was, blocked until edited (J11, INV14).
       await tx.delete(digimon).where(inArray(digimon.id, parents))
       await addItem(tx, accountId, chipItem, -recipe.chipCost)
       const [row] = await tx
@@ -558,6 +543,28 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           autoPotion: preset.autoPotion,
         })
         .where(eq(accounts.id, accountId))
+    }),
+  )
+
+  // Editing a preset saves the current team and settings into it, under the same name; it is how a
+  // preset blocked by a Jogress or an evolution gets fixed (INV14).
+  app.put('/api/presets/:id', (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
+      const { id } = idParams.parse(request.params)
+      const owner = await account(tx, accountId)
+      const farm = await farmOf(tx, accountId)
+      const updated = await tx
+        .update(presets)
+        .set({
+          team: farm.team,
+          skillOrder: farm.skillOrder,
+          tamer: owner.activeTamer,
+          potionThreshold: owner.potionThreshold,
+          autoPotion: owner.autoPotion,
+        })
+        .where(and(eq(presets.accountId, accountId), eq(presets.id, id)))
+        .returning({ id: presets.id })
+      if (!updated.length) throw new HttpError(404, 'preset-not-found')
     }),
   )
 

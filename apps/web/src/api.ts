@@ -50,6 +50,7 @@ export interface Api {
   savePreset(name: string): Promise<GameState>
   applyPreset(id: string): Promise<GameState>
   deletePreset(id: string): Promise<GameState>
+  updatePreset(id: string): Promise<GameState>
   /** The admin panel, in development only: a change to the signed-in account. */
   admin(command: AdminCommand): Promise<GameState>
   /** The admin panel: a throwaway account, signed in in place of the current one. */
@@ -110,6 +111,7 @@ export const httpApi: Api = {
   savePreset: (name) => call('POST', '/api/presets', { name }),
   applyPreset: (id) => call('POST', `/api/presets/${id}/apply`),
   deletePreset: (id) => call('DELETE', `/api/presets/${id}`),
+  updatePreset: (id) => call('PUT', `/api/presets/${id}`),
   admin: (command) => call('POST', '/api/admin/commands', command),
   createTestAccount: (input) => call('POST', '/api/admin/accounts', input),
 }

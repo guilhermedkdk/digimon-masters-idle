@@ -6,6 +6,7 @@ import {
   type Farm,
   type FarmMember,
   formConflicts,
+  hasRepeatedForm,
   hatch,
   maxHp,
   OFFLINE_QUOTA_MS,
@@ -463,15 +464,16 @@ export async function readState(
       tamers: Object.fromEntries(tamerRows.map(({ tamer }) => [tamer, claimed(tamer)])),
     },
     presets: presetRows.map(
-      ({ id, name, team, skillOrder, tamer, potionThreshold, autoPotion }) => ({
-        id,
-        name,
-        team,
-        skillOrder,
-        tamer,
-        potionThreshold,
-        autoPotion,
-      }),
+      ({ id, name, team, skillOrder, tamer, potionThreshold, autoPotion }) => {
+        // A preset applies whole or not at all: every Digimon still owned, no form past its limit
+        // and its Tamer in the account (INV14).
+        const species = team.map((each) => digimonRows.find((row) => row.id === each)?.species)
+        const valid =
+          species.every((each) => each !== undefined) &&
+          !hasRepeatedForm(species as string[], world.species) &&
+          tamerRows.some((row) => row.tamer === tamer)
+        return { id, name, team, skillOrder, tamer, potionThreshold, autoPotion, valid }
+      },
     ),
     sinceLastVisit,
   }

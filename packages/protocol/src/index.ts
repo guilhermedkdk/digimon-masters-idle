@@ -180,6 +180,8 @@ export interface PresetView {
   tamer: string
   potionThreshold: number
   autoPotion: boolean
+  /** Whether it can be applied: a preset that lost a Digimon or repeats a form is blocked (INV14). */
+  valid: boolean
 }
 
 /** Everything the client shows, after the settlement of the request. */

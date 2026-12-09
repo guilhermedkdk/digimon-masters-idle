@@ -36,6 +36,7 @@ function fakeApi(overrides: Partial<Api>): Api {
     savePreset: unexpected,
     applyPreset: unexpected,
     deletePreset: unexpected,
+    updatePreset: unexpected,
     admin: unexpected,
     createTestAccount: unexpected,
     ...overrides,
@@ -411,6 +412,7 @@ test('the swap screen saves the team as a preset and puts a preset back', async 
       tamer: 'tai',
       potionThreshold: 50,
       autoPotion: true,
+      valid: true,
     },
   ]
   const savePreset = vi.fn(() => Promise.resolve(state))
@@ -431,6 +433,34 @@ test('the swap screen saves the team as a preset and puts a preset back', async 
 
   await waitFor(() => expect(savePreset).toHaveBeenCalledWith('Farm'))
   expect(applyPreset).toHaveBeenCalledWith('p1')
+})
+
+test('a blocked preset says why, cannot be used and updates from the current team', async () => {
+  // INV14: kept as it was until edited; no partial use.
+  const state = sampleState()
+  state.presets = [
+    {
+      id: 'p1',
+      name: 'Jogress',
+      team: ['gone'],
+      skillOrder: ['gone'],
+      tamer: 'tai',
+      potionThreshold: 100,
+      autoPotion: true,
+      valid: false,
+    },
+  ]
+  const updatePreset = vi.fn(() => Promise.resolve(state))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), updatePreset })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.dock.swap }))
+  expect(screen.getByText(texts.ui.teamScreen.presetBlocked)).toBeDefined()
+  expect(
+    screen.getByRole('button', { name: texts.ui.teamScreen.presetApply }).hasAttribute('disabled'),
+  ).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.teamScreen.presetUpdate }))
+
+  await waitFor(() => expect(updatePreset).toHaveBeenCalledWith('p1'))
 })
 
 test('an evolution that pushes a Digimon out of the team says so until closed', async () => {

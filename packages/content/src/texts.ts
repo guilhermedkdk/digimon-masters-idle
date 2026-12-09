@@ -288,7 +288,10 @@ const ui = {
     skillOrderHint: 'Quando a barra enche, as skills saem nesta ordem, que não depende dos slots.',
     moveUp: 'Adiantar {name} na ordem das skills',
     presets: 'Equipes salvas',
-    presetsHint: 'Guarda os Digimon, a formação, a ordem das skills, o Tamer e a poção.',
+    presetsHint:
+      'Guarda os Digimon, a formação, a ordem das skills, o Tamer e a poção automática. Até dez.',
+    presetBlocked: 'Bloqueada: um Digimon saiu ou repete forma. Atualize com a equipe atual.',
+    presetUpdate: 'Atualizar',
     presetName: 'Nome da equipe',
     presetSave: 'Salvar a equipe atual',
     presetApply: 'Usar',
