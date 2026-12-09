@@ -99,6 +99,11 @@ Cada item segue este formato:
   a equipe no mapa depois da derrota, e a PVE18 e a PVE22 trazem os bosses dos Mapas 2 e 3. Seguem em
   aberto os drops e a frequência do boss de Hunt, o nível e o tamanho do boss do Mapa 2 (DEV-30), a
   B7.1 (DEV-31) e se a vitória continua abrindo o mapa seguinte.
+- **Na 0.53 (PR #28, decisão publicada para revisão):** PVE18 define os dois Dracomon nv. 15,
+  tamanho 100% e E60 no Mapa 2. PVE22 mantém Icemon e Garurumon no Mapa 3, nv. 25 e tamanho 120%.
+  HUNT2–HUNT6 atualizam recompensas e relógios de Farm. B7.1 define retorno ao Hub, cura integral
+  e retomada manual após derrota ou desistência de boss de Farm. A aplicação da 0.53 fica pendente.
+  As perguntas restantes passam a DEV-37 (Hunt por ticket) e DEV-38 (desbloqueio de mapas).
 
 ### DEV-05 · Batalha sem fim no acerto do farm
 
@@ -213,6 +218,11 @@ Cada item segue este formato:
   eclosão no nível 1 na BAL1, aplicadas.
 - **Pergunta:** confirmar ou trocar a XP inicial dos iniciais, o nível inicial da conta e dos Tamers
   e o excedente.
+- **Respondido na 0.53 (PR #28), aplicação pendente:** XP4/XP5 e BAL1/BAL2 definem conta e Tamers
+  no nível 1 com XP acumulada zero, iniciais no nível 5 com 5.340 de XP acumulada e eclodidos
+  no nível 1 com XP zero. O excedente é preservado e um crédito pode conceder vários níveis.
+  Quem começou vivo recebe XP da vitória mesmo que tenha caído. O ponto de arredondamento de
+  XP-B segue a homologar na seção 12 da 0.53.
 
 ### DEV-16 · Recompensa por inimigo
 
@@ -253,6 +263,8 @@ Cada item segue este formato:
 - **O que o GDD diz:** AQ-O7, 12.46: grade C, registro técnico pendente.
 - **O que o jogo faz hoje (fase 8, provisório):** o inicial nasce com grade C +0 como origem.
 - **Pergunta:** o inicial guarda C +0 como origem?
+- **Na 0.53 (PR #28):** AQ-O7 confirma grade C, tamanho 100% e nível 5, sem sorteio.
+  O aprimoramento técnico de origem permanece em aberto. BAL1 mantém a eclosão no nível 1.
 
 ### DEV-19 · Vaga deixada por conflito de forma
 
@@ -332,6 +344,9 @@ Cada item segue este formato:
   inimigo no farm, e a do Gabumon sobra só no chefe do Mapa 3 (PVE23). Por decisão do responsável
   (2026-12-08), o alfa não cria mapa extra: essas linhas vêm do grupo inicial e do ovo de parceiro da
   trilha do Tamer. Fica a pergunta: onde se farma DNA das linhas iniciais?
+- **Na 0.53 (PR #28):** PVE18 e PVE20–PVE23 definem composição, faixas de nível e bosses dos
+  Mapas 2 e 3. PVE23 confirma DNA e ovo da linha de Gabumon no boss do Mapa 3. A implementação das
+  mudanças da 0.53 fica pendente. A fonte de DNA das demais linhas iniciais passa a DEV-39.
 
 ### DEV-25 · Alcance do reset do relógio do chefe
 
@@ -513,9 +528,33 @@ Cada item segue este formato:
   sempre no mesmo alvo do dano, salvo no seletor sorteado, que sorteia de novo a cada efeito.
 - **Pergunta:** ratificar o empate, a frequência efetiva e a fixação do alvo.
 
+### DEV-37 · Entrada e recompensas das Hunts por ticket
+
+- **Origem:** parcela em aberto do DEV-03, após a revisão 0.53 (PR #28).
+- **O que o GDD diz:** HUNT7 e HR1–HR3/HC1–HC3 definem a estrutura básica de entrada por ticket
+  e seis duplas. HUNT5 limita o relógio de 10 minutos ao Farm.
+- **Pergunta:** como obter, consumir ou reembolsar o ticket, quais são os limites de acesso e quais
+  recompensas a Hunt concede na conclusão? O formato completo da dungeon segue em definição.
+
+### DEV-38 · Desbloqueio de mapas após vitória sobre boss de Farm
+
+- **Origem:** parcela em aberto do DEV-03, após a revisão 0.53 (PR #28).
+- **O que o GDD diz:** PVE20 fixa níveis mínimos de conta 1/10/20 para os três mapas.
+- **O que o jogo faz na fase 10 (PR #27):** a primeira vitória sobre o boss de Farm abre o mapa seguinte.
+- **Pergunta:** o nível de conta basta para acesso ou a primeira vitória continua sendo um requisito?
+
+### DEV-39 · Fontes de DNA das demais linhas iniciais
+
+- **Origem:** parcela em aberto do DEV-23, após a revisão 0.53 (PR #28).
+- **O que o GDD diz:** PVE18 e PVE21–PVE23 definem as espécies e chefes dos Mapas 2 e 3.
+  Gabumon tem DNA no boss do Mapa 3. A fase 10 registra grupo inicial e ovo da trilha do Tamer
+  como formas de obter as demais linhas no alfa.
+- **Pergunta:** quais fontes, se houver, concederão DNA de Agumon, V-mon, Wormmon, Patamon,
+  Salamon, Guilmon e Terriermon no MVP?
+
 ## Encerrados
 
-- **DEV-24 · Ultimate das cinco linhas novas:** respondido no complemento da 0.47 (12.55, D63 a D67), aplicado na fase 10 (PR #27).
+- **DEV-24 · Ultimate das cinco linhas novas:** respondido no complemento da 0.47 (12.55, D63 a D67), aplicado na fase 10 (PR #27). A revisão 0.53 mantém as cinco fichas aprovadas (PR #28).
 - **DEV-09 · Espécies fora do elenco aprovado:** respondido na 0.51 (elenco de 64 formas, sem as cinco provisórias, e o Hawkmon na D69), aplicado na fase 10 (PR #27). Os inimigos da Hunt seguem provisórios, nas Lacunas da SPEC.
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.
 - **DEV-15 · Chip genérico ou por elemento:** respondido pela ECO20 ("chips genéricos"), já aplicado na fase 8.
