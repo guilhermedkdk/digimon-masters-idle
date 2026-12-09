@@ -272,8 +272,7 @@ export function nextFarmBattle(input: { farm: Farm; world: World; seed: string }
 
 /**
  * The boss clocks left at `now`: more than a minute without a request, or ten minutes out of combat,
- * resets them (HUNT6). Resetting every map's clock, not only the one left, is the reading the design
- * leaves to ratify (DEV-25).
+ * resets every map's clock, not only the one left (HUNT6).
  */
 export function bossClocksAfterAbsence(
   farm: Pick<Farm, 'bossClocks' | 'lastSeenAt' | 'status' | 'leftAt'>,

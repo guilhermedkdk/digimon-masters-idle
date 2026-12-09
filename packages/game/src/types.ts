@@ -572,7 +572,7 @@ export interface Farm {
   /**
    * Online farm time toward the next boss roll, one clock per map (HUNT5, HUNT6). Only the map in
    * farm runs; the others pause. They all go back to zero after an absence or ten minutes out of
-   * combat (the reach of that reset is provisional, DEV-25).
+   * combat (HUNT6).
    */
   bossClocks: Record<string, number>
   /** When the team left combat for the Hub or a defeat; null while it farms (HUNT6). */

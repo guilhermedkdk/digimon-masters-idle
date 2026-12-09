@@ -64,47 +64,6 @@ Cada item segue este formato:
 - **Pergunta:** quando a frente de progressão começar, partir da tabela: aprovar, trocar ou manter
   provisória cada linha.
 
-### DEV-03 · Bosses intermitentes: o que falta para implementar
-
-- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
-- **O que acontece:** B1 a B5 aprovam bosses que aparecem ao acaso pelo tempo de farm, lutam com
-  skills e dão drops extras; a vitória volta ao farm, e a derrota, só por desistência ou equipe toda
-  caída, volta à área inicial. Sem os números e a transição, o jogo não consegue implementá-los.
-  Na fase 7, com o Champion do mapa como boss, a luta dura de 2 a 7 s e a barra de energia, que leva
-  uns 10 s de básicos para encher, nunca enche: nenhuma skill sai, em nenhuma dupla inicial com
-  nenhum Tamer, nem contra um Ultimate como boss. As fixtures da 0.27 usavam boss com HP 400, umas 6
-  vezes o HP de um inimigo comum. E uma dupla que chega ferida do farm (Patamon com 13 de 50) perde
-  para o Greymon nível 1 e volta ao Hub.
-- **O que o GDD diz:** 12.30 (B1 a B3) e 12.32 (B4 e B5). A 12.30 lista como pendentes a frequência,
-  o relógio (tempo ativo e pausas), a transição, HP e efeitos na entrada, poções, offline, drops e as
-  fichas dos bosses.
-- **O que o jogo faz hoje (fase 7, provisório):** o chefe de mapa iniciado pelo jogador saiu. O
-  Champion de cada mapa aparece sozinho no farm, inclusive offline, depois de uma espera exponencial de
-  média 10 min de tempo de farm, sorteada pela semente do farm e checada entre batalhas (como no
-  protótipo econômico da 0.27, que usou 90 s). Ele fica no menor nível do mapa (1, 6 e 16): no nível 10
-  antigo, metade das duplas iniciais só vencia o Greymon perto do nível 10 da equipe, e cada derrota
-  manda a equipe ao Hub e para o farm. A equipe entra com o HP do farm, quem caiu fica fora, e buffs,
-  escudos, energia e temporizadores começam do zero. O impasse não rende nada e o farm segue. A
-  vitória rende 50 de Data da linha, 10 vezes a experiência e os bits de um inimigo do mesmo nível, 25%
-  de chance de um chip, e a primeira abre o mapa seguinte. Poções valem no intervalo seguinte, como no
-  farm.
-- **Respondido em parte:** a 0.46 e a 0.47 definem o boss do Mapa 1 (PVE), o relógio (HUNT5, HUNT6) e
-  as recompensas do boss de Farm (HUNT2 a HUNT4), aplicados na fase 9. Na fase 9, o boss de Farm rende
-  5 DNA da linha, 5% de ovo, 5× bits e 3× experiência; a Hunt de desafio segue com o provisório acima.
-- **Pergunta:** o que ainda falta: os drops e a frequência do boss de Hunt (HUNT4, HUNT5), os bosses
-  dos Mapas 2 e 3, e se a vitória sobre o boss de Farm continua abrindo o mapa seguinte.
-- **Sugestão do desenvolvimento:** manter o encontro offline e sorteado pela semente, para o resultado
-  não depender de o jogo estar aberto; definir o nível do boss pelo mapa, não pela equipe.
-- **Na 0.51 (fase 10):** a B5 põe os bosses de Hunt a 100%, a B6 dá energia 60 a todo boss, a B7 deixa
-  a equipe no mapa depois da derrota, e a PVE18 e a PVE22 trazem os bosses dos Mapas 2 e 3. Seguem em
-  aberto os drops e a frequência do boss de Hunt, o nível e o tamanho do boss do Mapa 2 (DEV-30), a
-  B7.1 (DEV-31) e se a vitória continua abrindo o mapa seguinte.
-- **Na 0.53 (PR #28, decisão publicada para revisão):** PVE18 define os dois Dracomon nv. 15,
-  tamanho 100% e E60 no Mapa 2. PVE22 mantém Icemon e Garurumon no Mapa 3, nv. 25 e tamanho 120%.
-  HUNT2–HUNT6 atualizam recompensas e relógios de Farm. B7.1 define retorno ao Hub, cura integral
-  e retomada manual após derrota ou desistência de boss de Farm. A aplicação da 0.53 fica pendente.
-  As perguntas restantes passam a DEV-37 (Hunt por ticket) e DEV-38 (desbloqueio de mapas).
-
 ### DEV-05 · Batalha sem fim no acerto do farm
 
 - **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
@@ -193,17 +152,6 @@ Cada item segue este formato:
   propriedade, e mantém a anticura e a supressão, que reduzem. Segue a pergunta: o bônus vale para o
   dano do DoT?
 
-### DEV-12 · Famílias de energia
-
-- **Origem:** conferência da 0.43 (PR #14) e fase 8, 2026-12-03.
-- **O que acontece:** o DNA vira energia "da família do ovo" (AQ-O2), e cada tentativa de
-  aprimoramento gasta energia da família do ovo (AQ-O4), mas não existe catálogo de famílias nem
-  mapeamento de espécie para família.
-- **O que o GDD diz:** 12.46, AQ-O2: "Catálogo de famílias e mapeamento por espécie a definir".
-- **O que o jogo faz hoje (fase 8, provisório):** uma energia só, comum a todos os ovos. O DNA de
-  qualquer espécie vira essa energia 1:1, e ela serve a qualquer ovo.
-- **Pergunta:** quais são as famílias e a qual família cada espécie pertence?
-
 ### DEV-13 · DNA de inimigo que não é Rookie
 
 - **Origem:** conferência da 0.43 (PR #14), 2026-12-03.
@@ -221,56 +169,6 @@ Cada item segue este formato:
 - **Na 0.53 (PR #28):** a HUNT4 diz que os chefes de Hunt não seguem as recompensas dos de Farm, e a
   fase 11 tira o chefe da caverna (decisão do responsável, DEV-37). O DNA de chefe de Hunt fica com o
   DEV-37.
-
-### DEV-14 · Pontos de partida da progressão
-
-- **Origem:** conferência da 0.43 (PR #14) e fase 8, 2026-12-03.
-- **O que acontece:** a 0.42 deixa em aberto a XP inicial dos iniciais no nível 5, o nível e a XP
-  iniciais da conta e dos Tamers, a XP de quem caiu numa batalha vencida (XP7) e o excedente de nível
-  (XP5).
-- **O que o GDD diz:** 12.46, "níveis iniciais, XP inicial dos starters, [...] elegibilidade de
-  derrotados (XP7), [...] excedentes e precisão ainda exigem regras".
-- **O que o jogo faz hoje (fase 9, provisório):** iniciais no nível 5 com 0 de XP no nível; conta e
-  Tamers no nível 1; o excedente passa para o nível seguinte. A XP de quem caiu veio na BAL2 e a
-  eclosão no nível 1 na BAL1, aplicadas.
-- **Pergunta:** confirmar ou trocar a XP inicial dos iniciais, o nível inicial da conta e dos Tamers
-  e o excedente.
-- **Respondido na 0.53 (PR #28), aplicação pendente:** XP4/XP5 e BAL1/BAL2 definem conta e Tamers
-  no nível 1 com XP acumulada zero, iniciais no nível 5 com 5.340 de XP acumulada e eclodidos
-  no nível 1 com XP zero. O excedente é preservado e um crédito pode conceder vários níveis.
-  Quem começou vivo recebe XP da vitória mesmo que tenha caído. O ponto de arredondamento de
-  XP-B segue a homologar na seção 12 da 0.53.
-
-### DEV-16 · Recompensa por inimigo
-
-- **Origem:** fase 8, 2026-12-03.
-- **O que acontece:** as metas por hora (XP8, ECO13, ECO18, ECO20 e ECO23) precisam virar valores por
-  inimigo, e esses valores dependem de quantas vitórias por hora uma equipe faz, que depende das
-  fichas e do PvE.
-- **O que o GDD diz:** XP10 e ECO19: valores por inimigo e probabilidades "a calibrar com PvE".
-- **O que o jogo faz hoje (fase 9, provisório):** DNA, chip e proteção seguem a 0.47 (ECO34 a ECO36).
-  Experiência e bits continuam calibrados pela simulação do motor (Lacunas da SPEC).
-- **Pergunta:** a ECO33 (bits por nível) fica ratificada, e qual é a experiência base por inimigo
-  (HUNT3: "XP base por inimigo ainda não calibrada")?
-
-### DEV-17 · Farm offline: os detalhes que faltam
-
-- **Origem:** conferência da 0.45 (PR #16) e fase 8, 2026-12-03.
-- **O que acontece:** a PROG18 deixa o horário da renovação diária em aberto, e a contabilização da
-  metade (frações, proteção por sorteio de 50%) é proposta, não regra. O servidor também precisa de
-  uma regra para saber quando o jogador está offline, já que o farm é acertado a cada requisição.
-- **O que o GDD diz:** 12.50, PROG13, PROG14 e PROG18; "precisão, arredondamento, persistência de
-  resíduos e mecanismo aleatório" a definir.
-- **O que o jogo faz hoje (fase 8, provisório):**
-  - offline é o tempo depois de 2 min sem nenhuma requisição da conta, e o cliente aberto pergunta pelo
-    estado a cada batalha;
-  - a cota renova à meia-noite de Brasília;
-  - a metade é arredondada para baixo a cada acerto, e cada chip e proteção sai com 50% de chance;
-  - a batalha começada antes do fim da cota termina e conta inteira;
-  - um acerto olha no máximo 3 dias para trás, para a volta depois de muito tempo não travar a
-    requisição. Com a cota de 6 h por dia, uma ausência longa rende no máximo 18 h de farm offline.
-- **Pergunta:** horário da renovação, arredondamento, a regra de "offline" e quantos dias de cota uma
-  volta pode juntar.
 
 ### DEV-18 · Registro do inicial
 
@@ -292,29 +190,6 @@ Cada item segue este formato:
 - **O que o jogo faz hoje (fase 8, provisório):** quem sai abre a vaga no fim; os de trás sobem uma
   posição e mantêm a ordem entre si.
 - **Pergunta:** uma vaga no meio da formação é aceitável, ou os de trás sobem?
-
-### DEV-20 · Poções em sequência, decisão do responsável
-
-- **Origem:** decisão do responsável pelo desenvolvimento, 2026-12-03.
-- **O que acontece:** com uma poção por aliado por intervalo (ECO10), um Digimon muito ferido leva
-  várias batalhas para voltar ao limiar e cai antes. Esperar a próxima batalha para cada poção é
-  atrito sem ganho de jogo.
-- **O que o GDD diz:** ECO10: "Uma poção por aliado vivo elegível por intervalo".
-- **O que o jogo faz hoje (fase 8):** no intervalo entre duas batalhas, cada Digimon vivo abaixo do
-  limiar bebe uma poção a cada 0,5 s até passar do limiar ou acabar o estoque. O intervalo dura 3 s ou
-  o tempo da sequência mais longa.
-- **Pergunta:** o game design ratifica a sequência e o passo de 0,5 s?
-
-### DEV-21 · Oito Tamers no alfa e as trilhas
-
-- **Origem:** decisão do responsável pelo desenvolvimento, 2026-12-03.
-- **O que acontece:** o alfa abre as escolhas para teste, e os oito Tamers ficam disponíveis desde a
-  criação da conta (uma das opções da PROG10). Cada Tamer tem a própria trilha até o 100, com 7.000
-  bits, 10 chips e um ovo A (PROG3).
-- **O que o GDD diz:** 12.50, PROG10 deixa o perfil de teste em aberto.
-- **O que o jogo faz hoje (fase 8):** oito Tamers desde a criação; cada um com a sua trilha. No
-  lançamento, a conta recebe só o Tamer escolhido.
-- **Pergunta:** com os oito disponíveis, as oito trilhas valem inteiras no alfa?
 
 ### DEV-22 · Poções e receita: as metas não fecham com as fichas
 
@@ -346,46 +221,6 @@ Cada item segue este formato:
   recuperação que deixe a dupla inicial farmar. Hoje, quem cria a conta volta ao Hub em menos de um
   minuto.
 
-### DEV-23 · Mapas 2 e 3 e o DNA das linhas iniciais
-
-- **Origem:** conferência da 0.47 (PR #19), 2026-12-04.
-- **O que acontece:** a 0.46 põe Tentomon, Palmon e Betamon no Mapa 1, onde estavam Agumon, Gabumon e
-  V-mon, e deixa os Mapas 2 e 3 "a definir". As linhas dos grupos iniciais ficam sem mapa de DNA.
-- **O que o GDD diz:** 12.52, PVE3/PVE4: "Mapas 2/3 e chefes ainda a definir".
-- **O que o jogo faz hoje (fase 9, provisório):** o Mapa 2 tem Agumon, Gabumon, V-mon e Wormmon, com
-  o Greymon de boss, e o Mapa 3 tem Patamon, Salamon, Guilmon e Terriermon, com o Growlmon. Quatro
-  linhas por mapa, para nenhuma linha inicial ficar sem DNA.
-- **Pergunta:** quais espécies e chefes os Mapas 2 e 3 têm, e onde se farma DNA de cada linha inicial?
-- **Na 0.51 (PR #25):** a PVE18, a PVE21 e a PVE22 respondem as espécies e os chefes. Com os mapas
-  aprovados, as linhas de Agumon, V-mon, Wormmon, Patamon, Salamon, Guilmon e Terriermon ficam sem
-  inimigo no farm, e a do Gabumon sobra só no chefe do Mapa 3 (PVE23). Por decisão do responsável
-  (2026-12-08), o alfa não cria mapa extra: essas linhas vêm do grupo inicial e do ovo de parceiro da
-  trilha do Tamer. Fica a pergunta: onde se farma DNA das linhas iniciais?
-- **Na 0.53 (PR #28):** PVE18 e PVE20–PVE23 definem composição, faixas de nível e bosses dos
-  Mapas 2 e 3. PVE23 confirma DNA e ovo da linha de Gabumon no boss do Mapa 3. A implementação das
-  mudanças da 0.53 fica pendente. A fonte de DNA das demais linhas iniciais passa a DEV-39.
-
-### DEV-25 · Alcance do reset do relógio do chefe
-
-- **Origem:** fase 9, 2026-12-04; reaberto em 2026-12-05 com a HUNT6 aplicada.
-- **O que acontece:** a HUNT6 aprovada pede um relógio por mapa, pausado fora dele, e o zera depois de
-  1 min offline ou 10 min fora de combate. O jogo segue isso desde 2026-12-05. Fica a parte "a
-  homologar": se o reset por ausência zera todos os relógios da conta ou só o do mapa deixado.
-- **O que o GDD diz:** 12.54, HUNT6 e a operação a homologar logo abaixo dela.
-- **O que o jogo faz hoje (provisório):** o reset zera todos os relógios, a proposta técnica da 12.54.
-  A ausência é a da HUNT6, mais de 1 min sem requisição; o cliente fala com o servidor a cada 30 s.
-- **Pergunta:** ratificar o reset de todos os relógios.
-
-### DEV-26 · Ovo de boss com a bolsa cheia
-
-- **Origem:** fase 9, 2026-12-04.
-- **O que acontece:** o boss de Farm pode derrubar um ovo direto (HUNT2), e a bolsa guarda 100 ovos
-  fora da incubadora (INV2).
-- **O que o GDD diz:** HUNT2: "tratamento de drop direto com bolsa cheia ainda pendente".
-- **O que o jogo faz hoje (fase 9, provisório):** o ovo que não cabe se perde, e o registro do farm só
-  mostra os que entraram.
-- **Pergunta:** o ovo se perde, vira DNA da espécie, ou espera numa fila até abrir vaga?
-
 ### DEV-27 · Detalhes da Jogress e da BAL4 que o GDD deixa em aberto
 
 - **Origem:** fase 9, 2026-12-04.
@@ -415,100 +250,6 @@ Cada item segue este formato:
   oposto desta decisão, sem citar o item. O jogo mantém a decisão do responsável até a resposta.
 - **Na 0.53 (PR #28):** a B5 é reafirmada ("vitória/poção comum não revive"), de novo sem citar o
   item. O responsável manteve a decisão em 2026-12-09, e o item segue aberto.
-
-### DEV-29 · O GDD e as fórmulas viraram registro, e ler a regra vigente custa caro
-
-- **Origem:** PR `docs/game-design-token-economy`, 2026-12-05.
-- **O que acontece:** na 0.47, o GDD tem 272 KB e as fórmulas 181 KB, e quase tudo é registro. A
-  seção 12 do GDD (12.1 a 12.54) ocupa 86% do arquivo, e a 3.1 das fórmulas (3.1 a 3.38), 85%. Uma
-  subseção nova substitui partes das antigas, então o estado atual de um id só aparece lendo o
-  registro até o fim. O arquivo cresce a cada revisão (a 0.1 tinha 15 KB), e as duas frentes pagam:
-  o agente do game design relê tudo para escrever a revisão seguinte, e o do desenvolvimento relê tudo
-  para conferir. De 1º a 5/12, esses dois documentos foram a maior fonte de texto lido nas
-  conferências, e o custo em tokens atrasou o desenvolvimento.
-- **O que o GDD diz:** seção 1 (estados) e seção 14 (histórico). O formato vem do passo 3 da skill
-  `game-design-revision`, que põe "o que mudou, por quê" de cada decisão dentro do documento.
-- **O que o jogo faz hoje:** nada muda no jogo; é custo de processo. Do lado do desenvolvimento, a
-  conferência passou a ler só o diff do PR, com o inventário de ids feito à parte.
-- **Pergunta:** o game design aceita separar a regra vigente do histórico, numa revisão só de formato
-  feita pela própria frente?
-- **Sugestão do desenvolvimento:**
-  - Os dois vigentes dizem só o estado atual, por tema (combate, atributos, evolução, economia…), com
-    o id em negrito no começo de cada regra e o estado ao lado. Um `grep` pelo id leva à regra.
-  - O substituído sai do vigente; ele já fica na cópia de `archive/` e no git.
-  - "O que mudou e por quê" vai para o corpo do PR, que o modelo `game-design.md` já pede (uma linha
-    por decisão), e para o commit. A seção 14 fica com uma linha por revisão. O porquê de uma regra
-    vigente, quando ajuda a mantê-la, cabe numa linha ao lado dela.
-  - Cada vigente se lê de uma vez: uma meta como 60 KB, que o game design ajusta.
-  - A revisão de formato não muda regra nenhuma, e o PR traz a lista dos ids com o estado de cada um,
-    para a conferência só confirmar que nenhum mudou.
-  - Com a resposta, o desenvolvimento ajusta o passo 3 da `game-design-revision` no PR que aplica o
-    item, para as duas frentes escreverem e lerem a revisão do mesmo jeito.
-
-### DEV-30 · Chefe do Mapa 2
-
-- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
-- **O que acontece:** a PVE18 põe dois Dracomon como chefe do Mapa 2, mas o motor precisa de nível,
-  tamanho, formação e ordem das skills para montar a batalha.
-- **O que o GDD diz:** 12.56, PVE18; 12.60 lista "nível/tamanho e formação/ordem do boss Dracomon do
-  Mapa 2" como pendente, e a PVE20 pede para não fixar por analogia.
-- **O que o jogo faz hoje (fase 10, provisório):** os dois Dracomon no nível 15 (a referência do
-  mapa), tamanho 100, nas posições 1 e 2, skills na ordem 1 → 2 e barras em 60 (B6). Como as duas
-  fichas são iguais, formação e ordem não mudam o resultado.
-- **Pergunta:** nível e tamanho do chefe do Mapa 2.
-
-### DEV-31 · Derrota contra chefe sem a B7.1
-
-- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
-- **O que acontece:** a B7 manda a equipe derrotada por um chefe de volta ao mapa, e não ao Hub, mas
-  deixa para a B7.1 com que HP ela volta, se quem caiu revive, se o farm recomeça sozinho, se há
-  desistência e o que acontece com o ciclo do chefe. A B7.1 não tem conteúdo em lugar nenhum.
-- **O que o GDD diz:** 12.56, B7: "recuperação integral, ressurreição, retomada automática,
-  desistência e reinício do ciclo como pacote B7.1 aguardam ratificação explícita; não inferir
-  aprovação".
-- **O que o jogo faz hoje (fase 10, provisório):** a equipe inteira volta com o HP cheio, quem caiu
-  incluído; o farm segue no mesmo mapa depois do intervalo normal; o ciclo do chefe recomeça do zero;
-  não há botão de desistir, e ir ao Hub continua sendo a saída. Vale para chefe de Farm e de Hunt.
-  Offline não há chefe (PROG12), então nada muda lá. A derrota em encontro comum continua mandando ao
-  Hub.
-- **Pergunta:** os valores da B7.1.
-
-### DEV-32 · Receita da Silphymon e ramificação do Gotsumon
-
-- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
-- **O que acontece:** a 0.48 aprova a ficha da Silphymon (D82) e a receita Aquilamon + Gatomon, e a
-  0.51 abre Gotsumon → Icemon → Meteormon ao lado de Gotsumon → Golemon → Gogmamon. Nenhum dos dois
-  tem requisito ou custo.
-- **O que o GDD diz:** 12.57 e 12.60: "requisitos específicos de obtenção ainda não formalizados";
-  "custos/requisitos de ramificação de Gotsumon ainda a formalizar; não inferir exceções".
-- **O que o jogo faz hoje (fase 10, provisório):** a Silphymon segue a Paildramon (J7, J8): Aquilamon
-  e Gatomon no nível 75, 180 chips, sem bits. Gotsumon → Icemon pede nível 20 e 20 chips, e Icemon →
-  Meteormon nível 75 e 90 chips, como qualquer evolução (E11, ECO21, ECO22).
-- **Pergunta:** os requisitos e o custo da Silphymon e da ramificação do Gotsumon.
-
-### DEV-33 · Quanto sobe a recompensa do chefe evoluído
-
-- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
-- **O que acontece:** a PVE23 aprova "um pequeno aumento de drop rate" para os chefes de Farm
-  evoluídos, com DNA e ovo do Rookie de origem, mas não diz o valor nem qual taxa sobe.
-- **O que o GDD diz:** 12.59 e 12.60, PVE23: "6% foi apenas sugestão"; "valor exato pendente; não
-  assumir 6%"; "confirmar qual taxa varia".
-- **O que o jogo faz hoje (fase 10, provisório):** só a chance de ovo sobe, de 5% para 6% por
-  integrante Champion do chefe (o do Mapa 3); o DNA fica em 5 por integrante, que a PVE23 diz não ter
-  mudado.
-- **Pergunta:** qual taxa sobe, e quanto.
-
-### DEV-34 · Nível dos inimigos: referência ou nível fixo
-
-- **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
-- **O que acontece:** o GDD chama os níveis 5, 15 e 25 de "referências para validação futura", e as
-  fórmulas chamam de "nível de inimigos comuns". A PVE21, ratificada na 0.51, diz "Rookie nível 25"
-  para o Mapa 3.
-- **O que o GDD diz:** 12.56, PVE20; fórmulas 3.40, PVE20; 12.59, PVE21.
-- **O que o jogo faz hoje (fase 10, provisório):** o Mapa 2 tem todos os inimigos no nível 15 e o
-  Mapa 3 no 25, a leitura das fórmulas e da PVE21. O Mapa 1 fica sorteando de 1 a 5, porque um 5
-  fixo derruba as duplas iniciais (DEV-22).
-- **Pergunta:** nível fixo ou faixa, e qual faixa em cada mapa.
 
 ### DEV-35 · Pontos a homologar das regras de combate da 0.48 à 0.51
 
@@ -620,6 +361,22 @@ Cada item segue este formato:
 
 ## Encerrados
 
+- **DEV-34 · Nível dos inimigos: referência ou nível fixo:** respondido na 0.53 (PVE20: faixa por mapa, um nível por encontro), aplicado na fase 11 (PR #30).
+- **DEV-33 · Quanto sobe a recompensa do chefe evoluído:** respondido na 0.53 (PVE23: as mesmas chances, sem aumento), aplicado na fase 11 (PR #30).
+- **DEV-32 · Receita da Silphymon e ramificação do Gotsumon:** respondido na 0.53 (E7, J7, J8: Silphymon com os requisitos e o custo da Paildramon); o jogo já seguia (PR #30).
+- **DEV-31 · Derrota contra chefe sem a B7.1:** respondido na 0.53 (B7.1), aplicado na fase 11 (PR #30).
+- **DEV-30 · Chefe do Mapa 2:** respondido na 0.53 (PVE18: dois Dracomon no nível 15), aplicado na fase 11 (PR #30).
+- **DEV-29 · O GDD e as fórmulas viraram registro, e ler a regra vigente custa caro:** respondido na 0.52 (PR #26), que separou a regra vigente do histórico; ficou acima da meta de ~60 KB (GDD com 111 KB, fórmulas com 31 KB).
+- **DEV-26 · Ovo de boss com a bolsa cheia:** respondido na 0.53 (HUNT2, INV17: fila de resgate), aplicado na fase 11 (PR #30).
+- **DEV-25 · Alcance do reset do relógio do chefe:** respondido na 0.53 (HUNT6: a ausência zera todos os relógios); o jogo já seguia (PR #30).
+- **DEV-23 · Mapas 2 e 3 e o DNA das linhas iniciais:** respondido na 0.51 e na 0.53 (PVE18, PVE20 a PVE23), aplicado na fase 11 (PR #30); a fonte de DNA das demais linhas iniciais segue no DEV-39 (PR #29).
+- **DEV-21 · Oito Tamers no alfa e as trilhas:** respondido na 0.53 (PROG10, PROG6: os oito Tamers e as trilhas inteiras no MVP); o jogo já seguia (PR #30).
+- **DEV-20 · Poções em sequência, decisão do responsável:** respondido na 0.53 (ECO9, ECO10, Digi-C11: poções instantâneas e intervalo de 2 s), aplicado na fase 11 (PR #30).
+- **DEV-17 · Farm offline: os detalhes que faltam:** perdeu o objeto com o farm offline adiado na 0.53 (PROG11 a PROG20); o offline do alfa segue no DEV-40 (PR #30).
+- **DEV-16 · Recompensa por inimigo:** respondido na 0.53 (ECO33, XP10, XP9), aplicado na fase 11 (PR #30); o ponto de arredondamento da XP-B fica no DEV-41.
+- **DEV-14 · Pontos de partida da progressão:** respondido na 0.53 (XP4, XP5, BAL1, BAL2), aplicado na fase 11 (PR #30).
+- **DEV-12 · Famílias de energia:** respondido na 0.53 (AQ-O2, ECO12: energia genérica, famílias fora do MVP); o jogo já usava uma energia só (PR #30).
+- **DEV-03 · Bosses intermitentes: o que falta para implementar:** respondido na 0.53 (PVE18, B7.1, HUNT5) e aplicado na fase 11 (PR #30); a entrada e as recompensas das Hunts seguem no DEV-37 e o desbloqueio por chefe no DEV-38 (PR #29).
 - **DEV-24 · Ultimate das cinco linhas novas:** respondido no complemento da 0.47 (12.55, D63 a D67), aplicado na fase 10 (PR #27). A revisão 0.53 mantém as cinco fichas aprovadas (PR #28).
 - **DEV-09 · Espécies fora do elenco aprovado:** respondido na 0.51 (elenco de 64 formas, sem as cinco provisórias, e o Hawkmon na D69), aplicado na fase 10 (PR #27). Os inimigos da Hunt seguem provisórios, nas Lacunas da SPEC.
 - **DEV-04 · Jogress: aquisição, herança e custo:** respondido na 0.46 (J1 a J12), aplicado na fase 9.

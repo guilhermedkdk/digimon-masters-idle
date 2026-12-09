@@ -298,7 +298,7 @@ const strong = () =>
     potions: potions({ superior: 1_000 }),
   })
 const hours = 3_600_000
-const dayStart = 3 * hours // provisional (DEV-17): the server day turns at 0 h in Brasília
+const dayStart = 3 * hours // provisional (DEV-40): the server day turns at 0 h in Brasília
 
 test('offline battles pay half and spend the offline quota', () => {
   // PROG13: half of XP, bits and DNA; the halves add up inside the settlement.
@@ -361,7 +361,7 @@ test('a new server day brings a new quota, without carrying the unused one', () 
 })
 
 test('a return after many days counts only the last three days of quota', () => {
-  // Provisional (DEV-17): one settlement simulates at most three server days, so a long absence
+  // Provisional (DEV-40): one settlement simulates at most three server days, so a long absence
   // never holds the request for long.
   const start = { ...strong(), onlineUntil: 0, nextBattleAt: dayStart, lastSettledAt: dayStart }
   const { victories } = settleFarm({

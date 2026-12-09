@@ -975,7 +975,7 @@ const speciesList = {
   }),
   // Dual Sonic Arrow (D82): six impacts drawn among every living fighter; an enemy takes 55% SKI and
   // an ally a shield of 25% SKI for 5 s, growing with each repeat (H29 to H31). The Jogress of
-  // Aquilamon and Gatomon, on the line of its first parent as Paildramon (provisional, DEV-32).
+  // Aquilamon and Gatomon, on the line of its first parent as Paildramon (E7).
   silphymon: species({
     line: 'hawkmon',
     stage: 'ultimate',
@@ -1340,7 +1340,7 @@ export const world: World = {
     { from: 'ogremon', to: 'etemon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'gotsumon', to: 'golemon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'golemon', to: 'gogmamon', level: 75, chip: 'evolution', chipCost: 90 },
-    // Provisional (DEV-32): Gotsumon's second branch costs as any evolution.
+    // Gotsumon's second branch costs as any evolution (E10).
     { from: 'gotsumon', to: 'icemon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'icemon', to: 'meteormon', level: 75, chip: 'evolution', chipCost: 90 },
     { from: 'hawkmon', to: 'aquilamon', level: 20, chip: 'evolution', chipCost: 20 },
@@ -1373,7 +1373,7 @@ export const world: World = {
       chip: 'evolution',
       chipCost: 180,
     },
-    // Provisional (DEV-32): the cost of Paildramon.
+    // E7: the requirements and cost of Paildramon.
     {
       parents: ['aquilamon', 'gatomon'],
       result: 'silphymon',

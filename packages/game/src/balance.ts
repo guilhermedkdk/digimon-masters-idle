@@ -118,10 +118,10 @@ export function experienceToNext(level: number): number {
 
 export const OFFLINE_REWARD = 0.5 // approved (PROG13): offline farm pays half
 export const OFFLINE_QUOTA_MS = 6 * 3_600_000 // approved (PROG14): offline farm time per server day
-export const ONLINE_GRACE_MS = 2 * 60_000 // provisional (DEV-17): online until this long after a request
+export const ONLINE_GRACE_MS = 2 * 60_000 // provisional (DEV-40): online until this long after a request
 export const DAY_MS = 24 * 3_600_000
-export const DAY_START_MS = 3 * 3_600_000 // provisional (DEV-17): the server day turns at 0 h in Brasília
-// Provisional (DEV-17): one settlement looks back at most this far, so a long absence stays cheap.
+export const DAY_START_MS = 3 * 3_600_000 // provisional (DEV-40): the server day turns at 0 h in Brasília
+// Provisional (DEV-40): one settlement looks back at most this far, so a long absence stays cheap.
 export const SETTLEMENT_LOOKBACK_MS = 3 * DAY_MS
 
 export const REST_MS = 2000 // approved (Digi-C11): interval between farm battles, potions included

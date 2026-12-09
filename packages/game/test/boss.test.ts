@@ -429,7 +429,7 @@ test('a defeat pauses the clock, and ten minutes out of combat reset every clock
 
 test('more than a minute without a request resets every clock, even at the Hub', () => {
   // HUNT6: offline for more than 1 min, the brief-disconnection tolerance, resets the progress,
-  // although the farm itself stays online a while longer (DEV-17).
+  // although the farm itself stays online a while longer (DEV-40).
   const stopped = farm({
     status: 'stopped',
     leftAt: 0,

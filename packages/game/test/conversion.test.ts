@@ -23,7 +23,7 @@ test('an egg is refused without 100 DNA or without 1,000 bits', () => {
 })
 
 test('DNA turns into energy one for one, without bits', () => {
-  // GDD AQ-O2 and ECO12; one energy for every egg family until the families exist (DEV-12).
+  // GDD AQ-O2 and ECO12: one generic energy for every egg.
   expect(
     convertDna({ line: 'agumon', dna: 40, bits: 0, reward: 'energy', quantity: 25, seed: 's' }),
   ).toEqual({ kind: 'energy', dna: 15, energy: 25 })

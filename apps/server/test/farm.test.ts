@@ -39,7 +39,7 @@ test('time away pays the farm on the next request, and only once', async () => {
 })
 
 test('without requests the farm goes offline after two minutes and pays half from then on', async () => {
-  // PROG11 to PROG14; the two minutes are provisional (DEV-17). A strong team, so it lasts.
+  // PROG11 to PROG14; the two minutes are provisional (DEV-40). A strong team, so it lasts.
   const { browser } = await newPlayer(server, 'taichi')
   await fixSeed()
   await server.db.update(digimon).set({ level: 40 })

@@ -1,5 +1,40 @@
 # Decisões e aprendizados
 
+### 2026-12-09 — O dano lê os modificadores de antes do instante
+
+**Armadilha:** com a H10 o modificador mais forte tira o mais fraco na hora. Se a remoção apagasse a
+linha, o dano do mesmo instante não veria nem o antigo (removido) nem o novo (que a C14 ignora), e um
+golpe sairia como se o alvo não tivesse debuff nenhum.
+**Regra:** cada modificador guarda `appliedAt`, e a troca pela H10 ou o Cleanse só marca
+`supersededAt`. Enquanto o dano resolve (`strike`), valem os aplicados antes do instante e ainda no
+prazo, os substituídos agora incluídos; fora do dano, só os ativos. As curas e escudos de todas as
+skills que aplicam no instante vêm antes de qualquer outro efeito, e a barra cheia só dispara depois
+de todos os básicos do instante (D13).
+**Onde:** `simulateBattle` em `packages/game/src/battle.ts`.
+
+### 2026-12-09 — XP com duas casas e a fila de resgate
+
+**Regra:** a XP de Digimon, Tamer e conta é `numeric(14,2)` lida como número (migration 0016), e
+`gainExperience` conta em centésimos para não acumular erro de ponto flutuante. A média da Jogress e
+o tamanho usam `ceilHundredths`, que arredonda o milésimo antes do teto: sem isso, 100,015 vira
+100,01 ou 100,02 conforme o ruído do float.
+**Regra:** todo ovo de chefe entra em `boss_eggs` (migration 0018), mesmo com vaga; o resgate leva os
+mais antigos por `seq` até o limite de 100 ovos fora da incubadora e responde `egg-limit` quando já
+está cheio.
+**Onde:** `packages/game/src/progression.ts` e `evolution.ts`; `apps/server/src/game/state.ts` e
+`routes.ts`.
+
+### 2026-12-09 — Python no Windows grava CRLF e o Biome reprova
+
+**Armadilha:** `open(p, 'w')` em modo texto no Windows troca `
+` por `
+`; o `pnpm check` falha no
+formatador em todo arquivo tocado. Também: `toMatchObject` casa objetos aninhados só em parte, e um
+teste de "relógio zerado" passou sem a implementação.
+**Regra:** script que edita arquivo do repo abre com `newline=''`, ou roda `pnpm format` antes do
+check. Para afirmar que um mapa de relógios ficou vazio ou exato, use `toEqual` nele.
+**Onde:** qualquer edição por script; `apps/server/test/boss.test.ts`.
+
 ### 2026-12-08 — A ficha e o palco depois das fichas da 0.51
 
 **Armadilha:** as skills da 0.51 (Silphymon, Meteormon, Lillymon) e as evoluções da Dracomon passavam
