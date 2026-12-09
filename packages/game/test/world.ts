@@ -17,7 +17,7 @@ export const testWorld: World = {
       reward: 'dna',
       stage: 'rookie',
       boss: null,
-      unlock: { afterBossOf: null, tamerLevel: 1 },
+      unlock: { accountLevel: 1 },
     },
     {
       id: 'lair',
@@ -26,7 +26,7 @@ export const testWorld: World = {
       reward: 'dna',
       stage: 'rookie',
       boss: [{ species: 'agumon', level: 5, size: 100 }],
-      unlock: { afterBossOf: null, tamerLevel: 1 },
+      unlock: { accountLevel: 1 },
     },
     {
       id: 'cave',
@@ -35,7 +35,7 @@ export const testWorld: World = {
       reward: 'items',
       stage: 'rookie',
       boss: null,
-      unlock: { afterBossOf: 'forest', tamerLevel: 1 },
+      unlock: { accountLevel: 1 },
     },
     {
       id: 'arena',
@@ -44,7 +44,7 @@ export const testWorld: World = {
       reward: 'dna',
       stage: 'rookie',
       boss: [{ species: 'agumon', level: 50, size: 100 }],
-      unlock: { afterBossOf: null, tamerLevel: 1 },
+      unlock: { accountLevel: 1 },
     },
   ],
   tamers: {

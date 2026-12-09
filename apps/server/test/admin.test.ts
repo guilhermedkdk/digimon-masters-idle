@@ -137,11 +137,24 @@ test('the boss needs a team in combat', async () => {
   expect((await admin({ kind: 'bossNow' })).json()).toEqual({ error: 'no-team' })
 })
 
-test('marks a boss as beaten, which opens the maps behind it', async () => {
-  await admin({ kind: 'tamerLevel', tamer: 'tai', level: 10 })
-  const opened = await state({ kind: 'defeatBoss', map: 'forest' })
-  expect(opened.bosses).toEqual({ forest: server.now() })
-  expect(opened.maps).toEqual(['forest', 'mountain', 'cave'])
+test('marks a boss as beaten, which opens no map', async () => {
+  const beaten = await state({ kind: 'defeatBoss', map: 'forest' })
+  expect(beaten.bosses).toEqual({ forest: server.now() })
+  expect(beaten.maps).toEqual(['forest'])
+})
+
+test('the account level opens the maps (PVE20)', async () => {
+  expect((await state({ kind: 'accountLevel', level: 10 })).maps).toEqual([
+    'forest',
+    'mountain',
+    'cave',
+  ])
+  expect((await state({ kind: 'accountLevel', level: 20 })).maps).toEqual([
+    'forest',
+    'mountain',
+    'glacier',
+    'cave',
+  ])
 })
 
 test('an absence settles the time away as offline farm, and the daily quota resets', async () => {

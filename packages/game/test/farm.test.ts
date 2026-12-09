@@ -180,7 +180,7 @@ test('an impasse earns nothing and the farm goes on to the next battle', () => {
         reward: 'dna',
         stage: 'rookie',
         boss: null,
-        unlock: { afterBossOf: null, tamerLevel: 1 },
+        unlock: { accountLevel: 1 },
       },
     ],
   }
@@ -397,7 +397,7 @@ test('a map with encounter weights meets one to three distinct enemies, more aft
         stage: 'rookie',
         boss: null,
         encounters: { beforeHatch: [80, 20, 0], afterHatch: [35, 50, 15] },
-        unlock: { afterBossOf: null, tamerLevel: 1 },
+        unlock: { accountLevel: 1 },
       },
     ],
   }
@@ -430,4 +430,45 @@ test('a map with encounter weights meets one to three distinct enemies, more aft
   expect(twoAfter).toBeGreaterThan(160)
   expect(threeAfter).toBeGreaterThan(35)
   expect(threeAfter).toBeLessThan(90)
+})
+
+test('every enemy of a common encounter shares one level drawn from the map range', () => {
+  // PVE20: one level per encounter, drawn evenly from the map's range, the same for all.
+  const world: World = {
+    ...testWorld,
+    species: {
+      ...testWorld.species,
+      target: { ...agumon, line: 'target', state: 'approved' },
+    },
+    maps: [
+      {
+        id: 'peaks',
+        enemies: ['agumon', 'gabumon', 'target'],
+        levels: { min: 10, max: 15 },
+        reward: 'dna',
+        stage: 'rookie',
+        boss: null,
+        encounters: { beforeHatch: [0, 2, 1], afterHatch: [0, 2, 1] },
+        unlock: { accountLevel: 10 },
+      },
+    ],
+  }
+  const levels = new Set<number>()
+  for (let battleIndex = 0; battleIndex < 200; battleIndex++) {
+    const next = nextFarmBattle({
+      farm: farm({
+        map: 'peaks',
+        team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+        battleIndex,
+      }),
+      world,
+      seed: 'farm-1',
+    })
+    const enemies = next?.enemies ?? []
+    // PVE6: two or three enemies on Maps 2 and 3, never one.
+    expect(enemies.length).toBeGreaterThanOrEqual(2)
+    expect(new Set(enemies.map((enemy) => enemy.level)).size).toBe(1)
+    for (const enemy of enemies) levels.add(enemy.level)
+  }
+  expect([...levels].sort((a, b) => a - b)).toEqual([10, 11, 12, 13, 14, 15])
 })

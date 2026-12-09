@@ -511,23 +511,27 @@ test('only Dracomon goes twice in a team, and the Draconic Bond joins two pairs'
   })
 })
 
-test('the farm maps open in a chain, and the Hunt opens with the first boss', () => {
+test('each map opens at an account level, the cave at 5', () => {
+  // PVE20: account levels 1, 10 and 20; the cave's 5 is provisional (DEV-38).
   const unlocks = Object.fromEntries(world.maps.map((map) => [map.id, map.unlock]))
 
   expect(unlocks).toEqual({
-    forest: { afterBossOf: null, tamerLevel: 1 },
-    mountain: { afterBossOf: 'forest', tamerLevel: 10 },
-    glacier: { afterBossOf: 'mountain', tamerLevel: 25 },
-    cave: { afterBossOf: 'forest', tamerLevel: 5 },
+    forest: { accountLevel: 1 },
+    mountain: { accountLevel: 10 },
+    glacier: { accountLevel: 20 },
+    cave: { accountLevel: 5 },
   })
 })
 
-test('Maps 2 and 3 meet their lines one at a time at fixed levels, under their bosses', () => {
+test('Maps 2 and 3 meet two or three of their lines in their level ranges, under their bosses', () => {
+  // PVE20 ranges; PVE6 and PVE14: two thirds of two enemies, one third of three, after any hatch.
   const map = (id: string) => world.maps.find((each) => each.id === id)
+  const encounters = { beforeHatch: [0, 2, 1], afterHatch: [0, 2, 1] }
 
   expect(map('mountain')).toMatchObject({
     enemies: ['gotsumon', 'hawkmon', 'monodramon'],
-    levels: { min: 15, max: 15 },
+    levels: { min: 10, max: 15 },
+    encounters,
     boss: [
       { species: 'dracomon', level: 15, size: 100 },
       { species: 'dracomon', level: 15, size: 100 },
@@ -536,17 +540,19 @@ test('Maps 2 and 3 meet their lines one at a time at fixed levels, under their b
   })
   expect(map('glacier')).toMatchObject({
     enemies: ['gomamon', 'gaomon', 'gabumonblack'],
-    levels: { min: 25, max: 25 },
+    levels: { min: 20, max: 25 },
+    encounters,
     boss: [
       { species: 'icemon', level: 25, size: 120 },
       { species: 'garurumon', level: 25, size: 120 },
     ],
     bossSetup: { skillOrder: [2, 1] },
   })
-  // B5 of the Hunts: both bosses at 100%.
-  expect(map('cave')?.boss?.map((member) => member.size)).toEqual([100, 100])
-  expect(map('mountain')?.encounters).toBeUndefined()
-  expect(map('glacier')?.encounters).toBeUndefined()
+})
+
+test('the cave farms without a boss', () => {
+  // HUNT5 keeps the clock on Farm maps; the cave stays without its old pair (DEV-37).
+  expect(world.maps.find((each) => each.id === 'cave')?.boss).toBeNull()
 })
 
 // A combatant of a real sheet, at size 100.

@@ -7,6 +7,7 @@ import {
   fuse,
   hasRepeatedForm,
   hatchDurationMs,
+  isBossBattle,
   openMaps,
   openMilestones,
   POTIONS,
@@ -87,6 +88,20 @@ async function farmOf(tx: Database, accountId: string) {
   return row
 }
 
+// The boss clocks once the player leaves the farm's map: a boss fight under way is given up, which
+// zeroes that boss's clock as a defeat would (B7.1).
+async function clocksOnLeaving(tx: Database, accountId: string, now: number, world: World) {
+  const farm = await farmOf(tx, accountId)
+  const map = world.maps.find((each) => each.id === farm.map)
+  const { [farm.map]: clock = 0, ...others } = farm.bossClocks
+  const fighting =
+    map !== undefined &&
+    farm.status === 'farming' &&
+    farm.nextBattleAt <= now &&
+    isBossBattle({ map, bossClockMs: clock, battleIndex: farm.battleIndex, seed: farm.id })
+  return fighting ? others : farm.bossClocks
+}
+
 async function ownedDigimon(tx: Database, accountId: string, id: string) {
   const [row] = await tx
     .select()
@@ -124,19 +139,11 @@ async function spendBits(tx: Database, accountId: string, amount: number) {
 }
 
 async function open(tx: Database, accountId: string, world: World): Promise<string[]> {
-  const wins = await tx
-    .select({ map: bossWins.map })
-    .from(bossWins)
-    .where(eq(bossWins.accountId, accountId))
-  const levels = await tx
-    .select({ level: tamers.level })
-    .from(tamers)
-    .where(eq(tamers.accountId, accountId))
-  return openMaps({
-    maps: world.maps,
-    bossesDefeated: wins.map(({ map }) => map),
-    tamerLevel: Math.max(1, ...levels.map(({ level }) => level)),
-  })
+  const [account] = await tx
+    .select({ level: accounts.level })
+    .from(accounts)
+    .where(eq(accounts.id, accountId))
+  return openMaps({ maps: world.maps, accountLevel: account?.level ?? 1 })
 }
 
 export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
@@ -193,20 +200,22 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { map } = farmRequest.parse(request.body)
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
+      const bossClocks = await clocksOnLeaving(tx, accountId, now, world)
       await tx
         .update(farms)
         // Each map keeps its own boss clock; the settlement already reset them after an absence.
-        .set({ map, status: 'farming', nextBattleAt: now, leftAt: null })
+        .set({ map, status: 'farming', nextBattleAt: now, leftAt: null, bossClocks })
         .where(eq(farms.accountId, accountId))
     }),
   )
 
   // The Hub has no combat: going there stops the farm and heals every Digimon.
   app.post('/api/hub', (request) =>
-    stateOnly(request, async ({ tx, accountId, now }) => {
+    stateOnly(request, async ({ tx, accountId, now, world }) => {
+      const bossClocks = await clocksOnLeaving(tx, accountId, now, world)
       await tx
         .update(farms)
-        .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})` })
+        .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})`, bossClocks })
         .where(eq(farms.accountId, accountId))
       await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
     }),

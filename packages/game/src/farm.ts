@@ -10,13 +10,12 @@ import {
   DROP_SCALE,
   experiencePerEnemy,
   FARM_BOSS,
-  HUNT_BOSS_MULTIPLIER,
-  HUNT_DROPS,
   OFFLINE_QUOTA_MS,
   OFFLINE_REWARD,
   OUT_OF_COMBAT_MS,
   POTION_MS,
   POTIONS,
+  RESOURCE_DROPS,
   REST_MS,
   SETTLEMENT_LOOKBACK_MS,
 } from './balance'
@@ -80,13 +79,29 @@ function add(counts: Record<string, number>, key: string, amount: number) {
 }
 
 // Whether the map's boss takes this battle: online, after a full cycle of farm time, on a 66%
-// roll of the battle's own seed (HUNT5). Hit or miss, the roll starts a new cycle.
+// roll of the battle's own seed. Hit or miss, the roll starts a new cycle. Only Farm maps keep the
+// clock (HUNT5).
+const hasBossClock = (map: MapDef) => map.reward === 'dna' && Boolean(map.boss?.length)
+
 function bossRolls(clockMs: number, map: MapDef, online: boolean): boolean {
-  return Boolean(map.boss?.length) && online && clockMs >= BOSS_CYCLE_MS
+  return hasBossClock(map) && online && clockMs >= BOSS_CYCLE_MS
 }
 
 function bossShowsUp(index: number, seed: string): boolean {
   return createRandom(`${seed}:boss:${index}`).integer(1, DROP_SCALE) <= BOSS_CHANCE
+}
+
+/**
+ * Whether the farm's battle at `battleIndex`, fought online, is the map's boss: the clock full and
+ * the roll a hit (HUNT5). Leaving the map during that battle gives the boss up (B7.1).
+ */
+export function isBossBattle(input: {
+  map: MapDef
+  bossClockMs: number
+  battleIndex: number
+  seed: string
+}): boolean {
+  return bossRolls(input.bossClockMs, input.map, true) && bossShowsUp(input.battleIndex, input.seed)
 }
 
 /**
@@ -116,7 +131,7 @@ export function serverDay(at: number): number {
 const dayStart = (day: number) => day * DAY_MS + DAY_START_MS
 
 // The enemies of a common battle: how many by the map's weights, distinct species in a drawn
-// formation, each at its own level (PVE5, PVE6, PVE14).
+// formation, all at one level drawn from the map's range (PVE5, PVE6, PVE14, PVE20).
 function commonEnemies(map: MapDef, hatched: boolean, random: Random): BossMember[] {
   const weights = map.encounters
     ? hatched
@@ -135,11 +150,11 @@ function commonEnemies(map: MapDef, hatched: boolean, random: Random): BossMembe
       break
     }
   }
+  const level = random.integer(map.levels.min, map.levels.max)
   const pool = [...map.enemies]
   const enemies: BossMember[] = []
   while (enemies.length < count && pool.length) {
     const [species = ''] = pool.splice(random.integer(0, pool.length - 1), 1)
-    const level = random.integer(map.levels.min, map.levels.max)
     enemies.push({ species, level, size: 100 })
   }
   return enemies
@@ -275,10 +290,10 @@ export function bossClocksAfterAbsence(
  * battle's draws come from `seed` and its index.
  *
  * A battle that starts after `onlineUntil` is offline: it pays half, meets no boss and spends the
- * daily quota, after which the farm waits for the next server day (PROG12 to PROG18). Every full
- * cycle of online farm time rolls for the map's boss, and the farm goes on after it, won or lost
- * (HUNT5, B7). When the whole team falls to common enemies, it returns to the Hub at full HP and the
- * farm stops.
+ * daily quota, after which the farm waits for the next server day (the responsible's decision for
+ * the alpha, DEV-40). Every full cycle of online farm time on a Farm map rolls for its boss
+ * (HUNT5). When the whole team falls, to common enemies or to the boss, it returns to the Hub at
+ * full HP and the farm stops (B7.1).
  */
 export function settleFarm(input: {
   farm: Farm
@@ -393,10 +408,12 @@ export function settleFarm(input: {
       break
     }
     if (log.outcome === 'defeat') {
-      // A boss defeat keeps the team on the map (B7). Provisional (DEV-31): the whole team is back at
-      // full HP, and the farm and a new boss cycle go on after the normal rest.
+      // A boss defeat sends the team to the Hub, everyone revived and healed, with that boss's
+      // clock back to zero; the player sends the team out again (B7.1).
       report.bossDefeats += 1
-      for (const member of team) member.hp = fullHp(world, member)
+      bossClockMs = 0
+      backToHub(endsAt)
+      break
     }
 
     // An impasse earns nothing (provisional, DEV-05) and the farm moves on to the next battle.
@@ -405,8 +422,8 @@ export function settleFarm(input: {
       const farmBoss = boss && map.reward === 'dna'
       const factor = online ? 1 : OFFLINE_REWARD
       const keep = () => online || random.next() < OFFLINE_REWARD
-      const experienceWorth = farmBoss ? FARM_BOSS.experience : boss ? HUNT_BOSS_MULTIPLIER : 1
-      const bitsWorth = farmBoss ? FARM_BOSS.bits : boss ? HUNT_BOSS_MULTIPLIER : 1
+      const experienceWorth = farmBoss ? FARM_BOSS.experience : 1
+      const bitsWorth = farmBoss ? FARM_BOSS.bits : 1
       // Every member that started the battle earns the whole reward, even if it fell in it; the
       // Tamer and the account earn it once (XP9, BAL2). Bits and DNA come once per enemy (ECO14),
       // and a boss member draws its bits as a common enemy before the multiplier (HUNT3).
@@ -428,11 +445,9 @@ export function settleFarm(input: {
         } else if (map.reward === 'dna') {
           add(report.dna, line, pay(`dna:${line}`, dnaFound(random), factor))
         } else {
-          const drops = HUNT_DROPS[map.stage]
-          for (let roll = 0; roll < (boss ? HUNT_BOSS_MULTIPLIER : 1); roll++) {
-            if (hit(drops.chip) && keep()) dropChip(random)
-            if (hit(drops.protection) && keep()) report.protections += 1
-          }
+          const drops = RESOURCE_DROPS[map.stage]
+          if (hit(drops.chip) && keep()) dropChip(random)
+          if (hit(drops.protection) && keep()) report.protections += 1
         }
       }
       if (boss) report.bossVictories += 1
@@ -471,7 +486,8 @@ export function settleFarm(input: {
     // (HUNT5, HUNT6).
     if (rolls || !online) bossClockMs = 0
     if (!online) clocks = {}
-    if (online && battle.mode === 'farm' && map.boss?.length) bossClockMs += restEnds - nextBattleAt
+    if (online && battle.mode === 'farm' && hasBossClock(map))
+      bossClockMs += restEnds - nextBattleAt
     nextBattleAt = restEnds
   }
 

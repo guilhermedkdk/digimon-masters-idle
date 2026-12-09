@@ -31,28 +31,23 @@ test('max HP is twice the natural VIT, rounded and never below 1', () => {
   ).toBe(1)
 })
 
-const map = (id: string, afterBossOf: string | null, tamerLevel: number): MapDef => ({
+const map = (id: string, accountLevel: number): MapDef => ({
   id,
   enemies: ['agumon'],
   levels: { min: 1, max: 1 },
   reward: 'dna',
   stage: 'rookie',
   boss: null,
-  unlock: { afterBossOf, tamerLevel },
+  unlock: { accountLevel },
 })
-const maps = [map('m1', null, 1), map('m2', 'm1', 10), map('m3', 'm2', 25), map('m4', 'm1', 5)]
+const maps = [map('m1', 1), map('m2', 10), map('m3', 20), map('m4', 5)]
 
-test('a map opens once the previous boss fell and the Tamer level is reached', () => {
-  expect(openMaps({ maps, bossesDefeated: [], tamerLevel: 1 })).toEqual(['m1'])
-  expect(openMaps({ maps, bossesDefeated: ['m1'], tamerLevel: 5 })).toEqual(['m1', 'm4'])
-  expect(openMaps({ maps, bossesDefeated: ['m1'], tamerLevel: 10 })).toEqual(['m1', 'm2', 'm4'])
-  expect(openMaps({ maps, bossesDefeated: ['m1'], tamerLevel: 30 })).toEqual(['m1', 'm2', 'm4'])
-  expect(openMaps({ maps, bossesDefeated: ['m1', 'm2'], tamerLevel: 30 })).toEqual([
-    'm1',
-    'm2',
-    'm3',
-    'm4',
-  ])
+test('a map opens once the account reaches its level, whatever the bosses', () => {
+  // PVE20: account levels 1, 10 and 20; no boss victory needed (the responsible's reading, DEV-38).
+  expect(openMaps({ maps, accountLevel: 1 })).toEqual(['m1'])
+  expect(openMaps({ maps, accountLevel: 5 })).toEqual(['m1', 'm4'])
+  expect(openMaps({ maps, accountLevel: 19 })).toEqual(['m1', 'm2', 'm4'])
+  expect(openMaps({ maps, accountLevel: 20 })).toEqual(['m1', 'm2', 'm3', 'm4'])
 })
 
 test('a milestone opens at its level and closes once claimed', () => {

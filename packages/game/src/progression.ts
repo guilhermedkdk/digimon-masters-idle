@@ -2,20 +2,12 @@ import { experienceToNext } from './balance'
 import type { MapDef, Milestone } from './types'
 
 /**
- * The maps an account can farm, in world order: a map opens once the boss it depends on has
- * fallen and the account's highest Tamer level reaches the map's requirement.
+ * The maps an account can farm, in world order: each opens at its account level (PVE20). No boss
+ * victory is needed, the responsible's reading until the game design answers (DEV-38).
  */
-export function openMaps(input: {
-  maps: readonly MapDef[]
-  bossesDefeated: readonly string[]
-  tamerLevel: number
-}): string[] {
+export function openMaps(input: { maps: readonly MapDef[]; accountLevel: number }): string[] {
   return input.maps
-    .filter(({ unlock }) => {
-      const bossDown =
-        unlock.afterBossOf === null || input.bossesDefeated.includes(unlock.afterBossOf)
-      return bossDown && input.tamerLevel >= unlock.tamerLevel
-    })
+    .filter(({ unlock }) => input.accountLevel >= unlock.accountLevel)
     .map(({ id }) => id)
 }
 

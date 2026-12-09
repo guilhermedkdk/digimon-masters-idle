@@ -26,7 +26,7 @@ const bossNow = (map: string) =>
     bossClocks: { [map]: 10 * 60_000 },
   })
 
-test('the forest boss shows up in the farm, pays DNA and opens the next maps', async () => {
+test('the forest boss shows up in the farm and pays DNA, opening no map', async () => {
   await server.db.update(digimon).set({ level: 50 })
   await server.db.update(tamers).set({ level: 10 })
   await bossNow('forest')
@@ -38,17 +38,16 @@ test('the forest boss shows up in the farm, pays DNA and opens the next maps', a
   expect(state.dna.goblimon).toBeGreaterThanOrEqual(5)
   expect(state.dna.impmon).toBeGreaterThanOrEqual(5)
   expect(state.bosses).toEqual({ forest: server.now() })
-  expect(state.maps).toEqual(['forest', 'mountain', 'cave'])
+  // Maps open by account level only (PVE20, DEV-38).
+  expect(state.maps).toEqual(['forest'])
   expect(state.farm).toMatchObject({ status: 'farming', map: 'forest' })
   // The clock counts again from the boss, a battle or two of the minute.
   expect(state.farm.bossClocks.forest).toBeGreaterThan(0)
   expect(state.farm.bossClocks.forest).toBeLessThan(60_000)
 })
 
-test('losing to the boss keeps the team on the map, healed, with a new cycle', async () => {
-  // B7, with B7.1 provisional (DEV-31). A level-5 pair cannot beat the glacier boss, Icemon and
-  // Garurumon at level 25. A request every second catches the settlement of the boss fight before
-  // the next battle, a common one, can end.
+test('losing to the boss sends the team to the Hub, healed, with the clock at zero', async () => {
+  // B7.1. A level-5 pair cannot beat the glacier boss, Icemon and Garurumon at level 25.
   await bossNow('glacier')
   let state = await me()
   for (let second = 0; second < 130 && state.sinceLastVisit.bossDefeats === 0; second++) {
@@ -57,15 +56,28 @@ test('losing to the boss keeps the team on the map, healed, with a new cycle', a
   }
 
   expect(state.sinceLastVisit).toMatchObject({ bossVictories: 0, bossDefeats: 1, defeated: false })
-  expect(state.farm).toMatchObject({ status: 'farming', map: 'glacier', bossClocks: {} })
+  expect(state.farm).toMatchObject({ status: 'stopped', map: 'glacier', bossClocks: {} })
   expect(state.bosses).toEqual({})
   expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
 
-  // A common defeat still sends the team to the Hub.
+  // The return is manual: the farm stays put until the player sends the team out.
   server.advance(5 * 60_000)
   const after = await me()
-  expect(after.sinceLastVisit).toMatchObject({ bossDefeats: 0, defeated: true })
+  expect(after.sinceLastVisit).toMatchObject({ victories: 0, bossDefeats: 0, defeated: false })
   expect(after.farm).toMatchObject({ status: 'stopped', map: 'glacier' })
+})
+
+test('leaving the map in the middle of the boss fight gives it up and zeroes its clock', async () => {
+  // B7.1: giving up is a defeat. The boss fight starts now and is still on when the player leaves.
+  await server.db.update(digimon).set({ level: 50 })
+  await bossNow('forest')
+  await server.db.update(farms).set({ bossClocks: { forest: 10 * 60_000, mountain: 120_000 } })
+
+  await browser.request('POST', '/api/hub')
+  const state = await me()
+
+  expect(state.farm.status).toBe('stopped')
+  expect(state.farm.bossClocks).toEqual({ mountain: 120_000 })
 })
 
 test('the Hub pauses the boss clock, and ten minutes out of combat reset it', async () => {

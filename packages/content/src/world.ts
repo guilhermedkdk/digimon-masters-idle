@@ -1215,8 +1215,12 @@ const speciesList = {
 } satisfies Record<string, SpeciesDef>
 
 // Map 1 follows GDD 0.46 (PVE3, PVE6, PVE13, PVE14), Map 2 the mountain of 0.48 (PVE18, PVE19) and
-// Map 3 the glacier of 0.51 (PVE21, PVE22). Every boss fight starts with both bars at 60 (B6, in
-// the engine). The starter lines have no farm map of their own (DEV-23).
+// Map 3 the glacier of 0.51 (PVE21, PVE22), with the level ranges and account levels of PVE20.
+// Every boss fight starts with both bars at 60 (B6, in the engine). The starter lines have no
+// farm map of their own (DEV-39).
+// PVE6 and PVE14: Maps 2 and 3 meet two or three enemies, whatever the hatches.
+const twoOrThree = { beforeHatch: [0, 2, 1], afterHatch: [0, 2, 1] }
+
 const maps: MapDef[] = [
   {
     id: 'forest',
@@ -1230,37 +1234,37 @@ const maps: MapDef[] = [
       { species: 'impmon', level: 5, size: 100 },
     ],
     bossSetup: { skillOrder: [2, 1] },
-    unlock: { afterBossOf: null, tamerLevel: 1 },
+    unlock: { accountLevel: 1 },
   },
   {
     id: 'mountain',
     enemies: ['gotsumon', 'hawkmon', 'monodramon'],
-    // Provisional (DEV-34): the reference level of PVE20 as a fixed level.
-    levels: { min: 15, max: 15 },
+    levels: { min: 10, max: 15 },
     reward: 'dna',
     stage: 'rookie',
-    // Provisional (DEV-30): level, size, formation and order of the two Dracomon.
+    encounters: twoOrThree,
+    // PVE18: formation and skill order make no difference.
     boss: [
       { species: 'dracomon', level: 15, size: 100 },
       { species: 'dracomon', level: 15, size: 100 },
     ],
     bossSetup: { skillOrder: [1, 2] },
-    unlock: { afterBossOf: 'forest', tamerLevel: 10 },
+    unlock: { accountLevel: 10 },
   },
   {
     id: 'glacier',
     enemies: ['gomamon', 'gaomon', 'gabumonblack'],
-    // Provisional (DEV-34): as on Map 2.
-    levels: { min: 25, max: 25 },
+    levels: { min: 20, max: 25 },
     reward: 'dna',
     stage: 'rookie',
+    encounters: twoOrThree,
     // PVE22.1 and PVE22.2: Icemon in front, the conventional Garurumon behind, Fox Fire first.
     boss: [
       { species: 'icemon', level: 25, size: 120 },
       { species: 'garurumon', level: 25, size: 120 },
     ],
     bossSetup: { skillOrder: [2, 1] },
-    unlock: { afterBossOf: 'mountain', tamerLevel: 25 },
+    unlock: { accountLevel: 20 },
   },
   {
     id: 'cave',
@@ -1269,12 +1273,10 @@ const maps: MapDef[] = [
     levels: { min: 10, max: 20 },
     reward: 'items',
     stage: 'rookie',
-    // GDD 12.48 and B5 of the Hunts: two Champions at the next evolution's level and 100%.
-    boss: [
-      { species: 'greymon', level: 20, size: 100 },
-      { species: 'garurumon', level: 20, size: 100 },
-    ],
-    unlock: { afterBossOf: 'forest', tamerLevel: 5 },
+    // HUNT5 keeps the boss clock on Farm maps, and the Hunts by ticket (HUNT7) wait for DEV-37.
+    boss: null,
+    // Provisional (DEV-38): the account level of the old Tamer requirement.
+    unlock: { accountLevel: 5 },
   },
 ]
 

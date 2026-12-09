@@ -131,11 +131,9 @@ export function formatNumber(value: number): string {
   return numbers.format(Math.round(value))
 }
 
-/** A map's enemy levels: one number when the map has a single level (DEV-34). */
+/** A map's range of enemy levels (PVE20). */
 export function formatLevels(levels: { min: number; max: number }): string {
-  return levels.min === levels.max
-    ? fill(texts.ui.battle.levelFixed, { level: levels.min })
-    : fill(texts.ui.battle.levels, levels)
+  return fill(texts.ui.battle.levels, levels)
 }
 
 const sizes = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })

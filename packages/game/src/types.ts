@@ -460,11 +460,11 @@ export interface MapDef {
   id: string
   enemies: readonly string[]
   levels: { min: number; max: number }
-  /** Farm maps give DNA of the defeated line; a Hunt gives chips and protections (TERM1). */
+  /** Farm maps give DNA of the defeated line; the resource map gives chips and protections (TERM1). */
   reward: 'dna' | 'items'
-  /** The stage of the map's content, which sets the drops of a Hunt (ECO35, ECO36). */
+  /** The stage of the map's content, which sets the drops of the resource map (ECO35, ECO36). */
   stage: Exclude<Stage, 'ultimate'>
-  /** The encounter that interrupts the farm now and then: one to three enemies. */
+  /** The boss of a Farm map, which interrupts the farm now and then: one to three enemies. */
   boss: readonly BossMember[] | null
   /** The boss slots in the order their skills run, when the design sets it (PVE13). */
   bossSetup?: { skillOrder: readonly (1 | 2 | 3)[] }
@@ -473,8 +473,8 @@ export interface MapDef {
    * first hatch (PVE6, PVE14). A map without them meets one enemy at a time.
    */
   encounters?: { beforeHatch: readonly number[]; afterHatch: readonly number[] }
-  /** The map whose boss must fall first, and the highest Tamer level the account needs. */
-  unlock: { afterBossOf: string | null; tamerLevel: number }
+  /** The account level that opens the map (PVE20). */
+  unlock: { accountLevel: number }
 }
 
 /** A Tamer the world offers, with its fixed passive and its canonical partner. */

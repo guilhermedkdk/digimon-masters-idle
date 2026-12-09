@@ -335,9 +335,8 @@ test('the maps screen lists the mountain and the glacier with their bosses', asy
     document.querySelector(`[data-map="${map}"] .map-boss`)?.textContent ?? ''
   expect(boss('mountain')).toBe(fill(texts.ui.mapsScreen.boss, { species: '2× Dracomon' }))
   expect(boss('glacier')).toBe(fill(texts.ui.mapsScreen.boss, { species: 'Icemon + Garurumon' }))
-  // A map with one enemy level shows just that level (DEV-34).
-  expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain('Nv. 25')
-  expect(document.querySelector('[data-map="glacier"]')?.textContent).not.toContain('25–25')
+  // PVE20: the glacier's enemies come at levels 20 to 25.
+  expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain('Nv. 20–25')
 })
 
 test('chips, energy and protections show on the items screen once the account has any', async () => {

@@ -38,6 +38,7 @@ export {
 export {
   bossBattleIndex,
   bossClocksAfterAbsence,
+  isBossBattle,
   nextFarmBattle,
   serverDay,
   settleFarm,

@@ -150,8 +150,10 @@ export const DNA_ODDS = [
   { amount: 2, chance: 30_000 },
   { amount: 3, chance: 10_000 },
 ] as const
-// ECO35 and ECO36: independent chip and protection rolls per enemy, by the Hunt's stage.
-export const HUNT_DROPS = {
+// Independent chip and protection rolls per enemy of the resource map, by its stage. GDD 0.53
+// replaces these rates of ECO35 and ECO36 with Hunts by ticket still undefined; the responsible
+// keeps them for the cave meanwhile (provisional, DEV-37).
+export const RESOURCE_DROPS = {
   rookie: { chip: 15_000, protection: 300 },
   champion: { chip: 25_000, protection: 400 },
 } as const satisfies Record<MapStage, { chip: number; protection: number }>
@@ -182,7 +184,5 @@ export const OUT_OF_COMBAT_MS = 10 * 60_000
 // HUNT2 and HUNT3: each member of a farm map's boss pays 5 DNA of its line, a 5% roll for an egg
 // of it, five times the bits and three times the experience of a common enemy of its level.
 export const FARM_BOSS = { dna: 5, eggChance: 5000, bits: 5, experience: 3 } as const
-// Provisional (HUNT4, DEV-03): a Hunt's boss pays like ten enemies of its level, drops included.
-export const HUNT_BOSS_MULTIPLIER = 10
 
 export const EGG_LIMIT = 100 // approved (INV2): eggs outside the incubator

@@ -1263,7 +1263,6 @@ function MapsScreen({ state, api, act }: ScreenProps) {
       {world.maps.map((map) => {
         const open = state.maps.includes(map.id)
         const here = state.farm.map === map.id && state.farm.status === 'farming'
-        const after = map.unlock.afterBossOf
         return (
           <li key={map.id} className={open ? '' : 'map-locked'} data-map={map.id}>
             <div className="map-head">
@@ -1294,11 +1293,9 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                   <span className="map-boss muted small">
                     <ArtIcon name="boss" size={22} />
                     {fill(
-                      map.reward === 'items'
-                        ? texts.ui.mapsScreen.hunt
-                        : state.bosses[map.id] === undefined
-                          ? texts.ui.mapsScreen.boss
-                          : texts.ui.mapsScreen.bossDown,
+                      state.bosses[map.id] === undefined
+                        ? texts.ui.mapsScreen.boss
+                        : texts.ui.mapsScreen.bossDown,
                       { species: bossNames(map.boss) },
                     )}
                   </span>
@@ -1306,12 +1303,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
               </div>
             ) : (
               <p className="muted small">
-                {after
-                  ? fill(texts.ui.mapsScreen.locked, {
-                      map: texts.maps[after] ?? after,
-                      level: map.unlock.tamerLevel,
-                    })
-                  : fill(texts.ui.mapsScreen.lockedLevel, { level: map.unlock.tamerLevel })}
+                {fill(texts.ui.mapsScreen.locked, { level: map.unlock.accountLevel })}
               </p>
             )}
           </li>

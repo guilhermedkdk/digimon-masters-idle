@@ -210,7 +210,7 @@ const map = z.object({
       afterHatch: z.array(z.number().int().min(0)).min(1).max(3),
     })
     .exactOptional(),
-  unlock: z.object({ afterBossOf: id.nullable(), tamerLevel: z.number().int().min(1) }),
+  unlock: z.object({ accountLevel: z.number().int().min(1) }),
 })
 
 const milestone = z.object({
@@ -421,9 +421,9 @@ export const worldSchema = z
         if (weights.reduce((sum, weight) => sum + weight, 0) <= 0)
           issue('encounter weights add up to more than zero', ['maps', index, 'encounters'])
       }
-      const after = each.unlock.afterBossOf
-      if (after !== null && !world.maps.find((other) => other.id === after)?.boss) {
-        issue(`map ${after} has no boss to beat`, ['maps', index, 'unlock'])
+      // Only Farm maps keep a boss clock (HUNT5), so a boss elsewhere would never show up.
+      if (each.reward !== 'dna' && each.boss) {
+        issue('only a Farm map has a boss', ['maps', index, 'boss'])
       }
     })
 

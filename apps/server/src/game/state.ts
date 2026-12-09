@@ -377,7 +377,6 @@ export async function readState(
         .filter(({ item, quantity }) => item.startsWith(prefix) && quantity > 0)
         .map(({ item, quantity }) => [item.slice(prefix.length), quantity]),
     )
-  const highestTamerLevel = Math.max(1, ...tamerRows.map(({ level }) => level))
   const count = (item: string) => items.find((each) => each.item === item)?.quantity ?? 0
   const claimed = (track: string) =>
     claims.filter((each) => each.track === track).map(({ level }) => level)
@@ -449,11 +448,7 @@ export async function readState(
       usedMs: farm.offlineDay === serverDay(now) ? farm.offlineUsedMs : 0,
       quotaMs: OFFLINE_QUOTA_MS,
     },
-    maps: openMaps({
-      maps: world.maps,
-      bossesDefeated: wins.map(({ map }) => map),
-      tamerLevel: highestTamerLevel,
-    }),
+    maps: openMaps({ maps: world.maps, accountLevel: account.level }),
     bosses: Object.fromEntries(wins.map(({ map, lastWinAt }) => [map, lastWinAt])),
     milestones: {
       account: claimed('account'),
