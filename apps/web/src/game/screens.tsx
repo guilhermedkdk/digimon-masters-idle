@@ -780,6 +780,8 @@ function CollectionScreen(props: ScreenProps) {
                     species: texts.species[recipe.result] ?? recipe.result,
                   })}
                   confirm={texts.ui.collection.fuseConfirm}
+                  // J2 and INV8: a favorite parent locks the confirmation for 5 s.
+                  {...(first.favorite || second.favorite ? { lockSeconds: 5 } : {})}
                   onCancel={() => setConfirming(false)}
                   onConfirm={async () => {
                     setConfirming(false)
@@ -805,6 +807,9 @@ function CollectionScreen(props: ScreenProps) {
                       second: texts.species[second.species] ?? second.species,
                     })}
                   </p>
+                  {first.favorite || second.favorite ? (
+                    <p className="error">{texts.ui.collection.fuseFavorite}</p>
+                  ) : null}
                 </Confirm>
               ) : null}
             </>

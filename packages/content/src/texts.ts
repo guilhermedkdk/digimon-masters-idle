@@ -227,7 +227,7 @@ const ui = {
     effective: 'Super efetivo!',
     resisted: 'Pouco efetivo',
   },
-  confirm: { cancel: 'Cancelar' },
+  confirm: { cancel: 'Cancelar', wait: '{label} ({seconds})' },
   log: {
     title: 'Registro do farm',
     open: 'Ver o registro do farm',
@@ -322,6 +322,7 @@ const ui = {
     fusePreview: 'Nível {level}, tamanho {size}, grade {grade}. Custa {chips} chips evolutivos.',
     fuseWarning: 'É para sempre: {first} e {second} deixam de existir.',
     fuseConfirm: 'Fundir',
+    fuseFavorite: 'Um dos dois é favorito. Confira antes de fundir.',
     fuseLevel: 'Os dois precisam estar no nível {level}.',
     fuseChips: 'Faltam chips: custa {chips}, você tem {have}.',
     inTeam: 'Na equipe',

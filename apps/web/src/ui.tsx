@@ -2,7 +2,7 @@ import { fill, type IconArt, sprites, texts } from '@dmi/content'
 import close from 'pixelarticons/svg/close.svg?url'
 import login from 'pixelarticons/svg/login.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 const ICONS = {
   close,
@@ -153,7 +153,15 @@ export function Confirm(props: {
   onConfirm: () => void
   onCancel: () => void
   children: ReactNode
+  /** Seconds the confirm button stays locked, counting down on it (J2). */
+  lockSeconds?: number
 }) {
+  const [locked, setLocked] = useState(props.lockSeconds ?? 0)
+  useEffect(() => {
+    if (locked <= 0) return
+    const timer = setTimeout(() => setLocked(locked - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [locked])
   // It opens under the button that asked, often below the fold on a phone; the safe answer takes
   // the focus so Enter never confirms by accident.
   const box = useRef<HTMLDivElement>(null)
@@ -170,8 +178,15 @@ export function Confirm(props: {
         <button className="button" type="button" onClick={props.onCancel} ref={cancel}>
           {texts.ui.confirm.cancel}
         </button>
-        <button className="button button-primary" type="button" onClick={props.onConfirm}>
-          {props.confirm}
+        <button
+          className="button button-primary"
+          type="button"
+          disabled={locked > 0}
+          onClick={props.onConfirm}
+        >
+          {locked > 0
+            ? fill(texts.ui.confirm.wait, { label: props.confirm, seconds: locked })
+            : props.confirm}
         </button>
       </div>
     </div>

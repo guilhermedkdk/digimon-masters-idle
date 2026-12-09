@@ -1,5 +1,5 @@
 import { fill, texts, world } from '@dmi/content'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useEffect } from 'react'
 import { expect, test, vi } from 'vitest'
 import { App } from './App'
@@ -424,6 +424,51 @@ test('the boss clock opens the boss screen, which rescues the queued eggs', asyn
 
   expect(claimBossEggs).toHaveBeenCalled()
   expect(await screen.findByText(texts.errors['egg-limit'] as string)).toBeTruthy()
+})
+
+test('a Jogress with a favorite parent unlocks its confirmation after 5 s (J2, INV8)', async () => {
+  const state = sampleState()
+  const champion = (id: string, species: string, favorite: boolean) => ({
+    id,
+    species,
+    level: 75,
+    xp: 0,
+    size: 100,
+    hp: 300,
+    maxHp: 300,
+    origin: { grade: 'B' as const, upgrade: 0 },
+    favorite,
+  })
+  state.digimon.push(champion('e1', 'exveemon', true), champion('s1', 'stingmon', false))
+  state.inventory.chips = { evolution: 200 }
+  // jsdom has no layout to scroll the confirmation into.
+  Element.prototype.scrollIntoView = vi.fn()
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  const level = fill(texts.ui.team.level, { level: 75 })
+  fireEvent.click(screen.getByRole('button', { name: `ExVeemon ${level}` }))
+  fireEvent.click(screen.getByRole('button', { name: `Stingmon ${level}` }))
+  vi.useFakeTimers()
+  try {
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: fill(texts.ui.collection.fuseInto, { species: 'Paildramon' }),
+      }),
+    )
+    const dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).getByText(texts.ui.collection.fuseFavorite)).toBeTruthy()
+    const waiting = within(dialog).getByRole('button', {
+      name: fill(texts.ui.confirm.wait, { label: texts.ui.collection.fuseConfirm, seconds: 5 }),
+    })
+    expect((waiting as HTMLButtonElement).disabled).toBe(true)
+
+    for (let second = 0; second < 5; second++) act(() => vi.advanceTimersByTime(1000))
+    const ready = within(dialog).getByRole('button', { name: texts.ui.collection.fuseConfirm })
+    expect((ready as HTMLButtonElement).disabled).toBe(false)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('the swap screen saves the team as a preset and puts a preset back', async () => {
