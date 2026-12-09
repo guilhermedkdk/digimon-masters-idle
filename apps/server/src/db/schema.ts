@@ -134,6 +134,18 @@ export const eggs = pgTable('eggs', {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
+/** Boss eggs waiting, oldest first, for room among the account's eggs (HUNT2, INV17). */
+export const bossEggs = pgTable('boss_eggs', {
+  id: uuid().primaryKey().defaultRandom(),
+  seq: integer().generatedAlwaysAsIdentity(),
+  accountId: uuid()
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  line: text().notNull(),
+  grade: text({ enum: GRADES }).notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+})
+
 /** The one incubator of the MVP and the egg in it, if any. */
 export const incubations = pgTable('incubations', {
   accountId: uuid()

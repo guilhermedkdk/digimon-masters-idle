@@ -47,6 +47,7 @@ export interface Api {
   evolve(id: string, to: string): Promise<EvolveResponse>
   fuse(first: string, second: string): Promise<HatchResponse>
   claimMilestone(track: string, level: number): Promise<GameState>
+  claimBossEggs(): Promise<GameState>
   savePreset(name: string): Promise<GameState>
   applyPreset(id: string): Promise<GameState>
   deletePreset(id: string): Promise<GameState>
@@ -108,6 +109,7 @@ export const httpApi: Api = {
   evolve: (id, to) => call('POST', `/api/digimon/${id}/evolve`, { to }),
   fuse: (first, second) => call('POST', '/api/fusion', { first, second }),
   claimMilestone: (track, level) => call('POST', '/api/milestones', { track, level }),
+  claimBossEggs: () => call('POST', '/api/boss-eggs/claim'),
   savePreset: (name) => call('POST', '/api/presets', { name }),
   applyPreset: (id) => call('POST', `/api/presets/${id}/apply`),
   deletePreset: (id) => call('DELETE', `/api/presets/${id}`),

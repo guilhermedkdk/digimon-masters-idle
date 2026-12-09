@@ -35,7 +35,7 @@ import {
   type UpgradeResponse,
   upgradeRequest,
 } from '@dmi/protocol'
-import { and, count, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Deps } from '../app'
@@ -43,6 +43,7 @@ import { requireAccount } from '../auth/sessions'
 import type { Database } from '../db/client'
 import {
   accounts,
+  bossEggs,
   bossWins,
   digimon,
   dna,
@@ -446,6 +447,29 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       const { favorite } = favoriteRequest.parse(request.body)
       await ownedDigimon(tx, accountId, id)
       await tx.update(digimon).set({ favorite }).where(eq(digimon.id, id))
+    }),
+  )
+
+  app.post('/api/boss-eggs/claim', (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
+      const room = EGG_LIMIT - (await eggCount(tx, accountId))
+      if (room <= 0) throw new HttpError(409, 'egg-limit')
+      const oldest = await tx
+        .select()
+        .from(bossEggs)
+        .where(eq(bossEggs.accountId, accountId))
+        .orderBy(asc(bossEggs.seq))
+        .limit(room)
+      if (!oldest.length) return
+      await tx.delete(bossEggs).where(
+        inArray(
+          bossEggs.id,
+          oldest.map(({ id }) => id),
+        ),
+      )
+      await tx
+        .insert(eggs)
+        .values(oldest.map(({ line, grade }) => ({ accountId, line, grade, upgrade: 0 })))
     }),
   )
 

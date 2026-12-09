@@ -152,7 +152,7 @@ export interface SinceLastVisit {
   potionsUsed: number
   /** Farm time spent offline, which paid half. */
   offlineMs: number
-  /** Eggs a farm boss dropped into the bag (HUNT2). */
+  /** Eggs a farm boss dropped into the rescue queue (HUNT2). */
   eggs: { line: string; grade: Grade }[]
   /** Species of the eggs that hatched meanwhile. */
   hatched: string[]
@@ -201,6 +201,8 @@ export interface GameState {
   tamers: { id: string; level: number; xp: number }[]
   digimon: DigimonView[]
   eggs: { id: string; line: string; grade: Grade; upgrade: number; favorite: boolean }[]
+  /** Boss eggs waiting for room, oldest first (HUNT2, INV17). */
+  bossEggs: { id: string; line: string; grade: Grade }[]
   incubator: {
     line: string
     grade: Grade

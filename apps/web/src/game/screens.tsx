@@ -41,6 +41,7 @@ export type ScreenId =
   | 'items'
   | 'tamers'
   | 'maps'
+  | 'boss'
   | 'credits'
   | 'log'
   | 'admin'
@@ -68,6 +69,7 @@ const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   items: { title: texts.ui.resources.items, icon: 'items' },
   tamers: { title: texts.ui.tamersScreen.title, icon: 'tamers' },
   maps: { title: texts.ui.mapsScreen.title, icon: 'maps' },
+  boss: { title: texts.ui.bossScreen.title, icon: 'boss' },
   credits: { title: texts.ui.credits.title, icon: 'credits' },
   log: { title: texts.ui.log.title, icon: 'log' },
   admin: { title: texts.ui.admin.title, icon: 'edit' },
@@ -108,6 +110,7 @@ export function Screens(
         {props.screen === 'items' ? <ItemsScreen {...props} /> : null}
         {props.screen === 'tamers' ? <TamersScreen {...props} /> : null}
         {props.screen === 'maps' ? <MapsScreen {...props} /> : null}
+        {props.screen === 'boss' ? <BossScreen {...props} /> : null}
         {props.screen === 'credits' ? <CreditsScreen /> : null}
         {props.screen === 'admin' ? <AdminScreen {...props} /> : null}
         {props.screen === 'log' ? (
@@ -1048,6 +1051,47 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
 }
 
 // Potions, DNA per line, energy, chips and protections: what the account holds besides bits.
+function BossScreen({ state, act, api }: ScreenProps) {
+  return (
+    <div className="screen-body">
+      <p>{texts.ui.bossScreen.howItWorks}</p>
+      <p className="muted">{texts.ui.bossScreen.defeat}</p>
+      <section aria-label={texts.ui.bossScreen.queue}>
+        <h3 className="subhead">
+          {texts.ui.bossScreen.queue}{' '}
+          <span className="numeric muted">{formatNumber(state.bossEggs.length)}</span>
+        </h3>
+        <p className="muted small">{fill(texts.ui.bossScreen.queueHint, { limit: EGG_LIMIT })}</p>
+        {state.bossEggs.length ? (
+          <ul className="egg-list">
+            {state.bossEggs.map((egg) => (
+              <li key={egg.id}>
+                <div className="egg-badge">
+                  <Portrait species={egg.line} height={36} />
+                  <span className="grade numeric">{egg.grade}</span>
+                  <span className="numeric muted">+0</span>
+                </div>
+                <span>{texts.species[egg.line] ?? egg.line}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">{texts.ui.bossScreen.empty}</p>
+        )}
+        {state.bossEggs.length ? (
+          <button
+            className="button button-primary"
+            type="button"
+            onClick={() => act(() => api.claimBossEggs())}
+          >
+            {texts.ui.bossScreen.rescue}
+          </button>
+        ) : null}
+      </section>
+    </div>
+  )
+}
+
 function ItemsScreen({ state, act, api }: ScreenProps) {
   const lines = Object.entries(state.dna)
   const items = [

@@ -33,6 +33,7 @@ function fakeApi(overrides: Partial<Api>): Api {
     evolve: unexpected,
     fuse: unexpected,
     claimMilestone: unexpected,
+    claimBossEggs: unexpected,
     savePreset: unexpected,
     applyPreset: unexpected,
     deletePreset: unexpected,
@@ -399,6 +400,30 @@ test('a milestone the account reached is claimed from the Tamers screen', async 
   fireEvent.click(first as HTMLElement)
 
   expect(claimMilestone).toHaveBeenCalledWith('account', 10)
+})
+
+test('the boss clock opens the boss screen, which rescues the queued eggs', async () => {
+  // HUNT2 and INV17: three minutes into the cycle, two eggs wait in the rescue queue.
+  const state = sampleState()
+  state.farm.bossClocks = { forest: 3 * 60_000 }
+  state.bossEggs = [
+    { id: 'q1', line: 'goblimon', grade: 'D' },
+    { id: 'q2', line: 'impmon', grade: 'S' },
+  ]
+  const claimBossEggs = vi.fn(() => Promise.reject(new ApiError(409, 'egg-limit')))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), claimBossEggs })} Battle={Battle} />)
+
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: fill(texts.ui.bossScreen.clock, { time: '7 min 00 s' }),
+    }),
+  )
+  const queue = screen.getByRole('region', { name: texts.ui.bossScreen.queue })
+  expect(within(queue).getAllByRole('listitem')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.bossScreen.rescue }))
+
+  expect(claimBossEggs).toHaveBeenCalled()
+  expect(await screen.findByText(texts.errors['egg-limit'] as string)).toBeTruthy()
 })
 
 test('the swap screen saves the team as a preset and puts a preset back', async () => {

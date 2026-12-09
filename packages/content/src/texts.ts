@@ -243,7 +243,7 @@ const ui = {
     bossDefeatsTotal: '{count} derrota para chefe',
     bossDefeatsTotalPlural: '{count} derrotas para chefe',
     hatched: '{species} nasceu',
-    egg: 'O chefe deixou um ovo {grade} de {species}',
+    egg: 'O chefe deixou um ovo {grade} de {species} na fila de resgate',
     offline: '{time} offline, pela metade',
     empty: 'As vitórias aparecem aqui.',
   },
@@ -461,6 +461,20 @@ const ui = {
     rewardChips: '{count} chips evolutivos',
     rewardProtection: '{count} proteção de ovo',
     rewardEgg: 'Ovo {grade} de {species}',
+  },
+  bossScreen: {
+    title: 'Chefe do mapa',
+    clock: 'Chefe em {time}',
+    clockReady: 'Chefe a caminho',
+    howItWorks:
+      'A cada 10 minutos de farm online num mapa de Farm, o chefe pode aparecer. Na vitória, cada integrante dá 5 DNA da sua linha e tem 5% de chance de deixar um ovo, que entra na fila de resgate.',
+    defeat:
+      'Perder para o chefe ou sair do mapa no meio da luta leva a equipe ao Hub, curada, e zera o relógio. A volta ao farm é com você.',
+    queue: 'Fila de resgate',
+    queueHint:
+      'Os ovos de chefe esperam aqui, sem prazo, até você resgatá-los. Os mais antigos saem primeiro, até os seus ovos chegarem a {limit}.',
+    empty: 'Nenhum ovo na fila.',
+    rescue: 'Resgatar ovos',
   },
   mapsScreen: {
     title: 'Mapas da Ilha File',

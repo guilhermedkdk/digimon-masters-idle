@@ -195,6 +195,11 @@ _Evite_: troca (parece troca entre jogadores), compra (é com bits), resgate
 Desfazer ovos em energia, pela grade.
 _Evite_: venda, descarte, sacrifício
 
+**Fila de resgate** (`bossEggs`):
+Os ovos de chefe que esperam para entrar nos ovos da conta, do mais antigo ao mais novo, sem prazo. O
+**resgate** (`claimBossEggs`) leva os mais antigos até o limite de 100 ovos fora da incubadora.
+_Evite_: fila de ovos, caixa de entrada, correio, coleta
+
 **Incubadora** (`Incubator`):
 O lugar onde um ovo choca. Uma conta começa com uma.
 _Evite_: chocadeira, ninho
@@ -233,7 +238,7 @@ O lugar sem combate de uma área, onde a equipe se cura.
 _Evite_: cidade, base, área inicial
 
 **Mapa** (`Map`):
-Um lugar de uma área onde a equipe farma, com os seus inimigos e o seu chefe: um mapa de Farm ou uma
+Um lugar de uma área onde a equipe farma, com os seus inimigos: um mapa de Farm, com chefe, ou uma
 Hunt.
 _Evite_: fase, zona, bioma (é o cenário)
 
@@ -276,8 +281,8 @@ revive e fica no mapa.
 _Evite_: ressuscitar, renascer (é a Eclosão)
 
 **Chefe** (`Boss`):
-O encontro de um mapa que aparece no meio do farm online, numa batalha com skills: o chefe de Farm,
-num mapa de Farm, ou o chefe da Hunt.
+O encontro de um mapa de Farm que aparece a cada 10 minutos de farm online no mapa, numa batalha com
+skills. A Hunt não tem chefe.
 _Evite_: boss (o GDD diz "boss de Farm"), chefão
 
 **Chefe evoluído**:
@@ -404,7 +409,8 @@ A moeda do jogo.
 _Evite_: ouro, gold, moeda
 
 **Drop** (`Drop`):
-O que pode cair numa vitória: DNA nos mapas de Farm, chip ou proteção na Hunt, e ovo do chefe de Farm.
+O que pode cair numa vitória: DNA nos mapas de Farm, chip ou proteção na Hunt, e ovo do chefe de Farm,
+que vai para a fila de resgate.
 _Evite_: loot, recompensa
 
 ## Alfa 2

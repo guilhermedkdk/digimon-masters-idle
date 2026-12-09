@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import {
   bossClocksAfterAbsence,
   type Digimon,
-  EGG_LIMIT,
   type Farm,
   type FarmMember,
   formConflicts,
@@ -27,6 +26,7 @@ import { and, asc, count, eq, inArray, isNull, like, lte, sql } from 'drizzle-or
 import type { Database } from '../db/client'
 import {
   accounts,
+  bossEggs,
   bossWins,
   digimon,
   dna,
@@ -326,15 +326,13 @@ export async function settleAccount(
     await addItem(tx, accountId, `chip:${chip}`, count)
   for (const [line, amount] of Object.entries(result.dna)) await addDna(tx, accountId, line, amount)
   await addBits(tx, accountId, result.bits)
-  // Provisional (DEV-26): an egg a boss drops into a full bag is lost.
-  const room = Math.max(0, EGG_LIMIT - (await eggCount(tx, accountId)))
-  const kept = result.eggs.slice(0, room)
-  if (kept.length) {
-    await tx.insert(eggs).values(kept.map((egg) => ({ accountId, ...egg, upgrade: 0 })))
+  // Every boss egg waits in the queue, even with room among the eggs (HUNT2, INV17).
+  if (result.eggs.length) {
+    await tx.insert(bossEggs).values(result.eggs.map((egg) => ({ accountId, ...egg })))
   }
 
   const { farm: _, ...report } = result
-  return { ...report, eggs: kept, hatched }
+  return { ...report, hatched }
 }
 
 /** Everything the client shows, read after the request's own work. */
@@ -364,6 +362,11 @@ export async function readState(
     .from(eggs)
     .where(eq(eggs.accountId, accountId))
     .orderBy(asc(eggs.seq))
+  const queued = await tx
+    .select({ id: bossEggs.id, line: bossEggs.line, grade: bossEggs.grade })
+    .from(bossEggs)
+    .where(eq(bossEggs.accountId, accountId))
+    .orderBy(asc(bossEggs.seq))
   const [incubation] = await tx
     .select()
     .from(incubations)
@@ -422,6 +425,7 @@ export async function readState(
       upgrade,
       favorite,
     })),
+    bossEggs: queued,
     incubator: incubation
       ? {
           line: incubation.line,

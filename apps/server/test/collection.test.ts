@@ -1,7 +1,7 @@
 import type { EvolveResponse, GameState, HatchResponse, UpgradeResponse } from '@dmi/protocol'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { accounts, digimon, dna, eggs, farms, inventory, tamers } from '../src/db/schema'
+import { accounts, bossEggs, digimon, dna, eggs, farms, inventory, tamers } from '../src/db/schema'
 import { type Browser, newPlayer, startServer, type TestServer } from './harness'
 
 let server: TestServer
@@ -367,4 +367,33 @@ test('a Digimon off the team never shows more HP than its max', async () => {
 
   const after = await state('GET', '/api/me')
   expect(after.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
+})
+
+test('rescuing boss eggs moves the oldest ones up to the limit and keeps the rest in line', async () => {
+  // HUNT2 and INV17: every boss egg waits in the queue, with no deadline, oldest first.
+  await server.db.insert(bossEggs).values([
+    { accountId, line: 'goblimon', grade: 'D' },
+    { accountId, line: 'impmon', grade: 'S' },
+    { accountId, line: 'dracomon', grade: 'B' },
+  ])
+  await server.db
+    .insert(eggs)
+    .values(Array.from({ length: 98 }, () => ({ accountId, line: 'agumon', grade: 'D' as const })))
+  expect((await state('GET', '/api/me')).bossEggs).toEqual([
+    expect.objectContaining({ line: 'goblimon', grade: 'D' }),
+    expect.objectContaining({ line: 'impmon', grade: 'S' }),
+    expect.objectContaining({ line: 'dracomon', grade: 'B' }),
+  ])
+
+  const rescued = await state('POST', '/api/boss-eggs/claim')
+  expect(rescued.eggs).toHaveLength(100)
+  expect(rescued.eggs.filter(({ line }) => line !== 'agumon')).toEqual([
+    expect.objectContaining({ line: 'goblimon', grade: 'D', upgrade: 0 }),
+    expect.objectContaining({ line: 'impmon', grade: 'S', upgrade: 0 }),
+  ])
+  expect(rescued.bossEggs).toEqual([expect.objectContaining({ line: 'dracomon', grade: 'B' })])
+
+  const full = await browser.request('POST', '/api/boss-eggs/claim')
+  expect(full.statusCode).toBe(409)
+  expect(full.json()).toEqual({ error: 'egg-limit' })
 })

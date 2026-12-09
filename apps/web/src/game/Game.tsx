@@ -13,6 +13,7 @@ import {
 } from '../battle/scene'
 import { ArtIcon, formatLevels, Portrait } from '../ui'
 import {
+  BossClock,
   ChatPanel,
   IncubatorPanel,
   NextCallout,
@@ -233,6 +234,12 @@ export function Game(props: {
             <span className="chip">
               {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
             </span>
+            {mapDef?.reward === 'dna' && mapDef.boss?.length ? (
+              <BossClock
+                clockMs={state.farm.bossClocks[mapDef.id] ?? 0}
+                onOpen={() => onOpen('boss')}
+              />
+            ) : null}
             <NextCallout action={next} onOpen={onOpen} />
           </div>
           <div className="stage-view">

@@ -42,6 +42,7 @@ export function sampleState(): GameState {
       },
     ],
     eggs: [],
+    bossEggs: [],
     incubator: null,
     inventory: {
       potions: { small: 2, medium: 0, large: 0, superior: 0, ultimate: 0 },
