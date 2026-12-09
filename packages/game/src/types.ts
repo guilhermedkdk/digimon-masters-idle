@@ -549,11 +549,11 @@ export interface Farm {
   tamer: TamerState
   /** The account's own progression, credited with every Digimon's reward (GDD 12.46). */
   account: { level: number; xp: number }
-  /** The potion the whole team drinks and how many the account holds (ECO9). */
-  potion: { kind: PotionKind; stock: number }
-  /** Whether the team drinks potions between battles at all. */
+  /** How many potions of each kind the account holds; the team drinks the largest first (ECO10). */
+  potions: Record<PotionKind, number>
+  /** Whether the team drinks potions between battles at all (ECO9). */
   autoPotion: boolean
-  /** A member under this fraction of its max HP drinks potions between battles. */
+  /** A member under this fraction of its max HP drinks potions between battles (ECO9). */
   potionThreshold: number
   lastSettledAt: number
   /** When the account's first egg hatched, which changes the encounters for good (PVE14). */

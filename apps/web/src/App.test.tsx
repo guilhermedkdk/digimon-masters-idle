@@ -179,7 +179,11 @@ test('buying potions sends the request and shows the state the server answers', 
   )
 
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.items }))
-  fireEvent.click(screen.getByRole('button', { name: texts.ui.potions.buy }))
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: fill(texts.ui.potions.buyKind, { count: 10, potion: texts.ui.potions.names.small }),
+    }),
+  )
 
   const resources = screen.getByRole('region', { name: texts.ui.resources.title })
   expect(await within(resources).findByText('300')).toBeDefined()
@@ -187,17 +191,18 @@ test('buying potions sends the request and shows the state the server answers', 
   expect(buyPotions).toHaveBeenCalledWith('small', 10)
 })
 
-test('the automatic potion picks the kind the team drinks and turns off', async () => {
+test('the automatic potion has no kind to pick, a threshold in steps of ten and turns off', async () => {
+  // ECO9 and ECO10: the team drinks the largest potion it holds.
   const setPotions = vi.fn(() => Promise.resolve(sampleState()))
   render(
     <App api={fakeApi({ me: () => Promise.resolve(sampleState()), setPotions })} Battle={Battle} />,
   )
 
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.items }))
-  fireEvent.click(screen.getByRole('radio', { name: new RegExp(texts.ui.potions.names.medium) }))
+  expect(screen.queryAllByRole('radio')).toEqual([])
+  expect(screen.getByRole('slider').getAttribute('step')).toBe('10')
   fireEvent.click(screen.getByRole('checkbox', { name: texts.ui.potions.auto }))
 
-  expect(setPotions).toHaveBeenCalledWith({ potion: 'medium' })
   expect(setPotions).toHaveBeenCalledWith({ auto: false })
 })
 
@@ -404,7 +409,6 @@ test('the swap screen saves the team as a preset and puts a preset back', async 
       team: ['d1'],
       skillOrder: ['d1'],
       tamer: 'tai',
-      potion: 'small',
       potionThreshold: 50,
       autoPotion: true,
     },

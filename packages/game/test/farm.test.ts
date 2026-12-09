@@ -3,20 +3,20 @@ import { maxHp, nextFarmBattle, serverDay, settleFarm, type World } from '../src
 import { bitsPerEnemy, experiencePerEnemy } from '../src/balance'
 import { createRandom } from '../src/random'
 import { agumon } from './fixtures'
-import { digimon, farm, testWorld } from './world'
+import { digimon, farm, potions, testWorld } from './world'
 
 // A level-50 Agumon (362 HP, twice its VIT) fells a level-1 Gabumon with its first basic, at 2 s,
-// after taking one hit of 19. With 3 s of rest, battles end at 2, 7, 12 s…
+// after taking one hit of 19. With 2 s of rest (Digi-C11), battles end at 2, 6, 10 s…
 
 test('battles that ended since the last settlement pay DNA, bits and experience', () => {
   const { farm: after, ...report } = settleFarm({
     farm: farm(),
-    now: 10_000,
+    now: 9000,
     world: testWorld,
     seed: 'farm-1',
   })
 
-  // Two battles ended (2 s and 7 s); the third, from 10 s, has not finished.
+  // Two battles ended (2 s and 6 s); the third, from 8 s, has not finished.
   expect(report).toEqual({
     victories: 2,
     bossVictories: 0,
@@ -31,9 +31,9 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     eggs: [],
   })
   expect(after).toMatchObject({
-    nextBattleAt: 10_000,
+    nextBattleAt: 8000,
     battleIndex: 2,
-    lastSettledAt: 10_000,
+    lastSettledAt: 9000,
     status: 'farming',
     // XP-B of a level-1 enemy: (4 + 84 + 446) / 30 = 17.8 each (XP10).
     team: [{ digimon: { level: 50, xp: 35.6 }, hp: 362 - 38 }],
@@ -77,7 +77,7 @@ test('the Tamer and the account earn the reward once, whatever the team size', (
         { digimon: digimon('agumon', 50), hp: 362 },
       ],
     }),
-    now: 10_000,
+    now: 9000,
     world: testWorld,
     seed: 'farm-1',
   })
@@ -103,7 +103,7 @@ test('a potion is used between battles once HP falls under the threshold', () =>
   const { farm: after, potionsUsed } = settleFarm({
     farm: farm({
       team: [{ digimon: digimon('agumon', 50), hp: 190 }],
-      potion: { kind: 'small', stock: 5 },
+      potions: potions({ small: 5 }),
     }),
     now: 2000,
     world: testWorld,
@@ -111,18 +111,17 @@ test('a potion is used between battles once HP falls under the threshold', () =>
   })
 
   expect(potionsUsed).toBe(1)
-  expect(after.potion).toEqual({ kind: 'small', stock: 4 })
+  expect(after.potions.small).toBe(4)
   expect(after.team[0]?.hp).toBe(271)
 })
 
-test('a Digimon drinks one potion after another until it is over the threshold', () => {
-  // The responsible's decision (DEV-20): one potion every 0.5 s between battles. A level-200
-  // Agumon at 100 HP needs more than ten Small potions to pass 90%, so it drinks the whole stock
-  // in ten turns and the rest grows from 3 s to 5 s.
+test('a Digimon drinks at once until it reaches the threshold, and the rest stays 2 s', () => {
+  // ECO10 and Digi-C11: instant potions, no time added per unit. A level-200 Agumon at 100 HP
+  // needs more than ten Small potions to pass 90%, so it drinks the whole stock.
   const { farm: after, potionsUsed } = settleFarm({
     farm: farm({
       team: [{ digimon: digimon('agumon', 200), hp: 100 }],
-      potion: { kind: 'small', stock: 10 },
+      potions: potions({ small: 10 }),
       potionThreshold: 0.9,
     }),
     now: 3000,
@@ -131,18 +130,37 @@ test('a Digimon drinks one potion after another until it is over the threshold',
   })
 
   expect(potionsUsed).toBe(10)
-  expect(after.potion.stock).toBe(0)
-  expect(after.nextBattleAt).toBe(2000 + 5000)
+  expect(after.potions.small).toBe(0)
+  expect(after.nextBattleAt).toBe(2000 + 2000)
 })
 
-test('a short stock is shared, one potion per Digimon each turn', () => {
+test('the largest potion left goes first, even when a smaller one would waste less', () => {
+  // ECO10: Ultimate, Superior, Large, Medium, then Small. A level-50 Agumon at 171 of 362 HP drinks
+  // one Large (800) and is full, the Small ones untouched.
+  const { farm: after } = settleFarm({
+    farm: farm({
+      team: [{ digimon: digimon('agumon', 50), hp: 190 }],
+      potions: potions({ small: 5, large: 2 }),
+      potionThreshold: 1,
+    }),
+    now: 2000,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(after.potions).toEqual(potions({ small: 5, large: 1 }))
+  expect(after.team[0]?.hp).toBe(362)
+})
+
+test('in slot order, each Digimon reaches the threshold before the next one drinks', () => {
+  // ECO10: the front one, which took the hits, drinks the short stock alone.
   const { farm: after } = settleFarm({
     farm: farm({
       team: [
         { digimon: digimon('agumon', 200), hp: 100 },
         { digimon: digimon('agumon', 200), hp: 100 },
       ],
-      potion: { kind: 'small', stock: 3 },
+      potions: potions({ small: 3 }),
       potionThreshold: 0.9,
     }),
     now: 2500,
@@ -150,14 +168,13 @@ test('a short stock is shared, one potion per Digimon each turn', () => {
     seed: 'farm-1',
   })
 
-  // Both drink in the first turn; only the front one, which took the hits, drinks in the second.
-  expect(after.team[1]?.hp).toBe(200)
-  expect(after.potion.stock).toBe(0)
+  expect(after.team[1]?.hp).toBe(100)
+  expect(after.potions.small).toBe(0)
 })
 
 test('with the automatic potion off, nobody drinks', () => {
   const { potionsUsed } = settleFarm({
-    farm: farm({ potion: { kind: 'small', stock: 5 }, autoPotion: false }),
+    farm: farm({ potions: potions({ small: 5 }), autoPotion: false }),
     now: 13_000,
     world: testWorld,
     seed: 'farm-1',
@@ -192,7 +209,7 @@ test('an impasse earns nothing and the farm goes on to the next battle', () => {
   })
 
   expect(report).toMatchObject({ victories: 0, defeated: false, bits: 0, dna: {} })
-  expect(after).toMatchObject({ status: 'farming', battleIndex: 1, nextBattleAt: 123_000 })
+  expect(after).toMatchObject({ status: 'farming', battleIndex: 1, nextBattleAt: 122_000 })
 })
 
 test('a Digimon that falls earns its battle and is back with full HP for the next one', () => {
@@ -205,7 +222,7 @@ test('a Digimon that falls earns its battle and is back with full HP for the nex
         { digimon: digimon('agumon', 50), hp: 362 },
       ],
     }),
-    now: 10_000,
+    now: 9000,
     world: testWorld,
     seed: 'farm-1',
   })
@@ -259,11 +276,11 @@ test('a stopped farm yields nothing', () => {
 })
 
 // A level-200 Agumon wins every battle in 2 s and drinks a Superior potion now and then; each
-// cycle takes 5 s (2 s of battle, 3 s of rest), so an hour holds 720 battles.
+// cycle takes 4 s (2 s of battle, 2 s of rest), so an hour holds 900 battles.
 const strong = () =>
   farm({
     team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-    potion: { kind: 'superior', stock: 1_000 },
+    potions: potions({ superior: 1_000 }),
   })
 const hours = 3_600_000
 const dayStart = 3 * hours // provisional (DEV-17): the server day turns at 0 h in Brasília
@@ -278,19 +295,19 @@ test('offline battles pay half and spend the offline quota', () => {
     seed: 'farm-1',
   })
 
-  expect(online).toMatchObject({ victories: 720, offlineMs: 0 })
-  expect(online.bits).toBeGreaterThanOrEqual(720 * 8)
-  expect(online.bits).toBeLessThanOrEqual(720 * 11)
-  expect(offline).toMatchObject({ victories: 720, bits: Math.floor(online.bits / 2) })
+  expect(online).toMatchObject({ victories: 900, offlineMs: 0 })
+  expect(online.bits).toBeGreaterThanOrEqual(900 * 8)
+  expect(online.bits).toBeLessThanOrEqual(900 * 11)
+  expect(offline).toMatchObject({ victories: 900, bits: Math.floor(online.bits / 2) })
   expect(offline.offlineMs).toBe(hours)
-  // Each victory drops 1, 2 or 3 DNA at 60/30/10% (ECO34): about 1,080 an hour, half offline.
+  // Each victory drops 1, 2 or 3 DNA at 60/30/10% (ECO34): about 1,350 an hour, half offline.
   const found = online.dna.gabumon ?? 0
-  expect(found).toBeGreaterThan(1000)
-  expect(found).toBeLessThan(1160)
+  expect(found).toBeGreaterThan(1260)
+  expect(found).toBeLessThan(1440)
   expect(offline.dna.gabumon).toBe(Math.floor(found / 2))
-  // 720 × 17.8 online, and half of it offline, to the hundredth.
-  expect(online.farm.team[0]?.digimon.xp).toBe(12_816)
-  expect(offline.farm.team[0]?.digimon.xp).toBe(6408)
+  // 900 × 17.8 online, and half of it offline, to the hundredth.
+  expect(online.farm.team[0]?.digimon.xp).toBe(16_020)
+  expect(offline.farm.team[0]?.digimon.xp).toBe(8010)
   expect(offline.farm.offline).toEqual({ day: serverDay(0), usedMs: hours })
 })
 
@@ -309,7 +326,7 @@ test('after six offline hours the farm waits, and the time past the quota is los
     seed: 'farm-1',
   })
 
-  expect(victories).toBe(6 * 720)
+  expect(victories).toBe(6 * 900)
   expect(offlineMs).toBe(6 * hours)
   expect(after.nextBattleAt).toBe(dayStart + 10 * hours)
 })
@@ -324,7 +341,7 @@ test('a new server day brings a new quota, without carrying the unused one', () 
     seed: 'farm-1',
   })
 
-  expect(victories).toBe(12 * 720)
+  expect(victories).toBe(12 * 900)
   expect(after.offline).toEqual({ day: serverDay(dayStart) + 1, usedMs: 6 * hours })
 })
 
@@ -339,7 +356,7 @@ test('a return after many days counts only the last three days of quota', () => 
     seed: 'farm-1',
   })
 
-  expect(victories).toBe(3 * 6 * 720)
+  expect(victories).toBe(3 * 6 * 900)
 })
 
 test('the resource map drops chips and protections instead of DNA', () => {
@@ -350,13 +367,13 @@ test('the resource map drops chips and protections instead of DNA', () => {
     seed: 'farm-1',
   })
 
-  // 720 battles in an hour of the Rookie Hunt: a chip in 15% of them, about 108 (ECO35), and a
-  // protection in 0.3%, about 2 (ECO36).
+  // 900 battles in an hour of the Rookie cave: a chip in 15% of them, about 135, and a protection in
+  // 0.3%, about 3 (the rates of ECO35 and ECO36 the responsible keeps, DEV-37).
   const chipCount = Object.values(chips).reduce((sum, count) => sum + count, 0)
   expect(dna).toEqual({})
   expect(Object.keys(chips).every((chip) => testWorld.chips.includes(chip))).toBe(true)
-  expect(chipCount).toBeGreaterThan(80)
-  expect(chipCount).toBeLessThan(140)
+  expect(chipCount).toBeGreaterThan(100)
+  expect(chipCount).toBeLessThan(170)
   expect(protections).toBeLessThan(8)
 })
 

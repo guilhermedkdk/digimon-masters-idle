@@ -13,7 +13,6 @@ import {
   OFFLINE_QUOTA_MS,
   OFFLINE_REWARD,
   OUT_OF_COMBAT_MS,
-  POTION_MS,
   POTIONS,
   RESOURCE_DROPS,
   REST_MS,
@@ -33,6 +32,7 @@ import type {
   FarmMember,
   MapDef,
   Passive,
+  PotionKind,
   Settlement,
   SpeciesDef,
   Team,
@@ -308,7 +308,7 @@ export function settleFarm(input: {
   const team: FarmMember[] = input.farm.team.map((member) => ({ ...member }))
   let tamer = { ...input.farm.tamer }
   let account = { ...input.farm.account }
-  let stock = input.farm.potion.stock
+  const potions = { ...input.farm.potions }
   let offline = { ...input.farm.offline }
   let { nextBattleAt, battleIndex, status, leftAt } = input.farm
   let clocks = { ...input.farm.bossClocks }
@@ -459,28 +459,23 @@ export function settleFarm(input: {
     // the approved B5 until game design revises it (DEV-28).
     for (const member of team) if (member.hp <= 0) member.hp = fullHp(world, member)
 
-    // Between battles, every member under the threshold drinks one potion each turn, until it is
-    // over the threshold or the stock runs out; the rest lasts as long as the longest sequence.
-    let turns = 0
+    // Between battles, in slot order, each living member drinks at once until it reaches the
+    // threshold or the stock runs out, always the largest potion left, then the next one drinks
+    // (ECO10). A fractional heal goes up to the next whole HP (provisional, DEV-41).
     if (input.farm.autoPotion) {
-      const { heal, share } = POTIONS[input.farm.potion.kind]
-      while (stock > 0) {
-        const thirsty = team.filter(
-          (member) =>
-            member.hp > 0 && member.hp < input.farm.potionThreshold * fullHp(world, member),
-        )
-        if (!thirsty.length) break
-        for (const member of thirsty) {
-          if (stock <= 0) break
-          const full = fullHp(world, member)
-          member.hp = Math.min(full, member.hp + Math.round(heal + share * full))
-          stock -= 1
+      for (const member of team) {
+        const full = fullHp(world, member)
+        while (member.hp > 0 && member.hp < input.farm.potionThreshold * full) {
+          const kind = (Object.keys(POTIONS) as PotionKind[]).find((each) => potions[each] > 0)
+          if (!kind) break
+          const { heal, share } = POTIONS[kind]
+          member.hp = Math.min(full, Math.ceil(member.hp + heal + share * full))
+          potions[kind] -= 1
           report.potionsUsed += 1
         }
-        turns += 1
       }
     }
-    const restEnds = endsAt + Math.max(REST_MS, turns * POTION_MS)
+    const restEnds = endsAt + REST_MS
     spendOffline(online, nextBattleAt, restEnds)
     // A roll starts a new cycle, the boss fight does not count and offline time resets the clock
     // (HUNT5, HUNT6).
@@ -505,7 +500,7 @@ export function settleFarm(input: {
       team: toFarmTeam(team),
       tamer,
       account,
-      potion: { ...input.farm.potion, stock },
+      potions,
       offline,
       lastSettledAt: input.now,
       nextBattleAt,

@@ -10,7 +10,7 @@ import {
   type World,
 } from '../src'
 import { agumon, fighter, gabumon, quiet, virusTarget } from './fixtures'
-import { digimon, farm, testWorld } from './world'
+import { digimon, farm, potions, testWorld } from './world'
 
 // The lair boss is a level-5 Agumon: G(5) = 1.08^1.5 = 1.1224, so one enemy of its level is worth
 // round(11.2) = 11 experience and round(5.6) = 6 bits (provisional, ECO33 pending).
@@ -91,7 +91,7 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
   expect(after).toMatchObject({
     status: 'farming',
     battleIndex: 1,
-    nextBattleAt: boss.log.endMs + 3000,
+    nextBattleAt: boss.log.endMs + 2000,
     bossClocks: {},
     // Three times the XP-B of level 5, 32.2 (HUNT3, XP10).
     team: [{ digimon: { level: 50, xp: 96.6 }, hp: boss.log.end.allies[0] }],
@@ -115,7 +115,7 @@ test('a missed roll starts a new cycle that counts the battle it rolled on', () 
 
   const { farm: after } = settleFarm({ farm: start, now: 2000, world: testWorld, seed })
 
-  expect(after).toMatchObject({ battleIndex: 1, nextBattleAt: 5000, bossClocks: { lair: 5000 } })
+  expect(after).toMatchObject({ battleIndex: 1, nextBattleAt: 4000, bossClocks: { lair: 4000 } })
 })
 
 test('losing to a farm boss sends the team to the Hub, revived and healed, and zeroes its clock', () => {
@@ -189,7 +189,7 @@ test('an impasse with the boss earns nothing and the farm goes on', () => {
   expect(after).toMatchObject({
     status: 'farming',
     battleIndex: 1,
-    nextBattleAt: 123_000,
+    nextBattleAt: 122_000,
     bossClocks: {},
   })
 })
@@ -251,7 +251,7 @@ test('settling in steps meets the same bosses as settling once', () => {
   const start = farm({
     map: 'lair',
     team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-    potion: { kind: 'superior', stock: 1_000 },
+    potions: potions({ superior: 1_000 }),
   })
   const hours = 3_600_000
   const once = settleFarm({ farm: start, now: 2 * hours, world: testWorld, seed: 'farm-1' })
@@ -267,14 +267,14 @@ test('offline the boss never shows up, and the clock starts over', () => {
   const start = farm({
     map: 'lair',
     team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-    potion: { kind: 'superior', stock: 1_000 },
+    potions: potions({ superior: 1_000 }),
     bossClocks: { lair: CYCLE },
     onlineUntil: 0,
   })
   const away = settleFarm({ farm: start, now: 3_600_000, world: testWorld, seed: 'farm-1' })
 
   expect(away.bossVictories).toBe(0)
-  expect(away.victories).toBe(720)
+  expect(away.victories).toBe(900)
   expect(away.farm.bossClocks).toEqual({})
 })
 
@@ -324,7 +324,7 @@ test('online, the boss shows up about every 15 minutes and drops no chip', () =>
     farm: farm({
       map: 'lair',
       team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-      potion: { kind: 'superior', stock: 1_000 },
+      potions: potions({ superior: 1_000 }),
     }),
     now: 8 * 3_600_000,
     world: testWorld,
@@ -344,7 +344,7 @@ test('a farm boss drops an egg of its line one time in twenty, at +0', () => {
     farm: farm({
       map: 'lair',
       team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-      potion: { kind: 'superior', stock: 10_000 },
+      potions: potions({ superior: 10_000 }),
     }),
     now: 3 * 24 * 3_600_000,
     world: testWorld,
@@ -374,7 +374,7 @@ test('an evolved farm boss pays DNA and eggs of its Rookie line at the usual odd
     farm: farm({
       map: 'lair',
       team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
-      potion: { kind: 'superior', stock: 10_000 },
+      potions: potions({ superior: 10_000 }),
     }),
     now: 3 * 24 * 3_600_000,
     world,
@@ -405,7 +405,7 @@ test('each map keeps its own clock: only the map in farm runs, the others wait p
   const start = farm({ map: 'lair', bossClocks: { arena: CYCLE - 1 } })
   const { farm: after } = settleFarm({ farm: start, now: 2000, world: testWorld, seed: 'farm-1' })
 
-  expect(after.bossClocks).toEqual({ arena: CYCLE - 1, lair: 5000 })
+  expect(after.bossClocks).toEqual({ arena: CYCLE - 1, lair: 4000 })
 })
 
 test('a defeat pauses the clock, and ten minutes out of combat reset every clock', () => {

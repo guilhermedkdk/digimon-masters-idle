@@ -55,8 +55,8 @@ export function ResourceBar({ state }: { state: GameState }) {
     {
       key: 'potions',
       icon: 'potion',
-      label: texts.ui.potions.names[state.account.potion],
-      value: state.inventory.potions[state.account.potion],
+      label: texts.ui.resources.potions,
+      value: Object.values(state.inventory.potions).reduce((sum, count) => sum + count, 0),
     },
     {
       key: 'protections',
@@ -331,8 +331,8 @@ const healText = (kind: PotionKind) => {
 }
 
 /**
- * The automatic potion (ECO9): which one the whole team drinks, the HP it drinks up to, whether it
- * runs, and the shop for the chosen one.
+ * The automatic potion: whether it runs and the HP it drinks up to, in steps of ten (ECO9). The
+ * team drinks the largest potion it holds (ECO10), so each kind only shows its stock and its shop.
  */
 export function PotionsControl(props: { state: GameState; act: Act; api: Api }) {
   const { state, act, api } = props
@@ -342,8 +342,6 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
   const save = () => {
     if (threshold !== state.account.potionThreshold) void act(() => api.setPotions({ threshold }))
   }
-  const kind = state.account.potion
-  const { price } = POTIONS[kind]
   return (
     <section className="potions" aria-label={texts.ui.potions.title}>
       <label className="potion-auto">
@@ -354,24 +352,6 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
         />
         <span>{texts.ui.potions.auto}</span>
       </label>
-      <fieldset className="potion-kinds">
-        <legend className="subhead">{texts.ui.potions.pick}</legend>
-        {POTION_KINDS.map((each) => (
-          <label key={each} className={`potion-kind ${each === kind ? 'potion-kind-on' : ''}`}>
-            <input
-              type="radio"
-              name="potion-kind"
-              checked={each === kind}
-              onChange={() => act(() => api.setPotions({ potion: each }))}
-            />
-            <span className="potion-kind-name">{texts.ui.potions.names[each]}</span>
-            <span className="muted small numeric">
-              {healText(each)} ·{' '}
-              {fill(texts.ui.potions.stock, { count: formatNumber(state.inventory.potions[each]) })}
-            </span>
-          </label>
-        ))}
-      </fieldset>
       <label className="potion-threshold" htmlFor={sliderId}>
         <ArtIcon name="potion" size={28} />
         <span>{fill(texts.ui.potions.threshold, { value: threshold })}</span>
@@ -381,32 +361,46 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
         type="range"
         min={0}
         max={100}
-        step={5}
+        step={10}
         value={threshold}
         disabled={!state.account.autoPotion}
         onChange={(event) => setThreshold(Number(event.target.value))}
         onPointerUp={save}
         onKeyUp={save}
       />
-      <div className="potion-buy">
-        {(
-          [
-            [1, texts.ui.potions.buyOne],
-            [10, texts.ui.potions.buy],
-          ] as const
-        ).map(([quantity, label]) => (
-          <button
-            key={quantity}
-            className="button button-small"
-            type="button"
-            disabled={state.account.bits < price * quantity}
-            onClick={() => act(() => api.buyPotions(kind, quantity))}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="muted small">{fill(texts.ui.potions.price, { price })}</span>
-      </div>
+      <p className="muted small">{texts.ui.potions.order}</p>
+      <ul className="potion-kinds">
+        {POTION_KINDS.map((kind) => {
+          const { price } = POTIONS[kind]
+          const name = texts.ui.potions.names[kind]
+          return (
+            <li key={kind} className="potion-kind">
+              <span className="potion-kind-name">{name}</span>
+              <span className="muted small numeric">
+                {healText(kind)} ·{' '}
+                {fill(texts.ui.potions.stock, {
+                  count: formatNumber(state.inventory.potions[kind]),
+                })}{' '}
+                · {fill(texts.ui.potions.price, { price })}
+              </span>
+              <span className="potion-buy">
+                {[1, 10].map((quantity) => (
+                  <button
+                    key={quantity}
+                    className="button button-small"
+                    type="button"
+                    aria-label={fill(texts.ui.potions.buyKind, { count: quantity, potion: name })}
+                    disabled={state.account.bits < price * quantity}
+                    onClick={() => act(() => api.buyPotions(kind, quantity))}
+                  >
+                    +{quantity}
+                  </button>
+                ))}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }

@@ -223,11 +223,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   app.put('/api/potions', (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
-      const { potion, threshold, auto } = potionsRequest.parse(request.body)
+      const { threshold, auto } = potionsRequest.parse(request.body)
       await tx
         .update(accounts)
         .set({
-          ...(potion ? { potion } : {}),
           ...(threshold !== undefined ? { potionThreshold: threshold } : {}),
           ...(auto !== undefined ? { autoPotion: auto } : {}),
         })
@@ -524,7 +523,6 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         team: farm.team,
         skillOrder: farm.skillOrder,
         tamer: owner.activeTamer,
-        potion: owner.potion,
         potionThreshold: owner.potionThreshold,
         autoPotion: owner.autoPotion,
       })
@@ -556,7 +554,6 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .update(accounts)
         .set({
           activeTamer: preset.tamer,
-          potion: preset.potion,
           potionThreshold: preset.potionThreshold,
           autoPotion: preset.autoPotion,
         })

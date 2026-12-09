@@ -77,10 +77,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
       skillOrder,
       tamer,
       account: { level: state.account.level, xp: state.account.xp },
-      potion: {
-        kind: state.account.potion,
-        stock: state.inventory.potions[state.account.potion],
-      },
+      potions: state.inventory.potions,
       autoPotion: state.account.autoPotion,
       potionThreshold: state.account.potionThreshold / 100,
       // The next request hatches a ready egg and dates the first hatch at its readyAt.

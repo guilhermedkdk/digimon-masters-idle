@@ -320,16 +320,21 @@ test('a preset saves the team and its settings and puts them back in play', asyn
   const me = await state('GET', '/api/me')
   const saved = await state('POST', '/api/presets', { name: 'Farm' })
   expect(saved.presets).toEqual([
-    expect.objectContaining({ name: 'Farm', team: me.farm.team, tamer: 'tai', potion: 'small' }),
+    expect.objectContaining({
+      name: 'Farm',
+      team: me.farm.team,
+      tamer: 'tai',
+      potionThreshold: 100,
+    }),
   ])
 
   const [first] = me.farm.team
   await state('PUT', '/api/team', { digimon: [first] })
-  await state('PUT', '/api/potions', { potion: 'medium', threshold: 80, auto: false })
+  await state('PUT', '/api/potions', { threshold: 80, auto: false })
   const [preset] = saved.presets
   const applied = await state('POST', `/api/presets/${preset?.id}/apply`)
   expect(applied.farm.team).toEqual(me.farm.team)
-  expect(applied.account).toMatchObject({ potion: 'small', potionThreshold: 50, autoPotion: true })
+  expect(applied.account).toMatchObject({ potionThreshold: 100, autoPotion: true })
 
   const gone = await state('DELETE', `/api/presets/${preset?.id}`)
   expect(gone.presets).toEqual([])

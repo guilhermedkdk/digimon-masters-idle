@@ -124,18 +124,16 @@ export const DAY_START_MS = 3 * 3_600_000 // provisional (DEV-17): the server da
 // Provisional (DEV-17): one settlement looks back at most this far, so a long absence stays cheap.
 export const SETTLEMENT_LOOKBACK_MS = 3 * DAY_MS
 
-export const REST_MS = 3000 // provisional: interval between farm battles, when potions are used
-// The responsible's decision (DEV-20): between battles each potion takes this long, one after
-// another, until the Digimon is over the threshold.
-export const POTION_MS = 500
+export const REST_MS = 2000 // approved (Digi-C11): interval between farm battles, potions included
 
-// Price in bits and heal of each potion: absolute HP plus a share of max HP (ECO7, ECO8, ECO37).
+// Price in bits and heal of each potion: absolute HP plus a share of max HP (ECO7, ECO8, ECO37),
+// from the largest, which the automatic potion drinks first (ECO10).
 export const POTIONS = {
-  small: { price: 30, heal: 100, share: 0 },
-  medium: { price: 75, heal: 300, share: 0 },
-  large: { price: 180, heal: 800, share: 0 },
-  superior: { price: 375, heal: 2000, share: 0 },
   ultimate: { price: 600, heal: 0, share: 0.5 },
+  superior: { price: 375, heal: 2000, share: 0 },
+  large: { price: 180, heal: 800, share: 0 },
+  medium: { price: 75, heal: 300, share: 0 },
+  small: { price: 30, heal: 100, share: 0 },
 } as const satisfies Record<PotionKind, { price: number; heal: number; share: number }>
 
 export const START_BITS = 1000 // approved (ECO27)

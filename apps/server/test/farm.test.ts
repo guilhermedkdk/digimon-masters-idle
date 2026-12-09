@@ -47,10 +47,11 @@ test('without requests the farm goes offline after two minutes and pays half fro
     .update(inventory)
     .set({ item: 'potion:superior', quantity: 1000 })
     .where(eq(inventory.item, 'potion:small'))
-  await server.db.update(accounts).set({ potion: 'superior' })
   server.advance(HOUR)
 
   const back = (await browser.request('GET', '/api/me')).json<GameState>()
+  // The team drinks the largest potion it holds (ECO10).
+  expect(back.inventory.potions.superior).toBeLessThan(1000)
   expect(back.sinceLastVisit.offlineMs).toBeGreaterThan(HOUR - 3 * 60_000)
   expect(back.sinceLastVisit.offlineMs).toBeLessThanOrEqual(HOUR)
   expect(back.offline).toEqual({ usedMs: back.sinceLastVisit.offlineMs, quotaMs: 6 * HOUR })
@@ -154,15 +155,17 @@ test('a new account starts with bits and Small potions, and buys any of the five
   expect(bought.account.bits).toBe(850)
 })
 
-test('the automatic potion is the player’s: which one, under which HP and whether at all', async () => {
-  // ECO9.
+test('the automatic potion is the player’s: under which HP, in steps of ten, and whether at all', async () => {
+  // ECO9: no choice of potion in the MVP (ECO10).
   const { browser } = await newPlayer(server, 'taichi')
   const set = (
-    await browser.request('PUT', '/api/potions', { potion: 'medium', threshold: 85, auto: false })
+    await browser.request('PUT', '/api/potions', { threshold: 80, auto: false })
   ).json<GameState>()
-  expect(set.account).toMatchObject({ potion: 'medium', potionThreshold: 85, autoPotion: false })
+  expect(set.account).toMatchObject({ potionThreshold: 80, autoPotion: false })
   const [row] = await server.db.select().from(accounts)
-  expect(row).toMatchObject({ potion: 'medium', potionThreshold: 85, autoPotion: false })
+  expect(row).toMatchObject({ potionThreshold: 80, autoPotion: false })
+  const odd = await browser.request('PUT', '/api/potions', { threshold: 85 })
+  expect(odd.statusCode).toBe(400)
 })
 
 test('farming stores HP between requests and a fall of the whole team stops the farm', async () => {

@@ -30,7 +30,6 @@ const epochMs = (name: string) => bigint(name, { mode: 'number' })
 const experience = () => numeric({ precision: 14, scale: 2, mode: 'number' })
 
 const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const
-const POTIONS = ['small', 'medium', 'large', 'superior', 'ultimate'] as const
 
 export const accounts = pgTable('accounts', {
   id: uuid().primaryKey().defaultRandom(),
@@ -41,9 +40,8 @@ export const accounts = pgTable('accounts', {
   level: integer().notNull().default(1),
   xp: experience().notNull().default(0),
   bits: bigint({ mode: 'number' }).notNull().default(0),
-  // The automatic potion: which one, under which percent of max HP, and whether it runs (ECO9).
-  potion: text({ enum: POTIONS }).notNull().default('small'),
-  potionThreshold: smallint().notNull().default(50),
+  // The automatic potion: up to which percent of max HP, and whether it runs (ECO9).
+  potionThreshold: smallint().notNull().default(100),
   autoPotion: boolean().notNull().default(true),
   // The last request; the farm counts as offline from a while after it (PROG11).
   lastSeenAt: epochMs('last_seen_at'),
@@ -236,7 +234,6 @@ export const presets = pgTable('presets', {
   team: uuid().array().notNull(),
   skillOrder: uuid().array().notNull(),
   tamer: text().notNull(),
-  potion: text({ enum: POTIONS }).notNull(),
   potionThreshold: smallint().notNull(),
   autoPotion: boolean().notNull(),
 })

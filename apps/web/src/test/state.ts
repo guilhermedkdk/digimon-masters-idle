@@ -12,7 +12,6 @@ export function sampleState(): GameState {
       xp: 40,
       bits: 500,
       activeTamer: 'tai',
-      potion: 'small',
       potionThreshold: 30,
       autoPotion: true,
       firstHatchAt: null,

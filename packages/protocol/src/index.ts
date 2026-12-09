@@ -36,11 +36,13 @@ export const tamerRequest = z.object({ tamer: id })
 
 export const farmRequest = z.object({ map: id })
 
-/** The automatic potion: which one the team drinks, under which percent of HP, and whether at all. */
+/**
+ * The automatic potion: the percent of HP it drinks up to, in steps of ten, and whether at all
+ * (ECO9). The team always drinks the largest potion it holds (ECO10).
+ */
 export const potionsRequest = z
   .object({
-    potion: potionKind.optional(),
-    threshold: z.number().int().min(0).max(100).optional(),
+    threshold: z.number().int().min(0).max(100).multipleOf(10).optional(),
     auto: z.boolean().optional(),
   })
   .refine((settings) => Object.values(settings).some((value) => value !== undefined), {
@@ -176,7 +178,6 @@ export interface PresetView {
   team: string[]
   skillOrder: string[]
   tamer: string
-  potion: PotionKind
   potionThreshold: number
   autoPotion: boolean
 }
@@ -190,7 +191,6 @@ export interface GameState {
     xp: number
     bits: number
     activeTamer: string
-    potion: PotionKind
     potionThreshold: number
     autoPotion: boolean
     /** When the account's first egg hatched; the farm meets more enemies from then on (PVE14). */

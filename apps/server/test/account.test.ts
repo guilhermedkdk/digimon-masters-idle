@@ -43,8 +43,8 @@ test('an invited Discord user signs up with a starter group and a Tamer', async 
     xp: 0,
     bits: 1000,
     activeTamer: 'tai',
-    potion: 'small',
-    potionThreshold: 50,
+    // ECO9: the automatic potion drinks up to 100% by default.
+    potionThreshold: 100,
     autoPotion: true,
     firstHatchAt: null,
   })

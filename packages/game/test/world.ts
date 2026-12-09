@@ -1,4 +1,4 @@
-import type { Digimon, Farm, World } from '../src'
+import type { Digimon, Farm, PotionKind, World } from '../src'
 import { agumon, gabumon } from './fixtures'
 
 /** A small world for farm tests: Gabumon in DNA maps, with and without a boss, and a resource map. */
@@ -59,6 +59,11 @@ export function digimon(species: string, level: number, overrides: Partial<Digim
   return { species, level, xp: 0, size: 100, origin: null, ...overrides }
 }
 
+/** A potion stock, none of a kind unless given. */
+export function potions(counts: Partial<Record<PotionKind, number>>): Record<PotionKind, number> {
+  return { small: 0, medium: 0, large: 0, superior: 0, ultimate: 0, ...counts }
+}
+
 /** An online farm that starts its first battle at instant 0, its skills in field order. */
 export function farm(overrides: Partial<Farm> = {}): Farm {
   const team = overrides.team ?? [{ digimon: digimon('agumon', 50), hp: 362 }]
@@ -68,7 +73,7 @@ export function farm(overrides: Partial<Farm> = {}): Farm {
     skillOrder: team.map((_, index) => (index + 1) as 1 | 2 | 3),
     tamer: { id: 'tai', level: 1, xp: 0 },
     account: { level: 1, xp: 0 },
-    potion: { kind: 'small', stock: 0 },
+    potions: potions({}),
     autoPotion: true,
     potionThreshold: 0.5,
     lastSettledAt: 0,

@@ -22,7 +22,7 @@ import {
   type World,
 } from '@dmi/game'
 import type { DigimonView, GameState, SinceLastVisit } from '@dmi/protocol'
-import { and, asc, count, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, like, lte, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
   accounts,
@@ -238,7 +238,14 @@ export async function settleAccount(
     return slot ? [slot] : []
   })
 
-  const stock = await itemCount(tx, accountId, potionItem(account.potion))
+  const kinds = Object.keys(POTIONS) as PotionKind[]
+  const held = await tx
+    .select()
+    .from(inventory)
+    .where(and(eq(inventory.accountId, accountId), like(inventory.item, 'potion:%')))
+  const potions = Object.fromEntries(
+    kinds.map((kind) => [kind, held.find((each) => each.item === potionItem(kind))?.quantity ?? 0]),
+  ) as Record<PotionKind, number>
   const result = settleFarm({
     farm: {
       map: row.map,
@@ -246,7 +253,7 @@ export async function settleAccount(
       skillOrder,
       tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
       account: { level: account.level, xp: account.xp },
-      potion: { kind: account.potion, stock },
+      potions,
       autoPotion: account.autoPotion,
       potionThreshold: account.potionThreshold / 100,
       firstHatchAt: account.firstHatchAt,
@@ -310,7 +317,9 @@ export async function settleAccount(
       })
   }
 
-  await addItem(tx, accountId, potionItem(account.potion), -result.potionsUsed)
+  for (const kind of kinds) {
+    await addItem(tx, accountId, potionItem(kind), result.farm.potions[kind] - potions[kind])
+  }
   await addItem(tx, accountId, 'protection', result.protections)
   for (const [chip, count] of Object.entries(result.chips))
     await addItem(tx, accountId, `chip:${chip}`, count)
@@ -389,7 +398,6 @@ export async function readState(
       xp: account.xp,
       bits: account.bits,
       activeTamer: account.activeTamer,
-      potion: account.potion,
       potionThreshold: account.potionThreshold,
       autoPotion: account.autoPotion,
       firstHatchAt: account.firstHatchAt,
@@ -455,13 +463,12 @@ export async function readState(
       tamers: Object.fromEntries(tamerRows.map(({ tamer }) => [tamer, claimed(tamer)])),
     },
     presets: presetRows.map(
-      ({ id, name, team, skillOrder, tamer, potion, potionThreshold, autoPotion }) => ({
+      ({ id, name, team, skillOrder, tamer, potionThreshold, autoPotion }) => ({
         id,
         name,
         team,
         skillOrder,
         tamer,
-        potion,
         potionThreshold,
         autoPotion,
       }),

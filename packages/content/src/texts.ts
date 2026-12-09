@@ -256,12 +256,11 @@ const ui = {
   potions: {
     title: 'Poções',
     auto: 'Poção automática',
-    threshold: 'Beber até passar de {value}% de HP',
-    pick: 'Poção da equipe',
+    threshold: 'Beber até chegar a {value}% de HP',
+    order: 'A equipe bebe a maior poção que houver, um Digimon por vez, na ordem dos slots.',
     stock: '{count} no estoque',
-    buyOne: 'Comprar 1',
-    buy: 'Comprar 10',
-    price: '{price} bits cada',
+    buyKind: 'Comprar {count} {potion}',
+    price: '{price} bits',
     heal: '+{hp} HP',
     healShare: '+{share}% do HP',
     names: {
