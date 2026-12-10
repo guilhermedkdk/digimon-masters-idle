@@ -11,7 +11,8 @@
     "build": "tsdown",
     "start": "node dist/main.mjs",
     "typecheck": "tsc",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "allowlist": "tsx --env-file-if-exists=../../.env src/allowlist.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
