@@ -1,4 +1,4 @@
-import { fill, type IconArt, texts, world } from '@dmi/content'
+import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
 import { BOSS_CYCLE_MS, experienceToNext, naturalStats, POTIONS, type PotionKind } from '@dmi/game'
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
@@ -31,48 +31,51 @@ export function TamerPanel({ state, options }: { state: GameState; options: Plat
   const { level, xp } = state.account
   const toNext = experienceToNext(level)
   const passive = world.tamers[tamer.id]?.passive
+  const ground = sprites.backgrounds[state.farm.map]
   return (
     <section className="panel tamer-panel" aria-label={state.account.nickname}>
-      <span className="tamer-face">
-        <TamerPortrait tamer={tamer.id} height={84} animate />
-      </span>
-      <PlateOptions options={options} />
-      <div className="tamer-info">
-        <p className="tamer-nick">{state.account.nickname}</p>
-        <div className="account-level">
-          <span className="level-gem numeric" aria-hidden="true">
-            {formatNumber(level)}
-          </span>
-          <span className="account-xp">
-            <span className="visually-hidden">
-              {fill(texts.ui.tamer.account, { level: formatNumber(level) })}
+      <div className="plate-head">
+        <span
+          className="tamer-face"
+          style={ground ? { backgroundImage: `url("${ground}")` } : undefined}
+        >
+          <TamerPortrait tamer={tamer.id} height={84} animate />
+        </span>
+        <div className="plate-id">
+          <p className="tamer-nick">{state.account.nickname}</p>
+          <p className="plate-tamer">
+            {texts.tamers[tamer.id]}{' '}
+            <span className="numeric">
+              {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
             </span>
-            <span className="account-xp-label numeric" aria-hidden="true">
-              {fill(texts.ui.tamer.accountProgress, {
-                percent: Math.floor((xp / toNext) * 100),
-              })}
-            </span>
-            <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
-          </span>
-        </div>
-        <Bits value={state.account.bits} />
-        <p className="tamer-name">
-          {texts.tamers[tamer.id]}{' '}
-          <span className="numeric">
-            {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
-          </span>
+          </p>
           {passive ? (
-            <>
-              {' · '}
-              <span className="tamer-passive">
-                {fill(texts.passives[passive.kind] ?? '', {
-                  bonus: Math.round(passive.bonus * 100),
-                })}
-              </span>
-            </>
+            <p className="plate-passive">
+              {fill(texts.passives[passive.kind] ?? '', {
+                bonus: Math.round(passive.bonus * 100),
+              })}
+            </p>
           ) : null}
-        </p>
+        </div>
+        <PlateOptions options={options} />
       </div>
+      <div className="account-level">
+        <span className="level-gem numeric" aria-hidden="true">
+          {formatNumber(level)}
+        </span>
+        <span className="account-xp">
+          <span className="visually-hidden">
+            {fill(texts.ui.tamer.account, { level: formatNumber(level) })}
+          </span>
+          <span className="account-xp-label numeric" aria-hidden="true">
+            {fill(texts.ui.tamer.accountProgress, {
+              percent: Math.floor((xp / toNext) * 100),
+            })}
+          </span>
+          <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
+        </span>
+      </div>
+      <Bits value={state.account.bits} />
     </section>
   )
 }
@@ -89,8 +92,8 @@ function Bits({ value }: { value: number }) {
   return (
     <p className="plate-bits">
       <ArtIcon name="bits" size={30} />
-      <span className="visually-hidden">{texts.ui.resources.bits}</span>
       <span className="plate-bits-value numeric">{formatNumber(value)}</span>
+      <span className="plate-bits-label">{texts.ui.resources.bits}</span>
       {gain ? (
         <span
           key={gain.key}

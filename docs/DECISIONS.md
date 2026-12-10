@@ -1,5 +1,12 @@
 # Decisões e aprendizados
 
+### 2026-12-10 — A janela flutuante fecha no pointerdown, menos no menu
+
+**Armadilha:** a janela fecha com um `pointerdown` fora dela, que chega antes do `click`. Se o menu
+contasse como "fora", clicar no botão da tela aberta fecharia no `pointerdown` e o `click` reabriria
+a mesma tela. O menu e as opções da placa ficam de fora do fechamento; o menu já alterna sozinho.
+**Onde:** `Game` em `apps/web/src/game/Game.tsx`.
+
 ### 2026-12-09 — A cor da afinidade vem só do atributo
 
 **Armadilha:** `[data-affinity]` define `--c` com a mesma especificidade de uma classe. Uma classe

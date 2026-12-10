@@ -202,27 +202,12 @@
 }
 
 .create-group {
-  --glow: rgb(255 140 60 / 0.3);
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 14px 0 8px;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 22% 85%, var(--glow), transparent 60%),
-    linear-gradient(160deg, var(--raised), var(--raised-lo));
-}
-
-.create-group[data-group="adventure02"] {
-  --glow: rgb(70 150 255 / 0.3);
-}
-
-.create-group[data-group="tamers"] {
-  --glow: rgb(230 60 70 / 0.3);
-}
-
-.create-group[data-group="light"] {
-  --glow: rgb(255 220 120 / 0.3);
+  background: linear-gradient(160deg, var(--raised), var(--raised-lo));
 }
 
 .create-group-art {
@@ -259,9 +244,7 @@
   gap: 4px;
   min-height: 320px;
   padding: 0 10px 12px;
-  background:
-    radial-gradient(ellipse at 50% 70%, rgb(120 160 210 / 0.18), transparent 62%),
-    linear-gradient(var(--raised), var(--raised-lo));
+  background: linear-gradient(var(--raised), var(--raised-lo));
   text-align: center;
 }
 
@@ -289,12 +272,6 @@
   box-shadow:
     inset 0 0 0 1px var(--gold),
     0 10px 22px rgb(0 0 0 / 0.35);
-}
-
-.create-tamer:has(:checked) {
-  background:
-    radial-gradient(ellipse at 50% 70%, rgb(242 194 48 / 0.3), transparent 62%),
-    linear-gradient(var(--raised), var(--raised-lo));
 }
 
 .create-group:has(:focus-visible),
@@ -366,24 +343,6 @@
   margin-top: auto;
   padding-bottom: 14px;
   zoom: 1.6;
-}
-
-.create-stage-cast::before {
-  content: "";
-  position: absolute;
-  bottom: -12px;
-  left: 50%;
-  z-index: -1;
-  width: min(340px, 100%);
-  height: 60px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse,
-    rgb(242 194 48 / 0.28),
-    rgb(242 194 48 / 0.06) 55%,
-    transparent 72%
-  );
-  translate: -50% 0;
 }
 
 .create-stage-names {
@@ -629,23 +588,39 @@
   grid-area: plate;
   position: relative;
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+}
+
+.plate-head {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
 }
 
 /* The bits: the one counter the player checks at a glance, with its last gain floating up. */
+/* The bits sit in a sunken slot, the coin on the left and the label on the right. */
 .plate-bits {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
+  padding: 4px 12px 4px 6px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.35);
 }
 
-.plate-bits .art-icon {
-  margin: -4px 0 -4px -3px;
+.plate-bits-label {
+  margin-left: auto;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .plate-bits-value {
@@ -658,7 +633,7 @@
 .plate-bits-gain {
   position: absolute;
   top: -12px;
-  left: 34px;
+  right: 52px;
   color: var(--gold-hi);
   font-family: var(--head);
   font-size: 14px;
@@ -758,22 +733,23 @@
 }
 
 /* The Tamer stands in a lit booth, the gold glow at its feet. */
+/* The Tamer stands on the map the team is farming, cut to a framed window. */
 .tamer-face {
+  position: relative;
   display: grid;
   place-items: end center;
-  height: 96px;
-  padding-bottom: 6px;
+  height: 84px;
+  padding-bottom: 4px;
   overflow: hidden;
-  border: 1px solid var(--rim);
+  border: 1px solid var(--rim-strong);
   border-radius: 12px;
-  background:
-    radial-gradient(ellipse at 50% 88%, rgb(242 194 48 / 0.28), transparent 62%),
-    linear-gradient(var(--raised), var(--raised-lo));
+  background: var(--raised-lo) center / cover;
+  box-shadow: inset 0 -26px 22px -12px rgb(10 16 24 / 0.75);
 }
 
-.tamer-info {
+.plate-id {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -781,11 +757,31 @@
   padding-right: 26px;
   overflow: hidden;
   font-family: var(--head);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.plate-tamer {
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.plate-passive {
+  justify-self: start;
+  padding: 2px 8px;
+  border: 1px solid var(--rim);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .account-level {
@@ -794,7 +790,7 @@
   gap: 8px;
 }
 
-/* The account level: a gold hexagon, apart from the Tamer's own level below. */
+/* The account level: a gold hexagon, apart from the Tamer's own level above. */
 .level-gem {
   display: grid;
   place-items: center;
@@ -827,17 +823,6 @@
 
 .account-xp .bar {
   height: 6px;
-}
-
-.tamer-name {
-  color: var(--ink-dim);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.tamer-passive {
-  color: var(--ink);
 }
 
 .game-menu {
@@ -1086,12 +1071,6 @@
   min-height: 0;
 }
 
-/* Any open panel gets the same height: the field shrinks to a fixed strip that keeps the battle in
-   view, and the panel takes the rest and scrolls inside. */
-.game-open .game-center {
-  grid-template-rows: clamp(180px, 28dvh, 260px) minmax(0, 1fr);
-}
-
 .game-error {
   position: absolute;
   top: 12px;
@@ -1240,10 +1219,6 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-}
-
-.game-open :is(.stage-hint, .stage-team) {
-  display: none;
 }
 
 .next-callout {
@@ -1632,13 +1607,8 @@
   padding: 12px 8px 10px;
   border: 1px solid var(--rim);
   border-radius: 14px;
-  background:
-    radial-gradient(
-      circle at 50% 28%,
-      color-mix(in srgb, var(--tier) 32%, transparent),
-      transparent 62%
-    ),
-    rgb(255 255 255 / 0.04);
+  border-top: 3px solid var(--tier);
+  background: rgb(255 255 255 / 0.04);
   cursor: pointer;
   transition:
     translate 160ms var(--ease-out),
@@ -1745,7 +1715,14 @@
   color: var(--hp);
   font-size: 13px;
   font-weight: 600;
-  animation: screen-rise 240ms var(--ease-out);
+  animation: bought-in 240ms var(--ease-out);
+}
+
+@keyframes bought-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
 }
 
 /* Right: the chat, held for after the alpha. */
@@ -1800,26 +1777,52 @@
   text-align: center;
 }
 
-/* The panel that rises over the lower half while the battle keeps running above it. */
+/* What the player opens floats over the centre beside the menu: the same size for every screen,
+   with a notch pointing at the button it came from. The battle keeps running underneath. */
+.float {
+  grid-area: center;
+  position: relative;
+  z-index: 10;
+  display: grid;
+  min-height: 0;
+  animation: float-in 200ms var(--ease-out);
+}
+
+@keyframes float-in {
+  from {
+    opacity: 0;
+    translate: -14px 0;
+  }
+}
+
+.float::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--notch, 40px) - 9px);
+  left: -9px;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.18);
+  border-left: 1px solid rgb(255 255 255 / 0.18);
+  background: var(--screen);
+  rotate: 45deg;
+}
+
+.float[data-notch="off"]::before {
+  display: none;
+}
 
 .screen {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
-  margin-bottom: -20px;
   border: 1px solid rgb(255 255 255 / 0.18);
-  border-bottom: 0;
-  border-radius: 22px 22px 0 0;
+  border-radius: 18px;
   background: var(--screen);
-  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.4);
-  animation: screen-rise 240ms var(--ease-out);
-}
-
-@keyframes screen-rise {
-  from {
-    opacity: 0;
-    translate: 0 48px;
-  }
+  box-shadow:
+    0 24px 60px rgb(0 0 0 / 0.55),
+    0 0 0 1px rgb(0 0 0 / 0.3);
 }
 
 .screen-head {
@@ -2480,9 +2483,7 @@
   padding: 16px 6px 10px;
   border: 1px solid var(--rim);
   border-radius: 14px;
-  background:
-    radial-gradient(circle at 50% 40%, rgb(255 255 255 / 0.08), transparent 60%),
-    rgb(255 255 255 / 0.03);
+  background: rgb(255 255 255 / 0.03);
   cursor: pointer;
   transition:
     translate 160ms var(--ease-out),
@@ -2496,8 +2497,7 @@
 
 .egg-pick[aria-pressed="true"] {
   border-color: var(--gold);
-  background:
-    radial-gradient(circle at 50% 40%, rgb(242 194 48 / 0.16), transparent 60%), var(--raised);
+  background: var(--raised);
 }
 
 .egg-pick .grade-gem-row {
@@ -3012,34 +3012,48 @@
     display: none;
   }
 
+  /* The window covers the field and the hand; the menu sits below it, so there is no notch. */
+  .float::before {
+    display: none;
+  }
+
   /* The plate shrinks to one line: the level, the nickname, the bits and the gear. */
   .tamer-panel {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    align-items: center;
+    gap: 10px;
     padding: 4px 44px 4px 8px;
     border-radius: 12px;
   }
 
+  .tamer-panel :is(.plate-head, .plate-id, .account-level) {
+    display: contents;
+  }
+
   .tamer-face,
-  .tamer-panel .tamer-name,
-  .tamer-panel .account-xp {
+  .plate-tamer,
+  .plate-passive,
+  .account-xp,
+  .plate-bits-label {
     display: none;
   }
 
-  .tamer-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .level-gem {
+    order: 1;
   }
 
   .tamer-panel .tamer-nick {
     flex: 1;
-    order: 1;
+    order: 2;
     padding-right: 0;
     font-size: 18px;
   }
 
   .tamer-panel .plate-bits {
-    order: 2;
+    order: 3;
+    padding: 0;
+    background: none;
+    box-shadow: none;
   }
 
   .plate-options {
@@ -3161,10 +3175,6 @@
   .game-center {
     grid-template-rows: minmax(0, 1fr) auto;
     gap: 8px;
-  }
-
-  .game-open .game-center {
-    grid-template-rows: clamp(140px, 22dvh, 190px) minmax(0, 1fr);
   }
 
   .stage-head {
@@ -3525,9 +3535,7 @@
   overflow: hidden;
   border: 1px solid var(--rim);
   border-radius: 14px;
-  background:
-    radial-gradient(ellipse at 50% 92%, rgb(120 160 210 / 0.16), transparent 60%),
-    linear-gradient(var(--raised), var(--raised-lo));
+  background: linear-gradient(var(--raised), var(--raised-lo));
   cursor: pointer;
   transition:
     translate 160ms var(--ease-out),
@@ -3537,12 +3545,6 @@
 .tamer-booth:hover {
   border-color: var(--rim-strong);
   translate: 0 -3px;
-}
-
-.tamer-booth[data-active="true"] {
-  background:
-    radial-gradient(ellipse at 50% 92%, rgb(242 194 48 / 0.32), transparent 60%),
-    linear-gradient(var(--raised), var(--raised-lo));
 }
 
 .tamer-booth[aria-pressed="true"] {
@@ -3603,8 +3605,7 @@
   overflow: hidden;
   border: 1px solid var(--rim);
   border-radius: 12px;
-  background:
-    radial-gradient(ellipse at 50% 88%, rgb(242 194 48 / 0.3), transparent 62%), var(--raised-lo);
+  background: var(--raised-lo);
 }
 
 .tamer-card-info {
@@ -3869,11 +3870,8 @@
   overflow: hidden;
   border: 1px solid var(--rim);
   border-radius: 14px;
-  background: radial-gradient(
-    circle at 50% 40%,
-    color-mix(in srgb, var(--c) 55%, transparent),
-    var(--raised-lo) 78%
-  );
+  border-top: 3px solid var(--c);
+  background: linear-gradient(var(--raised), var(--raised-lo));
   cursor: pointer;
   transition:
     translate 160ms var(--ease-out),

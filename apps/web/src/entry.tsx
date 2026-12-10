@@ -113,7 +113,7 @@ export function CreateAccount({
             {texts.ui.createAccount.group}
           </legend>
           {world.starterGroups.map((each) => (
-            <label key={each.id} className="create-group" data-group={each.id}>
+            <label key={each.id} className="create-group">
               <input
                 className="visually-hidden"
                 type="radio"

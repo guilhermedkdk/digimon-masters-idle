@@ -200,7 +200,7 @@ components:
 
 **Creative North Star: "A Mesa"**
 
-O jogo é uma mesa vista de cima. A batalha corre num feltro de ardósia no centro; a equipe em jogo fica na frente do jogador como três retângulos de retrato em leque, sobrepostos como uma mão; e toda ferramenta (placa do jogador, menu, incubadora, chat) está espalhada em volta do campo, que começa na borda de cima. A tela nunca rola: o que o jogador abre sobe como um painel sobre a metade de baixo, e a batalha encolhe acima dele e continua rodando.
+O jogo é uma mesa vista de cima. A batalha corre num feltro de ardósia no centro; a equipe em jogo fica na frente do jogador como três retângulos de retrato em leque, sobrepostos como uma mão; e toda ferramenta (placa do jogador, menu, incubadora, chat) está espalhada em volta do campo, que começa na borda de cima. A tela nunca rola: o que o jogador abre flutua numa janela sobre o centro, presa ao botão de onde veio, e a batalha continua rodando por baixo.
 
 A densidade é de mesa de jogo, não de formulário. O chão é escuro e quieto (feltro com um grão quase invisível); os painéis são poços escuros com um único aro fino; os objetos que representam Digimon são de papel claro, emoldurados pela cor da afinidade, e projetam sombra como coisas pousadas sobre o feltro. Os ícones de menu e de recurso são pintados e brilhantes, sobre botões elevados e arredondados. Um único dourado marca o que se pode fazer, o que acabou de ser ganho e o que foi escolhido. Uma família tipográfica, Saira, carrega tudo.
 
@@ -212,7 +212,8 @@ O mundo substituiu o Digivice neon (ciano, magenta, moldura SVG chanfrada, fonte
 - Retângulos de Digimon na moldura pintada da sua afinidade, em leque.
 - Dourado só para ação principal, ganho novo, selo e marca de escolha.
 - Saira Condensed para nomes, números, rótulos e botões; Saira para texto corrido.
-- Tela sem rolagem; menus sobem por baixo enquanto a batalha segue viva acima.
+- Tela sem rolagem; menus abrem numa janela flutuante ao lado do menu enquanto a batalha segue viva por baixo.
+- Sem aura: nenhum brilho radial atrás de sprite. A cor que identifica algo (afinidade, faixa da poção) vira uma faixa de 3px no topo do ladrilho.
 - Resultados carimbados na mesa, inclinados, que ficam até o jogador seguir.
 
 ## Colors
@@ -270,7 +271,7 @@ Cores de estado, sempre num papel fixo.
 
 ### Hierarchy
 - **Display** (Condensed 800, 56px, 1.1, 0.06em, maiúsculas): o carimbo de resultado sobre o campo; 28px no carimbo de desfecho do ovo.
-- **Headline** (Condensed 800, 28px, 1, maiúsculas): título do painel que sobe e nome do mapa sobre o campo (este com sombra de texto de 6px a 40%); 22px no chat, nos mapas e no celular.
+- **Headline** (Condensed 800, 28px, 1, maiúsculas): título da janela flutuante e nome do mapa sobre o campo (este com sombra de texto de 6px a 40%); 22px no chat, nos mapas e no celular.
 - **Title** (Condensed 800, 18px, 1, 0.02em, maiúsculas): nome de Digimon, de grupo e de Tamer em lista; 19px no retângulo da mão, 16px em abas e na coleção.
 - **Numeric** (Condensed 800, 24px, 1.05, tabular): apelido do jogador (19px na placa); 20px nos bits da placa, 17px no ganho da sessão, 22px na quantidade de item; 19px nos valores das pontas do losango da ficha (que perdeu o título próprio: o nome está no retângulo); no retângulo, o tamanho acompanha a largura dele (unidades de container).
 - **Button** (Condensed 700, 17px, 0.05em, maiúsculas): texto de botão; 15px no pequeno, 20px nas ações Editar e Trocar e na entrada com Discord; 16px nos botões do menu.
@@ -285,15 +286,15 @@ Cores de estado, sempre num papel fixo.
 
 ## Layout
 
-**Sem rolagem de página.** A mesa ocupa `100dvh` com `overflow: hidden`; só o miolo do painel que sobe rola (`overscroll-behavior: contain`).
+**Sem rolagem de página.** A mesa ocupa `100dvh` com `overflow: hidden`; só o miolo da janela flutuante rola (`overscroll-behavior: contain`).
 
 **Monitor (acima de 1280px):** grade de três colunas, 260px | flexível | 304px, com 20px de intervalo entre colunas, 16px entre linhas e 20px × 32px de margem. Não há barra de topo: o campo começa na borda de cima. A coluna da esquerda empilha o logo (58px de altura, centralizado), a placa do jogador, o menu em duas colunas (Equipe, Ovos, Mapas, Coleção, Itens, Tamers; botões de 76 a 104px de altura conforme a altura da tela) e a incubadora, que ocupa o resto. O centro tem o campo de batalha em cima e, embaixo, uma faixa de 290px com o leque da equipe e uma coluna de 220px com Editar e Trocar. A coluna da direita, de altura total, é o chat, reservado com o selo "Em breve".
 
-**Painel que sobe:** abrir um menu troca o centro para campo em cima e painel embaixo, que desce até a borda da janela (margem inferior negativa de 20px). Todo painel tem a mesma altura: o campo vira uma faixa fixa de `clamp(180px, 28dvh, 260px)` e o painel ocupa o resto e rola por dentro, então trocar de tela ou de item escolhido nunca mexe no tamanho do campo. O campo encolhe e continua rodando: os lutadores se juntam numa faixa central na proporção do campo fechado (1,9 : 1) e crescem até 20% quando o campo fica baixo.
+**Janela flutuante:** abrir um menu abre uma janela sobre a área do centro (campo e leque), sempre do mesmo tamanho, que entra deslizando 14px da esquerda em 200ms. Na borda esquerda, um bico aponta para o botão do menu de onde ela veio (sem bico quando vem de outro lugar, como Créditos). O campo não encolhe e a batalha segue por baixo. Fecha no X, no mesmo botão do menu, com Esc ou com um clique fora dela.
 
 **Até 1399px:** some o subtítulo do ganho da sessão. **Até 1279px:** a coluna do chat some e a esquerda cai para 240px.
 
-**Celular (até 1080px):** uma coluna, na ordem placa, centro, esquerda. O logo some; a placa vira uma linha só, com o nível da conta, o apelido, os bits e a engrenagem. O centro é o campo, o leque (212px de altura) e Editar e Trocar lado a lado. Embaixo, uma faixa fixa com fundo `felt-deep` a 96%, aro superior e área segura: a incubadora em linha (slot de 44px e estado) e o menu de seis botões de 58px. Com um menu aberto, o campo fica fixo em `clamp(140px, 22dvh, 190px)`.
+**Celular (até 1080px):** uma coluna, na ordem placa, centro, esquerda. O logo some; a placa vira uma linha só, com o nível da conta, o apelido, os bits e a engrenagem. O centro é o campo, o leque (212px de altura) e Editar e Trocar lado a lado. Embaixo, uma faixa fixa com fundo `felt-deep` a 96%, aro superior e área segura: a incubadora em linha (slot de 44px e estado) e o menu de seis botões de 58px. Com um menu aberto, a janela cobre o campo e o leque, sem bico; a placa e o menu de baixo continuam à vista.
 
 **Ritmo:** a escala `space-1` a `space-5` (4, 8, 12, 16, 24px) dentro dos painéis; 16px entre blocos de coluna e entre linhas do centro; 8 a 10px entre linhas de lista e entre botões do menu; 8px de intervalo geral no celular.
 
@@ -306,7 +307,7 @@ Híbrido, pela regra da mesa: o que é parte do tampo é plano, o que está pous
 - **Escolha erguida** (`box-shadow: 0 10px 22px rgb(0 0 0 / 0.35)`, com `translate: 0 -4px`): grupo ou Tamer escolhido na criação de conta.
 - **Botão de menu** (`box-shadow: 0 6px 12px rgb(0 0 0 / 0.3)`): botões do menu em repouso; somem no celular.
 - **Botão afundado** (`box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.35)`): o botão do menu cujo painel está aberto.
-- **Painel que sobe** (`box-shadow: 0 -12px 40px rgb(0 0 0 / 0.4)`): sombra para cima, sobre o leque que ele cobre.
+- **Janela flutuante** (`box-shadow: 0 24px 60px rgb(0 0 0 / 0.55)`): sombra funda, de coisa erguida sobre a mesa.
 - **Ícone pintado** (`filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.3))`) e **logo** (`filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35))`).
 - **Sombra no campo** (elipse preta a 35% sob cada Digimon no canvas).
 - **Marcas de traço sem sombra:** sublinhado da aba (`inset 0 -3px 0 gold`) e anel de linha nova (`inset 0 0 0 1px rgb(242 194 48 / 0.6)`).
@@ -336,7 +337,7 @@ Peças elevadas e macias, em caixa alta condensada.
 ### Cards / Containers
 - **Painel (poço):** fundo `well`, aro `rim`, cantos de 16px, 14px de preenchimento, título opcional em Label `ink-dim`.
 - **Linha de lista:** placa com aro `rim`, cantos de 12px e branco a 4%; aro dourado para o Tamer ativo e aro dourado a 60% para a troca de Data pronta.
-- **Ficha:** cabe inteira no painel que sobe de uma mesa de 1440 × 900, sem rolar; no celular rola. Três colunas (160px, o resto, 260px). À esquerda, o retângulo do Digimon, o mesmo da mão, e embaixo dele Favorito (estrela `gold`), Liberar e o chip "Na equipe". No meio, os dados em placas 3 × 2 (branco a 5%, cantos de 8px, rótulo em Label de 11px e valor de 17px): nível, estágio, linha, afinidade, ovo de origem e experiência; embaixo, o tamanho como régua de 80 a 180%, com a grade do ovo de origem num quadrado à esquerda ("—" no inicial), a faixa que a grade permitia na cor da afinidade, um marcador de papel com aro da afinidade e o valor à direita. À direita, o losango grande, sem caixas de atributo: VIT em cima, ATK à direita, DEF embaixo e SKI à esquerda, cada eixo cheio na maior fatia daquele atributo no jogo, preenchido na afinidade com pontos de papel nos vértices, e o rótulo e o valor natural de cada atributo na ponta do eixo. Embaixo das duas colunas, o básico e a skill em placas de aro `rim`, e por último os botões de evolução com o retrato do destino e o requisito ao lado. No celular, retângulo e dados lado a lado (dados 2 × 3), e losango, golpes e evolução embaixo.
+- **Ficha:** cabe inteira na janela flutuante de uma mesa de 1440 × 900, sem rolar; no celular rola. Três colunas (160px, o resto, 260px). À esquerda, o retângulo do Digimon, o mesmo da mão, e embaixo dele Favorito (estrela `gold`), Liberar e o chip "Na equipe". No meio, os dados em placas 3 × 2 (branco a 5%, cantos de 8px, rótulo em Label de 11px e valor de 17px): nível, estágio, linha, afinidade, ovo de origem e experiência; embaixo, o tamanho como régua de 80 a 180%, com a grade do ovo de origem num quadrado à esquerda ("—" no inicial), a faixa que a grade permitia na cor da afinidade, um marcador de papel com aro da afinidade e o valor à direita. À direita, o losango grande, sem caixas de atributo: VIT em cima, ATK à direita, DEF embaixo e SKI à esquerda, cada eixo cheio na maior fatia daquele atributo no jogo, preenchido na afinidade com pontos de papel nos vértices, e o rótulo e o valor natural de cada atributo na ponta do eixo. Embaixo das duas colunas, o básico e a skill em placas de aro `rim`, e por último os botões de evolução com o retrato do destino e o requisito ao lado. No celular, retângulo e dados lado a lado (dados 2 × 3), e losango, golpes e evolução embaixo.
 - **Objetos de papel:** Digimon na moldura pintada da afinidade; objetos da criação de conta em `stock` com moldura `stock-rule`; texto `stock-ink`.
 
 ### Inputs / Fields
@@ -361,7 +362,7 @@ Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`)
 Os bits são o único contador à vista: uma linha da placa do jogador, com a moeda pintada de 30px e o valor Numeric de 20px; cada aumento sobe como "+N" em `gold-hi` e some em 1,8s. Poções e proteções ficam só na Mochila (Itens). O ganho da sessão é uma pílula no cabeçalho do campo, ao lado de "Farmando": fundo escuro a 60%, ícone de 26px, total em `gold` Condensed 17px e o subtítulo na mesma linha; com ganho não visto, o aro fica dourado. Clicar abre o registro do farm.
 
 ### Placa do jogador
-O Tamer ativo fica de pé, animado, numa cabine de 76 × 96px com brilho dourado nos pés. Ao lado, o apelido, o nível da conta num hexágono dourado com a barra de XP da conta (rótulo "Conta · N%"), os bits e, embaixo, o Tamer com o nível dele e a passiva em `ink`. A engrenagem das opções fica no canto de cima. Nível da conta e nível do Tamer nunca dividem a mesma linha.
+O Tamer ativo fica de pé, animado, numa janela de 64 × 84px com o chão do mapa que a equipe farma por trás, escurecido embaixo; sem brilho. Ao lado, o apelido (Condensed 20px), o Tamer e o nível dele em Label e a passiva numa pílula contornada. Embaixo, a linha da conta: o nível num hexágono dourado e a barra de XP (rótulo "Conta · N%"). Fecha com os bits num encaixe rebaixado (preto a 28%): moeda, valor e o rótulo "Bits" à direita. A engrenagem das opções fica no canto de cima.
 
 ### Incubadora
 Uma cúpula de vidro turquesa com o ovo pintado da linha, que balança de tempos em tempos (2,6s), a gema da grade no alto à direita, o nome e o tempo que falta em Condensed e a barra de progresso dourada. Vazia, a cúpula fica tracejada com um ovo cinza, e o clique abre os Ovos.
@@ -373,22 +374,22 @@ Cada mapa é um cartão com o próprio chão da batalha em `cover`, escurecido e
 O DNA de cada linha é um frasco pintado com barra até 100 (azul, dourada quando dá um ovo). Os ovos são o ovo pintado da linha numa bandeja, com a gema da grade, dez marcas de aprimoramento e estrela de favorito; o escolhido ganha aro `gold` e abre ao lado um cartão com a régua de tamanho (a faixa da grade sobre a escala de todas as grades), o risco de quebra, "Aprimorar" e "Chocar", o único dourado do cartão.
 
 ### Loja de poções
-A poção automática é um interruptor verde e o limite é desenhado como a barra de HP que ele vigia. As cinco poções ficam numa prateleira, cada uma com o brilho da sua cor, o estoque num selo, a cura e o preço em bits. Uma barra de compra presa ao pé da prateleira leva a poção escolhida, a quantidade (−, campo, +, +10) e o único botão dourado, "Comprar · total".
+A poção automática é um interruptor verde e o limite é desenhado como a barra de HP que ele vigia. As cinco poções ficam numa prateleira, cada uma com a faixa da sua cor no topo, o estoque num selo, a cura e o preço em bits. Uma barra de compra presa ao pé da prateleira leva a poção escolhida, a quantidade (−, campo, +, +10) e o único botão dourado, "Comprar · total".
 
 ### Trilha de marcos
 Cada marco é uma medalha pintada (bronze, prata, ouro e lendária, subindo pela trilha) sobre o nível e a recompensa. Resgatado tem aro verde e ✓; disponível tem aro e brilho `gold`, pulsa e leva o botão dourado "Resgatar" alinhado ao pé; bloqueado fica cinza. A trilha da conta é uma linha em que a barra azul de XP enche até o nível atual e rola na horizontal quando falta largura (mínimo de 64px por marco). A do Tamer é uma fileira de ladrilhos.
 
 ### Tamers
-Os Tamers ficam em cabines iluminadas, quatro por linha, na ordem do mundo (a dupla de cada grupo lado a lado). O ativo tem aro `gold` e o selo "Ativo"; o escolhido anima. Ao lado, o cartão do escolhido: cabine maior, nome, nível com a barra de XP, a passiva numa pílula, o parceiro, os marcos do Tamer e, embaixo, a nota "Ativo" ou o botão dourado "Tornar … ativo". No celular o cartão desce para baixo das cabines, e tocar numa cabine rola até ele.
+Os Tamers ficam em cabines lisas, quatro por linha, na ordem do mundo (a dupla de cada grupo lado a lado). O ativo tem aro `gold` e o selo "Ativo"; o escolhido anima. Ao lado, o cartão do escolhido: cabine maior, nome, nível com a barra de XP, a passiva numa pílula, o parceiro, os marcos do Tamer e, embaixo, a nota "Ativo" ou o botão dourado "Tornar … ativo". No celular o cartão desce para baixo das cabines, e tocar numa cabine rola até ele.
 
 ### Coleção
-Abre na grade, não na ficha. No topo, os filtros em pílulas: estágio (um por vez, dourado quando escolhido) e afinidade (vários, com o ponto da cor e o aro da cor quando ligados), e a contagem à direita. Os ladrilhos ficam do mais alto nível para o mais baixo, cada um aceso pela cor da afinidade por trás do retrato, com o nível num selo da cor, a gema da grade, o nome, "● Na equipe" em `gold` e a ★ do favorito. O escolhido ganha aro `gold` e anima. Ao lado, a prévia: a carta da mão, as pílulas de afinidade e estágio, grade e tamanho, cada evolução com os requisitos em pílulas ✓/✕, o favorito e o único botão dourado, "Abrir a ficha". A ficha inteira abre no lugar da grade, com "← Voltar à coleção" no topo. No celular a prévia desce para baixo da grade e tocar num ladrilho rola até ela.
+Abre na grade, não na ficha. No topo, os filtros em pílulas: estágio (um por vez, dourado quando escolhido) e afinidade (vários, com o ponto da cor e o aro da cor quando ligados), e a contagem à direita. Os ladrilhos ficam do mais alto nível para o mais baixo, cada um com a faixa da cor da afinidade no topo, com o nível num selo da cor, a gema da grade, o nome, "● Na equipe" em `gold` e a ★ do favorito. O escolhido ganha aro `gold` e anima. Ao lado, a prévia: a carta da mão, as pílulas de afinidade e estágio, grade e tamanho, cada evolução com os requisitos em pílulas ✓/✕, o favorito e o único botão dourado, "Abrir a ficha". A ficha inteira abre no lugar da grade, com "← Voltar à coleção" no topo. No celular a prévia desce para baixo da grade e tocar num ladrilho rola até ela.
 
 ### Criação de conta
-Uma tela só, em três colunas sob o logo e "Seu começo". À esquerda, os quatro grupos iniciais como cabines com a dupla, o nome e o nível de início, cada uma com um brilho próprio no canto. No meio, a cena: o primeiro mapa de fundo, o nome do grupo, a dupla e o Tamer escolhido animados sobre um halo `gold`, e embaixo os nomes com a pílula da afinidade e o Tamer no centro. À direita, as cabines dos dois Tamers do grupo com a passiva, a nota de que no alfa os oito ficam abertos, o apelido e o único botão dourado, "Começar". Os passos são numerados nos rótulos (1 · Grupo inicial, 2 · Tamer, 3 · Apelido). No celular tudo empilha: grupos em duas colunas, a cena, o Tamer e o apelido.
+Uma tela só, em três colunas sob o logo e "Seu começo". À esquerda, os quatro grupos iniciais como cabines com a dupla, o nome e o nível de início, em cabines lisas. No meio, a cena: o primeiro mapa de fundo, o nome do grupo, a dupla e o Tamer escolhido animados, e embaixo os nomes com a pílula da afinidade e o Tamer no centro. À direita, as cabines dos dois Tamers do grupo com a passiva, a nota de que no alfa os oito ficam abertos, o apelido e o único botão dourado, "Começar". Os passos são numerados nos rótulos (1 · Grupo inicial, 2 · Tamer, 3 · Apelido). No celular tudo empilha: grupos em duas colunas, a cena, o Tamer e o apelido.
 
-### Painel que sobe
-Fundo `screen`, aro branco a 18% sem borda inferior, cantos de 22px em cima, sombra para cima. Entra subindo 48px com fade em 240ms. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.
+### Janela flutuante
+Fundo `screen`, aro branco a 18% em volta, cantos de 18px, sombra funda e o bico de 18px na borda esquerda. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.
 
 ### Carimbo
 O resultado é carimbado na mesa: Display em caixa alta dentro de uma borda de 4px da cor do texto, cantos de 10px, inclinado em −6°, entrando de 160% de escala em 220ms. Vitória em `gold`, derrota em `hp-low`, impasse em `ink-dim`. Fica até o jogador seguir.
@@ -405,8 +406,8 @@ Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/ico
 ## Do's and Don'ts
 
 ### Do:
-- **Do** manter a mesa em `100dvh` sem rolagem; só o miolo do painel que sobe rola.
-- **Do** abrir todo menu como painel que sobe sobre a metade de baixo do centro, com o campo encolhido acima e a batalha rodando.
+- **Do** manter a mesa em `100dvh` sem rolagem; só o miolo da janela flutuante rola.
+- **Do** abrir todo menu na janela flutuante sobre o centro, do mesmo tamanho para toda tela, com o bico no botão de origem.
 - **Do** emoldurar todo Digimon mostrado como objeto (mão, coleção, ficha) na cor da afinidade: vaccine, data, virus, free.
 - **Do** reservar o dourado para ação principal, ganho novo, selo e a marca do escolhido; um botão dourado por painel ou por linha.
 - **Do** usar Saira Condensed com algarismos tabulares para todo número, e Saira só para frases.

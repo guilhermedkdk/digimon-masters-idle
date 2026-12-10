@@ -1,7 +1,15 @@
 import { type IconArt, sprites, texts, world } from '@dmi/content'
 import type { BattleLog } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { type Api, ApiError } from '../api'
 import {
   addVisit,
@@ -169,6 +177,44 @@ export function Game(props: {
   }, [])
 
   const onOpen: Open = useCallback((screen, focus) => setOpen({ screen, focus }), [])
+
+  // The window points at the menu button it came from; a click outside it or Escape closes it.
+  const floatRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLElement>(null)
+  const openScreen = open?.screen
+  useLayoutEffect(() => {
+    const float = floatRef.current
+    if (!float || !openScreen) return
+    const place = () => {
+      const button = menuRef.current?.querySelector('[aria-pressed="true"]')
+      const top = float.getBoundingClientRect().top
+      const at = button ? button.getBoundingClientRect() : null
+      float.style.setProperty('--notch', at ? `${at.top + at.height / 2 - top}px` : '')
+      float.dataset.notch = at ? 'on' : 'off'
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [openScreen])
+  useEffect(() => {
+    if (!open) return
+    const away = (event: PointerEvent) => {
+      const target = event.target as Element
+      if (floatRef.current?.contains(target) || menuRef.current?.contains(target)) return
+      // The plate's options open their own doors; they close this window themselves.
+      if (target.closest('.plate-options')) return
+      setOpen(null)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(null)
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
   const toggle = (screen: ScreenId) => setOpen(open?.screen === screen ? null : { screen })
 
   const logout = async () => {
@@ -202,7 +248,7 @@ export function Game(props: {
       <TamerPanel state={state} options={options} />
 
       <aside className="game-left">
-        <nav className="game-menu" aria-label={texts.ui.nav.menu}>
+        <nav className="game-menu" aria-label={texts.ui.nav.menu} ref={menuRef}>
           {MENU.map(({ id, icon, label }) => (
             <button
               key={id}
@@ -262,7 +308,17 @@ export function Game(props: {
           </div>
         </section>
 
-        {open ? (
+        <TeamDock state={state} onOpen={onOpen} />
+
+        {error ? (
+          <p className="game-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </main>
+
+      {open ? (
+        <div className="float" ref={floatRef}>
           <Screens
             key={`${open.screen}-${open.focus ?? ''}`}
             screen={open.screen}
@@ -277,16 +333,8 @@ export function Game(props: {
             onOpen={onOpen}
             onClose={() => setOpen(null)}
           />
-        ) : (
-          <TeamDock state={state} onOpen={onOpen} />
-        )}
-
-        {error ? (
-          <p className="game-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </main>
+        </div>
+      ) : null}
 
       <aside className="game-chat">
         <ChatPanel />
