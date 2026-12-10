@@ -1056,12 +1056,12 @@ function EggsScreen({ state, api, act, run, now }: ScreenProps) {
     setOutcome(texts.ui.eggs.outcome[response.result.outcome])
   }
   return (
-    <div className="screen-body eggs">
-      <section className="egg-block" aria-label={texts.ui.eggs.hatchery}>
+    <div className="screen-body screen-fit eggs">
+      <section className="screen-block" aria-label={texts.ui.eggs.hatchery}>
         <div className="egg-room">
           <div className="egg-hatch">
-            <div className="egg-tray-head">
-              <h3 className="egg-block-title">{texts.ui.eggs.hatchery}</h3>
+            <div className="screen-block-head">
+              <h3 className="screen-block-title">{texts.ui.eggs.hatchery}</h3>
               <span className="chip energy-chip numeric">
                 <ArtIcon name="data" size={22} />
                 {texts.ui.resources.energy}: {formatNumber(energy)}
@@ -1240,12 +1240,31 @@ function IncubatorCard(props: { incubator: GameState['incubator']; now: number; 
   )
 }
 
-type DnaSort = 'amount' | 'name'
+type SortBy = 'amount' | 'name'
+
+// Amount first (the default) or by name: how DNA and the bag order their tiles.
+function SortToggle(props: { sort: SortBy; onSort: (sort: SortBy) => void }) {
+  return (
+    <fieldset className="filter-group" aria-label={texts.ui.eggs.sort}>
+      {(['amount', 'name'] as const).map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="filter-chip"
+          aria-pressed={props.sort === id}
+          onClick={() => props.onSort(id)}
+        >
+          {id === 'amount' ? texts.ui.eggs.sortAmount : texts.ui.eggs.sortName}
+        </button>
+      ))}
+    </fieldset>
+  )
+}
 
 // The DNA of every line in compact tiles, sorted by amount or name; the picked line turns into an
 // egg or into energy in the panel beside it.
 function DnaLab({ state, api, act }: Pick<ScreenProps, 'state' | 'api' | 'act'>) {
-  const [sort, setSort] = useState<DnaSort>('amount')
+  const [sort, setSort] = useState<SortBy>('amount')
   const [picked, setPicked] = useState<string | null>(null)
   const panelId = useId()
   const nameOf = (line: string) => texts.species[line] ?? line
@@ -1256,25 +1275,13 @@ function DnaLab({ state, api, act }: Pick<ScreenProps, 'state' | 'api' | 'act'>)
   )
   const current = lines.find(([line]) => line === picked) ?? lines[0]
   return (
-    <section className="egg-block dna-lab" aria-label={texts.ui.eggs.dna}>
+    <section className="screen-block dna-lab" aria-label={texts.ui.eggs.dna}>
       {current ? (
         <div className="dna-room">
           <div className="dna-list">
-            <div className="dna-lab-head">
-              <h3 className="egg-block-title">{texts.ui.eggs.dna}</h3>
-              <fieldset className="filter-group dna-sort" aria-label={texts.ui.eggs.sort}>
-                {(['amount', 'name'] as const).map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="filter-chip"
-                    aria-pressed={sort === id}
-                    onClick={() => setSort(id)}
-                  >
-                    {id === 'amount' ? texts.ui.eggs.sortAmount : texts.ui.eggs.sortName}
-                  </button>
-                ))}
-              </fieldset>
+            <div className="screen-block-head">
+              <h3 className="screen-block-title">{texts.ui.eggs.dna}</h3>
+              <SortToggle sort={sort} onSort={setSort} />
             </div>
             <ul className="dna-grid">
               {lines.map(([line, amount]) => {
@@ -1597,63 +1604,73 @@ function BossScreen({ state, act, api }: ScreenProps) {
 
 // The potion shop, then the bag: DNA per line, energy, chips and protections.
 function ItemsScreen({ state, act, api }: ScreenProps) {
-  const lines = Object.entries(state.dna)
-  const items = [
+  return (
+    <div className="screen-body screen-fit">
+      <PotionsControl state={state} act={act} api={api} />
+      <Bag state={state} />
+    </div>
+  )
+}
+
+// Everything the account holds besides potions, in compact tiles: chips, energy, protections, DNA.
+function Bag({ state }: { state: GameState }) {
+  const [sort, setSort] = useState<SortBy>('amount')
+  const entries = [
     ...Object.entries(state.inventory.chips).map(([chip, count]) => ({
       key: chip,
-      icon: 'items' as const,
+      art: <ArtIcon name="items" size={36} />,
       name: texts.chips[chip] ?? chip,
       count,
+      ready: false,
     })),
     {
       key: 'energy',
-      icon: 'data' as const,
+      art: <ArtIcon name="data" size={36} />,
       name: texts.ui.resources.energy,
       count: state.inventory.energy,
+      ready: false,
     },
     {
       key: 'protections',
-      icon: 'protection' as const,
+      art: <ArtIcon name="protection" size={36} />,
       name: texts.ui.resources.protections,
       count: state.inventory.protections,
+      ready: false,
     },
-  ].filter(({ count }) => count > 0)
+    ...Object.entries(state.dna).map(([line, count]) => ({
+      key: `dna-${line}`,
+      art: <LineArt kind="dna" line={line} size={36} />,
+      name: fill(texts.ui.resources.lineDna, { species: texts.species[line] ?? line }),
+      count,
+      ready: count >= DNA_PER_EGG,
+    })),
+  ]
+    .filter(({ count }) => count > 0)
+    .sort((a, b) =>
+      sort === 'amount'
+        ? b.count - a.count || a.name.localeCompare(b.name)
+        : a.name.localeCompare(b.name),
+    )
   return (
-    <div className="screen-body">
-      <PotionsControl state={state} act={act} api={api} />
-      {items.length ? (
-        <section aria-label={texts.ui.resources.bag}>
-          <h3 className="subhead">{texts.ui.resources.bag}</h3>
-          <ul className="item-grid">
-            {items.map(({ key, icon, name, count }) => (
-              <li key={key}>
-                <ArtIcon name={icon} size={40} />
-                <span>{name}</span>
-                <span className="numeric">{formatNumber(count)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <section aria-label={texts.ui.resources.dna}>
-        <h3 className="subhead">{texts.ui.resources.dna}</h3>
-        {lines.length ? (
-          <ul className="item-grid">
-            {lines.map(([line, amount]) => (
-              <li key={line} className={amount >= DNA_PER_EGG ? 'dna-ready' : ''}>
-                <LineArt kind="dna" line={line} size={40} />
-                <span>
-                  {fill(texts.ui.resources.lineDna, { species: texts.species[line] ?? '' })}
-                </span>
-                <span className="numeric">{formatNumber(amount)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">{texts.ui.resources.noDna}</p>
-        )}
-      </section>
-    </div>
+    <section className="screen-block bag" aria-label={texts.ui.resources.bag}>
+      <div className="screen-block-head">
+        <h3 className="screen-block-title">{texts.ui.resources.bag}</h3>
+        <SortToggle sort={sort} onSort={setSort} />
+      </div>
+      {entries.length ? (
+        <ul className="bag-grid">
+          {entries.map((entry) => (
+            <li key={entry.key} className="bag-tile" data-ready={entry.ready}>
+              {entry.art}
+              <span className="bag-tile-name">{entry.name}</span>
+              <span className="bag-tile-count numeric">{formatNumber(entry.count)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">{texts.ui.resources.bagEmpty}</p>
+      )}
+    </section>
   )
 }
 

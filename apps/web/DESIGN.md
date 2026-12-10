@@ -371,7 +371,7 @@ Uma cúpula de vidro turquesa com o ovo pintado da linha, que balança de tempos
 Cada mapa é um cartão com o próprio chão da batalha em `cover`, escurecido em cima e embaixo: nome Display de 28px, pílulas de nível e recompensa, os inimigos animados de pé sobre sombras e o chefe à direita sobre um brilho vinho-roxo com a pílula "Chefe". O cartão inteiro é o botão de viagem; o rodapé diz "Clique para levar a equipe" e "Ir para cá →" em `gold-hi`. Onde a equipe está ganha aro `gold` e ponto verde pulsando; bloqueado fica cinza, os Digimon viram silhuetas e o rodapé traz o cadeado e quantos níveis faltam. Dois por linha no PC, um no celular.
 
 ### Ovos
-Duas metades em blocos rebaixados (`well`, aro, 14px de raio), cada uma com título Condensed de 22px.
+Duas metades em blocos rebaixados (`screen-block`: `well`, aro, 14px de raio), cada uma com a linha de título (`screen-block-head`, Condensed de 22px) e os controles à direita.
 
 **Ovos e incubadoras** (em cima): à esquerda, o título com a energia (e "Reciclar" quando há ovos marcados), a fileira de incubadoras, que cresce de lado quando houver mais (cartão de 340px; livre, aro tracejado com a incubadora de "+" pintada), e a bandeja. À direita, o cartão do ovo escolhido: a régua de tamanho (a faixa da grade sobre a escala de todas as grades), o risco de quebra com "Usar proteção" na mesma linha, "Aprimorar" e "Chocar", o único dourado do cartão. Na bandeja cada ovo é o ovo pintado da linha, com a gema da grade, dez marcas de aprimoramento e estrela de favorito; o escolhido ganha aro `gold`.
 
@@ -379,8 +379,12 @@ Duas metades em blocos rebaixados (`well`, aro, 14px de raio), cada uma com tít
 
 **Sem rolagem no PC:** a tela ocupa a altura da janela; a bandeja e as fichas de DNA rolam dentro do próprio bloco quando crescem. Nada de texto explicativo: contagem de ovos, de linhas e notas de regra ficam de fora. No celular a tela rola inteira.
 
-### Loja de poções
-A poção automática é um interruptor verde e o limite é desenhado como a barra de HP que ele vigia. As cinco poções ficam numa prateleira, cada uma com o estoque num selo, a cura e o preço em bits. Uma barra de compra presa ao pé da prateleira leva a poção escolhida, a quantidade (−, campo, +, +10) e o único botão dourado, "Comprar · total".
+### Itens
+O mesmo molde dos Ovos: duas metades em blocos rebaixados, sem rolagem no PC.
+
+**Poções** (em cima): à esquerda, o cartão da poção automática (o ícone pintado de "auto" num nicho de 60px, o interruptor verde e, embaixo, "Beber até chegar a N% de HP" com o limite desenhado como a barra de HP que ele vigia; desligada, o limite esmaece) e a prateleira das cinco poções numa fileira: a poção pintada com o estoque num selo, a cura e o preço. A escolhida ganha aro `gold`. À direita, o painel de compra de 300px: a poção, o nome e o estoque grande ("no estoque"); a cura em verde e o preço por unidade; a quantidade (−, campo, +, +10) e o único botão dourado, "Comprar · total". A compra confirma em verde, logo abaixo.
+
+**Mochila** (embaixo): título e "Quantidade | Nome" para ordenar. Chips, energia, proteções e o DNA de cada linha, em fichas compactas de 170px (arte de 36px, nome, contagem em Condensed; dourada no DNA que já dá um ovo). Só aparece o que a conta tem. A grade rola dentro do bloco quando cresce; no celular são duas colunas.
 
 ### Trilha de marcos
 Cada marco é uma medalha pintada (bronze, prata, ouro e lendária, subindo pela trilha) sobre o nível e a recompensa. Resgatado tem aro verde e ✓; disponível tem aro e brilho `gold`, pulsa e leva o botão dourado "Resgatar" alinhado ao pé; bloqueado fica cinza. A trilha da conta é uma linha em que a barra azul de XP enche até o nível atual e rola na horizontal quando falta largura (mínimo de 64px por marco). A do Tamer é uma fileira de ladrilhos.

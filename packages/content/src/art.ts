@@ -38,6 +38,7 @@ export const iconArt = {
   tamers: 'hud-perfil',
   credits: 'menu-criadores',
   options: 'hud-config',
+  auto: 'hud-auto',
   digivice: 'hud-digivice',
   'incubator-free': 'vaga-chocadeira',
   chat: 'hud-chat',

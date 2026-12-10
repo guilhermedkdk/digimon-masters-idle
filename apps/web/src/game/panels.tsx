@@ -447,122 +447,144 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
     }))
   }
   return (
-    <section className="potions" aria-label={texts.ui.potions.title}>
-      <div className="potion-auto-row">
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={state.account.autoPotion}
-            onChange={(event) => act(() => api.setPotions({ auto: event.target.checked }))}
-          />
-          <span>{texts.ui.potions.auto}</span>
-        </label>
-        <div className="potion-threshold" data-off={!state.account.autoPotion}>
-          <label htmlFor={sliderId} className="numeric">
-            {fill(texts.ui.potions.threshold, { value: threshold })}
-          </label>
-          <input
-            id={sliderId}
-            className="threshold-range"
-            style={{ '--value': `${threshold}%` } as CSSProperties}
-            type="range"
-            min={0}
-            max={100}
-            step={10}
-            value={threshold}
-            disabled={!state.account.autoPotion}
-            onChange={(event) => setThreshold(Number(event.target.value))}
-            onPointerUp={save}
-            onKeyUp={save}
-          />
+    <section className="screen-block" aria-label={texts.ui.potions.title}>
+      <div className="potion-room">
+        <div className="potion-main">
+          <div className="screen-block-head">
+            <h3 className="screen-block-title">{texts.ui.potions.title}</h3>
+          </div>
+          <div className="potion-auto" data-off={!state.account.autoPotion}>
+            <span className="potion-auto-art">
+              <ArtIcon name="auto" size={44} />
+            </span>
+            <label className="switch">
+              <input
+                type="checkbox"
+                checked={state.account.autoPotion}
+                onChange={(event) => act(() => api.setPotions({ auto: event.target.checked }))}
+              />
+              <span>{texts.ui.potions.auto}</span>
+            </label>
+            <div className="potion-threshold">
+              <label htmlFor={sliderId} className="numeric">
+                {fill(texts.ui.potions.threshold, { value: threshold })}
+              </label>
+              <input
+                id={sliderId}
+                className="threshold-range"
+                style={{ '--value': `${threshold}%` } as CSSProperties}
+                type="range"
+                min={0}
+                max={100}
+                step={10}
+                value={threshold}
+                disabled={!state.account.autoPotion}
+                onChange={(event) => setThreshold(Number(event.target.value))}
+                onPointerUp={save}
+                onKeyUp={save}
+              />
+            </div>
+          </div>
+          <ul className="potion-shelf">
+            {POTION_KINDS.map((each) => (
+              <li key={each}>
+                <button
+                  type="button"
+                  className="potion-tile"
+                  aria-pressed={each === kind}
+                  onClick={() => setKind(each)}
+                >
+                  <span className="potion-art">
+                    <ArtIcon name={POTION_ICONS[each]} size={52} />
+                    <span className="potion-stock numeric" aria-hidden="true">
+                      {formatNumber(state.inventory.potions[each])}
+                    </span>
+                  </span>
+                  <span className="visually-hidden">{texts.ui.potions.names[each]}</span>{' '}
+                  <span className="visually-hidden">
+                    {fill(texts.ui.potions.stock, {
+                      count: formatNumber(state.inventory.potions[each]),
+                    })}
+                  </span>
+                  <span className="potion-heal numeric">{healText(each)}</span>
+                  <span className="potion-price numeric">
+                    <ArtIcon name="bits" size={16} />
+                    {formatNumber(POTIONS[each].price)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
-        <p className="muted small">{texts.ui.potions.order}</p>
-      </div>
-      <h3 className="subhead">{texts.ui.potions.shop}</h3>
-      <ul className="potion-shelf">
-        {POTION_KINDS.map((each) => (
-          <li key={each}>
+        <article className="potion-panel" aria-label={name}>
+          <header className="potion-panel-head">
+            <ArtIcon name={POTION_ICONS[kind]} size={40} />
+            <span className="potion-panel-name">{name}</span>
+            <span className="potion-panel-stock">
+              <span className="numeric">{formatNumber(state.inventory.potions[kind])}</span>
+              <span className="muted">{texts.ui.potions.inStock}</span>
+            </span>
+          </header>
+          <div className="potion-buy">
+            <p className="potion-buy-line numeric">
+              <span className="potion-buy-heal">{healText(kind)}</span>
+              <span className="potion-buy-price">
+                <ArtIcon name="bits" size={20} />
+                {fill(texts.ui.potions.price, { price: formatNumber(POTIONS[kind].price) })}
+              </span>
+            </p>
+            <span className="stepper">
+              <button
+                type="button"
+                className="button button-small"
+                aria-label={texts.ui.potions.less}
+                disabled={quantity <= 1}
+                onClick={() => setCount(quantity - 1)}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                className="numeric"
+                aria-label={texts.ui.potions.quantity}
+                min={1}
+                max={MAX_BUY}
+                value={quantity}
+                onChange={(event) => setCount(Number(event.target.value))}
+              />
+              <button
+                type="button"
+                className="button button-small"
+                aria-label={texts.ui.potions.more}
+                onClick={() => setCount(quantity + 1)}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                className="button button-small"
+                aria-label={texts.ui.potions.moreTen}
+                onClick={() => setCount(quantity + 10)}
+              >
+                +10
+              </button>
+            </span>
             <button
               type="button"
-              className="potion-tile"
-              data-kind={each}
-              aria-pressed={each === kind}
-              onClick={() => setKind(each)}
+              className="button button-primary"
+              aria-label={fill(texts.ui.potions.buyKind, { count: quantity, potion: name })}
+              disabled={state.account.bits < total}
+              onClick={buy}
             >
-              <span className="potion-art">
-                <ArtIcon name={POTION_ICONS[each]} size={64} />
-                <span className="potion-stock numeric" aria-hidden="true">
-                  {formatNumber(state.inventory.potions[each])}
-                </span>
-              </span>
-              <span className="potion-name">{texts.ui.potions.names[each]}</span>
-              <span className="visually-hidden">
-                {fill(texts.ui.potions.stock, {
-                  count: formatNumber(state.inventory.potions[each]),
-                })}
-              </span>
-              <span className="potion-heal numeric">{healText(each)}</span>
-              <span className="potion-price numeric">
-                <ArtIcon name="bits" size={18} />
-                {formatNumber(POTIONS[each].price)}
-              </span>
+              {fill(texts.ui.potions.buy, { price: formatNumber(total) })}
             </button>
-          </li>
-        ))}
-      </ul>
-      <div className="potion-buy-bar">
-        <ArtIcon name={POTION_ICONS[kind]} size={40} />
-        <span className="potion-buy-name">{name}</span>
-        <span className="stepper">
-          <button
-            type="button"
-            className="button button-small"
-            aria-label={texts.ui.potions.less}
-            disabled={quantity <= 1}
-            onClick={() => setCount(quantity - 1)}
-          >
-            −
-          </button>
-          <input
-            type="number"
-            className="numeric"
-            aria-label={texts.ui.potions.quantity}
-            min={1}
-            max={MAX_BUY}
-            value={quantity}
-            onChange={(event) => setCount(Number(event.target.value))}
-          />
-          <button
-            type="button"
-            className="button button-small"
-            aria-label={texts.ui.potions.more}
-            onClick={() => setCount(quantity + 1)}
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="button button-small"
-            aria-label={texts.ui.potions.moreTen}
-            onClick={() => setCount(quantity + 10)}
-          >
-            +10
-          </button>
-        </span>
-        <button
-          type="button"
-          className="button button-primary potion-buy-button"
-          aria-label={fill(texts.ui.potions.buyKind, { count: quantity, potion: name })}
-          disabled={state.account.bits < total}
-          onClick={buy}
-        >
-          {fill(texts.ui.potions.buy, { price: formatNumber(total) })}
-        </button>
-        {bought ? (
-          <p key={bought.key} className="potion-bought" role="status">
-            {bought.text}
-          </p>
-        ) : null}
+            {bought ? (
+              <p key={bought.key} className="potion-bought" role="status">
+                {bought.text}
+              </p>
+            ) : null}
+          </div>
+        </article>
       </div>
     </section>
   )
