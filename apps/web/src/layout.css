@@ -1587,26 +1587,6 @@
   list-style: none;
 }
 
-.potion-tile[data-kind="small"] {
-  --tier: #ff5f6d;
-}
-
-.potion-tile[data-kind="medium"] {
-  --tier: #4fd98a;
-}
-
-.potion-tile[data-kind="large"] {
-  --tier: #3d8bfd;
-}
-
-.potion-tile[data-kind="superior"] {
-  --tier: #9358ee;
-}
-
-.potion-tile[data-kind="ultimate"] {
-  --tier: #f2c230;
-}
-
 .potion-tile {
   display: grid;
   justify-items: center;
@@ -1617,7 +1597,6 @@
   padding: 12px 8px 10px;
   border: 1px solid var(--rim);
   border-radius: 14px;
-  border-top: 3px solid var(--tier);
   background: rgb(255 255 255 / 0.04);
   cursor: pointer;
   transition:
@@ -2462,15 +2441,12 @@
   flex: 0 0 min(340px, 100%);
   padding: 10px 14px;
   border: 1px solid var(--rim);
-  border-top: 3px solid var(--xp);
   border-radius: 12px;
   background: var(--raised-lo);
 }
 
 .incubator-card[data-busy="false"] {
   border-style: dashed;
-  border-top-style: solid;
-  border-top-color: var(--rim-strong);
 }
 
 .incubator-card-art {
@@ -2509,14 +2485,18 @@
 }
 
 .egg-hatch {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
 
 .egg-hatch .egg-tray-head {
   margin-bottom: 0;
+}
+
+.egg-tray-head .egg-block-title {
+  margin-right: auto;
 }
 
 .dna-lab-head {
@@ -2535,12 +2515,21 @@
   gap: 14px;
 }
 
+.dna-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+
 .dna-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
   gap: 10px 8px;
   margin: 0;
-  padding: 8px 0 0;
+  padding: 10px 4px 2px 0;
   list-style: none;
 }
 
@@ -2638,8 +2627,8 @@
   position: sticky;
   top: 0;
   display: grid;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 12px;
   border: 1px solid var(--rim);
   border-radius: 14px;
   background: var(--raised-lo);
@@ -2647,10 +2636,10 @@
 
 .dna-convert-head {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--rim);
 }
 
@@ -2664,16 +2653,17 @@
 
 .dna-convert-count {
   font-family: var(--head);
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 800;
   line-height: 1;
 }
 
 .dna-option {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 10px 12px;
-  padding: 12px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
   border: 1px solid var(--rim);
   border-radius: 12px;
   background: var(--well);
@@ -2687,7 +2677,7 @@
 
 .dna-option-body {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -2749,6 +2739,41 @@
   width: 100%;
   min-height: 36px;
   padding: 4px 8px;
+}
+
+/* On PC the eggs screen fits the window: the tray and the DNA tiles scroll in place as they grow. */
+@media (min-width: 1081px) {
+  .eggs {
+    height: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .egg-tray {
+    flex: 1 1 0;
+    min-height: 112px;
+    padding: 4px;
+    overflow-y: auto;
+  }
+
+  .dna-lab {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .dna-room {
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .dna-convert {
+    align-self: start;
+  }
+
+  .dna-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
 /* The tray of eggs on the left, the picked egg's card on the right. */
@@ -2908,6 +2933,18 @@
 .size-ruler-range {
   color: var(--ink);
   font-weight: 600;
+}
+
+.egg-risk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.egg-risk-row .egg-risk {
+  margin: 0;
 }
 
 .egg-detail .egg-actions {
@@ -4201,7 +4238,6 @@
   overflow: hidden;
   border: 1px solid var(--rim);
   border-radius: 14px;
-  border-top: 3px solid var(--c);
   background: linear-gradient(var(--raised), var(--raised-lo));
   cursor: pointer;
   transition:
