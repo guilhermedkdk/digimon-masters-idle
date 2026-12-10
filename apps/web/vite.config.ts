@@ -4,9 +4,10 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Same origin as in production, where nginx forwards /api to the server.
+    // Same origin as in production, where nginx forwards /api to the server. The string shorthand
+    // would rewrite Host, and the server refuses a change whose Origin and Host disagree.
     proxy: {
-      '/api': 'http://127.0.0.1:3000',
+      '/api': { target: 'http://127.0.0.1:3000', changeOrigin: false },
     },
   },
   test: {
