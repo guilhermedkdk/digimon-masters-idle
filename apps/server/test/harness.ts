@@ -7,16 +7,29 @@ import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { buildApp } from '../src/app'
-import type { Discord } from '../src/auth/discord'
+import type { OAuthProvider } from '../src/auth/oauth'
+import { digest } from '../src/auth/sessions'
 import type { Database } from '../src/db/client'
 import * as schema from '../src/db/schema'
 
 const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url))
 
-// The fake Discord treats the OAuth code as the Discord user id.
-const fakeDiscord: Discord = {
-  authorizeUrl: (state) => `https://discord.test/authorize?state=${state}`,
-  identify: async (code) => ({ id: code }),
+// The fake Discord reads the code as `id` or `id:name`, and checks the PKCE pair as the real one
+// does; the code `broken` stands for Discord failing.
+function fakeDiscord(): OAuthProvider {
+  const challenges = new Set<string>()
+  return {
+    authorizeUrl: ({ state, codeChallenge }) => {
+      challenges.add(codeChallenge)
+      return `https://discord.test/authorize?state=${state}`
+    },
+    identify: async ({ code, codeVerifier }) => {
+      if (code === 'broken') throw new Error('Discord is down')
+      if (!challenges.has(digest(codeVerifier))) throw new Error('PKCE mismatch')
+      const [id = '', name = null] = code.split(':')
+      return { id, name }
+    },
+  }
 }
 
 export interface TestServer {
@@ -28,7 +41,13 @@ export interface TestServer {
 }
 
 export async function startServer(
-  options: { devLogin?: boolean; adminTools?: boolean; world?: World } = {},
+  options: {
+    devLogin?: boolean
+    guestLogin?: boolean
+    adminTools?: boolean
+    discord?: boolean
+    world?: World
+  } = {},
 ): Promise<TestServer> {
   const client = new PGlite()
   const db = drizzle(client, { schema, casing: 'snake_case' })
@@ -37,11 +56,12 @@ export async function startServer(
 
   const app = buildApp({
     db,
-    discord: fakeDiscord,
+    oauth: options.discord === false ? {} : { discord: fakeDiscord() },
     clock: () => now,
     world: options.world ?? world,
     secureCookies: false,
     devLogin: options.devLogin ?? false,
+    guestLogin: options.guestLogin ?? false,
     adminTools: options.adminTools ?? false,
     logger: false,
   })
@@ -66,15 +86,25 @@ export class Browser {
 
   constructor(private readonly app: FastifyInstance) {}
 
-  async request(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) {
+  async request(
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    url: string,
+    payload?: object,
+    headers: Record<string, string> = {},
+  ) {
     const response = await this.app.inject({
       method,
       url,
+      headers,
       cookies: Object.fromEntries(this.cookies),
       ...(payload ? { payload } : {}),
     })
     this.remember(response)
     return response
+  }
+
+  cookie(name: string): string | undefined {
+    return this.cookies.get(name)
   }
 
   private remember(response: LightMyRequestResponse) {
@@ -94,10 +124,11 @@ export async function invite(server: TestServer, discordId: string) {
 }
 
 /** Signs in through the fake Discord as `discordId`; an invited new user gets a pending signup. */
-export async function signInWithDiscord(browser: Browser, discordId: string) {
+export async function signInWithDiscord(browser: Browser, discordId: string, name?: string) {
   const start = await browser.request('GET', '/api/auth/discord')
   const state = new URL(String(start.headers.location)).searchParams.get('state')
-  return browser.request('GET', `/api/auth/discord/callback?code=${discordId}&state=${state}`)
+  const code = encodeURIComponent(name ? `${discordId}:${name}` : discordId)
+  return browser.request('GET', `/api/auth/discord/callback?code=${code}&state=${state}`)
 }
 
 /** A fresh invited account, signed in, as the game state its creation returned. */

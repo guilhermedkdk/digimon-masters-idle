@@ -10,6 +10,7 @@ test('defaults bind to localhost, plain cookies, no proxy trust, no dev tools an
     TRUST_PROXY: false,
     SECURE_COOKIES: false,
     DEV_LOGIN: false,
+    GUEST_LOGIN: false,
     ADMIN_TOOLS: false,
     DATABASE_URL: database.DATABASE_URL,
     discord: null,
@@ -44,6 +45,12 @@ test('empty Discord lines of a .env leave Discord off', () => {
   })
 
   expect(config.discord).toBeNull()
+})
+
+test('opens the guest door, also in production', () => {
+  expect(readConfig({ ...database, GUEST_LOGIN: 'true', NODE_ENV: 'production' })).toMatchObject({
+    GUEST_LOGIN: true,
+  })
 })
 
 test('refuses the dev login in production', () => {

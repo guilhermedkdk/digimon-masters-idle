@@ -71,13 +71,16 @@ export const allowlist = pgTable('allowlist', {
 
 /** A signed-in identity with no account yet, waiting for the nickname and the starter group. */
 export const pendingSignups = pgTable('pending_signups', {
+  // The SHA-256 of the cookie token, never the token itself.
   id: text().primaryKey(),
   provider: text().notNull(),
   providerUserId: text().notNull(),
+  suggestedNickname: text(),
   expiresAt: timestamp({ withTimezone: true }).notNull(),
 })
 
 export const sessions = pgTable('sessions', {
+  // The SHA-256 of the cookie token, never the token itself.
   id: text().primaryKey(),
   accountId: uuid()
     .notNull()
