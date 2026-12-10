@@ -181,6 +181,9 @@ test('buying potions sends the request and shows the state the server answers', 
   )
 
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.items }))
+  fireEvent.change(screen.getByRole('spinbutton', { name: texts.ui.potions.quantity }), {
+    target: { value: '10' },
+  })
   fireEvent.click(
     screen.getByRole('button', {
       name: fill(texts.ui.potions.buyKind, { count: 10, potion: texts.ui.potions.names.small }),
@@ -346,6 +349,25 @@ test('the maps screen lists the mountain and the glacier with their bosses', asy
   expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain('Nv. 20–25')
 })
 
+test('an open map card takes the team there, and a locked one says when it opens', async () => {
+  const state = sampleState()
+  state.maps = ['forest', 'cave']
+  const farm = vi.fn(() => Promise.resolve(sampleState()))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), farm })} Battle={Battle} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.maps }))
+
+  const travel = (map: string) => fill(texts.ui.mapsScreen.travelTo, { map })
+  // The team already farms the forest, so its card has nothing to do.
+  expect(screen.queryByRole('button', { name: travel('Floresta') })).toBeNull()
+  expect(screen.queryByRole('button', { name: travel('Montanha') })).toBeNull()
+  expect(document.querySelector('[data-map="mountain"]')?.textContent).toContain(
+    fill(texts.ui.mapsScreen.locked, { level: 10 }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: travel(texts.maps.cave ?? '') }))
+
+  await waitFor(() => expect(farm).toHaveBeenCalledWith('cave'))
+})
+
 test('chips, energy and protections show on the items screen once the account has any', async () => {
   const state = sampleState()
   state.inventory.chips = { evolution: 2 }
@@ -353,7 +375,7 @@ test('chips, energy and protections show on the items screen once the account ha
   render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
 
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.items }))
-  const items = screen.getByRole('region', { name: texts.ui.resources.items })
+  const items = screen.getByRole('region', { name: texts.ui.resources.bag })
   expect(within(items).getByText(texts.chips.evolution ?? '')).toBeDefined()
   expect(within(items).getByText(texts.ui.resources.energy)).toBeDefined()
   expect(within(items).queryByText(texts.ui.resources.protections)).toBeNull()

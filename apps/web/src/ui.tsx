@@ -32,6 +32,33 @@ export function ArtIcon({ name, size = 40 }: { name: IconArt; size?: number }) {
   )
 }
 
+/** A line's painted egg or DNA vial from `pnpm assets`; decorative like `ArtIcon`. */
+export function LineArt(props: { kind: 'eggs' | 'dna'; line: string; size?: number }) {
+  const size = props.size ?? 40
+  return (
+    <img
+      className="art-icon"
+      src={`/${props.kind}/${props.line}.webp`}
+      alt=""
+      width={size}
+      height={size}
+      draggable={false}
+    />
+  )
+}
+
+/** An egg's or a Digimon's grade as a gem colored by grade, with the upgrade beside it. */
+export function GradeGem(props: { grade: string; upgrade?: number }) {
+  return (
+    <span className="grade-gem-row numeric">
+      <span className="grade-gem" data-grade={props.grade}>
+        {props.grade}
+      </span>
+      {props.upgrade ? <span className="grade-upgrade">+{props.upgrade}</span> : null}
+    </span>
+  )
+}
+
 /** A well on the table: a quiet dark area with a hairline rim and an optional small title. */
 export function Panel(props: { title?: string; className?: string; children: ReactNode }) {
   const id = useId()
@@ -94,12 +121,13 @@ export function Portrait(props: { species: string; height?: number; animate?: bo
   return <Strip strip={strip} scale={scale} animate={animate} />
 }
 
-/** A Tamer facing the camera, cut from its idle strip. */
-export function TamerPortrait({ tamer, height = 72 }: { tamer: string; height?: number }) {
+/** A Tamer facing the camera, cut from its idle strip; `animate` plays the idle loop. */
+export function TamerPortrait(props: { tamer: string; height?: number; animate?: boolean }) {
+  const { tamer, height = 72, animate = false } = props
   const strip = sprites.tamers[tamer]
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
   const scale = Math.min((PORTRAIT_ART * 1.2) / strip.scale, height / strip.frameHeight)
-  return <Strip strip={strip} scale={scale} animate={false} />
+  return <Strip strip={strip} scale={scale} animate={animate} />
 }
 
 function Strip(props: {

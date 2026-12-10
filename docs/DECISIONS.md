@@ -1,5 +1,14 @@
 # Decisões e aprendizados
 
+### 2026-12-09 — O cartão de mapa é um botão esticado
+
+**Regra:** o cartão inteiro leva a equipe, mas o nome do mapa segue como `h3` e um `button` não pode
+conter título. Por isso o botão (`.map-hit`) é irmão do conteúdo, cobre o cartão por posição absoluta
+e leva o nome no `aria-label`; o hover e o foco chegam ao resto do cartão por `:has()`.
+**Armadilha:** o painel que sobe já é uma região com o título da tela. Uma seção interna com o mesmo
+nome ("Itens") duplica a região; a mochila se chama "Mochila".
+**Onde:** `MapsScreen` e `ItemsScreen` em `apps/web/src/game/screens.tsx`.
+
 ### 2026-12-09 — O dano lê os modificadores de antes do instante
 
 **Armadilha:** com a H10 o modificador mais forte tira o mais fraco na hora. Se a remoção apagasse a

@@ -1,4 +1,4 @@
-import { fill, texts, world } from '@dmi/content'
+import { fill, type IconArt, texts, world } from '@dmi/content'
 import { BOSS_CYCLE_MS, experienceToNext, naturalStats, POTIONS, type PotionKind } from '@dmi/game'
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
@@ -9,7 +9,9 @@ import {
   Bar,
   formatDuration,
   formatNumber,
+  GradeGem,
   Icon,
+  LineArt,
   Panel,
   Portrait,
   TamerPortrait,
@@ -21,59 +23,93 @@ type Act = (request: () => Promise<GameState>) => Promise<void>
 export function TamerPanel({ state }: { state: GameState }) {
   const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   if (!tamer) return null
+  const { level, xp } = state.account
+  const toNext = experienceToNext(level)
+  const passive = world.tamers[tamer.id]?.passive
   return (
     <section className="panel tamer-panel" aria-label={state.account.nickname}>
       <span className="tamer-face">
-        <TamerPortrait tamer={tamer.id} height={76} />
+        <TamerPortrait tamer={tamer.id} height={84} animate />
       </span>
       <div className="tamer-info">
         <p className="tamer-nick">{state.account.nickname}</p>
+        <div className="account-level">
+          <span className="level-gem numeric" aria-hidden="true">
+            {formatNumber(level)}
+          </span>
+          <span className="account-xp">
+            <span className="visually-hidden">
+              {fill(texts.ui.tamer.account, { level: formatNumber(level) })}
+            </span>
+            <span className="account-xp-label numeric" aria-hidden="true">
+              {fill(texts.ui.tamer.accountProgress, {
+                percent: Math.floor((xp / toNext) * 100),
+              })}
+            </span>
+            <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
+          </span>
+        </div>
         <p className="tamer-name">
-          {texts.tamers[tamer.id]} ·{' '}
+          {texts.tamers[tamer.id]}{' '}
           <span className="numeric">
             {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
           </span>
-        </p>
-        <Bar
-          value={tamer.xp}
-          max={experienceToNext(tamer.level)}
-          tone="xp"
-          label={texts.ui.tamer.xp}
-        />
-        <p className="tamer-account muted small numeric">
-          {fill(texts.ui.tamer.account, { level: formatNumber(state.account.level) })}
+          {passive ? (
+            <>
+              {' · '}
+              <span className="tamer-passive">
+                {fill(texts.passives[passive.kind] ?? '', {
+                  bonus: Math.round(passive.bonus * 100),
+                })}
+              </span>
+            </>
+          ) : null}
         </p>
       </div>
     </section>
   )
 }
 
+// A counter that floats its last gain above itself, so new earnings read at a glance.
+function Resource(props: { icon: IconArt; label: string; value: number }) {
+  const last = useRef(props.value)
+  const [gain, setGain] = useState<{ amount: number; key: number } | null>(null)
+  useEffect(() => {
+    const amount = props.value - last.current
+    last.current = props.value
+    if (amount > 0) setGain((current) => ({ amount, key: (current?.key ?? 0) + 1 }))
+  }, [props.value])
+  return (
+    <p className="resource">
+      <ArtIcon name={props.icon} size={56} />
+      <span className="resource-label">{props.label}</span>
+      <span className="resource-value numeric">{formatNumber(props.value)}</span>
+      {gain ? (
+        <span
+          key={gain.key}
+          className="resource-gain numeric"
+          aria-hidden="true"
+          onAnimationEnd={() => setGain(null)}
+        >
+          +{formatNumber(gain.amount)}
+        </span>
+      ) : null}
+    </p>
+  )
+}
+
 /** The counters the player checks at a glance: bits, potions and egg protections. */
 export function ResourceBar({ state }: { state: GameState }) {
-  const items = [
-    { key: 'bits', icon: 'bits', label: texts.ui.resources.bits, value: state.account.bits },
-    {
-      key: 'potions',
-      icon: 'potion',
-      label: texts.ui.resources.potions,
-      value: Object.values(state.inventory.potions).reduce((sum, count) => sum + count, 0),
-    },
-    {
-      key: 'protections',
-      icon: 'protection',
-      label: texts.ui.resources.protections,
-      value: state.inventory.protections,
-    },
-  ] as const
+  const potions = Object.values(state.inventory.potions).reduce((sum, count) => sum + count, 0)
   return (
     <section className="resource-bar" aria-label={texts.ui.resources.title}>
-      {items.map((item) => (
-        <p key={item.key} className="resource">
-          <ArtIcon name={item.icon} size={36} />
-          <span className="resource-label">{item.label}</span>
-          <span className="resource-value numeric">{formatNumber(item.value)}</span>
-        </p>
-      ))}
+      <Resource icon="bits" label={texts.ui.resources.bits} value={state.account.bits} />
+      <Resource icon="potion" label={texts.ui.resources.potions} value={potions} />
+      <Resource
+        icon="protection"
+        label={texts.ui.resources.protections}
+        value={state.inventory.protections}
+      />
     </section>
   )
 }
@@ -283,11 +319,10 @@ export function IncubatorPanel(props: { state: GameState; now: number; onOpen: O
     <Panel title={texts.ui.incubator.title} className="incubator-panel">
       {incubator ? (
         <div className="incubator-slot">
-          <Portrait species={incubator.line} height={72} />
-          <span className="grade numeric">
-            {incubator.grade}
-            {incubator.upgrade > 0 ? ` +${incubator.upgrade}` : ''}
+          <span className="incubator-egg">
+            <LineArt kind="eggs" line={incubator.line} size={104} />
           </span>
+          <GradeGem grade={incubator.grade} upgrade={incubator.upgrade} />
         </div>
       ) : (
         <button
@@ -302,10 +337,13 @@ export function IncubatorPanel(props: { state: GameState; now: number; onOpen: O
       {incubator ? (
         // The egg hatches by itself on the next request after its time (INV12).
         <div className="incubator-status">
-          <p className="incubator-left numeric">
-            {now >= incubator.readyAt
-              ? texts.ui.incubator.hatching
-              : fill(texts.ui.incubator.left, { time: formatDuration(incubator.readyAt - now) })}
+          <p className="incubator-left">
+            <span className="incubator-line">{texts.species[incubator.line]}</span>
+            <span className="numeric">
+              {now >= incubator.readyAt
+                ? texts.ui.incubator.hatching
+                : fill(texts.ui.incubator.left, { time: formatDuration(incubator.readyAt - now) })}
+            </span>
           </p>
           <Bar
             value={Math.min(now, incubator.readyAt) - incubator.startedAt}
@@ -321,7 +359,15 @@ export function IncubatorPanel(props: { state: GameState; now: number; onOpen: O
   )
 }
 
-const POTION_KINDS = Object.keys(POTIONS) as PotionKind[]
+const POTION_KINDS = (Object.keys(POTIONS) as PotionKind[]).reverse()
+
+const POTION_ICONS: Record<PotionKind, IconArt> = {
+  small: 'potion',
+  medium: 'potion-medium',
+  large: 'potion-large',
+  superior: 'potion-superior',
+  ultimate: 'potion-ultimate',
+}
 
 const healText = (kind: PotionKind) => {
   const { heal, share } = POTIONS[kind]
@@ -330,77 +376,153 @@ const healText = (kind: PotionKind) => {
     : fill(texts.ui.potions.heal, { hp: formatNumber(heal) })
 }
 
+const MAX_BUY = 999
+
 /**
- * The automatic potion: whether it runs and the HP it drinks up to, in steps of ten (ECO9). The
- * team drinks the largest potion it holds (ECO10), so each kind only shows its stock and its shop.
+ * The automatic potion and the potion shop. The potion runs up to an HP threshold in steps of ten
+ * (ECO9); the team drinks the largest potion it holds (ECO10), so no kind is picked for it. The
+ * shop sells one kind at a time, in any quantity the bits cover.
  */
 export function PotionsControl(props: { state: GameState; act: Act; api: Api }) {
   const { state, act, api } = props
   const [threshold, setThreshold] = useState(state.account.potionThreshold)
+  const [kind, setKind] = useState<PotionKind>('small')
+  const [quantity, setQuantity] = useState(1)
+  const [bought, setBought] = useState<{ text: string; key: number } | null>(null)
   const sliderId = useId()
   useEffect(() => setThreshold(state.account.potionThreshold), [state.account.potionThreshold])
   const save = () => {
     if (threshold !== state.account.potionThreshold) void act(() => api.setPotions({ threshold }))
   }
+  const name = texts.ui.potions.names[kind]
+  const total = POTIONS[kind].price * quantity
+  const setCount = (count: number) =>
+    setQuantity(Math.max(1, Math.min(MAX_BUY, Math.floor(count) || 1)))
+  const buy = async () => {
+    await act(() => api.buyPotions(kind, quantity))
+    setBought((current) => ({
+      text: fill(texts.ui.potions.bought, { count: formatNumber(quantity), potion: name }),
+      key: (current?.key ?? 0) + 1,
+    }))
+  }
   return (
     <section className="potions" aria-label={texts.ui.potions.title}>
-      <label className="potion-auto">
-        <input
-          type="checkbox"
-          checked={state.account.autoPotion}
-          onChange={(event) => act(() => api.setPotions({ auto: event.target.checked }))}
-        />
-        <span>{texts.ui.potions.auto}</span>
-      </label>
-      <label className="potion-threshold" htmlFor={sliderId}>
-        <ArtIcon name="potion" size={28} />
-        <span>{fill(texts.ui.potions.threshold, { value: threshold })}</span>
-      </label>
-      <input
-        id={sliderId}
-        type="range"
-        min={0}
-        max={100}
-        step={10}
-        value={threshold}
-        disabled={!state.account.autoPotion}
-        onChange={(event) => setThreshold(Number(event.target.value))}
-        onPointerUp={save}
-        onKeyUp={save}
-      />
-      <p className="muted small">{texts.ui.potions.order}</p>
-      <ul className="potion-kinds">
-        {POTION_KINDS.map((kind) => {
-          const { price } = POTIONS[kind]
-          const name = texts.ui.potions.names[kind]
-          return (
-            <li key={kind} className="potion-kind">
-              <span className="potion-kind-name">{name}</span>
-              <span className="muted small numeric">
-                {healText(kind)} ·{' '}
+      <div className="potion-auto-row">
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={state.account.autoPotion}
+            onChange={(event) => act(() => api.setPotions({ auto: event.target.checked }))}
+          />
+          <span>{texts.ui.potions.auto}</span>
+        </label>
+        <div className="potion-threshold" data-off={!state.account.autoPotion}>
+          <label htmlFor={sliderId} className="numeric">
+            {fill(texts.ui.potions.threshold, { value: threshold })}
+          </label>
+          <input
+            id={sliderId}
+            className="threshold-range"
+            style={{ '--value': `${threshold}%` } as CSSProperties}
+            type="range"
+            min={0}
+            max={100}
+            step={10}
+            value={threshold}
+            disabled={!state.account.autoPotion}
+            onChange={(event) => setThreshold(Number(event.target.value))}
+            onPointerUp={save}
+            onKeyUp={save}
+          />
+        </div>
+        <p className="muted small">{texts.ui.potions.order}</p>
+      </div>
+      <h3 className="subhead">{texts.ui.potions.shop}</h3>
+      <ul className="potion-shelf">
+        {POTION_KINDS.map((each) => (
+          <li key={each}>
+            <button
+              type="button"
+              className="potion-tile"
+              data-kind={each}
+              aria-pressed={each === kind}
+              onClick={() => setKind(each)}
+            >
+              <span className="potion-art">
+                <ArtIcon name={POTION_ICONS[each]} size={64} />
+                <span className="potion-stock numeric" aria-hidden="true">
+                  {formatNumber(state.inventory.potions[each])}
+                </span>
+              </span>
+              <span className="potion-name">{texts.ui.potions.names[each]}</span>
+              <span className="visually-hidden">
                 {fill(texts.ui.potions.stock, {
-                  count: formatNumber(state.inventory.potions[kind]),
-                })}{' '}
-                · {fill(texts.ui.potions.price, { price })}
+                  count: formatNumber(state.inventory.potions[each]),
+                })}
               </span>
-              <span className="potion-buy">
-                {[1, 10].map((quantity) => (
-                  <button
-                    key={quantity}
-                    className="button button-small"
-                    type="button"
-                    aria-label={fill(texts.ui.potions.buyKind, { count: quantity, potion: name })}
-                    disabled={state.account.bits < price * quantity}
-                    onClick={() => act(() => api.buyPotions(kind, quantity))}
-                  >
-                    +{quantity}
-                  </button>
-                ))}
+              <span className="potion-heal numeric">{healText(each)}</span>
+              <span className="potion-price numeric">
+                <ArtIcon name="bits" size={18} />
+                {formatNumber(POTIONS[each].price)}
               </span>
-            </li>
-          )
-        })}
+            </button>
+          </li>
+        ))}
       </ul>
+      <div className="potion-buy-bar">
+        <ArtIcon name={POTION_ICONS[kind]} size={40} />
+        <span className="potion-buy-name">{name}</span>
+        <span className="stepper">
+          <button
+            type="button"
+            className="button button-small"
+            aria-label={texts.ui.potions.less}
+            disabled={quantity <= 1}
+            onClick={() => setCount(quantity - 1)}
+          >
+            −
+          </button>
+          <input
+            type="number"
+            className="numeric"
+            aria-label={texts.ui.potions.quantity}
+            min={1}
+            max={MAX_BUY}
+            value={quantity}
+            onChange={(event) => setCount(Number(event.target.value))}
+          />
+          <button
+            type="button"
+            className="button button-small"
+            aria-label={texts.ui.potions.more}
+            onClick={() => setCount(quantity + 1)}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="button button-small"
+            aria-label={texts.ui.potions.moreTen}
+            onClick={() => setCount(quantity + 10)}
+          >
+            +10
+          </button>
+        </span>
+        <button
+          type="button"
+          className="button button-primary potion-buy-button"
+          aria-label={fill(texts.ui.potions.buyKind, { count: quantity, potion: name })}
+          disabled={state.account.bits < total}
+          onClick={buy}
+        >
+          {fill(texts.ui.potions.buy, { price: formatNumber(total) })}
+        </button>
+        {bought ? (
+          <p key={bought.key} className="potion-bought" role="status">
+            {bought.text}
+          </p>
+        ) : null}
+      </div>
     </section>
   )
 }

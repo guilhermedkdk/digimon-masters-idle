@@ -276,45 +276,78 @@
 
 .resource-bar {
   display: flex;
-  gap: 10px;
+  gap: 22px;
   margin-left: auto;
+  padding-left: 12px;
 }
 
+/* A capsule with its painted icon spilling out of the left edge. */
 .resource {
-  display: grid;
-  grid-template: "icon label" auto "icon value" auto / auto auto;
-  align-items: center;
-  column-gap: 8px;
-  padding: 4px 16px 4px 4px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 92px;
+  height: 46px;
+  padding: 0 18px 0 52px;
   border: 1px solid var(--rim);
   border-radius: 999px;
-  background: rgb(0 0 0 / 0.25);
+  background: rgb(0 0 0 / 0.28);
 }
 
 .resource .art-icon {
-  grid-area: icon;
-  width: 40px;
-  height: 40px;
+  position: absolute;
+  top: -6px;
+  left: -8px;
+  width: 56px;
+  height: 56px;
 }
 
 .resource-label {
-  grid-area: label;
-  align-self: end;
   color: var(--ink-dim);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  line-height: 1;
+  font-family: var(--head);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
   text-transform: uppercase;
 }
 
 .resource-value {
-  grid-area: value;
-  align-self: start;
   font-family: var(--head);
   font-size: 24px;
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1;
+}
+
+.resource-gain {
+  position: absolute;
+  top: -14px;
+  right: 8px;
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
+  pointer-events: none;
+  animation: gain-rise 1.8s var(--ease-out) forwards;
+}
+
+@keyframes gain-rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+
+  20%,
+  70% {
+    opacity: 1;
+    translate: 0 -4px;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 -12px;
+  }
 }
 
 .top-links {
@@ -357,47 +390,92 @@
 
 .tamer-panel {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 76px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  padding: 12px;
+  padding: 10px 12px;
 }
 
+/* The Tamer stands in a lit booth, the gold glow at its feet. */
 .tamer-face {
   display: grid;
   place-items: end center;
-  height: 88px;
+  height: 96px;
+  padding-bottom: 6px;
   overflow: hidden;
   border: 1px solid var(--rim);
-  border-radius: 10px;
-  background: linear-gradient(#2f4560, #1b2735);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 88%, rgb(242 194 48 / 0.28), transparent 62%),
+    linear-gradient(var(--raised), var(--raised-lo));
 }
 
 .tamer-info {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
 .tamer-nick {
   overflow: hidden;
   font-family: var(--head);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tamer-name {
-  color: var(--ink-dim);
-  font-size: 13px;
-  font-weight: 600;
+.account-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.tamer-info .bar {
+/* The account level: a gold hexagon, apart from the Tamer's own level below. */
+.level-gem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 32px;
+  background: linear-gradient(var(--gold-hi), var(--gold));
+  color: var(--ink-on-gold);
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 800;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.account-xp {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.account-xp-label {
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.account-xp .bar {
   height: 6px;
-  margin-top: 4px;
+}
+
+.tamer-name {
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tamer-passive {
+  color: var(--ink);
 }
 
 .game-menu {
@@ -457,85 +535,176 @@
   background: var(--gold);
 }
 
-.grade {
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: var(--gold);
-  color: var(--ink-on-gold);
+.grade-gem-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A grade as a hexagon in its grade's color. */
+.grade-gem {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 28px;
+  background: linear-gradient(color-mix(in srgb, var(--grade) 60%, white), var(--grade));
+  color: #fff;
   font-family: var(--head);
   font-size: 15px;
   font-weight: 800;
   line-height: 1;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+[data-grade="D"] {
+  --grade: var(--grade-d);
+}
+
+[data-grade="C"] {
+  --grade: var(--grade-c);
+}
+
+[data-grade="B"] {
+  --grade: var(--grade-b);
+}
+
+[data-grade="A"] {
+  --grade: var(--grade-a);
+}
+
+[data-grade="S"] {
+  --grade: var(--grade-s);
+}
+
+.grade-gem[data-grade="S"] {
+  color: var(--ink-on-gold);
+  text-shadow: none;
+}
+
+.grade-upgrade {
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .incubator-panel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 8px;
   min-height: 0;
+  background:
+    radial-gradient(ellipse at 50% 46%, rgb(64 214 224 / 0.16), transparent 60%), var(--well);
 }
 
 .incubator-panel .panel-title {
   margin: 0;
 }
 
+/* A glass dome over the egg, which rocks now and then as it grows. */
 .incubator-slot {
   position: relative;
   display: grid;
   place-items: center;
   min-height: 64px;
-  overflow: hidden;
-  border: 1px solid var(--rim);
-  border-radius: 14px;
-  background: radial-gradient(circle at 50% 60%, #34506e, #1d2a3a);
 }
 
-.incubator-slot .art-icon {
-  width: min(100px, 70%);
+.incubator-slot::before {
+  content: "";
+  position: absolute;
+  width: min(150px, 100%);
+  aspect-ratio: 1;
+  max-height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 35%,
+    rgb(140 240 245 / 0.22),
+    rgb(40 150 170 / 0.12) 55%,
+    transparent 70%
+  );
+  box-shadow: inset 0 0 0 2px rgb(150 235 240 / 0.18);
+}
+
+.incubator-egg {
+  position: relative;
+  display: grid;
+  animation: egg-wobble 2.6s ease-in-out infinite;
+  transform-origin: 50% 92%;
+}
+
+.incubator-egg .art-icon {
+  width: min(104px, 22dvh);
   height: auto;
-  max-height: 80%;
-  opacity: 0.85;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.35));
+}
+
+@keyframes egg-wobble {
+  0%,
+  68%,
+  100% {
+    rotate: 0deg;
+  }
+
+  74% {
+    rotate: -7deg;
+  }
+
+  82% {
+    rotate: 6deg;
+  }
+
+  90% {
+    rotate: -2deg;
+  }
 }
 
 .incubator-vacant {
-  border: 2px dashed var(--rim-strong);
-  background: rgb(255 255 255 / 0.03);
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
   cursor: pointer;
 }
 
-.incubator-vacant:hover {
+.incubator-vacant::before {
+  border: 2px dashed var(--rim-strong);
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: none;
+}
+
+.incubator-vacant:hover::before {
   border-color: var(--ink-dim);
 }
 
 .incubator-vacant .art-icon {
+  position: relative;
   filter: grayscale(1);
   opacity: 0.35;
 }
 
-.incubator-slot .grade {
+.incubator-slot .grade-gem-row {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 6%;
+  right: 14%;
 }
 
 .incubator-status {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .incubator-left {
-  color: var(--ink-dim);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .incubator-status .bar {
-  height: 6px;
-}
-
-.incubator-status .button-quiet {
-  justify-self: center;
+  height: 8px;
 }
 
 .incubator-empty {
@@ -962,60 +1131,259 @@
 
 .potions {
   display: grid;
-  gap: 8px;
-  max-width: 520px;
+  gap: 12px;
 }
 
-.potion-auto {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-
-.potion-kinds {
+.potion-auto-row {
   display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Name and buttons on the first line, heal, stock and price under the name. */
-.potion-kind {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  column-gap: 8px;
-  padding: 6px 10px;
+  gap: 8px 20px;
+  padding: 12px 14px;
   border: 1px solid var(--rim);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgb(255 255 255 / 0.04);
 }
 
-.potion-kind .muted {
-  grid-column: 1;
+.potion-auto-row > p {
+  grid-column: 1 / -1;
 }
 
-.potion-kind .potion-buy {
-  grid-column: 2;
-  grid-row: 1 / span 2;
+/* A checkbox drawn as an on/off switch; green, since gold is kept for actions. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch input[type="checkbox"] {
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  transition: background 160ms ease-out;
+}
+
+.switch input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink-dim);
+  transition: translate 160ms var(--ease-out);
+}
+
+.switch input[type="checkbox"]:checked {
+  border-color: var(--hp);
+  background: rgb(79 217 138 / 0.35);
+}
+
+.switch input[type="checkbox"]:checked::after {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+  translate: 18px 0;
 }
 
 .potion-threshold {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  gap: 6px;
   color: var(--ink-dim);
   font-size: 13px;
   font-weight: 600;
 }
 
-.potion-buy {
+.potion-threshold[data-off="true"] {
+  opacity: 0.5;
+}
+
+/* The threshold drawn as the HP bar it watches. */
+.threshold-range {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--hp) var(--value), rgb(255 255 255 / 0.1) var(--value));
+  appearance: none;
+  cursor: pointer;
+}
+
+.threshold-range::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--felt-deep);
+  border-radius: 50%;
+  background: var(--ink);
+  appearance: none;
+}
+
+.threshold-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--felt-deep);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.potion-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.potion-tile[data-kind="small"] {
+  --tier: #ff5f6d;
+}
+
+.potion-tile[data-kind="medium"] {
+  --tier: #4fd98a;
+}
+
+.potion-tile[data-kind="large"] {
+  --tier: #3d8bfd;
+}
+
+.potion-tile[data-kind="superior"] {
+  --tier: #9358ee;
+}
+
+.potion-tile[data-kind="ultimate"] {
+  --tier: #f2c230;
+}
+
+.potion-tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 8px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      circle at 50% 28%,
+      color-mix(in srgb, var(--tier) 32%, transparent),
+      transparent 62%
+    ),
+    rgb(255 255 255 / 0.04);
+  cursor: pointer;
+  transition:
+    translate 160ms var(--ease-out),
+    border-color 120ms ease-out;
+}
+
+.potion-tile:hover {
+  border-color: var(--rim-strong);
+  translate: 0 -2px;
+}
+
+.potion-tile[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.potion-art {
+  position: relative;
+}
+
+.potion-stock {
+  position: absolute;
+  right: -12px;
+  bottom: -2px;
+  min-width: 26px;
+  padding: 1px 6px;
+  border: 1px solid var(--rim-strong);
+  border-radius: 999px;
+  background: var(--felt-deep);
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.potion-name {
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.potion-heal {
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.potion-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 2px 10px 2px 4px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.3);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* One buy bar for the whole shelf, held at the bottom while the shelf scrolls. */
+.potion-buy-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border: 1px solid rgb(242 194 48 / 0.4);
+  border-radius: 14px;
+  background: var(--raised-lo);
+  box-shadow: 0 -8px 18px rgb(0 0 0 / 0.3);
+}
+
+.potion-buy-name {
+  flex: 1;
+  min-width: 10ch;
+  font-family: var(--head);
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepper input[type="number"] {
+  width: 7ch;
+  min-height: 32px;
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.potion-bought {
+  width: 100%;
+  color: var(--hp);
+  font-size: 13px;
+  font-weight: 600;
+  animation: screen-rise 240ms var(--ease-out);
 }
 
 /* Right: the chat, held for after the alpha. */
@@ -1149,8 +1517,7 @@
 .dna-conversion li,
 .egg-list li,
 .item-grid li,
-.tamer-list li,
-.map-list li {
+.tamer-list li {
   border: 1px solid var(--rim);
   border-radius: 12px;
   background: rgb(255 255 255 / 0.04);
@@ -1630,25 +1997,49 @@
 
 .dna-conversion {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: 8px;
 }
 
 .dna-conversion li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) minmax(120px, 180px) auto 76px auto;
+  grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
+  gap: 6px 12px;
+  padding: 10px 12px;
+}
+
+.dna-conversion li > .art-icon {
+  grid-row: 1 / span 2;
 }
 
 .dna-progress {
   display: grid;
-  gap: 4px;
-  font-size: 13px;
+  gap: 3px;
+}
+
+.dna-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dna-energy {
+  display: flex;
+  gap: 6px;
+}
+
+.energy-amount {
+  width: 7ch;
+  min-height: 32px;
+  padding: 4px 8px;
 }
 
 .dna-ready {
   border-color: rgb(242 194 48 / 0.6);
+  background: rgb(242 194 48 / 0.06);
 }
 
 .egg-list {
@@ -1658,7 +2049,7 @@
 
 .egg-list li {
   display: grid;
-  grid-template-columns: auto auto 1fr auto;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
@@ -1666,21 +2057,205 @@
 
 .egg-badge {
   display: inline-flex;
-  align-items: end;
+  align-items: center;
   gap: 8px;
+}
+
+.egg-tray-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.egg-tray-head .subhead {
+  margin: 0;
+}
+
+.energy-chip {
+  color: var(--ink);
 }
 
 .protect {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .eggs .stamp {
   justify-self: start;
   margin: 4px 0 12px 12px;
   font-size: 28px;
+}
+
+/* The tray of eggs on the left, the picked egg's card on the right. */
+.egg-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 14px;
+}
+
+.egg-tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.egg-tile {
+  position: relative;
+}
+
+.egg-pick {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 16px 6px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 40%, rgb(255 255 255 / 0.08), transparent 60%),
+    rgb(255 255 255 / 0.03);
+  cursor: pointer;
+  transition:
+    translate 160ms var(--ease-out),
+    border-color 120ms ease-out;
+}
+
+.egg-pick:hover {
+  border-color: var(--rim-strong);
+  translate: 0 -2px;
+}
+
+.egg-pick[aria-pressed="true"] {
+  border-color: var(--gold);
+  background:
+    radial-gradient(circle at 50% 40%, rgb(242 194 48 / 0.16), transparent 60%), var(--raised);
+}
+
+.egg-pick .grade-gem-row {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+
+.egg-favorite {
+  position: absolute;
+  top: 36px;
+  left: 11px;
+  color: var(--gold);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.egg-recycle {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.egg-pips {
+  display: flex;
+  gap: 2px;
+}
+
+.egg-pips > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.egg-pips > span[data-on="true"] {
+  background: var(--gold);
+}
+
+.egg-detail {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--rim);
+  border-radius: 16px;
+  background: linear-gradient(var(--raised), var(--raised-lo));
+}
+
+.egg-detail-head {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.egg-detail-art {
+  display: grid;
+  animation: egg-wobble 3.4s ease-in-out infinite;
+  transform-origin: 50% 92%;
+}
+
+.egg-detail-name {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.egg-detail-name h4 {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.egg-star[aria-pressed="true"] {
+  color: var(--gold);
+}
+
+.egg-detail .egg-pips > span {
+  flex: 1;
+  height: 8px;
+}
+
+/* Where the egg's hatch size can land, on the scale of every grade. */
+.size-ruler {
+  display: grid;
+  gap: 4px;
+}
+
+.size-ruler-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.size-ruler-band {
+  position: absolute;
+  inset: 0 calc((1 - var(--to)) * 100%) 0 calc(var(--from) * 100%);
+  border-radius: 5px;
+  background: var(--grade);
+}
+
+.size-ruler-scale {
+  display: flex;
+  justify-content: space-between;
+}
+
+.size-ruler-range {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.egg-detail .egg-actions {
+  display: grid;
+  gap: 8px;
 }
 
 .item-grid {
@@ -1721,43 +2296,285 @@
   border-color: var(--gold);
 }
 
-.map-list {
-  display: grid;
-  gap: 10px;
-}
-
-.map-list li {
-  display: grid;
-  gap: 8px;
-  padding: 12px 16px;
-}
-
-.map-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.map-head h3 {
-  font-size: 22px;
-  text-transform: uppercase;
-}
-
-.map-enemies {
-  display: flex;
-  align-items: end;
+.maps {
   gap: 12px;
 }
 
-.map-boss {
-  display: inline-flex;
+.map-hub {
+  display: flex;
   align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--rim);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.04);
+}
+
+.map-hub-text {
+  display: grid;
+  flex: 1;
+}
+
+.map-hub h3 {
+  font-size: 18px;
+  text-transform: uppercase;
+}
+
+.map-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Each map is a window onto its own ground, its enemies and its boss standing on it. */
+.map-card {
+  position: relative;
+  isolation: isolate;
+  min-height: 230px;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.3);
+  transition:
+    translate 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+
+.map-card:has(.map-hit:hover) {
+  box-shadow: 0 16px 28px rgb(0 0 0 / 0.45);
+  translate: 0 -4px;
+}
+
+.map-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--felt-hi) center / cover;
+}
+
+.map-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgb(10 16 24 / 0.72),
+    rgb(10 16 24 / 0.1) 34%,
+    transparent 55%,
+    rgb(10 16 24 / 0.55)
+  );
+}
+
+.map-head {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.map-head h3 {
+  font-size: 28px;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
+}
+
+.map-tags {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
-.map-locked {
-  opacity: 0.55;
+.map-tags .chip {
+  border-color: rgb(255 255 255 / 0.22);
+  background: rgb(10 16 24 / 0.55);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.map-enemies {
+  position: absolute;
+  bottom: 48px;
+  left: 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.map-standee {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.map-standee::before {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  width: 46px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.map-standee > :last-child {
+  position: relative;
+}
+
+.map-boss-stage {
+  position: absolute;
+  right: 14px;
+  bottom: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.map-boss-stage::before {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  width: 170px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    rgb(190 40 90 / 0.55),
+    rgb(120 30 140 / 0.25) 45%,
+    transparent 70%
+  );
+}
+
+.map-boss-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 2px 8px 2px 3px;
+  border: 1px solid rgb(255 120 150 / 0.45);
+  border-radius: 999px;
+  background: rgb(60 10 30 / 0.75);
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.map-boss-sprites {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+
+.map-boss-sprites > * + * {
+  margin-left: -14px;
+}
+
+.map-no-boss {
+  position: absolute;
+  right: 16px;
+  bottom: 56px;
+  max-width: 16ch;
+  color: #d6dce4;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.7);
+}
+
+.map-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  background: rgb(8 12 18 / 0.78);
+  color: #d6dce4;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.map-go,
+.map-missing {
+  margin-left: auto;
+}
+
+.map-go {
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+  opacity: 0.6;
+  transition:
+    opacity 200ms ease-out,
+    translate 200ms var(--ease-out);
+}
+
+.map-card:has(.map-hit:hover) .map-go,
+.map-card:has(.map-hit:focus-visible) .map-go {
+  opacity: 1;
+  translate: 3px 0;
+}
+
+.map-missing {
+  color: var(--ink-dim);
+}
+
+/* The whole card is the button; its content sits under it for the eye only. */
+.map-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.map-hit:focus-visible {
+  outline-offset: -3px;
+}
+
+.map-card[data-state="here"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2px var(--gold);
+  pointer-events: none;
+}
+
+.map-card[data-state="locked"] .map-ground {
+  filter: grayscale(1) brightness(0.5);
+}
+
+.map-card[data-state="locked"] :is(.map-enemies, .map-boss-sprites) {
+  filter: brightness(0);
+  opacity: 0.5;
+}
+
+.live-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--hp);
+  animation: live-pulse 1.6s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(79 217 138 / 0.7);
+  }
+
+  to {
+    box-shadow: 0 0 0 9px rgb(79 217 138 / 0);
+  }
 }
 
 .fusion {
@@ -1844,12 +2661,9 @@
   }
 
   .resource {
-    grid-template: "icon value" auto / auto auto;
+    min-width: 0;
+    height: 42px;
     padding-right: 14px;
-  }
-
-  .resource-value {
-    align-self: center;
   }
 }
 
@@ -1895,12 +2709,15 @@
   }
 
   .resource {
-    padding: 2px 12px 2px 2px;
+    height: 36px;
+    padding: 0 12px 0 38px;
   }
 
   .resource .art-icon {
-    width: 30px;
-    height: 30px;
+    top: -4px;
+    left: -6px;
+    width: 40px;
+    height: 40px;
   }
 
   .resource-value {
@@ -1950,11 +2767,32 @@
     border-radius: 10px;
   }
 
-  .incubator-slot .grade {
-    top: 2px;
-    right: 2px;
-    padding: 2px 4px;
-    font-size: 11px;
+  .incubator-slot::before {
+    display: none;
+  }
+
+  .incubator-egg .art-icon {
+    width: 40px;
+  }
+
+  .incubator-vacant .art-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .incubator-slot .grade-gem-row {
+    top: -4px;
+    right: -6px;
+    scale: 0.7;
+  }
+
+  .map-list,
+  .egg-room {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map-card {
+    min-height: 210px;
   }
 
   .incubator-status,
@@ -2130,32 +2968,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dna-conversion li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
-
-  .dna-conversion .team-name {
-    flex: 1;
-  }
-
-  .dna-progress {
-    width: 100%;
-  }
-
-  .dna-conversion .button {
-    flex: 1;
-  }
-
-  .egg-list li {
-    grid-template-columns: auto 1fr;
-  }
-
-  .egg-actions {
-    grid-column: 1 / -1;
-  }
-
   .log-entries li {
     grid-template-columns: 1fr;
     gap: 0;
@@ -2163,11 +2975,6 @@
 }
 
 /* Milestones, presets and the notices of the 0.45 rules. */
-
-.energy-amount {
-  min-height: 34px;
-  padding: 4px 8px;
-}
 
 .milestones {
   display: grid;
@@ -2247,10 +3054,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.tamer-account {
-  margin: 4px 0 0;
 }
 
 /* Admin panel: development-only shortcuts, plain rows of fields with their action at the end. */

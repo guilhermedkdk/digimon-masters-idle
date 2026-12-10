@@ -34,6 +34,12 @@
   --data: #0a6fd6;
   --virus: #9a14b2;
   --free: #627390;
+  /* Egg and Digimon grades, from the plainest to the rarest; S shares the gold of rewards. */
+  --grade-d: #7d8899;
+  --grade-c: #3fae5c;
+  --grade-b: #3d8bfd;
+  --grade-a: #9358ee;
+  --grade-s: #f2c230;
 
   --head: "Saira Condensed", "Saira", system-ui, sans-serif;
   --text: "Saira", system-ui, sans-serif;

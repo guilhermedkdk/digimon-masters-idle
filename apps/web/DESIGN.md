@@ -27,6 +27,11 @@ colors:
   xp: "#3d8bfd"
   energy: "#f2c230"
   danger: "#ff6b6b"
+  grade-d: "#7d8899"
+  grade-c: "#3fae5c"
+  grade-b: "#3d8bfd"
+  grade-a: "#9358ee"
+  grade-s: "#f2c230"
   vaccine: "#1a7f24"
   data: "#0a6fd6"
   virus: "#9a14b2"
@@ -233,6 +238,7 @@ Cores de estado, sempre num papel fixo.
 - **Azul Experiência** (`xp`): barra de XP do Tamer e dos Digimon.
 - **Energia** (`energy`): energia da equipe e barras de progresso (Data e incubação); mesmo valor do dourado.
 - **Perigo** (`danger`): texto e borda de erro.
+- **Grades** (`grade-d` cinza, `grade-c` verde, `grade-b` azul, `grade-a` roxo, `grade-s` dourado): a gema hexagonal da grade de ovo e a faixa de tamanho da régua. Só a grade S divide o dourado com as recompensas.
 
 ### Neutral
 - **Feltro** (`felt`), **Feltro Fundo** (`felt-deep`) e **Feltro Claro** (`felt-hi`): o chão. Degradê radial a partir de 45% × 40% (`felt-hi` ao centro, `felt` a 55%, `felt-deep` na borda) sob um grão de anéis brancos a 1,8%; fixo na rolagem. `felt-deep` também é o fundo da raiz e a base das sobreposições da batalha.
@@ -352,7 +358,22 @@ A assinatura do mundo. Três retângulos retos lado a lado, sem se sobrepor, cad
 Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`); o preenchimento cresce da esquerda em 240ms. O tom diz o que é: HP (`hp`, `hp-low` abaixo de 30%), XP (`xp`), energia e progresso (`energy`). No canvas, o HP flutua sobre cada Digimon em 56px com trilho `canvas-track`; no boss, as barras de energia das equipes são segmentadas, 7px de preenchimento para 1px de vão.
 
 ### Recursos e ganhos
-Recursos (Bits, Poções, Proteções) são pílulas pretas a 25% com aro `rim`: ícone pintado de 40px, rótulo de 11px e valor Numeric. O ganho da sessão fica à esquerda: ícone, total em `gold` Condensed 22px e subtítulo em Caption; quando há ganho não visto, o bloco inteiro acende com aro dourado a 45% e fundo dourado a 7%.
+Recursos (Bits, Poções, Proteções) são cápsulas pretas a 28% com aro `rim`, de 46px de altura, com o ícone pintado de 56px vazando pela borda esquerda, rótulo Condensed de 10px e valor Numeric de 24px. Cada aumento sobe por cima da cápsula como "+N" em `gold-hi` e some em 1,8s. O ganho da sessão fica à esquerda: ícone, total em `gold` Condensed 22px e subtítulo em Caption; quando há ganho não visto, o bloco inteiro acende com aro dourado a 45% e fundo dourado a 7%.
+
+### Placa do jogador
+O Tamer ativo fica de pé, animado, numa cabine de 76 × 96px com brilho dourado nos pés. Ao lado, o apelido, o nível da conta num hexágono dourado com a barra de XP da conta (rótulo "Conta · N%") e, embaixo, o Tamer com o nível dele e a passiva em `ink`. Nível da conta e nível do Tamer nunca dividem a mesma linha.
+
+### Incubadora
+Uma cúpula de vidro turquesa com o ovo pintado da linha, que balança de tempos em tempos (2,6s), a gema da grade no alto à direita, o nome e o tempo que falta em Condensed e a barra de progresso dourada. Vazia, a cúpula fica tracejada com um ovo cinza, e o clique abre os Ovos.
+
+### Cartões de mapa
+Cada mapa é um cartão com o próprio chão da batalha em `cover`, escurecido em cima e embaixo: nome Display de 28px, pílulas de nível e recompensa, os inimigos animados de pé sobre sombras e o chefe à direita sobre um brilho vinho-roxo com a pílula "Chefe". O cartão inteiro é o botão de viagem; o rodapé diz "Clique para levar a equipe" e "Ir para cá →" em `gold-hi`. Onde a equipe está ganha aro `gold` e ponto verde pulsando; bloqueado fica cinza, os Digimon viram silhuetas e o rodapé traz o cadeado e quantos níveis faltam. Dois por linha no PC, um no celular.
+
+### Ovos
+O DNA de cada linha é um frasco pintado com barra até 100 (azul, dourada quando dá um ovo). Os ovos são o ovo pintado da linha numa bandeja, com a gema da grade, dez marcas de aprimoramento e estrela de favorito; o escolhido ganha aro `gold` e abre ao lado um cartão com a régua de tamanho (a faixa da grade sobre a escala de todas as grades), o risco de quebra, "Aprimorar" e "Chocar", o único dourado do cartão.
+
+### Loja de poções
+A poção automática é um interruptor verde e o limite é desenhado como a barra de HP que ele vigia. As cinco poções ficam numa prateleira, cada uma com o brilho da sua cor, o estoque num selo, a cura e o preço em bits. Uma barra de compra presa ao pé da prateleira leva a poção escolhida, a quantidade (−, campo, +, +10) e o único botão dourado, "Comprar · total".
 
 ### Painel que sobe
 Fundo `screen`, aro branco a 18% sem borda inferior, cantos de 22px em cima, sombra para cima. Entra subindo 48px com fade em 240ms. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.
