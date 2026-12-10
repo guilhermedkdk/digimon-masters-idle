@@ -48,6 +48,10 @@ export const iconArt = {
   'potion-ultimate': 'pocao-ultimate',
   protection: 'protecao-ovo',
   lock: 'glifos/cadeado-fechado',
+  'medal-bronze': 'meta-marco-bronze',
+  'medal-silver': 'meta-marco-prata',
+  'medal-gold': 'meta-marco-ouro',
+  'medal-legend': 'meta-marco-lendario',
 } as const
 
 export type IconArt = keyof typeof iconArt

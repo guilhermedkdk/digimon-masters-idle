@@ -375,6 +375,12 @@ O DNA de cada linha é um frasco pintado com barra até 100 (azul, dourada quand
 ### Loja de poções
 A poção automática é um interruptor verde e o limite é desenhado como a barra de HP que ele vigia. As cinco poções ficam numa prateleira, cada uma com o brilho da sua cor, o estoque num selo, a cura e o preço em bits. Uma barra de compra presa ao pé da prateleira leva a poção escolhida, a quantidade (−, campo, +, +10) e o único botão dourado, "Comprar · total".
 
+### Trilha de marcos
+Cada marco é uma medalha pintada (bronze, prata, ouro e lendária, subindo pela trilha) sobre o nível e a recompensa. Resgatado tem aro verde e ✓; disponível tem aro e brilho `gold`, pulsa e leva o botão dourado "Resgatar" alinhado ao pé; bloqueado fica cinza. A trilha da conta é uma linha em que a barra azul de XP enche até o nível atual e rola na horizontal quando falta largura (mínimo de 64px por marco). A do Tamer é uma fileira de ladrilhos.
+
+### Tamers
+Os Tamers ficam em cabines iluminadas, quatro por linha, na ordem do mundo (a dupla de cada grupo lado a lado). O ativo tem aro `gold` e o selo "Ativo"; o escolhido anima. Ao lado, o cartão do escolhido: cabine maior, nome, nível com a barra de XP, a passiva numa pílula, o parceiro, os marcos do Tamer e, embaixo, a nota "Ativo" ou o botão dourado "Tornar … ativo". No celular o cartão desce para baixo das cabines, e tocar numa cabine rola até ele.
+
 ### Painel que sobe
 Fundo `screen`, aro branco a 18% sem borda inferior, cantos de 22px em cima, sombra para cima. Entra subindo 48px com fade em 240ms. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.
 

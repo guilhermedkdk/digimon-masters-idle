@@ -19,6 +19,7 @@ import type { Api } from '../api'
 import type { Session } from '../battle/scene'
 import {
   ArtIcon,
+  Bar,
   Confirm,
   formatLevels,
   formatNumber,
@@ -1294,9 +1295,30 @@ function rewardText(milestone: Milestone, partner: string | undefined): string {
     .join(' · ')
 }
 
-// A track of milestones, each claimed by hand once its level is reached (PROG5).
+// Bronze for the first stretch of a track, then silver, gold, and the legend medal for its last.
+function medalOf(index: number, count: number): IconArt {
+  if (index === count - 1) return 'medal-legend'
+  if (index < count * 0.3) return 'medal-bronze'
+  return index < count * 0.6 ? 'medal-silver' : 'medal-gold'
+}
+
+// How far along the line the level sits: each medal stands at the middle of its column.
+function trackFill(milestones: readonly Milestone[], level: number): number {
+  const count = milestones.length
+  const index = milestones.findLastIndex((milestone) => milestone.level <= level)
+  if (index < 0) return (level / (milestones[0]?.level ?? 1)) * (0.5 / count)
+  const from = milestones[index]?.level ?? 0
+  const to = milestones[index + 1]?.level
+  if (to === undefined) return 1
+  return (index + 0.5 + (level - from) / (to - from)) / count
+}
+
+// A track of milestones, each claimed by hand once its level is reached (PROG5). The account's
+// track runs as a line of medals; a Tamer's sits as a row of tiles on its card.
 function MilestoneTrack(props: {
   title: string
+  hint?: string
+  layout: 'line' | 'tiles'
   track: string
   level: number
   milestones: readonly Milestone[]
@@ -1305,45 +1327,80 @@ function MilestoneTrack(props: {
   act: Act
   api: Api
 }) {
-  const { title, track, level, milestones, claimed, partner, act, api } = props
+  const { title, layout, track, level, milestones, claimed, partner, act, api } = props
+  const style = {
+    '--count': milestones.length,
+    '--fill': trackFill(milestones, level),
+  } as CSSProperties
   return (
-    <section className="milestones" aria-label={title}>
-      <h4 className="subhead">{title}</h4>
-      <ol className="milestone-list">
-        {milestones.map((milestone) => {
-          const done = claimed.includes(milestone.level)
-          const open = !done && level >= milestone.level
-          return (
-            <li key={milestone.level} className={open ? 'milestone-open' : ''}>
-              <span className="numeric muted">
-                {fill(texts.ui.tamersScreen.at, { level: milestone.level })}
-              </span>
-              <span>{rewardText(milestone, partner)}</span>
-              {done ? (
-                <span className="chip">{texts.ui.tamersScreen.claimed}</span>
-              ) : (
-                <button
-                  className="button button-small button-primary"
-                  type="button"
-                  disabled={!open}
-                  onClick={() => act(() => api.claimMilestone(track, milestone.level))}
-                >
-                  {texts.ui.tamersScreen.claim}
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ol>
+    <section className={`milestones milestones-${layout}`} aria-label={title}>
+      <div className="milestones-head">
+        <h4 className="subhead">{title}</h4>
+        {props.hint ? <span className="muted small">{props.hint}</span> : null}
+      </div>
+      <div className="milestone-scroll">
+        <ol className="milestone-track" style={style}>
+          {milestones.map((milestone, index) => {
+            const done = claimed.includes(milestone.level)
+            const reached = level >= milestone.level
+            return (
+              <li key={milestone.level} data-state={done ? 'done' : reached ? 'open' : 'locked'}>
+                <span className="milestone-medal">
+                  <ArtIcon name={medalOf(index, milestones.length)} size={44} />
+                  {done ? (
+                    <span className="milestone-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  ) : null}
+                </span>
+                <span className="milestone-level numeric">
+                  {fill(texts.ui.tamersScreen.at, { level: milestone.level })}
+                </span>
+                <span className="milestone-reward">{rewardText(milestone, partner)}</span>
+                {done ? (
+                  <span className="visually-hidden">{texts.ui.tamersScreen.claimed}</span>
+                ) : reached ? (
+                  <button
+                    className="button button-small button-primary milestone-claim"
+                    type="button"
+                    onClick={() => act(() => api.claimMilestone(track, milestone.level))}
+                  >
+                    {texts.ui.tamersScreen.claim}
+                  </button>
+                ) : null}
+              </li>
+            )
+          })}
+        </ol>
+      </div>
     </section>
   )
 }
 
 function TamersScreen({ state, api, act }: ScreenProps) {
+  const [picked, setPicked] = useState(state.account.activeTamer)
+  const shown = state.tamers.find(({ id }) => id === picked) ?? state.tamers[0]
+  // The world's order keeps each starter group's pair side by side.
+  const order = Object.keys(world.tamers)
+  const roster = [...state.tamers].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  const cardId = useId()
+  const pick = (id: string) => {
+    setPicked(id)
+    // On a phone the card sits under the roster, out of sight of the booth just tapped.
+    if (!window.matchMedia?.('(max-width: 1080px)').matches) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() =>
+      document
+        .getElementById(cardId)
+        ?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }),
+    )
+  }
   return (
-    <div className="screen-body">
+    <div className="screen-body tamers">
       <MilestoneTrack
         title={`${texts.ui.tamersScreen.accountTrack} · ${fill(texts.ui.tamer.level, { level: formatNumber(state.account.level) })}`}
+        hint={texts.ui.tamersScreen.trackHint}
+        layout="line"
         track="account"
         level={state.account.level}
         milestones={world.tracks.account}
@@ -1351,57 +1408,123 @@ function TamersScreen({ state, api, act }: ScreenProps) {
         act={act}
         api={api}
       />
-      <p className="muted">{texts.ui.tamersScreen.hint}</p>
-      <ul className="tamer-list">
-        {state.tamers.map((tamer) => {
-          const passive = world.tamers[tamer.id]?.passive
-          const active = tamer.id === state.account.activeTamer
-          return (
-            <li key={tamer.id} className={active ? 'tamer-active' : ''}>
-              <TamerPortrait tamer={tamer.id} height={72} />
-              <div>
-                <p className="team-name">
-                  {texts.tamers[tamer.id]}{' '}
-                  <span className="numeric muted">
+      <div className="tamer-room">
+        <ul className="tamer-roster">
+          {roster.map((tamer) => {
+            const name = texts.tamers[tamer.id] ?? tamer.id
+            const active = tamer.id === state.account.activeTamer
+            return (
+              <li key={tamer.id}>
+                <button
+                  type="button"
+                  className="tamer-booth"
+                  data-active={active}
+                  aria-pressed={tamer.id === shown?.id}
+                  aria-label={fill(texts.ui.tamersScreen.pick, {
+                    tamer: name,
+                    level: formatNumber(tamer.level),
+                  })}
+                  onClick={() => pick(tamer.id)}
+                >
+                  {active ? (
+                    <span className="tamer-active-tag">{texts.ui.tamersScreen.active}</span>
+                  ) : null}
+                  <TamerPortrait tamer={tamer.id} height={92} animate={tamer.id === shown?.id} />
+                  <span className="tamer-booth-name">{name}</span>
+                  <span className="tamer-booth-level numeric">
                     {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
                   </span>
-                </p>
-                {passive ? (
-                  <p className="muted">
-                    {fill(texts.passives[passive.kind] ?? '', {
-                      bonus: Math.round(passive.bonus * 100),
-                    })}
-                  </p>
-                ) : null}
-                <MilestoneTrack
-                  title={fill(texts.ui.tamersScreen.tamerTrack, {
-                    tamer: texts.tamers[tamer.id] ?? '',
-                  })}
-                  track={tamer.id}
-                  level={tamer.level}
-                  milestones={world.tracks.tamer}
-                  claimed={state.milestones.tamers[tamer.id] ?? []}
-                  partner={world.tamers[tamer.id]?.partner}
-                  act={act}
-                  api={api}
-                />
-              </div>
-              {active ? (
-                <span className="chip chip-on">{texts.ui.tamersScreen.active}</span>
-              ) : (
-                <button
-                  className="button button-small"
-                  type="button"
-                  onClick={() => act(() => api.setTamer(tamer.id))}
-                >
-                  {texts.ui.tamersScreen.choose}
                 </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+              </li>
+            )
+          })}
+        </ul>
+        {shown ? (
+          <TamerCard
+            id={cardId}
+            tamer={shown}
+            active={shown.id === state.account.activeTamer}
+            claimed={state.milestones.tamers[shown.id] ?? []}
+            act={act}
+            api={api}
+          />
+        ) : null}
+      </div>
     </div>
+  )
+}
+
+// The picked Tamer: its passive, its partner, its own milestones and the switch to make it active.
+function TamerCard(props: {
+  id: string
+  tamer: GameState['tamers'][number]
+  active: boolean
+  claimed: readonly number[]
+  act: Act
+  api: Api
+}) {
+  const { id, tamer, active, act, api } = props
+  const name = texts.tamers[tamer.id] ?? tamer.id
+  const { passive, partner } = world.tamers[tamer.id] ?? {}
+  return (
+    <article id={id} className="tamer-card" aria-label={name}>
+      <div className="tamer-card-head">
+        <span className="tamer-card-booth">
+          <TamerPortrait tamer={tamer.id} height={120} animate />
+        </span>
+        <div className="tamer-card-info">
+          <h3>{name}</h3>
+          <span className="tamer-card-level">
+            <span className="numeric">
+              {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
+            </span>
+            <Bar
+              value={tamer.xp}
+              max={experienceToNext(tamer.level)}
+              tone="xp"
+              label={texts.ui.tamer.xp}
+            />
+          </span>
+          {passive ? (
+            <span className="tamer-card-passive">
+              {fill(texts.passives[passive.kind] ?? '', { bonus: Math.round(passive.bonus * 100) })}
+            </span>
+          ) : null}
+          {partner ? (
+            <span className="tamer-card-partner muted small">
+              {texts.ui.tamersScreen.partner}
+              <Portrait species={partner} height={36} />
+              <span className="tamer-card-partner-name">{texts.species[partner]}</span>
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <MilestoneTrack
+        title={fill(texts.ui.tamersScreen.tamerTrack, { tamer: name })}
+        layout="tiles"
+        track={tamer.id}
+        level={tamer.level}
+        milestones={world.tracks.tamer}
+        claimed={props.claimed}
+        partner={partner}
+        act={act}
+        api={api}
+      />
+      {active ? (
+        <p className="tamer-card-active">
+          <span className="tamer-card-active-label">{texts.ui.tamersScreen.active}</span>
+          {texts.ui.tamersScreen.activeNote}
+        </p>
+      ) : (
+        <button
+          className="button button-primary"
+          type="button"
+          onClick={() => act(() => api.setTamer(tamer.id))}
+        >
+          {fill(texts.ui.tamersScreen.choose, { tamer: name })}
+        </button>
+      )}
+    </article>
   )
 }
 
