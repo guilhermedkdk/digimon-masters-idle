@@ -42,10 +42,43 @@ export const iconArt = {
   bits: 'moeda-bits',
   data: 'nucleo-digital',
   potion: 'pocao-small',
+  'potion-medium': 'pocao-great',
+  'potion-large': 'pocao-ultra',
+  'potion-superior': 'pocao-hyper',
+  'potion-ultimate': 'pocao-ultimate',
   protection: 'protecao-ovo',
+  lock: 'glifos/cadeado-fechado',
 } as const
 
 export type IconArt = keyof typeof iconArt
+
+/**
+ * The painted egg and DNA vial of each line, as paths in assets/icones without the extension.
+ * `pnpm assets` writes them to apps/web/public/eggs/<line>.webp and /dna/<line>.webp. The family
+ * each line belongs to is provisional until the game design names one (docs/SPEC.md, Lacunas).
+ */
+export const lineArt: Readonly<Record<string, { egg: string; dna: string }>> = {
+  agumon: { egg: 'ovos/dragon', dna: 'data-dragon' },
+  veemon: { egg: 'ovos/dragon', dna: 'data-dragon' },
+  monodramon: { egg: 'ovos/dragon', dna: 'data-dragon' },
+  dracomon: { egg: 'ovos/dracomon-line', dna: 'data-dragon' },
+  guilmon: { egg: 'ovos/devil', dna: 'data-devil' },
+  impmon: { egg: 'ovos/devil', dna: 'data-devil' },
+  gabumon: { egg: 'ovos/beast', dna: 'data-beast' },
+  gabumonblack: { egg: 'ovos/beast', dna: 'data-beast' },
+  salamon: { egg: 'ovos/beast', dna: 'data-beast' },
+  gaomon: { egg: 'ovos/gaomon-line', dna: 'data-beast' },
+  terriermon: { egg: 'ovos/terriermon-line', dna: 'data-beast' },
+  patamon: { egg: 'ovos/bird', dna: 'data-bird' },
+  hawkmon: { egg: 'ovos/bird', dna: 'data-bird' },
+  wormmon: { egg: 'ovos/insectoid', dna: 'data-insectoid' },
+  tentomon: { egg: 'ovos/insectoid', dna: 'data-insectoid' },
+  palmon: { egg: 'ovos/plant', dna: 'data-plant' },
+  gomamon: { egg: 'ovos/aquatic', dna: 'data-aquatic' },
+  betamon: { egg: 'ovos/betamon-line', dna: 'data-aquatic' },
+  gotsumon: { egg: 'ovos/rock', dna: 'data-rock' },
+  goblimon: { egg: 'ovos/rock', dna: 'data-rock' },
+}
 
 /**
  * The painted frame of a Digimon's rectangle per affinity, from `assets/molduras/<art>.png`;

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
-import { type SpriteStrip, sprites, world } from '../src'
+import { lineArt, type SpriteStrip, sprites, world } from '../src'
 
 const PUBLIC = fileURLToPath(new URL('../../../apps/web/public', import.meta.url))
 const MB = 1024 * 1024
@@ -46,6 +46,15 @@ test('every map has its battle ground on disk', () => {
     const file = sprites.backgrounds[id]
     expect(file, id).toBeDefined()
     expect(existsSync(`${PUBLIC}${file}`), `${file}`).toBe(true)
+  }
+})
+
+test('every line has its egg and its DNA vial on disk', () => {
+  const lines = new Set(Object.values(world.species).map(({ line }) => line))
+  for (const line of lines) {
+    expect(lineArt[line], line).toBeDefined()
+    expect(existsSync(`${PUBLIC}/eggs/${line}.webp`), `egg ${line}`).toBe(true)
+    expect(existsSync(`${PUBLIC}/dna/${line}.webp`), `dna ${line}`).toBe(true)
   }
 })
 

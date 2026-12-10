@@ -2,6 +2,7 @@ export {
   cardFrameArt,
   type IconArt,
   iconArt,
+  lineArt,
   type MapArt,
   mapArt,
   speciesArt,
