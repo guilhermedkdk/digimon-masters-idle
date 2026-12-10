@@ -30,7 +30,6 @@ export function TamerPanel({ state, options }: { state: GameState; options: Plat
   if (!tamer) return null
   const { level, xp } = state.account
   const toNext = experienceToNext(level)
-  const passive = world.tamers[tamer.id]?.passive
   const ground = sprites.backgrounds[state.farm.map]
   return (
     <section className="panel tamer-panel" aria-label={state.account.nickname}>
@@ -49,19 +48,13 @@ export function TamerPanel({ state, options }: { state: GameState; options: Plat
               {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
             </span>
           </p>
-          {passive ? (
-            <p className="plate-passive">
-              {fill(texts.passives[passive.kind] ?? '', {
-                bonus: Math.round(passive.bonus * 100),
-              })}
-            </p>
-          ) : null}
         </div>
         <PlateOptions options={options} />
       </div>
       <div className="account-level">
-        <span className="level-gem numeric" aria-hidden="true">
-          {formatNumber(level)}
+        <span className="level-digivice" aria-hidden="true">
+          <ArtIcon name="digivice" size={60} />
+          <span className="level-digivice-screen numeric">{formatNumber(level)}</span>
         </span>
         <span className="account-xp">
           <span className="visually-hidden">
@@ -138,7 +131,7 @@ function PlateOptions({ options }: { options: PlateOption[] }) {
         aria-controls={menuId}
         onClick={() => setOpen(!open)}
       >
-        <Icon name="gear" size={18} />
+        <ArtIcon name="options" size={30} />
       </button>
       {open ? (
         <ul id={menuId} className="plate-options-menu">

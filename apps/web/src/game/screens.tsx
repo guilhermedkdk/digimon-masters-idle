@@ -21,6 +21,7 @@ import {
   ArtIcon,
   Bar,
   Confirm,
+  formatDuration,
   formatLevels,
   formatNumber,
   formatSize,
@@ -1034,7 +1035,7 @@ function CollectionScreen(props: ScreenProps) {
   )
 }
 
-function EggsScreen({ state, api, act, run }: ScreenProps) {
+function EggsScreen({ state, api, act, run, now }: ScreenProps) {
   const [protect, setProtect] = useState(false)
   // BAL4: an attempt that can break the egg unprotected waits for the player's word.
   const [asking, setAsking] = useState<{
@@ -1043,11 +1044,8 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
   } | null>(null)
   const [outcome, setOutcome] = useState<string | null>(null)
   const [picked, setPicked] = useState<string[]>([])
-  const [energyOf, setEnergyOf] = useState<Record<string, number>>({})
   const [selected, setSelected] = useState<string | null>(null)
-  const lines = Object.entries(state.dna)
   const energy = state.inventory.energy
-  const full = state.eggs.length >= EGG_LIMIT
   const pickedEggs = state.eggs.filter((egg) => picked.includes(egg.id) && !egg.favorite)
   const askedEgg = state.eggs.find((egg) => egg.id === asking?.egg)
   const shown = state.eggs.find((egg) => egg.id === selected) ?? state.eggs[0]
@@ -1059,201 +1057,137 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
   }
   return (
     <div className="screen-body eggs">
-      <section>
-        <h3 className="subhead">{texts.ui.eggs.dna}</h3>
-        <p className="muted small">{texts.ui.eggs.conversionHint}</p>
-        <ul className="dna-conversion">
-          {lines.map(([line, amount]) => {
-            const toEnergy = Math.min(amount, energyOf[line] ?? amount)
-            const ready = amount >= DNA_PER_EGG
-            return (
-              <li key={line} className={ready ? 'dna-ready' : ''}>
-                <LineArt kind="dna" line={line} size={44} />
-                <span className="dna-progress">
-                  <span className="team-name">{texts.species[line]}</span>
-                  <span className="bar">
-                    <span
-                      style={
-                        {
-                          '--ratio': Math.min(1, amount / DNA_PER_EGG),
-                          '--fill': ready ? 'var(--gold)' : 'var(--xp)',
-                        } as CSSProperties
-                      }
-                    />
-                  </span>
-                  <span className="numeric muted small">
-                    {formatNumber(amount)} / {formatNumber(DNA_PER_EGG)}
-                  </span>
-                </span>
-                <span className="dna-actions">
-                  {ready ? (
-                    <button
-                      className="button button-small button-primary"
-                      type="button"
-                      disabled={state.account.bits < BITS_PER_EGG || full}
-                      onClick={() => act(() => api.convertToEgg(line))}
-                    >
-                      <LineArt kind="eggs" line={line} size={22} />
-                      {texts.ui.eggs.buyEgg}
-                    </button>
-                  ) : (
-                    <span className="dna-missing muted small numeric">
-                      {fill(texts.ui.eggs.missing, { count: formatNumber(DNA_PER_EGG - amount) })}
-                    </span>
-                  )}
-                  <span className="dna-energy">
-                    <input
-                      className="energy-amount numeric"
-                      type="number"
-                      step={1}
-                      min={1}
-                      max={amount}
-                      value={toEnergy}
-                      aria-label={fill(texts.ui.eggs.energyAmount, {
-                        species: texts.species[line] ?? '',
-                      })}
-                      onChange={(event) =>
-                        setEnergyOf((current) => ({
-                          ...current,
-                          [line]: Math.floor(Number(event.target.value)),
-                        }))
-                      }
-                    />
-                    <button
-                      className="button button-small"
-                      type="button"
-                      disabled={toEnergy < 1}
-                      onClick={() => act(() => api.convertToEnergy(line, toEnergy))}
-                    >
-                      <ArtIcon name="data" size={20} />
-                      {texts.ui.eggs.toEnergy}
-                    </button>
-                  </span>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-      <section>
-        <div className="egg-tray-head">
-          <h3 className="subhead">
-            {texts.ui.eggs.list}{' '}
-            <span className="numeric muted">
-              {fill(texts.ui.eggs.capacity, { count: state.eggs.length, limit: EGG_LIMIT })}
-            </span>
-          </h3>
-          <span className="chip energy-chip numeric">
-            <ArtIcon name="data" size={22} />
-            {texts.ui.resources.energy}: {formatNumber(energy)}
-          </span>
-          {state.eggs.length > 0 ? (
-            <label className="protect">
-              <input
-                type="checkbox"
-                checked={protect}
-                onChange={(event) => setProtect(event.target.checked)}
-              />
-              <ArtIcon name="protection" size={24} />
-              {texts.ui.eggs.protect} ({formatNumber(state.inventory.protections)})
-            </label>
-          ) : null}
-          {pickedEggs.length ? (
-            <button
-              className="button button-small"
-              type="button"
-              onClick={async () => {
-                // Only eggs still in the list and not favorite: one may have left since it was ticked.
-                await act(() =>
-                  api.recycleEggs(pickedEggs.filter((egg) => !egg.favorite).map((egg) => egg.id)),
-                )
-                setPicked([])
-              }}
-            >
-              {fill(texts.ui.eggs.recycle, {
-                count: pickedEggs.length,
-                energy: formatNumber(recycleEnergy(pickedEggs)),
-              })}
-            </button>
-          ) : null}
-        </div>
-        {outcome ? <p className="stamp">{outcome}</p> : null}
-        {askedEgg && asking?.step === 'noProtection' ? (
-          <Confirm
-            title={texts.ui.eggs.noProtectionTitle}
-            confirm={texts.ui.eggs.noProtectionConfirm}
-            onCancel={() => setAsking(null)}
-            onConfirm={() => setAsking({ egg: askedEgg.id, step: 'unprotected' })}
-          >
-            <p>{texts.ui.eggs.noProtection}</p>
-          </Confirm>
-        ) : null}
-        {askedEgg && asking?.step === 'unprotected' ? (
-          <Confirm
-            title={texts.ui.eggs.unprotectedTitle}
-            confirm={texts.ui.eggs.unprotectedConfirm}
-            onCancel={() => setAsking(null)}
-            onConfirm={() => {
-              setAsking(null)
-              return attempt(askedEgg.id, false)
-            }}
-          >
-            <p>
-              {fill(texts.ui.eggs.unprotected, {
-                grade: askedEgg.grade,
-                species: texts.species[askedEgg.line] ?? askedEgg.line,
-                to: askedEgg.upgrade + 1,
-                energy: formatNumber(upgradeCost(askedEgg.upgrade)),
-                chance: formatNumber(breakChance(askedEgg.upgrade) * 100),
-              })}
-            </p>
-          </Confirm>
-        ) : null}
-        {shown ? (
-          <div className="egg-room">
-            <ul className="egg-tray">
-              {state.eggs.map((egg) => {
-                const name = texts.species[egg.line] ?? egg.line
-                return (
-                  <li key={egg.id} className="egg-tile" data-shown={egg.id === shown.id}>
-                    <button
-                      type="button"
-                      className="egg-pick"
-                      aria-pressed={egg.id === shown.id}
-                      aria-label={fill(texts.ui.eggs.pick, {
-                        grade: egg.grade,
-                        upgrade: egg.upgrade,
-                        species: name,
-                      })}
-                      onClick={() => setSelected(egg.id)}
-                    >
-                      <LineArt kind="eggs" line={egg.line} size={64} />
-                      <GradeGem grade={egg.grade} />
-                      <UpgradePips upgrade={egg.upgrade} />
-                      {egg.favorite ? (
-                        <span className="egg-favorite" aria-hidden="true">
-                          ★
-                        </span>
-                      ) : null}
-                    </button>
-                    <input
-                      className="egg-recycle"
-                      type="checkbox"
-                      checked={picked.includes(egg.id)}
-                      disabled={egg.favorite}
-                      aria-label={fill(texts.ui.eggs.select, { grade: egg.grade, species: name })}
-                      onChange={(event) =>
-                        setPicked((current) =>
-                          event.target.checked
-                            ? [...current, egg.id]
-                            : current.filter((id) => id !== egg.id),
-                        )
-                      }
-                    />
-                  </li>
-                )
-              })}
+      <section className="egg-block" aria-label={texts.ui.eggs.hatchery}>
+        <div className="egg-room">
+          <div className="egg-hatch">
+            <h3 className="egg-block-title">{texts.ui.eggs.hatchery}</h3>
+            <ul className="incubator-row">
+              <IncubatorCard incubator={state.incubator} now={now} number={1} />
             </ul>
+            <div className="egg-tray-head">
+              <h4 className="subhead">
+                {texts.ui.eggs.list}{' '}
+                <span className="numeric muted">
+                  {fill(texts.ui.eggs.capacity, { count: state.eggs.length, limit: EGG_LIMIT })}
+                </span>
+              </h4>
+              <span className="chip energy-chip numeric">
+                <ArtIcon name="data" size={22} />
+                {texts.ui.resources.energy}: {formatNumber(energy)}
+              </span>
+              {state.eggs.length > 0 ? (
+                <label className="protect">
+                  <input
+                    type="checkbox"
+                    checked={protect}
+                    onChange={(event) => setProtect(event.target.checked)}
+                  />
+                  <ArtIcon name="protection" size={24} />
+                  {texts.ui.eggs.protect} ({formatNumber(state.inventory.protections)})
+                </label>
+              ) : null}
+              {pickedEggs.length ? (
+                <button
+                  className="button button-small"
+                  type="button"
+                  onClick={async () => {
+                    // Only eggs still in the list and not favorite: one may have left since it was ticked.
+                    await act(() =>
+                      api.recycleEggs(
+                        pickedEggs.filter((egg) => !egg.favorite).map((egg) => egg.id),
+                      ),
+                    )
+                    setPicked([])
+                  }}
+                >
+                  {fill(texts.ui.eggs.recycle, {
+                    count: pickedEggs.length,
+                    energy: formatNumber(recycleEnergy(pickedEggs)),
+                  })}
+                </button>
+              ) : null}
+            </div>
+            {outcome ? <p className="stamp">{outcome}</p> : null}
+            {askedEgg && asking?.step === 'noProtection' ? (
+              <Confirm
+                title={texts.ui.eggs.noProtectionTitle}
+                confirm={texts.ui.eggs.noProtectionConfirm}
+                onCancel={() => setAsking(null)}
+                onConfirm={() => setAsking({ egg: askedEgg.id, step: 'unprotected' })}
+              >
+                <p>{texts.ui.eggs.noProtection}</p>
+              </Confirm>
+            ) : null}
+            {askedEgg && asking?.step === 'unprotected' ? (
+              <Confirm
+                title={texts.ui.eggs.unprotectedTitle}
+                confirm={texts.ui.eggs.unprotectedConfirm}
+                onCancel={() => setAsking(null)}
+                onConfirm={() => {
+                  setAsking(null)
+                  return attempt(askedEgg.id, false)
+                }}
+              >
+                <p>
+                  {fill(texts.ui.eggs.unprotected, {
+                    grade: askedEgg.grade,
+                    species: texts.species[askedEgg.line] ?? askedEgg.line,
+                    to: askedEgg.upgrade + 1,
+                    energy: formatNumber(upgradeCost(askedEgg.upgrade)),
+                    chance: formatNumber(breakChance(askedEgg.upgrade) * 100),
+                  })}
+                </p>
+              </Confirm>
+            ) : null}
+            {shown ? (
+              <ul className="egg-tray">
+                {state.eggs.map((egg) => {
+                  const name = texts.species[egg.line] ?? egg.line
+                  return (
+                    <li key={egg.id} className="egg-tile" data-shown={egg.id === shown.id}>
+                      <button
+                        type="button"
+                        className="egg-pick"
+                        aria-pressed={egg.id === shown.id}
+                        aria-label={fill(texts.ui.eggs.pick, {
+                          grade: egg.grade,
+                          upgrade: egg.upgrade,
+                          species: name,
+                        })}
+                        onClick={() => setSelected(egg.id)}
+                      >
+                        <LineArt kind="eggs" line={egg.line} size={64} />
+                        <GradeGem grade={egg.grade} />
+                        <UpgradePips upgrade={egg.upgrade} />
+                        {egg.favorite ? (
+                          <span className="egg-favorite" aria-hidden="true">
+                            ★
+                          </span>
+                        ) : null}
+                      </button>
+                      <input
+                        className="egg-recycle"
+                        type="checkbox"
+                        checked={picked.includes(egg.id)}
+                        disabled={egg.favorite}
+                        aria-label={fill(texts.ui.eggs.select, { grade: egg.grade, species: name })}
+                        onChange={(event) =>
+                          setPicked((current) =>
+                            event.target.checked
+                              ? [...current, egg.id]
+                              : current.filter((id) => id !== egg.id),
+                          )
+                        }
+                      />
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="muted">{texts.ui.eggs.none}</p>
+            )}
+          </div>
+          {shown ? (
             <EggDetail
               egg={shown}
               energy={energy}
@@ -1268,12 +1202,256 @@ function EggsScreen({ state, api, act, run }: ScreenProps) {
                 setAsking({ egg: shown.id, step: protect ? 'noProtection' : 'unprotected' })
               }}
             />
-          </div>
-        ) : (
-          <p className="muted">{texts.ui.eggs.none}</p>
-        )}
+          ) : null}
+        </div>
       </section>
+      <DnaLab state={state} api={api} act={act} />
     </div>
+  )
+}
+
+// One incubator: the egg wobbling inside with the time left, or the free slot.
+function IncubatorCard(props: { incubator: GameState['incubator']; now: number; number: number }) {
+  const { incubator, now } = props
+  return (
+    <li className="incubator-card" data-busy={incubator !== null}>
+      <span className="incubator-card-art">
+        {incubator ? (
+          <span className="incubator-card-egg">
+            <LineArt kind="eggs" line={incubator.line} size={56} />
+          </span>
+        ) : (
+          <ArtIcon name="incubator-free" size={60} />
+        )}
+      </span>
+      <span className="incubator-card-body">
+        <span className="incubator-card-title">
+          {fill(texts.ui.eggs.incubator, { number: props.number })}
+        </span>
+        {incubator ? (
+          <>
+            <span className="incubator-card-line">
+              {texts.species[incubator.line]}
+              <GradeGem grade={incubator.grade} upgrade={incubator.upgrade} />
+            </span>
+            <span className="numeric muted small">
+              {now >= incubator.readyAt
+                ? texts.ui.incubator.hatching
+                : fill(texts.ui.incubator.left, { time: formatDuration(incubator.readyAt - now) })}
+            </span>
+            <Bar
+              value={Math.min(now, incubator.readyAt) - incubator.startedAt}
+              max={incubator.readyAt - incubator.startedAt}
+              tone="progress"
+              label={texts.ui.incubator.title}
+            />
+          </>
+        ) : (
+          <span className="muted small">{texts.ui.eggs.incubatorFree}</span>
+        )}
+      </span>
+    </li>
+  )
+}
+
+type DnaSort = 'amount' | 'name'
+
+// The DNA of every line in compact tiles, sorted by amount or name; the picked line turns into an
+// egg or into energy in the panel beside it.
+function DnaLab({ state, api, act }: Pick<ScreenProps, 'state' | 'api' | 'act'>) {
+  const [sort, setSort] = useState<DnaSort>('amount')
+  const [picked, setPicked] = useState<string | null>(null)
+  const panelId = useId()
+  const nameOf = (line: string) => texts.species[line] ?? line
+  const lines = Object.entries(state.dna).sort(([a, x], [b, y]) =>
+    sort === 'amount'
+      ? y - x || nameOf(a).localeCompare(nameOf(b))
+      : nameOf(a).localeCompare(nameOf(b)),
+  )
+  const current = lines.find(([line]) => line === picked) ?? lines[0]
+  return (
+    <section className="egg-block dna-lab" aria-label={texts.ui.eggs.dna}>
+      <div className="dna-lab-head">
+        <h3 className="egg-block-title">
+          {texts.ui.eggs.dna}{' '}
+          <span className="numeric muted">
+            {fill(texts.ui.eggs.dnaCount, { count: formatNumber(lines.length) })}
+          </span>
+        </h3>
+        <fieldset className="filter-group dna-sort" aria-label={texts.ui.eggs.sort}>
+          {(['amount', 'name'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="filter-chip"
+              aria-pressed={sort === id}
+              onClick={() => setSort(id)}
+            >
+              {id === 'amount' ? texts.ui.eggs.sortAmount : texts.ui.eggs.sortName}
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      {current ? (
+        <div className="dna-room">
+          <ul className="dna-grid">
+            {lines.map(([line, amount]) => {
+              const eggs = Math.floor(amount / DNA_PER_EGG)
+              return (
+                <li key={line}>
+                  <button
+                    type="button"
+                    className="dna-tile"
+                    data-ready={eggs > 0}
+                    aria-pressed={line === current[0]}
+                    aria-label={fill(texts.ui.eggs.dnaPick, {
+                      species: nameOf(line),
+                      count: formatNumber(amount),
+                    })}
+                    onClick={() => {
+                      setPicked(line)
+                      revealOnPhone(panelId)
+                    }}
+                  >
+                    <LineArt kind="dna" line={line} size={36} />
+                    <span className="dna-tile-name">{nameOf(line)}</span>
+                    <span className="dna-tile-bar">
+                      <span
+                        className="dna-tile-fill"
+                        style={{ '--ratio': eggs > 0 ? 1 : amount / DNA_PER_EGG } as CSSProperties}
+                      />
+                    </span>
+                    <span className="dna-tile-count numeric">{formatNumber(amount)}</span>
+                    {eggs > 0 ? (
+                      <span className="dna-tile-eggs numeric" aria-hidden="true">
+                        <LineArt kind="eggs" line={line} size={18} />×{formatNumber(eggs)}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <DnaConvert
+            id={panelId}
+            line={current[0]}
+            amount={current[1]}
+            state={state}
+            api={api}
+            act={act}
+          />
+        </div>
+      ) : (
+        <p className="muted">{texts.ui.resources.noDna}</p>
+      )}
+    </section>
+  )
+}
+
+// What the picked DNA becomes: an egg of its line, or energy for any egg.
+function DnaConvert(props: {
+  id: string
+  line: string
+  amount: number
+  state: GameState
+  api: Api
+  act: Act
+}) {
+  const { line, amount, state, api, act } = props
+  const name = texts.species[line] ?? line
+  // Below an egg's worth, all of it is the natural pick; above, what is left after the eggs.
+  const spare = amount < DNA_PER_EGG ? amount : amount % DNA_PER_EGG || DNA_PER_EGG
+  const [chosen, setChosen] = useState<{ line: string; count: number } | null>(null)
+  const count = Math.min(amount, chosen?.line === line ? chosen.count : spare)
+  const choose = (value: number) =>
+    setChosen({ line, count: Math.max(0, Math.min(amount, Math.floor(value) || 0)) })
+  const full = state.eggs.length >= EGG_LIMIT
+  const blocked =
+    amount < DNA_PER_EGG
+      ? fill(texts.ui.eggs.missingDna, { count: formatNumber(DNA_PER_EGG - amount) })
+      : state.account.bits < BITS_PER_EGG
+        ? fill(texts.ui.eggs.missingBits, {
+            count: formatNumber(BITS_PER_EGG - state.account.bits),
+          })
+        : full
+          ? fill(texts.ui.eggs.trayFull, { limit: EGG_LIMIT })
+          : null
+  return (
+    <article id={props.id} className="dna-convert" aria-label={name}>
+      <header className="dna-convert-head">
+        <LineArt kind="dna" line={line} size={48} />
+        <span className="dna-convert-name">{name}</span>
+        <span className="dna-convert-count numeric">{formatNumber(amount)}</span>
+      </header>
+      <div className="dna-option">
+        <span className="dna-option-art">
+          <LineArt kind="eggs" line={line} size={52} />
+        </span>
+        <div className="dna-option-body">
+          <h4>{fill(texts.ui.eggs.eggOf, { species: name })}</h4>
+          <p className="dna-cost numeric">
+            <span className="dna-cost-part">
+              <LineArt kind="dna" line={line} size={20} />
+              {fill(texts.ui.eggs.costDna, { count: formatNumber(DNA_PER_EGG) })}
+            </span>
+            <span className="dna-cost-plus" aria-hidden="true">
+              +
+            </span>
+            <span className="dna-cost-part">
+              <ArtIcon name="bits" size={20} />
+              {fill(texts.ui.eggs.costBits, { count: formatNumber(BITS_PER_EGG) })}
+            </span>
+          </p>
+          <p className={blocked ? 'dna-blocked' : 'muted'}>{blocked ?? texts.ui.eggs.eggNote}</p>
+        </div>
+        <button
+          className="button button-primary dna-option-go"
+          type="button"
+          disabled={blocked !== null}
+          onClick={() => act(() => api.convertToEgg(line))}
+        >
+          {texts.ui.eggs.buyEgg}
+        </button>
+      </div>
+      <div className="dna-option">
+        <span className="dna-option-art">
+          <ArtIcon name="data" size={48} />
+        </span>
+        <div className="dna-option-body">
+          <h4>{texts.ui.eggs.energyTitle}</h4>
+          <p className="muted">{texts.ui.eggs.energyNote}</p>
+          <div className="dna-energy-pick">
+            <input
+              type="range"
+              min={0}
+              max={amount}
+              value={count}
+              aria-hidden="true"
+              tabIndex={-1}
+              onChange={(event) => choose(Number(event.target.value))}
+            />
+            <input
+              className="energy-amount numeric"
+              type="number"
+              step={1}
+              min={0}
+              max={amount}
+              value={count}
+              aria-label={fill(texts.ui.eggs.energyAmount, { species: name })}
+              onChange={(event) => choose(Number(event.target.value))}
+            />
+          </div>
+        </div>
+        <button
+          className="button dna-option-go"
+          type="button"
+          disabled={count < 1}
+          onClick={() => act(() => api.convertToEnergy(line, count))}
+        >
+          {fill(texts.ui.eggs.toEnergy, { count: formatNumber(count) })}
+        </button>
+      </div>
+    </article>
   )
 }
 

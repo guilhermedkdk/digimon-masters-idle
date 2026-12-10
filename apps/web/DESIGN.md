@@ -348,7 +348,7 @@ Peças elevadas e macias, em caixa alta condensada.
 
 ### Navigation
 - **Menu:** botões elevados em degradê de 160° com ícone pintado (40 a 56px) sobre o rótulo de 16px; hover ergue 2px e acende o aro; o aberto afunda (`raised-hi` com sombra interna). Um ponto `gold` de 12px no canto marca novidade.
-- **Opções:** uma engrenagem de linha de 32px no canto da placa abre um menu suspenso (fundo `raised`, aro `rim-strong`, sombra) com Admin (só em desenvolvimento), Créditos e Sair, em Label de 14px; fecha ao escolher, ao clicar fora ou com Esc.
+- **Opções:** a engrenagem pintada (30px, com sombra; cresce no hover e gira 60° aberta) no canto da placa abre um menu suspenso (fundo `raised`, aro `rim-strong`, sombra) com Admin (só em desenvolvimento), Créditos e Sair, em Label de 14px; fecha ao escolher, ao clicar fora ou com Esc.
 - **Abas da equipe:** nome e retrato, cantos só em cima; a selecionada ganha branco a 6%, texto `ink` e sublinhado `gold` de 3px.
 - **Celular:** o menu vira a fileira de seis botões de 58px no rodapé, rótulos de 11px, ícones de 32px, sem sombra.
 
@@ -362,7 +362,7 @@ Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`)
 Os bits são o único contador à vista: uma linha da placa do jogador, com a moeda pintada de 30px e o valor Numeric de 20px; cada aumento sobe como "+N" em `gold-hi` e some em 1,8s. Poções e proteções ficam só na Mochila (Itens). O ganho da sessão é uma pílula no cabeçalho do campo, ao lado de "Farmando": fundo escuro a 60%, ícone de 26px, total em `gold` Condensed 17px e o subtítulo na mesma linha; com ganho não visto, o aro fica dourado. Clicar abre o registro do farm.
 
 ### Placa do jogador
-O Tamer ativo fica de pé, animado, numa janela de 64 × 84px com o chão do mapa que a equipe farma por trás, escurecido embaixo; sem brilho. Ao lado, o apelido (Condensed 20px), o Tamer e o nível dele em Label e a passiva numa pílula contornada. Embaixo, a linha da conta: o nível num hexágono dourado e a barra de XP (rótulo "Conta · N%"). Fecha com os bits num encaixe rebaixado (preto a 28%): moeda, valor e o rótulo "Bits" à direita. A engrenagem das opções fica no canto de cima.
+O Tamer ativo fica de pé, animado, numa janela de 64 × 84px com o chão do mapa que a equipe farma por trás, escurecido embaixo; sem brilho. Ao lado, o apelido (Condensed 20px) e o Tamer com o nível dele em Label; a passiva não se repete aqui, mora na tela de Tamers. Embaixo, a linha da conta: o nível na tela verde de um Digivice pintado (60px, número escuro de LCD) e a barra de XP (rótulo "Conta · N%"). Fecha com os bits num encaixe rebaixado (preto a 28%): moeda, valor e o rótulo "Bits" à direita. A engrenagem das opções fica no canto de cima.
 
 ### Incubadora
 Uma cúpula de vidro turquesa com o ovo pintado da linha, que balança de tempos em tempos (2,6s), a gema da grade no alto à direita, o nome e o tempo que falta em Condensed e a barra de progresso dourada. Vazia, a cúpula fica tracejada com um ovo cinza, e o clique abre os Ovos.
@@ -371,7 +371,11 @@ Uma cúpula de vidro turquesa com o ovo pintado da linha, que balança de tempos
 Cada mapa é um cartão com o próprio chão da batalha em `cover`, escurecido em cima e embaixo: nome Display de 28px, pílulas de nível e recompensa, os inimigos animados de pé sobre sombras e o chefe à direita sobre um brilho vinho-roxo com a pílula "Chefe". O cartão inteiro é o botão de viagem; o rodapé diz "Clique para levar a equipe" e "Ir para cá →" em `gold-hi`. Onde a equipe está ganha aro `gold` e ponto verde pulsando; bloqueado fica cinza, os Digimon viram silhuetas e o rodapé traz o cadeado e quantos níveis faltam. Dois por linha no PC, um no celular.
 
 ### Ovos
-O DNA de cada linha é um frasco pintado com barra até 100 (azul, dourada quando dá um ovo). Os ovos são o ovo pintado da linha numa bandeja, com a gema da grade, dez marcas de aprimoramento e estrela de favorito; o escolhido ganha aro `gold` e abre ao lado um cartão com a régua de tamanho (a faixa da grade sobre a escala de todas as grades), o risco de quebra, "Aprimorar" e "Chocar", o único dourado do cartão.
+Duas metades em blocos rebaixados (`well`, aro, 14px de raio), cada uma com título Condensed de 22px.
+
+**Ovos e incubadoras** (em cima): à esquerda, a fileira de incubadoras, que cresce de lado quando houver mais (cartão de 340px com faixa `xp` no topo; livre, aro tracejado com a incubadora de "+" pintada), a linha "Seus ovos" com energia, proteção e reciclar, e a bandeja; à direita, o cartão do ovo escolhido com a régua de tamanho (a faixa da grade sobre a escala de todas as grades), o risco de quebra, "Aprimorar" e "Chocar", o único dourado do cartão. Na bandeja cada ovo é o ovo pintado da linha, com a gema da grade, dez marcas de aprimoramento e estrela de favorito; o escolhido ganha aro `gold`.
+
+**DNA** (embaixo): título com a contagem de linhas e "Quantidade | Nome" para ordenar (quantidade por padrão). Cada linha é uma ficha compacta de 150px: frasco, nome inteiro em cima, barra até 100 e a contagem em Condensed ao lado (azul; dourada quando dá um ovo, com o selo `gold` "×N" ovos no canto). A ficha escolhida abre ao lado (no celular, embaixo, rolando até ele) o painel de conversão, fixo na rolagem: o frasco, o nome e a contagem grande, e duas opções empilhadas, cada uma com arte, título e texto de 14px. "Ovo de X" mostra o custo com ícones (100 DNA + 1.000 bits) e o botão dourado "Fazer ovo"; se não dá, diz o que falta em `gold-hi` ("Faltam 85 DNA para o próximo ovo."). "Virar energia" tem um controle deslizante e o número, e o botão comum diz a conta ("Virar 21 em energia").
 
 ### Loja de poções
 A poção automática é um interruptor verde e o limite é desenhado como a barra de HP que ele vigia. As cinco poções ficam numa prateleira, cada uma com a faixa da sua cor no topo, o estoque num selo, a cura e o preço em bits. Uma barra de compra presa ao pé da prateleira leva a poção escolhida, a quantidade (−, campo, +, +10) e o único botão dourado, "Comprar · total".
