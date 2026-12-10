@@ -1,8 +1,8 @@
-import { fill, texts, world } from '@dmi/content'
+import { fill, sprites, texts, world } from '@dmi/content'
 import type { GameState } from '@dmi/protocol'
 import { type FormEvent, useId, useState } from 'react'
 import { type Api, ApiError } from './api'
-import { Icon, Panel, Portrait, TamerPortrait } from './ui'
+import { Icon, Portrait, TamerPortrait } from './ui'
 
 function errorText(error: unknown): string {
   const code = error instanceof ApiError ? error.code : 'unknown'
@@ -94,44 +94,100 @@ export function CreateAccount({
     }
   }
 
+  const first = world.maps[0]
+  const background = first ? sprites.backgrounds[first.id] : undefined
+  const [left, right] = group?.digimon ?? []
   return (
-    <main className="entry">
+    <main className="entry create-entry">
       <form className="create" onSubmit={submit}>
-        <img className="create-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
-        <Panel title={texts.ui.createAccount.group}>
-          <fieldset className="create-groups">
-            <legend className="visually-hidden">{texts.ui.createAccount.group}</legend>
-            {world.starterGroups.map((each) => (
-              <label key={each.id} className="create-group">
-                <input
-                  className="visually-hidden"
-                  type="radio"
-                  name="starter-group"
-                  value={each.id}
-                  checked={each.id === groupId}
-                  onChange={() => chooseGroup(each.id)}
-                />
-                <span className="create-group-art">
-                  {each.digimon.map((species) => (
-                    <Portrait key={species} species={species} height={64} />
-                  ))}
-                </span>
+        <header className="create-head">
+          <img className="create-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
+          <div>
+            <h1>{texts.ui.createAccount.title}</h1>
+            <p className="muted">{texts.ui.createAccount.intro}</p>
+          </div>
+        </header>
+        <fieldset className="create-groups">
+          <legend className="create-label">
+            <span aria-hidden="true">1 · </span>
+            {texts.ui.createAccount.group}
+          </legend>
+          {world.starterGroups.map((each) => (
+            <label key={each.id} className="create-group" data-group={each.id}>
+              <input
+                className="visually-hidden"
+                type="radio"
+                name="starter-group"
+                value={each.id}
+                checked={each.id === groupId}
+                onChange={() => chooseGroup(each.id)}
+              />
+              <span className="create-group-art">
+                {each.digimon.map((species) => (
+                  <Portrait key={species} species={species} height={56} />
+                ))}
+              </span>
+              <span className="create-group-text">
                 <span className="create-group-name">{texts.starterGroups[each.id]}</span>
-                <span className="muted">
+                <span className="muted small">
                   {each.digimon.map((species) => texts.species[species]).join(' + ')}
                 </span>
                 {each.level > 1 ? (
-                  <span className="chip">
+                  <span className="muted small numeric">
                     {fill(texts.ui.createAccount.startsAt, { level: each.level })}
                   </span>
                 ) : null}
-              </label>
-            ))}
-          </fieldset>
-        </Panel>
-        <Panel title={texts.ui.createAccount.tamer}>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <section className="create-stage" aria-label={texts.ui.createAccount.stage}>
+          <span
+            className="create-stage-ground"
+            style={background ? { backgroundImage: `url("${background}")` } : undefined}
+          />
+          <div className="create-stage-head">
+            <h2>{group ? texts.starterGroups[group.id] : null}</h2>
+            {first ? (
+              <span className="muted">
+                {fill(texts.ui.createAccount.firstMap, { map: texts.maps[first.id] ?? first.id })}
+              </span>
+            ) : null}
+          </div>
+          <div className="create-stage-cast">
+            {left ? <Portrait species={left} height={120} animate /> : null}
+            {tamer ? <TamerPortrait tamer={tamer} height={132} animate /> : null}
+            {right ? <Portrait species={right} height={120} animate /> : null}
+          </div>
+          <div className="create-stage-names">
+            {[left, right].map((species, index) =>
+              species ? (
+                <span
+                  key={species}
+                  className="create-stage-name"
+                  data-affinity={world.species[species]?.affinity ?? 'free'}
+                  style={{ order: index * 2 }}
+                >
+                  {texts.species[species]}
+                  <span className="affinity-pill">
+                    {texts.ui.collection.affinity[world.species[species]?.affinity ?? 'free']}
+                  </span>
+                </span>
+              ) : null,
+            )}
+            {tamer ? (
+              <span className="create-stage-tamer" style={{ order: 1 }}>
+                {texts.tamers[tamer]}
+              </span>
+            ) : null}
+          </div>
+        </section>
+        <div className="create-side">
           <fieldset className="create-tamers">
-            <legend className="visually-hidden">{texts.ui.createAccount.tamer}</legend>
+            <legend className="create-label">
+              <span aria-hidden="true">2 · </span>
+              {texts.ui.createAccount.tamer}
+            </legend>
             {group?.tamers.map((id) => {
               const passive = world.tamers[id]?.passive
               return (
@@ -144,10 +200,10 @@ export function CreateAccount({
                     checked={id === tamer}
                     onChange={() => setTamer(id)}
                   />
-                  <TamerPortrait tamer={id} height={88} />
+                  <TamerPortrait tamer={id} height={96} animate={id === tamer} />
                   <span className="create-group-name">{texts.tamers[id]}</span>
                   {passive ? (
-                    <span className="muted">
+                    <span className="create-tamer-passive">
                       {fill(texts.passives[passive.kind] ?? '', {
                         bonus: Math.round(passive.bonus * 100),
                       })}
@@ -157,27 +213,30 @@ export function CreateAccount({
               )
             })}
           </fieldset>
-        </Panel>
-        <Panel title={texts.ui.createAccount.nickname}>
+          <p className="muted small">{texts.ui.createAccount.alphaTamers}</p>
           <label className="create-nickname">
-            <span className="visually-hidden">{texts.ui.createAccount.nickname}</span>
+            <span className="create-label">
+              <span aria-hidden="true">3 · </span>
+              {texts.ui.createAccount.nickname}
+            </span>
             <input
               value={nickname}
               onChange={(event) => setNickname(event.target.value)}
               pattern="[A-Za-z0-9_]{3,16}"
+              maxLength={16}
               required
               autoComplete="nickname"
               aria-describedby={hintId}
             />
           </label>
-          <p className="muted" id={hintId}>
+          <p className="muted small" id={hintId}>
             {texts.ui.createAccount.nicknameHint}
           </p>
           {error ? <p className="error">{error}</p> : null}
           <button className="button button-primary create-start" type="submit" disabled={busy}>
             {texts.ui.createAccount.start}
           </button>
-        </Panel>
+        </div>
       </form>
     </main>
   )

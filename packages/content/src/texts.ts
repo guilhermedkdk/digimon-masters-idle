@@ -162,6 +162,11 @@ const ui = {
   },
   createAccount: {
     title: 'Seu começo',
+    intro: 'Escolha a dupla que começa com você, o Tamer que a acompanha e o seu apelido.',
+    stage: 'Sua dupla',
+    firstMap: 'Primeiro mapa: {map}',
+    alphaTamers:
+      'No alfa, os oito Tamers ficam abertos na tela de Tamers; o escolhido aqui começa ativo.',
     group: 'Grupo inicial',
     tamer: 'Tamer',
     nickname: 'Apelido',

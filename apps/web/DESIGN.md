@@ -384,6 +384,9 @@ Os Tamers ficam em cabines iluminadas, quatro por linha, na ordem do mundo (a du
 ### Coleção
 Abre na grade, não na ficha. No topo, os filtros em pílulas: estágio (um por vez, dourado quando escolhido) e afinidade (vários, com o ponto da cor e o aro da cor quando ligados), e a contagem à direita. Os ladrilhos ficam do mais alto nível para o mais baixo, cada um aceso pela cor da afinidade por trás do retrato, com o nível num selo da cor, a gema da grade, o nome, "● Na equipe" em `gold` e a ★ do favorito. O escolhido ganha aro `gold` e anima. Ao lado, a prévia: a carta da mão, as pílulas de afinidade e estágio, grade e tamanho, cada evolução com os requisitos em pílulas ✓/✕, o favorito e o único botão dourado, "Abrir a ficha". A ficha inteira abre no lugar da grade, com "← Voltar à coleção" no topo. No celular a prévia desce para baixo da grade e tocar num ladrilho rola até ela.
 
+### Criação de conta
+Uma tela só, em três colunas sob o logo e "Seu começo". À esquerda, os quatro grupos iniciais como cabines com a dupla, o nome e o nível de início, cada uma com um brilho próprio no canto. No meio, a cena: o primeiro mapa de fundo, o nome do grupo, a dupla e o Tamer escolhido animados sobre um halo `gold`, e embaixo os nomes com a pílula da afinidade e o Tamer no centro. À direita, as cabines dos dois Tamers do grupo com a passiva, a nota de que no alfa os oito ficam abertos, o apelido e o único botão dourado, "Começar". Os passos são numerados nos rótulos (1 · Grupo inicial, 2 · Tamer, 3 · Apelido). No celular tudo empilha: grupos em duas colunas, a cena, o Tamer e o apelido.
+
 ### Painel que sobe
 Fundo `screen`, aro branco a 18% sem borda inferior, cantos de 22px em cima, sombra para cima. Entra subindo 48px com fade em 240ms. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.
 
