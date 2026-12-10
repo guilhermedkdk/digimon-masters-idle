@@ -1,5 +1,24 @@
 # Decisões e aprendizados
 
+### 2026-12-10 — Autenticação pronta para hospedar
+
+**Regra:** o banco guarda só o SHA-256 dos tokens de sessão e de cadastro (`digest`); a migration 0020
+fez o hash dos existentes no próprio SQL, sem deslogar ninguém. A sessão vence pelo banco (30 dias sem
+requisição, renovada no máximo uma vez por dia) e o cookie dura 400 dias, o teto dos navegadores,
+porque `requireAccount` não tem a `reply` para renovar o cookie.
+**Regra:** toda mudança (método fora de GET/HEAD/OPTIONS) com `Origin` de outro host recebe 403
+`cross-origin`; pedido sem `Origin` passa. O cookie Lax já barra o resto do CSRF.
+**Armadilha:** a forma curta do proxy do Vite (`'/api': 'http://...'`) liga `changeOrigin` e troca o
+`Host`, e a checagem de `Origin` recusa tudo no `pnpm dev`. O proxy usa `changeOrigin: false`, como o
+nginx, que repassa o `Host`.
+**Armadilha:** a CSP do nginx proíbe eval, e o Pixi 8 gera funções com `new Function`. O
+`import 'pixi.js/unsafe-eval'` troca isso por funções estáticas (o nome engana: ele _dispensa_ o eval).
+No nginx, um `add_header` dentro de um `location` anula os do `server`, por isso os cabeçalhos moram
+em `security-headers.conf`, incluído em cada `location`.
+**Armadilha:** o login de desenvolvimento entra na conta de qualquer nome digitado; nunca vai para a
+internet. O convidado hospedado é outra porta (`GUEST_LOGIN`): id aleatório, sem volta por nome.
+**Onde:** `apps/server/src/auth/`, `apps/web/security-headers.conf`, `apps/web/vite.config.ts`.
+
 ### 2026-12-10 — A janela flutuante fecha no pointerdown, menos no menu
 
 **Armadilha:** a janela fecha com um `pointerdown` fora dela, que chega antes do `click`. Se o menu
