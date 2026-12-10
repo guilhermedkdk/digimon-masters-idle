@@ -275,6 +275,31 @@ test('editing the team sets the skill order apart from the field order', async (
   expect(setTeam).toHaveBeenCalledWith(['d1', 'd2'], ['d2', 'd1'])
 })
 
+// The collection opens on the grid; the full sheet is one click away.
+async function openSheet() {
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.collection.open }))
+}
+
+test('the collection filters its grid by stage and affinity', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  const tiles = () =>
+    within(document.querySelector('.collection-grid') as HTMLElement)
+      .queryAllByRole('button')
+      .map((tile) => tile.textContent)
+
+  expect(tiles().some((text) => text?.includes('Agumon'))).toBe(true)
+  const affinity = screen.getByRole('group', { name: texts.ui.sheet.affinity })
+  fireEvent.click(within(affinity).getByRole('button', { name: texts.ui.collection.affinity.data }))
+  expect(tiles().some((text) => text?.includes('Agumon'))).toBe(false)
+  expect(tiles().some((text) => text?.includes('Gabumon'))).toBe(true)
+
+  const stage = screen.getByRole('group', { name: texts.ui.sheet.stage })
+  fireEvent.click(within(stage).getByRole('button', { name: texts.ui.collection.stage.champion }))
+  expect(screen.getByText(texts.ui.collection.none)).toBeDefined()
+})
+
 test('evolving asks for the level and every chip the evolution costs', async () => {
   const withChips = (count: number) => {
     const state = sampleState()
@@ -286,7 +311,7 @@ test('evolving asks for the level and every chip the evolution costs', async () 
     const { unmount } = render(
       <App api={fakeApi({ me: () => Promise.resolve(withChips(count)) })} Battle={Battle} />,
     )
-    fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+    await openSheet()
     const button = screen.getByRole('button', {
       name: new RegExp(fill(texts.ui.collection.evolve, { species: 'Greymon' })),
     })
@@ -309,7 +334,7 @@ test('evolving asks for the level and every chip the evolution costs', async () 
 
 test("the Digimon sheet reads its basic and its skill, by name, with the skill's effects", async () => {
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
-  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  await openSheet()
   const skill = screen.getByRole('region', { name: texts.ui.sheet.skill })
   expect(within(skill).getByRole('heading').textContent).toContain('Pepper Breath')
   expect(within(skill).getByRole('listitem').textContent).toMatch(/^Dano de \d+% do SKI/)
@@ -324,7 +349,7 @@ test('the sheet of a 0.51 form reads its new rules and its place in the team', a
     digimon.id === 'd1' ? { ...digimon, species: 'dracomon' } : digimon,
   )
   render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
-  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  await openSheet()
 
   const skill = screen.getByRole('region', { name: texts.ui.sheet.skill })
   expect(within(skill).getByRole('listitem').textContent).toContain(
@@ -562,7 +587,7 @@ test('an evolution that pushes a Digimon out of the team says so until closed', 
   const evolve = vi.fn(() => Promise.resolve({ state: sampleState(), result: { removed: ['d2'] } }))
   render(<App api={fakeApi({ me: () => Promise.resolve(state), evolve })} Battle={Battle} />)
 
-  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  await openSheet()
   fireEvent.click(
     screen.getByRole('button', {
       name: new RegExp(fill(texts.ui.collection.evolve, { species: 'Greymon' })),
@@ -578,7 +603,7 @@ test('an evolution that pushes a Digimon out of the team says so until closed', 
 test('releasing a Digimon only says it is not available yet', async () => {
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
 
-  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  await openSheet()
   fireEvent.click(screen.getByRole('button', { name: texts.ui.collection.release }))
 
   expect(screen.getByText(texts.ui.collection.releaseSoon)).toBeDefined()

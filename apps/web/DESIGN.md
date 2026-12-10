@@ -381,6 +381,9 @@ Cada marco é uma medalha pintada (bronze, prata, ouro e lendária, subindo pela
 ### Tamers
 Os Tamers ficam em cabines iluminadas, quatro por linha, na ordem do mundo (a dupla de cada grupo lado a lado). O ativo tem aro `gold` e o selo "Ativo"; o escolhido anima. Ao lado, o cartão do escolhido: cabine maior, nome, nível com a barra de XP, a passiva numa pílula, o parceiro, os marcos do Tamer e, embaixo, a nota "Ativo" ou o botão dourado "Tornar … ativo". No celular o cartão desce para baixo das cabines, e tocar numa cabine rola até ele.
 
+### Coleção
+Abre na grade, não na ficha. No topo, os filtros em pílulas: estágio (um por vez, dourado quando escolhido) e afinidade (vários, com o ponto da cor e o aro da cor quando ligados), e a contagem à direita. Os ladrilhos ficam do mais alto nível para o mais baixo, cada um aceso pela cor da afinidade por trás do retrato, com o nível num selo da cor, a gema da grade, o nome, "● Na equipe" em `gold` e a ★ do favorito. O escolhido ganha aro `gold` e anima. Ao lado, a prévia: a carta da mão, as pílulas de afinidade e estágio, grade e tamanho, cada evolução com os requisitos em pílulas ✓/✕, o favorito e o único botão dourado, "Abrir a ficha". A ficha inteira abre no lugar da grade, com "← Voltar à coleção" no topo. No celular a prévia desce para baixo da grade e tocar num ladrilho rola até ela.
+
 ### Painel que sobe
 Fundo `screen`, aro branco a 18% sem borda inferior, cantos de 22px em cima, sombra para cima. Entra subindo 48px com fade em 240ms. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.
 

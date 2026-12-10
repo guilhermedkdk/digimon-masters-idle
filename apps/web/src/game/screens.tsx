@@ -680,12 +680,145 @@ function DigimonSheet({
   )
 }
 
+// The picked Digimon at a glance: its card, its egg, its next step and the way into the full sheet.
+function CollectionPeek(props: {
+  id: string
+  digimon: DigimonView
+  state: GameState
+  api: Api
+  act: Act
+  onOpen: () => void
+}) {
+  const { id, digimon, state, api, act, onOpen } = props
+  const species = world.species[digimon.species]
+  if (!species) return null
+  const name = texts.species[digimon.species] ?? digimon.species
+  const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
+  return (
+    <article id={id} className="collection-peek" data-affinity={species.affinity} aria-label={name}>
+      <div className="collection-peek-head">
+        <div className="member sheet-card collection-peek-card" data-affinity={species.affinity}>
+          <DigimonFace digimon={digimon} />
+        </div>
+        <div className="collection-peek-info">
+          <h3>{name}</h3>
+          <span className="collection-peek-pills">
+            <span className="affinity-pill">{texts.ui.collection.affinity[species.affinity]}</span>
+            <span className="stage-pill">{texts.ui.collection.stage[species.stage]}</span>
+          </span>
+          {digimon.origin ? (
+            <GradeGem grade={digimon.origin.grade} upgrade={digimon.origin.upgrade} />
+          ) : null}
+          <span className="muted small numeric">
+            {texts.ui.sheet.size} {formatSize(digimon.size)}
+          </span>
+          {state.farm.team.includes(digimon.id) ? (
+            <span className="collection-tile-team">{texts.ui.collection.inTeam}</span>
+          ) : null}
+        </div>
+      </div>
+      {evolutions.length ? (
+        <ul className="collection-peek-evolutions">
+          {evolutions.map((next) => {
+            const have = state.inventory.chips[next.chip] ?? 0
+            return (
+              <li
+                key={next.to}
+                className="collection-peek-next"
+                data-affinity={world.species[next.to]?.affinity}
+              >
+                <span className="evolve-art">
+                  <Portrait species={next.to} height={36} />
+                </span>
+                <span className="collection-peek-next-body">
+                  <span className="collection-peek-next-title">
+                    {fill(texts.ui.collection.next, {
+                      species: texts.species[next.to] ?? next.to,
+                    })}
+                  </span>
+                  <span className="evolve-needs">
+                    <span className="evolve-need" data-met={digimon.level >= next.level}>
+                      {fill(texts.ui.team.level, { level: next.level })}
+                    </span>
+                    <span className="evolve-need" data-met={have >= next.chipCost}>
+                      {fill(texts.ui.collection.evolveChips, {
+                        have: formatNumber(have),
+                        count: formatNumber(next.chipCost),
+                        chip: texts.chips[next.chip] ?? next.chip,
+                      })}
+                    </span>
+                  </span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="muted small collection-peek-next">{texts.ui.collection.lastStage}</p>
+      )}
+      <div className="collection-peek-actions">
+        <button
+          className="button button-small"
+          type="button"
+          aria-pressed={digimon.favorite}
+          aria-label={fill(
+            digimon.favorite ? texts.ui.collection.favoriteOff : texts.ui.collection.favoriteOn,
+            { name },
+          )}
+          onClick={() => act(() => api.setDigimonFavorite(digimon.id, !digimon.favorite))}
+        >
+          <span className="favorite-star" aria-hidden="true">
+            {digimon.favorite ? '★' : '☆'}
+          </span>
+          {texts.ui.collection.favorite}
+        </button>
+        <button className="button button-primary" type="button" onClick={onOpen}>
+          {texts.ui.collection.open}
+        </button>
+      </div>
+    </article>
+  )
+}
+
+type Stage = keyof typeof texts.ui.collection.stage
+type Affinity = keyof typeof texts.ui.collection.affinity
+const STAGES = Object.keys(texts.ui.collection.stage) as Stage[]
+const AFFINITIES = Object.keys(texts.ui.collection.affinity) as Affinity[]
+
 function CollectionScreen(props: ScreenProps) {
   const { state, api, run, act } = props
-  const [selected, setSelected] = useState(state.digimon[0]?.id ?? '')
+  // Highest level first; the sort is stable, so ties keep the order they were hatched in.
+  const sorted = [...state.digimon].sort((a, b) => b.level - a.level)
+  const [selected, setSelected] = useState(sorted[0]?.id ?? '')
+  const [stage, setStage] = useState<Stage | 'all'>('all')
+  const [affinities, setAffinities] = useState<Affinity[]>([])
+  const [reading, setReading] = useState(false)
   const [fusion, setFusion] = useState<string[]>([])
   const [confirming, setConfirming] = useState(false)
-  const digimon = state.digimon.find(({ id }) => id === selected) ?? state.digimon[0]
+  const peekId = useId()
+  const sheetId = useId()
+  const shown = sorted.filter(({ species }) => {
+    const entry = world.species[species]
+    if (stage !== 'all' && entry?.stage !== stage) return false
+    return affinities.length === 0 || affinities.includes(entry?.affinity as Affinity)
+  })
+  const digimon = shown.find(({ id }) => id === selected) ?? shown[0]
+  const pick = (id: string) => {
+    setSelected(id)
+    revealOnPhone(peekId)
+  }
+  // Either view swaps in where the other was scrolled to, so each opens at its own top.
+  const read = (open: boolean) => {
+    setReading(open)
+    if (!open) return revealOnPhone(peekId)
+    requestAnimationFrame(() =>
+      document.getElementById(sheetId)?.scrollIntoView?.({ block: 'nearest' }),
+    )
+  }
+  const toggleAffinity = (id: Affinity) =>
+    setAffinities((current) =>
+      current.includes(id) ? current.filter((each) => each !== id) : [...current, id],
+    )
   const parents = fusion.flatMap((id) => state.digimon.filter((each) => each.id === id))
   const recipe = (() => {
     const [a, b] = parents.map((each) => each.species)
@@ -701,29 +834,107 @@ function CollectionScreen(props: ScreenProps) {
   const champions = state.digimon.filter(
     ({ species }) => world.species[species]?.stage === 'champion',
   )
+  if (reading && digimon) {
+    return (
+      <div className="screen-body collection">
+        <button
+          id={sheetId}
+          className="button button-small button-quiet collection-back"
+          type="button"
+          onClick={() => read(false)}
+        >
+          <span aria-hidden="true">←</span> {texts.ui.collection.back}
+        </button>
+        <DigimonSheet {...props} digimon={digimon} />
+      </div>
+    )
+  }
   return (
     <div className="screen-body collection">
-      <ul className="digimon-grid">
-        {state.digimon.map((each) => (
-          <li key={each.id}>
+      <div className="collection-filters">
+        <fieldset className="filter-group" aria-label={texts.ui.sheet.stage}>
+          {(['all', ...STAGES] as const).map((id) => (
             <button
+              key={id}
               type="button"
-              className="digimon-tile"
-              data-affinity={world.species[each.species]?.affinity ?? 'free'}
-              aria-pressed={each.id === digimon?.id}
-              onClick={() => setSelected(each.id)}
+              className="filter-chip"
+              aria-pressed={stage === id}
+              onClick={() => setStage(id)}
             >
-              <Portrait species={each.species} height={48} />
-              <span className="team-name">{texts.species[each.species]}</span>
-              <span className="numeric muted">
-                {fill(texts.ui.team.level, { level: formatNumber(each.level) })} ·{' '}
-                {formatSize(each.size)}
-              </span>
+              {id === 'all' ? texts.ui.collection.all : texts.ui.collection.stage[id]}
             </button>
-          </li>
-        ))}
-      </ul>
-      {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
+          ))}
+        </fieldset>
+        <fieldset className="filter-group" aria-label={texts.ui.sheet.affinity}>
+          {AFFINITIES.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="filter-chip filter-affinity"
+              data-affinity={id}
+              aria-pressed={affinities.includes(id)}
+              onClick={() => toggleAffinity(id)}
+            >
+              <span className="affinity-dot" aria-hidden="true" />
+              {texts.ui.collection.affinity[id]}
+            </button>
+          ))}
+        </fieldset>
+        <span className="collection-count numeric">
+          {fill(texts.ui.collection.count, { count: formatNumber(shown.length) })}
+        </span>
+      </div>
+      <div className="collection-room">
+        {shown.length ? (
+          <ul className="collection-grid">
+            {shown.map((each) => {
+              const name = texts.species[each.species] ?? each.species
+              const picked = each.id === digimon?.id
+              return (
+                <li key={each.id}>
+                  <button
+                    type="button"
+                    className="collection-tile"
+                    data-affinity={world.species[each.species]?.affinity ?? 'free'}
+                    aria-pressed={picked}
+                    onClick={() => pick(each.id)}
+                  >
+                    <span className="collection-tile-level numeric">
+                      {fill(texts.ui.team.level, { level: formatNumber(each.level) })}
+                    </span>
+                    {each.origin ? <GradeGem grade={each.origin.grade} /> : null}
+                    <span className="collection-tile-art">
+                      <Portrait species={each.species} height={64} animate={picked} />
+                    </span>
+                    <span className="collection-tile-name">{name}</span>
+                    {state.farm.team.includes(each.id) ? (
+                      <span className="collection-tile-team">{texts.ui.collection.inTeam}</span>
+                    ) : null}
+                    {each.favorite ? (
+                      <span className="collection-tile-star">
+                        <span aria-hidden="true">★</span>
+                        <span className="visually-hidden">{texts.ui.collection.favorite}</span>
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="muted collection-none">{texts.ui.collection.none}</p>
+        )}
+        {digimon ? (
+          <CollectionPeek
+            id={peekId}
+            digimon={digimon}
+            state={state}
+            api={api}
+            act={act}
+            onOpen={() => read(true)}
+          />
+        ) : null}
+      </div>
       {champions.length >= 2 ? (
         <div className="fusion">
           <h3 className="subhead">{texts.ui.collection.fuse}</h3>
@@ -1386,14 +1597,7 @@ function TamersScreen({ state, api, act }: ScreenProps) {
   const cardId = useId()
   const pick = (id: string) => {
     setPicked(id)
-    // On a phone the card sits under the roster, out of sight of the booth just tapped.
-    if (!window.matchMedia?.('(max-width: 1080px)').matches) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() =>
-      document
-        .getElementById(cardId)
-        ?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }),
-    )
+    revealOnPhone(cardId)
   }
   return (
     <div className="screen-body tamers">
@@ -1451,6 +1655,17 @@ function TamersScreen({ state, api, act }: ScreenProps) {
         ) : null}
       </div>
     </div>
+  )
+}
+
+// On a phone the detail sits under its list, out of sight of the tile just tapped.
+function revealOnPhone(id: string) {
+  if (!window.matchMedia?.('(max-width: 1080px)').matches) return
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  requestAnimationFrame(() =>
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }),
   )
 }
 

@@ -1,5 +1,13 @@
 # Decisões e aprendizados
 
+### 2026-12-09 — A cor da afinidade vem só do atributo
+
+**Armadilha:** `[data-affinity]` define `--c` com a mesma especificidade de uma classe. Uma classe
+que declara `--c: var(--free)` como padrão e vem depois no `layout.css` vence o atributo, e todo
+ladrilho sai cinza. Um componente novo que pinta pela afinidade não declara `--c`; quem não tem
+afinidade recebe `data-affinity="free"`.
+**Onde:** `.collection-tile` em `apps/web/src/layout.css`.
+
 ### 2026-12-09 — O cartão de mapa é um botão esticado
 
 **Regra:** o cartão inteiro leva a equipe, mas o nome do mapa segue como `h3` e um `button` não pode
