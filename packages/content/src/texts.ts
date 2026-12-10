@@ -185,6 +185,7 @@ const ui = {
     credits: 'Créditos',
     close: 'Voltar à batalha',
     logout: 'Sair',
+    options: 'Opções',
   },
   dock: {
     edit: 'Editar',
@@ -198,7 +199,6 @@ const ui = {
     hint: 'O chat chega depois do alfa. Este espaço fica reservado para ele.',
   },
   resources: {
-    title: 'Recursos',
     bits: 'Bits',
     potions: 'Poções',
     protections: 'Proteções',

@@ -97,8 +97,8 @@ test('the game shows the team, the resources, the farm log and the battle being 
   const team = await screen.findByRole('region', { name: texts.ui.team.title })
   expect(within(team).getByText('Agumon')).toBeDefined()
   expect(within(team).getByText(texts.ui.team.fallen)).toBeDefined()
-  const resources = screen.getByRole('region', { name: texts.ui.resources.title })
-  expect(within(resources).getByText('500')).toBeDefined()
+  const plate = screen.getByRole('region', { name: 'Taichi' })
+  expect(within(plate).getByText('500')).toBeDefined()
   expect(screen.getByTestId('battle').textContent).toBe('farm-farm-1-0')
 
   fireEvent.click(screen.getByRole('button', { name: texts.ui.log.open }))
@@ -190,9 +190,9 @@ test('buying potions sends the request and shows the state the server answers', 
     }),
   )
 
-  const resources = screen.getByRole('region', { name: texts.ui.resources.title })
-  expect(await within(resources).findByText('300')).toBeDefined()
-  expect(within(resources).getByText('12')).toBeDefined()
+  const plate = screen.getByRole('region', { name: 'Taichi' })
+  expect(await within(plate).findByText('300')).toBeDefined()
+  expect(screen.getByText(fill(texts.ui.potions.stock, { count: '12' }))).toBeDefined()
   expect(buyPotions).toHaveBeenCalledWith('small', 10)
 })
 
@@ -647,7 +647,8 @@ test('in development the admin panel summons the boss and sets items of the acco
   const admin = vi.fn(() => Promise.resolve(state))
   render(<App api={fakeApi({ me: () => Promise.resolve(state), admin })} Battle={Battle} />)
 
-  fireEvent.click(await screen.findByRole('button', { name: texts.ui.admin.open }))
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.options }))
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.admin.open }))
   const panel = screen.getByRole('region', { name: texts.ui.admin.title })
   const map = texts.maps[state.farm.map] ?? ''
   fireEvent.click(

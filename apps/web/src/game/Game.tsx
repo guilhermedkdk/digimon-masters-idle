@@ -17,11 +17,10 @@ import {
   ChatPanel,
   IncubatorPanel,
   NextCallout,
-  ResourceBar,
+  type PlateOption,
   SessionEarnings,
   TamerPanel,
   TeamDock,
-  TopLink,
 } from './panels'
 import { type Open, type ScreenId, Screens } from './screens'
 
@@ -180,6 +179,14 @@ export function Game(props: {
     if (done) onSignedOut()
   }
 
+  const options: PlateOption[] = [
+    ...(import.meta.env.DEV
+      ? [{ label: texts.ui.admin.open, onClick: () => toggle('admin') }]
+      : []),
+    { label: texts.ui.nav.credits, onClick: () => toggle('credits') },
+    { label: texts.ui.nav.logout, icon: 'logout', onClick: () => void logout() },
+  ]
+
   const now = serverNow()
   const next = nextAction(state)
   const badge: Partial<Record<ScreenId, boolean>> = {
@@ -191,21 +198,10 @@ export function Game(props: {
 
   return (
     <div className={`game ${open ? 'game-open' : ''}`}>
-      <header className="game-top">
-        <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
-        <SessionEarnings session={session} onOpen={onOpen} />
-        <ResourceBar state={state} />
-        <span className="top-links">
-          {import.meta.env.DEV ? (
-            <TopLink label={texts.ui.admin.open} onClick={() => toggle('admin')} />
-          ) : null}
-          <TopLink label={texts.ui.nav.credits} onClick={() => toggle('credits')} />
-          <TopLink label={texts.ui.nav.logout} icon="logout" onClick={() => void logout()} />
-        </span>
-      </header>
+      <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
+      <TamerPanel state={state} options={options} />
 
       <aside className="game-left">
-        <TamerPanel state={state} />
         <nav className="game-menu" aria-label={texts.ui.nav.menu}>
           {MENU.map(({ id, icon, label }) => (
             <button
@@ -234,6 +230,7 @@ export function Game(props: {
             <span className="chip">
               {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
             </span>
+            <SessionEarnings session={session} onOpen={onOpen} />
             {mapDef?.reward === 'dna' && mapDef.boss?.length ? (
               <BossClock
                 clockMs={state.farm.bossClocks[mapDef.id] ?? 0}

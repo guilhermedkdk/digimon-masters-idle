@@ -537,43 +537,38 @@
   }
 }
 
-/* The table: top bar over the menu and the field, the chat down the right edge. Nothing scrolls
-   but the panel the player opened. */
-
+/* The table: the logo and the player's plate over the menu on the left, the field from the top
+   edge in the middle, the chat down the right edge. Nothing scrolls but the panel the player
+   opened. */
 .game {
   display: grid;
   grid-template:
-    "top top chat" 64px
+    "logo center chat" auto
+    "plate center chat" auto
     "left center chat" minmax(0, 1fr) / 260px minmax(0, 1fr) 304px;
-  gap: 20px;
+  gap: 16px 20px;
   height: 100dvh;
   padding: 20px 32px;
   overflow: hidden;
 }
 
-.game-top {
-  grid-area: top;
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  min-width: 0;
-}
-
 .game-logo {
+  grid-area: logo;
+  justify-self: center;
   width: auto;
   height: 58px;
-  flex: none;
 }
 
+/* The session's earnings ride on the field's head and open the farm log. */
 .earnings {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 6px 12px 6px 6px;
-  border: 1px solid transparent;
-  border-radius: 14px;
-  background: transparent;
+  padding: 3px 12px 3px 4px;
+  border: 1px solid var(--rim);
+  border-radius: 999px;
+  background: rgb(10 16 24 / 0.6);
   text-align: left;
   cursor: pointer;
   transition:
@@ -582,24 +577,30 @@
 }
 
 .earnings:hover {
-  border-color: var(--rim);
-  background: rgb(255 255 255 / 0.04);
+  border-color: var(--rim-strong);
+  background: rgb(10 16 24 / 0.78);
 }
 
 .earnings-unseen {
-  border-color: rgb(242 194 48 / 0.45);
-  background: rgb(242 194 48 / 0.07);
+  border-color: rgb(242 194 48 / 0.6);
+}
+
+.earnings .art-icon {
+  width: 26px;
+  height: 26px;
 }
 
 .earnings-text {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
 }
 
 .earnings-main {
   color: var(--gold);
   font-family: var(--head);
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 800;
   line-height: 1.1;
   white-space: nowrap;
@@ -608,65 +609,59 @@
 .earnings-sub {
   overflow: hidden;
   color: var(--ink-dim);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.resource-bar {
-  display: flex;
-  gap: 22px;
-  margin-left: auto;
-  padding-left: 12px;
+/* Left: who plays, the doors to everything else, the egg on the way. */
+
+.game-left {
+  grid-area: left;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
 }
 
-/* A capsule with its painted icon spilling out of the left edge. */
-.resource {
+.tamer-panel {
+  grid-area: plate;
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+/* The bits: the one counter the player checks at a glance, with its last gain floating up. */
+.plate-bits {
   position: relative;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 92px;
-  height: 46px;
-  padding: 0 18px 0 52px;
-  border: 1px solid var(--rim);
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.28);
+  align-items: center;
+  gap: 6px;
+  margin: 0;
 }
 
-.resource .art-icon {
-  position: absolute;
-  top: -6px;
-  left: -8px;
-  width: 56px;
-  height: 56px;
+.plate-bits .art-icon {
+  margin: -4px 0 -4px -3px;
 }
 
-.resource-label {
-  color: var(--ink-dim);
+.plate-bits-value {
   font-family: var(--head);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 1.1;
-  text-transform: uppercase;
-}
-
-.resource-value {
-  font-family: var(--head);
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   line-height: 1;
 }
 
-.resource-gain {
+.plate-bits-gain {
   position: absolute;
-  top: -14px;
-  right: 8px;
+  top: -12px;
+  left: 34px;
   color: var(--gold-hi);
   font-family: var(--head);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   pointer-events: none;
   animation: gain-rise 1.8s var(--ease-out) forwards;
@@ -690,50 +685,76 @@
   }
 }
 
-.top-links {
-  display: flex;
-  gap: 2px;
+.plate-options {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 8;
 }
 
-.top-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 6px 10px;
+.plate-options-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: 10px;
   background: transparent;
   color: var(--ink-dim);
+  cursor: pointer;
+}
+
+.plate-options-toggle:hover,
+.plate-options-toggle[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--ink);
+}
+
+.plate-options-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  min-width: 170px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--rim-strong);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
+  list-style: none;
+  animation: options-drop 140ms var(--ease-out);
+}
+
+@keyframes options-drop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.plate-options-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
   font-family: var(--head);
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
+  text-align: left;
   text-transform: uppercase;
   cursor: pointer;
 }
 
-.top-link:hover {
-  background: rgb(255 255 255 / 0.06);
-  color: var(--ink);
-}
-
-/* Left: who plays, the doors to everything else, the egg on the way. */
-
-.game-left {
-  grid-area: left;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: 16px;
-  min-height: 0;
-}
-
-.tamer-panel {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+.plate-options-menu button:hover {
+  background: rgb(255 255 255 / 0.08);
 }
 
 /* The Tamer stands in a lit booth, the gold glow at its feet. */
@@ -757,9 +778,10 @@
 }
 
 .tamer-nick {
+  padding-right: 26px;
   overflow: hidden;
   font-family: var(--head);
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1;
   text-overflow: ellipsis;
@@ -1064,10 +1086,10 @@
   min-height: 0;
 }
 
-/* The panel takes only the height its content needs, so the battle keeps the rest; a tall panel
-   stops at the stage's floor and scrolls inside. */
+/* Any open panel gets the same height: the field shrinks to a fixed strip that keeps the battle in
+   view, and the panel takes the rest and scrolls inside. */
 .game-open .game-center {
-  grid-template-rows: minmax(clamp(150px, 20dvh, 240px), 1fr) minmax(0, auto);
+  grid-template-rows: clamp(180px, 28dvh, 260px) minmax(0, 1fr);
 }
 
 .game-error {
@@ -2370,7 +2392,7 @@
 }
 
 .energy-amount {
-  width: 7ch;
+  width: calc(7ch + 16px);
   min-height: 32px;
   padding: 4px 8px;
 }
@@ -2959,7 +2981,8 @@
 @media (max-width: 1279px) {
   .game {
     grid-template:
-      "top top" 64px
+      "logo center" auto
+      "plate center" auto
       "left center" minmax(0, 1fr) / 240px minmax(0, 1fr);
   }
 
@@ -2972,83 +2995,65 @@
   .earnings-sub {
     display: none;
   }
-
-  .resource-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .resource {
-    min-width: 0;
-    height: 42px;
-    padding-right: 14px;
-  }
 }
 
 /* On a phone the field comes first, the hand below it, the menu along the bottom edge. */
 @media (max-width: 1080px) {
   .game {
     grid-template:
-      "top" auto
+      "plate" auto
       "center" minmax(0, 1fr)
       "left" auto / minmax(0, 1fr);
     gap: 8px;
     padding: 8px 10px 0;
   }
 
-  .game-top {
-    flex-wrap: wrap;
-    gap: 6px 8px;
-  }
-
   .game-logo {
     display: none;
   }
 
-  .earnings {
+  /* The plate shrinks to one line: the level, the nickname, the bits and the gear. */
+  .tamer-panel {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px 44px 4px 8px;
+    border-radius: 12px;
+  }
+
+  .tamer-face,
+  .tamer-panel .tamer-name,
+  .tamer-panel .account-xp {
+    display: none;
+  }
+
+  .tamer-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .tamer-panel .tamer-nick {
     flex: 1;
-    padding: 2px 8px 2px 2px;
-  }
-
-  .earnings .art-icon {
-    width: 28px;
-    height: 28px;
-  }
-
-  .earnings-main {
+    order: 1;
+    padding-right: 0;
     font-size: 18px;
   }
 
-  .resource-bar {
-    order: 3;
-    justify-content: space-between;
-    width: 100%;
-    margin-left: 0;
+  .tamer-panel .plate-bits {
+    order: 2;
   }
 
-  .resource {
-    height: 36px;
-    padding: 0 12px 0 38px;
+  .plate-options {
+    top: 50%;
+    translate: 0 -50%;
   }
 
-  .resource .art-icon {
-    top: -4px;
-    left: -6px;
-    width: 40px;
-    height: 40px;
+  .earnings .art-icon {
+    width: 22px;
+    height: 22px;
   }
 
-  .resource-value {
-    font-size: 19px;
-  }
-
-  .top-link {
-    min-height: 36px;
-    padding: 4px 8px;
-    font-size: 13px;
+  .earnings-main {
+    font-size: 15px;
   }
 
   .game-left {
@@ -3058,10 +3063,6 @@
     padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--rim);
     background: rgb(24 34 46 / 0.96);
-  }
-
-  .tamer-panel {
-    display: none;
   }
 
   .incubator-panel {
@@ -3163,7 +3164,7 @@
   }
 
   .game-open .game-center {
-    grid-template-rows: minmax(clamp(140px, 22dvh, 200px), 1fr) minmax(0, auto);
+    grid-template-rows: clamp(140px, 22dvh, 190px) minmax(0, 1fr);
   }
 
   .stage-head {

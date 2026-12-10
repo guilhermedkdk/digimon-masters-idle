@@ -200,7 +200,7 @@ components:
 
 **Creative North Star: "A Mesa"**
 
-O jogo é uma mesa vista de cima. A batalha corre num feltro de ardósia no centro; a equipe em jogo fica na frente do jogador como três retângulos de retrato em leque, sobrepostos como uma mão; e toda ferramenta (menu, incubadora, recursos, chat) está espalhada em volta do campo. A tela nunca rola: o que o jogador abre sobe como um painel sobre a metade de baixo, e a batalha encolhe acima dele e continua rodando.
+O jogo é uma mesa vista de cima. A batalha corre num feltro de ardósia no centro; a equipe em jogo fica na frente do jogador como três retângulos de retrato em leque, sobrepostos como uma mão; e toda ferramenta (placa do jogador, menu, incubadora, chat) está espalhada em volta do campo, que começa na borda de cima. A tela nunca rola: o que o jogador abre sobe como um painel sobre a metade de baixo, e a batalha encolhe acima dele e continua rodando.
 
 A densidade é de mesa de jogo, não de formulário. O chão é escuro e quieto (feltro com um grão quase invisível); os painéis são poços escuros com um único aro fino; os objetos que representam Digimon são de papel claro, emoldurados pela cor da afinidade, e projetam sombra como coisas pousadas sobre o feltro. Os ícones de menu e de recurso são pintados e brilhantes, sobre botões elevados e arredondados. Um único dourado marca o que se pode fazer, o que acabou de ser ganho e o que foi escolhido. Uma família tipográfica, Saira, carrega tudo.
 
@@ -220,7 +220,7 @@ O mundo substituiu o Digivice neon (ciano, magenta, moldura SVG chanfrada, fonte
 Ardósia escura em degraus tonais, papel claro para os Digimon, um dourado de ação e quatro cores de afinidade que só emolduram.
 
 ### Primary
-- **Dourado de Mesa** (`gold`): botão principal (em degradê de `gold-hi` para `gold`, borda `gold-deep`), ganho da sessão no topo, selos (grade do ovo, número do slot de skill, "Em breve" do chat), ponto de aviso do menu, anel de foco, seleção de texto, `accent-color` e o miolo do checkbox marcado. Também marca o escolhido por linha ou sublinhado, nunca por preenchimento de superfície: chip ativo, aba de equipe selecionada, Tamer ativo, Digimon escolhido na coleção.
+- **Dourado de Mesa** (`gold`): botão principal (em degradê de `gold-hi` para `gold`, borda `gold-deep`), ganho da sessão no cabeçalho do campo, selos (grade do ovo, número do slot de skill, "Em breve" do chat), ponto de aviso do menu, anel de foco, seleção de texto, `accent-color` e o miolo do checkbox marcado. Também marca o escolhido por linha ou sublinhado, nunca por preenchimento de superfície: chip ativo, aba de equipe selecionada, Tamer ativo, Digimon escolhido na coleção.
 - **Dourado Claro** (`gold-hi`): topo do degradê e hover do botão principal; texto do chip ativo e do ganho novo no registro.
 - **Dourado Fundo** (`gold-deep`): borda do botão principal e do chip ativo sobre papel.
 - **Tinta no Dourado** (`ink-on-gold`): todo texto sobre dourado.
@@ -272,7 +272,7 @@ Cores de estado, sempre num papel fixo.
 - **Display** (Condensed 800, 56px, 1.1, 0.06em, maiúsculas): o carimbo de resultado sobre o campo; 28px no carimbo de desfecho do ovo.
 - **Headline** (Condensed 800, 28px, 1, maiúsculas): título do painel que sobe e nome do mapa sobre o campo (este com sombra de texto de 6px a 40%); 22px no chat, nos mapas e no celular.
 - **Title** (Condensed 800, 18px, 1, 0.02em, maiúsculas): nome de Digimon, de grupo e de Tamer em lista; 19px no retângulo da mão, 16px em abas e na coleção.
-- **Numeric** (Condensed 800, 24px, 1.05, tabular): valor de recurso, apelido do Tamer; 22px no ganho da sessão e na quantidade de item; 19px nos valores das pontas do losango da ficha (que perdeu o título próprio: o nome está no retângulo); no retângulo, o tamanho acompanha a largura dele (unidades de container).
+- **Numeric** (Condensed 800, 24px, 1.05, tabular): apelido do jogador (19px na placa); 20px nos bits da placa, 17px no ganho da sessão, 22px na quantidade de item; 19px nos valores das pontas do losango da ficha (que perdeu o título próprio: o nome está no retângulo); no retângulo, o tamanho acompanha a largura dele (unidades de container).
 - **Button** (Condensed 700, 17px, 0.05em, maiúsculas): texto de botão; 15px no pequeno, 20px nas ações Editar e Trocar e na entrada com Discord; 16px nos botões do menu.
 - **Label** (Condensed 700, 13px, 0.16em, maiúsculas): título de painel e subtítulo de seção, em `ink-dim`; 11px com 0.08 a 0.12em nos rótulos de medidor, afinidade, recurso e selo.
 - **Body** (Saira 400, 15px, 1.4): texto corrido; até 36ch na entrada, 62ch nos créditos, 24ch no aviso do chat.
@@ -287,13 +287,13 @@ Cores de estado, sempre num papel fixo.
 
 **Sem rolagem de página.** A mesa ocupa `100dvh` com `overflow: hidden`; só o miolo do painel que sobe rola (`overscroll-behavior: contain`).
 
-**Monitor (acima de 1280px):** grade de três colunas, 260px | flexível | 304px, com 20px de intervalo e 20px × 32px de margem. Uma barra de topo de 64px atravessa a esquerda e o centro: logo (58px de altura), ganho da sessão, recursos em pílula alinhados à direita e os links Créditos e Sair. A coluna da esquerda empilha o Tamer, o menu em duas colunas (Equipe, Ovos, Mapas, Coleção, Itens, Tamers; botões de 76 a 104px de altura conforme a altura da tela) e a incubadora, que ocupa o resto. O centro tem o campo de batalha em cima e, embaixo, uma faixa de 290px com o leque da equipe e uma coluna de 220px com Editar e Trocar. A coluna da direita, de altura total, é o chat, reservado com o selo "Em breve".
+**Monitor (acima de 1280px):** grade de três colunas, 260px | flexível | 304px, com 20px de intervalo entre colunas, 16px entre linhas e 20px × 32px de margem. Não há barra de topo: o campo começa na borda de cima. A coluna da esquerda empilha o logo (58px de altura, centralizado), a placa do jogador, o menu em duas colunas (Equipe, Ovos, Mapas, Coleção, Itens, Tamers; botões de 76 a 104px de altura conforme a altura da tela) e a incubadora, que ocupa o resto. O centro tem o campo de batalha em cima e, embaixo, uma faixa de 290px com o leque da equipe e uma coluna de 220px com Editar e Trocar. A coluna da direita, de altura total, é o chat, reservado com o selo "Em breve".
 
-**Painel que sobe:** abrir um menu troca o centro para campo em cima e painel embaixo, que desce até a borda da janela (margem inferior negativa de 20px). O painel ocupa só a altura do conteúdo e o campo fica com o resto, nunca menos que `clamp(150px, 22dvh, 240px)`; painel mais alto que isso rola por dentro. O campo encolhe e continua rodando: os lutadores se juntam numa faixa central na proporção do campo fechado (1,9 : 1) e crescem até 20% quando o campo fica baixo.
+**Painel que sobe:** abrir um menu troca o centro para campo em cima e painel embaixo, que desce até a borda da janela (margem inferior negativa de 20px). Todo painel tem a mesma altura: o campo vira uma faixa fixa de `clamp(180px, 28dvh, 260px)` e o painel ocupa o resto e rola por dentro, então trocar de tela ou de item escolhido nunca mexe no tamanho do campo. O campo encolhe e continua rodando: os lutadores se juntam numa faixa central na proporção do campo fechado (1,9 : 1) e crescem até 20% quando o campo fica baixo.
 
-**Até 1399px:** somem o subtítulo do ganho e os rótulos dos recursos (só ícone e valor). **Até 1279px:** a coluna do chat some e a esquerda cai para 240px.
+**Até 1399px:** some o subtítulo do ganho da sessão. **Até 1279px:** a coluna do chat some e a esquerda cai para 240px.
 
-**Celular (até 1080px):** uma coluna, na ordem topo, centro, esquerda. O logo some; o topo quebra em ganho e links numa linha e os três recursos espalhados na seguinte. O centro é o campo, o leque (212px de altura) e Editar e Trocar lado a lado. Embaixo, uma faixa fixa com fundo `felt-deep` a 96%, aro superior e área segura: a incubadora em linha (slot de 44px e estado) e o menu de seis botões de 58px. O painel do Tamer some. Com um menu aberto, o campo fica em `clamp(140px, 22dvh, 200px)`.
+**Celular (até 1080px):** uma coluna, na ordem placa, centro, esquerda. O logo some; a placa vira uma linha só, com o nível da conta, o apelido, os bits e a engrenagem. O centro é o campo, o leque (212px de altura) e Editar e Trocar lado a lado. Embaixo, uma faixa fixa com fundo `felt-deep` a 96%, aro superior e área segura: a incubadora em linha (slot de 44px e estado) e o menu de seis botões de 58px. Com um menu aberto, o campo fica fixo em `clamp(140px, 22dvh, 190px)`.
 
 **Ritmo:** a escala `space-1` a `space-5` (4, 8, 12, 16, 24px) dentro dos painéis; 16px entre blocos de coluna e entre linhas do centro; 8 a 10px entre linhas de lista e entre botões do menu; 8px de intervalo geral no celular.
 
@@ -347,7 +347,7 @@ Peças elevadas e macias, em caixa alta condensada.
 
 ### Navigation
 - **Menu:** botões elevados em degradê de 160° com ícone pintado (40 a 56px) sobre o rótulo de 16px; hover ergue 2px e acende o aro; o aberto afunda (`raised-hi` com sombra interna). Um ponto `gold` de 12px no canto marca novidade.
-- **Links do topo:** Créditos e Sair (este com ícone de linha), Label de 14px em `ink-dim`, sem borda; hover em `ink` sobre branco a 6%.
+- **Opções:** uma engrenagem de linha de 32px no canto da placa abre um menu suspenso (fundo `raised`, aro `rim-strong`, sombra) com Admin (só em desenvolvimento), Créditos e Sair, em Label de 14px; fecha ao escolher, ao clicar fora ou com Esc.
 - **Abas da equipe:** nome e retrato, cantos só em cima; a selecionada ganha branco a 6%, texto `ink` e sublinhado `gold` de 3px.
 - **Celular:** o menu vira a fileira de seis botões de 58px no rodapé, rótulos de 11px, ícones de 32px, sem sombra.
 
@@ -358,10 +358,10 @@ A assinatura do mundo. Três retângulos retos lado a lado, sem se sobrepor, cad
 Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`); o preenchimento cresce da esquerda em 240ms. O tom diz o que é: HP (`hp`, `hp-low` abaixo de 30%), XP (`xp`), energia e progresso (`energy`). No canvas, o HP flutua sobre cada Digimon em 56px com trilho `canvas-track`; no boss, as barras de energia das equipes são segmentadas, 7px de preenchimento para 1px de vão.
 
 ### Recursos e ganhos
-Recursos (Bits, Poções, Proteções) são cápsulas pretas a 28% com aro `rim`, de 46px de altura, com o ícone pintado de 56px vazando pela borda esquerda, rótulo Condensed de 10px e valor Numeric de 24px. Cada aumento sobe por cima da cápsula como "+N" em `gold-hi` e some em 1,8s. O ganho da sessão fica à esquerda: ícone, total em `gold` Condensed 22px e subtítulo em Caption; quando há ganho não visto, o bloco inteiro acende com aro dourado a 45% e fundo dourado a 7%.
+Os bits são o único contador à vista: uma linha da placa do jogador, com a moeda pintada de 30px e o valor Numeric de 20px; cada aumento sobe como "+N" em `gold-hi` e some em 1,8s. Poções e proteções ficam só na Mochila (Itens). O ganho da sessão é uma pílula no cabeçalho do campo, ao lado de "Farmando": fundo escuro a 60%, ícone de 26px, total em `gold` Condensed 17px e o subtítulo na mesma linha; com ganho não visto, o aro fica dourado. Clicar abre o registro do farm.
 
 ### Placa do jogador
-O Tamer ativo fica de pé, animado, numa cabine de 76 × 96px com brilho dourado nos pés. Ao lado, o apelido, o nível da conta num hexágono dourado com a barra de XP da conta (rótulo "Conta · N%") e, embaixo, o Tamer com o nível dele e a passiva em `ink`. Nível da conta e nível do Tamer nunca dividem a mesma linha.
+O Tamer ativo fica de pé, animado, numa cabine de 76 × 96px com brilho dourado nos pés. Ao lado, o apelido, o nível da conta num hexágono dourado com a barra de XP da conta (rótulo "Conta · N%"), os bits e, embaixo, o Tamer com o nível dele e a passiva em `ink`. A engrenagem das opções fica no canto de cima. Nível da conta e nível do Tamer nunca dividem a mesma linha.
 
 ### Incubadora
 Uma cúpula de vidro turquesa com o ovo pintado da linha, que balança de tempos em tempos (2,6s), a gema da grade no alto à direita, o nome e o tempo que falta em Condensed e a barra de progresso dourada. Vazia, a cúpula fica tracejada com um ovo cinza, e o clique abre os Ovos.

@@ -11,6 +11,7 @@ import {
   formatNumber,
   GradeGem,
   Icon,
+  type IconName,
   LineArt,
   Panel,
   Portrait,
@@ -20,7 +21,11 @@ import type { Open } from './screens'
 
 type Act = (request: () => Promise<GameState>) => Promise<void>
 
-export function TamerPanel({ state }: { state: GameState }) {
+/** A door in the plate's options menu: the rare ones, like the credits and leaving. */
+export type PlateOption = { label: string; icon?: IconName; onClick: () => void }
+
+/** The player's plate: the active Tamer, the account level, the bits and the options menu. */
+export function TamerPanel({ state, options }: { state: GameState; options: PlateOption[] }) {
   const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   if (!tamer) return null
   const { level, xp } = state.account
@@ -31,6 +36,7 @@ export function TamerPanel({ state }: { state: GameState }) {
       <span className="tamer-face">
         <TamerPortrait tamer={tamer.id} height={84} animate />
       </span>
+      <PlateOptions options={options} />
       <div className="tamer-info">
         <p className="tamer-nick">{state.account.nickname}</p>
         <div className="account-level">
@@ -49,6 +55,7 @@ export function TamerPanel({ state }: { state: GameState }) {
             <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
           </span>
         </div>
+        <Bits value={state.account.bits} />
         <p className="tamer-name">
           {texts.tamers[tamer.id]}{' '}
           <span className="numeric">
@@ -70,24 +77,24 @@ export function TamerPanel({ state }: { state: GameState }) {
   )
 }
 
-// A counter that floats its last gain above itself, so new earnings read at a glance.
-function Resource(props: { icon: IconArt; label: string; value: number }) {
-  const last = useRef(props.value)
+// The bits float their last gain above themselves, so new earnings read at a glance.
+function Bits({ value }: { value: number }) {
+  const last = useRef(value)
   const [gain, setGain] = useState<{ amount: number; key: number } | null>(null)
   useEffect(() => {
-    const amount = props.value - last.current
-    last.current = props.value
+    const amount = value - last.current
+    last.current = value
     if (amount > 0) setGain((current) => ({ amount, key: (current?.key ?? 0) + 1 }))
-  }, [props.value])
+  }, [value])
   return (
-    <p className="resource">
-      <ArtIcon name={props.icon} size={56} />
-      <span className="resource-label">{props.label}</span>
-      <span className="resource-value numeric">{formatNumber(props.value)}</span>
+    <p className="plate-bits">
+      <ArtIcon name="bits" size={30} />
+      <span className="visually-hidden">{texts.ui.resources.bits}</span>
+      <span className="plate-bits-value numeric">{formatNumber(value)}</span>
       {gain ? (
         <span
           key={gain.key}
-          className="resource-gain numeric"
+          className="plate-bits-gain numeric"
           aria-hidden="true"
           onAnimationEnd={() => setGain(null)}
         >
@@ -98,19 +105,57 @@ function Resource(props: { icon: IconArt; label: string; value: number }) {
   )
 }
 
-/** The counters the player checks at a glance: bits, potions and egg protections. */
-export function ResourceBar({ state }: { state: GameState }) {
-  const potions = Object.values(state.inventory.potions).reduce((sum, count) => sum + count, 0)
+// The gear on the plate opens the rare doors; a click elsewhere or Escape closes it.
+function PlateOptions({ options }: { options: PlateOption[] }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+  useEffect(() => {
+    if (!open) return
+    const away = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
   return (
-    <section className="resource-bar" aria-label={texts.ui.resources.title}>
-      <Resource icon="bits" label={texts.ui.resources.bits} value={state.account.bits} />
-      <Resource icon="potion" label={texts.ui.resources.potions} value={potions} />
-      <Resource
-        icon="protection"
-        label={texts.ui.resources.protections}
-        value={state.inventory.protections}
-      />
-    </section>
+    <div className="plate-options" ref={box}>
+      <button
+        type="button"
+        className="plate-options-toggle"
+        aria-label={texts.ui.nav.options}
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="gear" size={18} />
+      </button>
+      {open ? (
+        <ul id={menuId} className="plate-options-menu">
+          {options.map((option) => (
+            <li key={option.label}>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  option.onClick()
+                }}
+              >
+                {option.icon ? <Icon name={option.icon} size={16} /> : null}
+                {option.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   )
 }
 
@@ -726,15 +771,5 @@ export function ChatPanel() {
       </header>
       <p className="chat-hint">{texts.ui.chat.hint}</p>
     </section>
-  )
-}
-
-/** A text action in the top bar, for the rare doors: credits and leaving. */
-export function TopLink(props: { label: string; icon?: 'logout'; onClick: () => void }) {
-  return (
-    <button type="button" className="top-link" onClick={props.onClick}>
-      {props.icon ? <Icon name={props.icon} size={16} /> : null}
-      {props.label}
-    </button>
   )
 }
