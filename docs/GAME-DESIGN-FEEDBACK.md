@@ -359,6 +359,20 @@ Cada item segue este formato:
   (J6).
 - **Pergunta:** que grade representa um inimigo e uma Jogress na H4?
 
+### DEV-43 · Família do ovo de cada linha
+
+- **Origem:** tapa visual de ovos e incubadora (feat/visual-overhaul), 2026-12-09.
+- **O que acontece:** a tela de ovos e a incubadora mostram o ovo pintado da linha e o frasco de DNA,
+  e `assets/icones/ovos` traz ovos por família (dragão, fera, pássaro, inseto, planta, aquático,
+  demônio, rocha) e alguns de linha própria (Dracomon, Gaomon, Terriermon, Betamon).
+- **O que o GDD diz:** nada sobre família de linha.
+- **O que o jogo faz hoje (provisório):** `lineArt` em `packages/content/src/art.ts` liga cada uma das
+  20 linhas a uma família escolhida pelo desenvolvimento (Agumon, Veemon e Monodramon dragão; Guilmon
+  e Impmon demônio; Gabumon, Gabumon Black e Salamon fera; Patamon e Hawkmon pássaro; Wormmon e
+  Tentomon inseto; Palmon planta; Gomamon aquático; Gotsumon e Goblimon rocha).
+- **Pergunta:** qual família cada linha tem? Ela pode virar regra mais tarde (bônus ou ovo misterioso
+  por família); por ora só muda a arte.
+
 ## Encerrados
 
 - **DEV-34 · Nível dos inimigos: referência ou nível fixo:** respondido na 0.53 (PVE20: faixa por mapa, um nível por encontro), aplicado na fase 11 (PR #30).
