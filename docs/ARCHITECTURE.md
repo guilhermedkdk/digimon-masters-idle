@@ -189,8 +189,9 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
 | `web`      | `apps/web/Dockerfile`    | Gera o site com Vite e serve com nginx sem root, que encaminha `/api` para o `api` (uma origem só) |
 
 O contexto de build dos dois Dockerfiles é a raiz do repositório, porque ambos dependem dos pacotes do
-workspace. Como a saída do preparo de assets está no repositório, nenhum build precisa de `assets/`. A
-hospedagem do Alfa 1 é decidida na fase 8.
+workspace. Como a saída do preparo de assets está no repositório, nenhum build precisa de `assets/`.
+Em produção, `deploy/compose.yml` junta os três a um `cloudflared` e não publica porta nenhuma; o
+passo a passo está em `docs/DEPLOY.md`.
 
 ## Comandos
 

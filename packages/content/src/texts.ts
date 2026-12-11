@@ -665,10 +665,10 @@ const ui = {
       'Só os três que mantêm você conectado, sem rastreio nem análise: sid, a sua sessão, que acaba depois de 30 dias sem jogar; signup, que segura o cadastro por 30 minutos; e oauth, que protege a ida e a volta do Discord por 10 minutos. O banco guarda só uma impressão digital (hash) de cada um, nunca o valor.',
     sharingTitle: 'Com quem dividimos',
     sharing:
-      'Com ninguém. Os dados ficam no servidor de [HOSPEDAGEM], que só os armazena para nós. O Discord sabe que você entrou no jogo porque autorizou o acesso por ele.',
+      'Com ninguém. Os dados ficam num servidor da Hostinger, em São Paulo, com cópias de segurança na Cloudflare, que também protege o tráfego do site; as duas só guardam e transportam os dados para nós. O Discord sabe que você entrou no jogo porque autorizou o acesso por ele.',
     rightsTitle: 'Seus direitos',
     rights:
-      'Pela LGPD você pode saber o que temos sobre você, corrigir e apagar. Para apagar, use Opções › Conta › Excluir minha conta no jogo: tudo sai do banco na hora. Para o resto, fale com [RESPONSÁVEL] em [CONTATO].',
+      'Pela LGPD você pode saber o que temos sobre você, corrigir e apagar. Para apagar, use Opções › Conta › Excluir minha conta no jogo: tudo sai do banco na hora e das cópias de segurança em até 7 dias. Para o resto, fale com [RESPONSÁVEL] em [CONTATO].',
   },
   credits: {
     title: 'Créditos',
