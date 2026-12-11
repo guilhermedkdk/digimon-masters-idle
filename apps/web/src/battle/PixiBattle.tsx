@@ -1,3 +1,5 @@
+// Static shader sync in place of new Function, so the site's CSP can forbid eval.
+import 'pixi.js/unsafe-eval'
 import {
   type Animation,
   type AttackLook,

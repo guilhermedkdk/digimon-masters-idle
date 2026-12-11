@@ -229,6 +229,7 @@ export function Game(props: {
     ...(import.meta.env.DEV
       ? [{ label: texts.ui.admin.open, onClick: () => toggle('admin') }]
       : []),
+    { label: texts.ui.nav.account, onClick: () => toggle('account') },
     { label: texts.ui.nav.credits, onClick: () => toggle('credits') },
     { label: texts.ui.nav.logout, icon: 'logout', onClick: () => void logout() },
   ]
@@ -332,6 +333,8 @@ export function Game(props: {
             now={now}
             onOpen={onOpen}
             onClose={() => setOpen(null)}
+            onLogout={() => void logout()}
+            onSignedOut={onSignedOut}
           />
         </div>
       ) : null}

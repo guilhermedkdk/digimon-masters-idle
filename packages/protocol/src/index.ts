@@ -14,6 +14,30 @@ export const createAccountRequest = z.object({
 /** Signs in without Discord, in local development only. */
 export const devLoginRequest = z.object({ user: id })
 
+/** Deletes the signed-in account; the nickname, typed again, confirms it. */
+export const deleteAccountRequest = z.object({ nickname: z.string() })
+
+/** The ways in that the server has open, for the sign-in screen. */
+export interface SignInOptions {
+  discord: boolean
+  guest: boolean
+  dev: boolean
+}
+
+/** A signed-in identity still choosing its nickname, with a suggestion from the provider. */
+export interface PendingSignup {
+  provider: string
+  nickname: string | null
+}
+
+/** Why an OAuth sign-in came back home, in the `erro` query of `/`. */
+export type SignInError =
+  | 'nao-convidado'
+  | 'login-cancelado'
+  | 'login-expirado'
+  | 'login-falhou'
+  | 'login-indisponivel'
+
 /**
  * The farm team, one to three Digimon in field order, and the same Digimon in the order their
  * skills run (C16); the skill order follows the field order when omitted.

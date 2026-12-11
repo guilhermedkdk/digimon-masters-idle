@@ -35,17 +35,22 @@
   isolation: isolate;
   overflow: hidden;
   align-items: end;
-  padding-bottom: 5dvh;
+  padding: var(--space-5) var(--space-4) max(32px, 4dvh, env(safe-area-inset-bottom));
 }
 
+/* The backdrop carries the logo, so the crop must keep it above the door: the wide painting
+   centred clears a 768px-tall laptop; the tall one at 40% clears a 667px phone and a portrait tablet. */
 .entry-art {
   position: absolute;
   inset: 0;
   z-index: -2;
+}
+
+.entry-art img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 30%;
+  object-position: 50% 50%;
 }
 
 .entry-title-screen::before {
@@ -56,24 +61,131 @@
   background: linear-gradient(
     to top,
     var(--felt-deep) 0,
-    rgb(24 34 46 / 0.92) 26%,
-    rgb(24 34 46 / 0.35) 44%,
-    transparent 58%
+    rgb(24 34 46 / 0.94) 22%,
+    rgb(24 34 46 / 0.4) 40%,
+    transparent 54%
   );
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .entry-art img {
+    object-position: 50% 40%;
+  }
+
+  .entry-title-screen::before {
+    background: linear-gradient(
+      to top,
+      var(--felt-deep) 0,
+      var(--felt-deep) 36%,
+      rgb(24 34 46 / 0.6) 46%,
+      transparent 58%
+    );
+  }
+}
+
+.entry-door {
+  display: grid;
+  gap: 14px;
+  width: min(600px, 100%);
+}
+
+.entry-alert {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #3b2830;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 107 107 / 0.55),
+    0 12px 30px rgb(0 0 0 / 0.35);
+  color: #ffd9d9;
+}
+
+.entry-alert::before {
+  content: "!";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: var(--felt-deep);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .entry-card {
   display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  max-width: 440px;
-  text-align: center;
+  gap: 12px;
+  padding: 20px;
+  border-top: 2px solid var(--gold);
+  border-radius: 18px;
+  background: rgb(35 48 63 / 0.92);
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    0 18px 40px rgb(0 0 0 / 0.35);
 }
 
+/* Discord's own blurple, as its sign-in buttons look everywhere. */
 .entry-discord {
-  min-height: 52px;
-  padding-inline: 32px;
-  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+  border-radius: 12px;
+  background: #5865f2;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.22);
+  color: #fff;
+  font-family: var(--head);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background 120ms ease-out;
+}
+
+.entry-discord:hover {
+  background: #4752c4;
+}
+
+.entry-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.entry-or::before,
+.entry-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rim);
+}
+
+.entry-guest {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.entry-guest p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.entry-guest-button {
+  flex: none;
+  min-height: 48px;
+  padding-inline: 22px;
+  border-color: var(--rim-strong);
+  font-size: 18px;
 }
 
 .entry-dev {
@@ -90,9 +202,131 @@
   text-align: left;
 }
 
-.entry-fan {
-  max-width: 36ch;
+.entry-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink-dim);
   font-size: 13px;
+}
+
+.entry-links {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  white-space: nowrap;
+}
+
+.entry-links a,
+.entry-credits summary {
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.entry-credits summary {
+  list-style: none;
+}
+
+.entry-credits summary::-webkit-details-marker {
+  display: none;
+}
+
+.entry-credits-body {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(360px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--screen);
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    0 12px 30px rgb(0 0 0 / 0.4);
+  color: var(--ink);
+  white-space: normal;
+}
+
+.entry-credits-body p {
+  margin: 0 0 6px;
+}
+
+@media (max-width: 600px) {
+  .entry-card {
+    padding: 16px;
+  }
+
+  .entry-discord {
+    font-size: 20px;
+  }
+
+  .entry-guest {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .entry-foot {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .entry-credits-body {
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+
+/* Who signed in, above the nickname of the signup. */
+.create-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.create-identity-discord {
+  background: rgb(88 101 242 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(88 101 242 / 0.6);
+}
+
+.create-identity-guest {
+  align-items: flex-start;
+  background: rgb(242 194 48 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(242 194 48 / 0.55);
+}
+
+.create-identity-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #5865f2;
+  color: #fff;
+}
+
+.create-identity-text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.create-identity-text strong {
+  font-weight: 600;
+}
+
+.create-identity-guest .small {
+  color: #e8dcb4;
+}
+
+.create-identity .button {
+  margin-left: auto;
 }
 
 /* Pills that name a Digimon's affinity (in its color) and its stage. */
@@ -4607,4 +4841,197 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: 124px;
   }
+}
+
+/* The account window: who plays, leaving, the privacy page and, apart, deleting the account. */
+.account {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+}
+
+.account-who {
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--well);
+}
+
+.account-who strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-link {
+  color: var(--gold);
+}
+
+.account-danger {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rim);
+}
+
+.account-danger h3 {
+  margin: 0;
+  color: #ff9b9b;
+  font-size: 16px;
+}
+
+.account-danger > p {
+  margin: 0;
+}
+
+.button-danger {
+  border-color: rgb(255 107 107 / 0.6);
+  background: transparent;
+  color: #ff9b9b;
+}
+
+.button-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: rgb(255 107 107 / 0.12);
+}
+
+.button-danger-solid {
+  border-color: #b33a3a;
+  background: #d94c4c;
+  color: #fff;
+}
+
+.button-danger-solid:hover:not(:disabled) {
+  border-color: #b33a3a;
+  background: #e25d5d;
+}
+
+.account-confirm {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border-top: 2px solid var(--danger);
+  border-radius: 12px;
+  background: var(--raised-lo);
+  box-shadow: inset 0 0 0 1px rgb(255 107 107 / 0.55);
+}
+
+.account-confirm p {
+  margin: 0;
+}
+
+.account-confirm-field {
+  font-weight: 600;
+}
+
+.account-confirm input {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* The privacy page: a plain reading column on the felt. */
+.privacy {
+  min-height: 100dvh;
+  padding: 48px max(16px, 4vw) 64px;
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    var(--felt-hi) 0%,
+    var(--felt) 40%,
+    var(--felt-deep) 100%
+  );
+}
+
+.privacy-page {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.privacy-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.privacy-head img {
+  height: auto;
+}
+
+.privacy-head a,
+.privacy a {
+  color: var(--gold);
+}
+
+.privacy h1 {
+  margin: 8px 0 0;
+  font-size: 48px;
+  line-height: 1.05;
+}
+
+.privacy h2 {
+  margin: 0 0 4px;
+  color: var(--gold);
+  font-size: 26px;
+}
+
+.privacy p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.privacy-lead {
+  font-size: 17px;
+}
+
+.privacy section {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.privacy-table {
+  overflow-x: auto;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.privacy-table table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.45;
+}
+
+.privacy-table th {
+  background: rgb(0 0 0 / 0.2);
+  text-align: left;
+}
+
+.privacy-table th,
+.privacy-table td {
+  padding: 10px 14px;
+}
+
+.privacy-table tbody tr {
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.privacy-foot {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rim);
 }

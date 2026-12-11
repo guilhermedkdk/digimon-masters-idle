@@ -111,6 +111,9 @@ const passives: Names = {
 // Refusals from the server, by error code.
 const errors: Names = {
   'signed-out': 'Sua sessão acabou. Entre de novo.',
+  'nickname-mismatch': 'O apelido digitado não confere.',
+  'too-many-requests': 'Muitas tentativas seguidas. Espere um minuto e tente de novo.',
+  'cross-origin': 'Pedido recusado por vir de outro site. Recarregue a página.',
   'invalid-starter': 'Escolha um grupo inicial e um dos Tamers dele.',
   'nickname-taken': 'Esse apelido já tem dono. Tente outro.',
   'already-registered': 'Essa conta do Discord já tem um jogo.',
@@ -153,12 +156,25 @@ const errors: Names = {
 const ui = {
   signIn: {
     discord: 'Entrar com Discord',
-    notInvited:
-      'Esta conta do Discord não está na lista de convidados do alfa. Peça um convite ao time.',
-    alpha: 'Alfa fechado para convidados',
+    guest: 'Jogar como convidado',
+    guestNote: 'Sem cadastro. A conta fica só neste navegador e some se os cookies forem limpos.',
+    or: 'ou',
+    alpha: 'Alfa fechado: pelo Discord, só quem está na lista de convidados.',
+    fan: 'Projeto de fã, sem fins lucrativos.',
+    privacy: 'Privacidade',
+    credits: 'Créditos',
     devLogin: 'Entrar sem Discord (desenvolvimento)',
     devUser: 'Usuário de teste',
     retry: 'Tentar de novo',
+    // Why an OAuth sign-in came back home, by the `erro` of the URL.
+    returned: {
+      'nao-convidado':
+        'Esta conta do Discord não está na lista de convidados do alfa. Peça um convite ao time.',
+      'login-cancelado': 'A entrada pelo Discord foi cancelada. Tente de novo quando quiser.',
+      'login-expirado': 'A entrada demorou demais e expirou. Tente de novo.',
+      'login-falhou': 'O Discord não respondeu. Tente de novo em instantes.',
+      'login-indisponivel': 'A entrada pelo Discord está desligada neste servidor.',
+    } as Names,
   },
   createAccount: {
     title: 'Seu começo',
@@ -172,7 +188,15 @@ const ui = {
     nickname: 'Apelido',
     nicknameHint: 'De 3 a 16 letras, números ou _. Não muda depois.',
     start: 'Começar',
+    startGuest: 'Começar como convidado',
     startsAt: 'Começam no nível {level}',
+    discordTitle: 'Entrou pelo Discord',
+    discordNote: 'Você volta a esta conta entrando pelo Discord.',
+    guestTitle: 'Conta de convidado',
+    guestNote:
+      'Ela fica só neste navegador. Limpar os cookies, trocar de aparelho ou ficar 30 dias sem jogar apaga o jogo.',
+    suggested: 'Sugerido pelo seu nome no Discord.',
+    leave: 'Sair',
   },
   nav: {
     menu: 'Menu',
@@ -183,6 +207,7 @@ const ui = {
     tamers: 'Tamers',
     maps: 'Mapas',
     credits: 'Créditos',
+    account: 'Conta',
     close: 'Voltar à batalha',
     logout: 'Sair',
     options: 'Opções',
@@ -586,6 +611,60 @@ const ui = {
     item: 'Item',
     quantity: 'Quantidade',
     dna: 'DNA da linha',
+  },
+  account: {
+    title: 'Conta',
+    level: 'Conta nível {level}',
+    logout: 'Sair',
+    privacy: 'Privacidade',
+    deleteTitle: 'Excluir conta',
+    deleteNote: 'Apaga a conta e tudo dela: Digimon, ovos, itens e progresso. Não tem volta.',
+    deleteOpen: 'Excluir minha conta',
+    confirmTitle: 'Excluir a conta {nickname}?',
+    confirmBody:
+      'Tudo sai do banco na hora: {digimon} Digimon, {eggs} ovos, os bits e o progresso dos Tamers. Não guardamos cópia, e o time não consegue recuperar.',
+    confirmAgain: 'Você pode criar outra conta depois, entrando de novo.',
+    confirmLabel: 'Digite {nickname} para confirmar',
+    cancel: 'Cancelar',
+    confirm: 'Excluir para sempre',
+  },
+  // The privacy page (LGPD). The bracketed fields wait for the project owner (docs/SPEC.md, Conta
+  // e acesso) and must be filled before the site goes public.
+  privacy: {
+    title: 'Privacidade',
+    back: 'Voltar ao jogo',
+    intro:
+      'Guardamos o mínimo para o jogo funcionar: um número que identifica sua conta do Discord, o seu apelido e o seu progresso. Nada é vendido, nada vai para anúncio, e você apaga tudo quando quiser.',
+    updated: 'Atualizada em 10/12/2026.',
+    storedTitle: 'O que guardamos',
+    columns: { data: 'Dado', purpose: 'Para quê', until: 'Até quando' },
+    stored: [
+      ['ID da sua conta do Discord', 'Reconhecer você quando entra', 'Enquanto a conta existir'],
+      ['Apelido', 'O nome que outros jogadores veem', 'Enquanto a conta existir'],
+      ['Progresso do jogo', 'Digimon, ovos, itens, bits e Tamers', 'Enquanto a conta existir'],
+      ['Hora da última visita', 'Calcular o farm offline', 'Enquanto a conta existir'],
+      [
+        'Nome de usuário do Discord',
+        'Sugerir o apelido no cadastro',
+        '30 minutos, ou até o cadastro',
+      ],
+      [
+        'Registros do servidor (IP e endereço pedido)',
+        'Diagnosticar falhas e barrar abuso',
+        '[PRAZO DOS REGISTROS]',
+      ],
+    ],
+    storedNote:
+      'Pelo Discord pedimos só a permissão de identificação. Não vemos seu e-mail, seus servidores nem suas mensagens. Quem joga como convidado não nos passa nada além do apelido e do progresso.',
+    cookiesTitle: 'Cookies',
+    cookies:
+      'Só os três que mantêm você conectado, sem rastreio nem análise: sid, a sua sessão, que acaba depois de 30 dias sem jogar; signup, que segura o cadastro por 30 minutos; e oauth, que protege a ida e a volta do Discord por 10 minutos. O banco guarda só uma impressão digital (hash) de cada um, nunca o valor.',
+    sharingTitle: 'Com quem dividimos',
+    sharing:
+      'Com ninguém. Os dados ficam no servidor de [HOSPEDAGEM], que só os armazena para nós. O Discord sabe que você entrou no jogo porque autorizou o acesso por ele.',
+    rightsTitle: 'Seus direitos',
+    rights:
+      'Pela LGPD você pode saber o que temos sobre você, corrigir e apagar. Para apagar, use Opções › Conta › Excluir minha conta no jogo: tudo sai do banco na hora. Para o resto, fale com [RESPONSÁVEL] em [CONTATO].',
   },
   credits: {
     title: 'Créditos',

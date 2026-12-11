@@ -55,11 +55,13 @@ and skills in slot order, driven by a game design team's own formulas.
   a DigiIdle-style dashboard (left profile and team panel, central battle, top navigation, right
   automation panel), and a Digimon DS menu. The direction: the same spirit, original and more
   modern, "as if made for the Switch", not a copy of any of them.
-- The key art is provisional: it has AI generation errors the team will polish.
+- The sign-in art is provisional: AI-generated at low resolution (1219×941 and 442×941), soft on
+  large and high-density screens; the team will replace it with polished, larger versions.
 
 ## Evidence on Hand
 
-- Key art: `apps/web/public/brand/key-art.webp` (anime) and `key-art-pixel.webp` (pixel).
+- Sign-in backgrounds with the logo painted in: `apps/web/public/brand/login-pc.webp` (landscape)
+  and `login-mobile.webp` (portrait), from `assets/marca/login-*.png`.
 - Sprites of 34 species and 10 Tamers: `apps/web/public/sprites/`, manifest in
   `packages/content/src/sprites.json`.
 - No real player data, testimonials or rankings exist; never fabricate them.

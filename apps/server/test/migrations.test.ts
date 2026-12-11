@@ -7,8 +7,9 @@ import { asc, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { afterEach, expect, test } from 'vitest'
+import { digest } from '../src/auth/sessions'
 import * as schema from '../src/db/schema'
-import { accounts, bossWins, digimon, farms } from '../src/db/schema'
+import { accounts, bossWins, digimon, farms, pendingSignups, sessions } from '../src/db/schema'
 
 const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url))
 
@@ -168,5 +169,28 @@ test('0015 moves the saved maps and species that left in the 0.51 to their repla
   expect(rows.slice(6).map((each) => each.provenance)).toEqual([
     [parent('exveemon'), parent('stingmon')],
     [parent('exveemon'), parent('stingmon')],
+  ])
+})
+
+test('0020 hashes the stored session and signup tokens, keeping their cookies valid', async () => {
+  const db = await databaseAt(19)
+  const [owner] = await db
+    .insert(accounts)
+    .values({ nickname: 'taichi', starterGroup: 'adventure', activeTamer: 'tai' })
+    .returning({ id: accounts.id })
+  if (!owner) throw new Error('no account')
+  const expiresAt = new Date(Date.UTC(2027, 0, 1))
+  await db.insert(sessions).values({ id: 'session-token', accountId: owner.id, expiresAt })
+  await db
+    .insert(pendingSignups)
+    .values({ id: 'signup-token', provider: 'discord', providerUserId: '1', expiresAt })
+
+  await migrate(db, { migrationsFolder })
+
+  expect(await db.select({ id: sessions.id }).from(sessions)).toEqual([
+    { id: digest('session-token') },
+  ])
+  expect(await db.select({ id: pendingSignups.id }).from(pendingSignups)).toEqual([
+    { id: digest('signup-token') },
   ])
 })

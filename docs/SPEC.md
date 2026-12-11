@@ -137,9 +137,14 @@ marcado depois de conferido no navegador, e a prova diz isso.
 
 ## Conta e acesso
 
-- Entrar só com Discord no Alfa. Google vem no beta e se liga à mesma conta.
-- No Alfa, só entra quem está na lista de convidados (IDs do Discord). No beta, inscrição com fila de
-  espera e vagas que o responsável libera.
+- Entrar com Discord no Alfa. Google vem no beta e se liga à mesma conta.
+- No Alfa, só entra pelo Discord quem está na lista de convidados (IDs do Discord, geridos com
+  `pnpm allowlist`). No beta, inscrição com fila de espera e vagas que o responsável libera.
+- Com `GUEST_LOGIN`, o jogador entra como convidado sem Discord: a conta fica presa ao navegador e some
+  se a sessão acabar ou os cookies forem limpos. Serve aos testes do Alfa e não passa pela lista.
+- A sessão acaba após 30 dias sem nenhuma requisição; jogar empurra o fim para frente.
+- O jogador exclui a própria conta digitando o apelido; tudo dela sai do banco na hora (LGPD). O site
+  tem uma página de privacidade com o que guardamos.
 - Sem trava de idade até haver vendas.
 - A conta tem um apelido único, de 3 a 16 caracteres (letras, números e `_`), que não muda. É o nome
   que outros jogadores veem.

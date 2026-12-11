@@ -16,7 +16,8 @@
     "check": "biome check . && pnpm -r typecheck && vitest run",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose stop postgres",
-    "assets": "pnpm --filter @dmi/assets sprites"
+    "assets": "pnpm --filter @dmi/assets sprites",
+    "allowlist": "pnpm --filter @dmi/server allowlist"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

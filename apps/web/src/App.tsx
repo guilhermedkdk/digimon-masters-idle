@@ -5,6 +5,7 @@ import { type Api, ApiError } from './api'
 import type { BattleView } from './battle/scene'
 import { CreateAccount, SignIn } from './entry'
 import { Game } from './game/Game'
+import { Privacy } from './privacy'
 
 type Phase =
   | { kind: 'loading' }
@@ -20,8 +21,16 @@ function phaseFor(error: unknown): Phase {
   return { kind: 'unreachable', message: texts.errors[code] ?? texts.errors.unknown ?? '' }
 }
 
-/** The site root: the server's answer to /api/me decides between sign-in, signup and the game. */
+/**
+ * The site root: /privacidade is the privacy page, open to anyone; anywhere else the server's
+ * answer to /api/me decides between sign-in, signup and the game.
+ */
 export function App({ api, Battle }: { api: Api; Battle: BattleView }) {
+  if (window.location.pathname === '/privacidade') return <Privacy />
+  return <Site api={api} Battle={Battle} />
+}
+
+function Site({ api, Battle }: { api: Api; Battle: BattleView }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
 
   const load = useCallback(async () => {
