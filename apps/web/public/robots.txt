@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /api/
+Disallow: /sprites/
+Disallow: /maps/
+Disallow: /brand/
+Disallow: /eggs/
+Disallow: /dna/
+Disallow: /frames/
+Disallow: /fx/
+Disallow: /icons/
