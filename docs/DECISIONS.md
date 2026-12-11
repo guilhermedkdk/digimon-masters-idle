@@ -1,5 +1,13 @@
 # Decisões e aprendizados
 
+### 2026-12-10 — O giro do Tamer acaba por temporizador, não por animationend
+
+**Armadilha:** uma animação CSS numa aba escondida não roda, e o `animationend` não chega. Se a troca
+do giro para a pose parada esperasse o evento, o Tamer ficava preso na tira do giro e sumia do palco.
+O giro dura `frames / fps` e um `setTimeout` faz a troca; com menos animação pedida, não há giro.
+Um sprite `span` só ganha largura dentro de um pai flex (`.sprite` usa `flex: none`).
+**Onde:** `TamerFigure` em `apps/web/src/ui.tsx`.
+
 ### 2026-12-10 — A janela flutuante fecha no pointerdown, menos no menu
 
 **Armadilha:** a janela fecha com um `pointerdown` fora dela, que chega antes do `click`. Se o menu
