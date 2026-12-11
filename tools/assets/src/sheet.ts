@@ -36,13 +36,22 @@ export interface Strip {
   trim?: FrameTrim[]
 }
 
-/** Where to cut one direction of a sheet whose columns are directions and rows are frames. */
+/** A frame taken from another direction than the cut's own column. */
+export interface SheetCell {
+  column: number
+  row: number
+}
+
+/**
+ * Where to cut one direction of a sheet whose columns are directions and rows are frames. A frame
+ * given as a cell comes from its own column, so a strip can turn through the directions.
+ */
 export interface SheetCut {
   source: string
   columns: number
   rows: number
   column: number
-  frames: readonly number[]
+  frames: readonly (number | SheetCell)[]
 }
 
 interface Cut {
@@ -63,12 +72,10 @@ async function cut(input: SheetCut): Promise<Cut> {
     .toBuffer({ resolveWithObject: true })
   const cellWidth = Math.floor(info.width / input.columns)
   const cellHeight = Math.floor(info.height / input.rows)
-  const cells = input.frames.map((row) => ({
-    left: input.column * cellWidth,
-    top: row * cellHeight,
-    width: cellWidth,
-    height: cellHeight,
-  }))
+  const cells = input.frames.map((frame) => {
+    const { column, row } = typeof frame === 'number' ? { column: input.column, row: frame } : frame
+    return { left: column * cellWidth, top: row * cellHeight, width: cellWidth, height: cellHeight }
+  })
   const relative = cells.flatMap((cell): Box[] => {
     const bounds = alphaBounds(data, info.width, cell)
     return bounds ? [{ ...bounds, left: bounds.left - cell.left, top: bounds.top - cell.top }] : []

@@ -2836,6 +2836,10 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
 
+  .tamers {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
   .bag {
     min-height: 0;
     grid-template-rows: auto minmax(0, 1fr);
@@ -3762,17 +3766,10 @@
 
 .milestones {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
-.milestones-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-}
-
-.milestones-head .subhead {
+.milestones .subhead {
   margin: 0;
 }
 
@@ -3809,9 +3806,6 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 50%;
-  background: rgb(10 16 24 / 0.6);
-  box-shadow: 0 0 0 1px var(--rim);
 }
 
 .milestones-line .milestone-medal {
@@ -3821,8 +3815,6 @@
 .milestones-tiles .milestone-medal {
   width: 40px;
   height: 40px;
-  background: transparent;
-  box-shadow: none;
 }
 
 .milestones-tiles .milestone-medal > .art-icon {
@@ -3834,22 +3826,25 @@
   filter: grayscale(1) brightness(0.6);
 }
 
-.milestone-track li[data-state="done"] .milestone-medal {
-  box-shadow: 0 0 0 2px var(--hp);
+/* A medal waiting to be claimed glows and pulses: the one reward the player still has to take. */
+.milestone-track li[data-state="open"] .art-icon {
+  animation: medal-glow 1.6s ease-in-out infinite alternate;
 }
 
-/* A medal waiting to be claimed glows and pulses: the one reward the player still has to take. */
-.milestone-track li[data-state="open"] .milestone-medal {
-  background: radial-gradient(circle, rgb(242 194 48 / 0.35), rgb(242 194 48 / 0.05) 70%);
-  box-shadow:
-    0 0 0 2px var(--gold),
-    0 0 18px rgb(242 194 48 / 0.45);
+@keyframes medal-glow {
+  from {
+    filter: drop-shadow(0 0 2px rgb(242 194 48 / 0.5));
+  }
+
+  to {
+    filter: drop-shadow(0 0 9px rgb(242 194 48 / 0.95));
+  }
 }
 
 .milestone-check {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
+  right: 0;
+  bottom: 0;
   display: grid;
   place-items: center;
   width: 18px;
@@ -3897,23 +3892,15 @@
   }
 }
 
-/* The account's track: medals strung on a line that fills up to the account's level. */
-.milestones-line {
-  padding: 10px 14px 12px;
-  border: 1px solid var(--rim);
-  border-radius: 14px;
-  background:
-    radial-gradient(ellipse at 15% 0%, rgb(242 194 48 / 0.12), transparent 55%),
-    rgb(255 255 255 / 0.04);
-}
-
+/* The account's track: medals strung on a line that fills up to the account's level. The scroll
+   box clips on both axes, so it keeps room for the glow above and below. */
 .milestone-scroll {
   overflow-x: auto;
+  padding: 6px 0 4px;
 }
 
 .milestones-line .milestone-track {
   width: max(100%, calc(var(--count) * 64px));
-  padding-bottom: 2px;
 }
 
 .milestones-line .milestone-track::before,
@@ -3936,6 +3923,10 @@
   background: linear-gradient(90deg, var(--xp), #7fb2ff);
 }
 
+.milestones-tiles .milestone-scroll {
+  padding: 0;
+}
+
 .milestones-tiles li {
   padding: 6px 2px;
   border-radius: 10px;
@@ -3946,29 +3937,191 @@
   font-size: 10.5px;
 }
 
-/* The roster of Tamers in lit booths, the picked one's card beside it. */
-.tamer-room {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  align-items: start;
-  gap: 14px;
+/* The picked Tamer on stage with its sheet beside it, the roster in a row underneath. */
+.tamer-hero {
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 40%, 380px);
+  gap: 16px;
+  min-height: 0;
+  padding: 10px;
 }
 
-/* Below the full layout the card drops beneath the roster. */
-@media (max-width: 1080px) {
-  .tamer-room {
-    grid-template-columns: minmax(0, 1fr);
+/* The ground of a map, dimmed toward the floor so the cast stands out. */
+.tamer-stage {
+  position: relative;
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 34% 10% at 50% 80%, rgb(255 236 190 / 0.22), transparent 70%),
+    linear-gradient(to top, rgb(8 12 18 / 0.9) 6%, rgb(8 12 18 / 0.15) 50%, rgb(8 12 18 / 0.5)),
+    var(--ground, none) center 65% / cover,
+    var(--well);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.tamer-stage-cast {
+  position: absolute;
+  inset: auto 0 20% 0;
+  display: flex;
+  justify-content: center;
+}
+
+.tamer-stage-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 52px;
+  zoom: 1.45;
+}
+
+.tamer-stage-partner {
+  display: flex;
+  line-height: 0;
+  animation: partner-in 420ms 300ms var(--ease-out) backwards;
+}
+
+@keyframes partner-in {
+  from {
+    opacity: 0;
+    translate: -18px 0;
+  }
+}
+
+/* A point on the floor where the Tamer's feet stand. */
+.tamer-stage-tamer {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+.tamer-stage-tamer::before,
+.tamer-stage-ring {
+  content: "";
+  position: absolute;
+  left: -34px;
+  top: -9px;
+  width: 68px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.tamer-stage-tamer::before {
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+}
+
+.tamer-stage-ring {
+  border: 2px solid var(--gold-hi);
+  opacity: 0;
+  animation: stage-ring 900ms 520ms var(--ease-out);
+}
+
+@keyframes stage-ring {
+  from {
+    opacity: 1;
+    scale: 0.4;
   }
 
-  .tamer-card {
-    scroll-margin-top: 8px;
+  to {
+    opacity: 0;
+    scale: 1.8;
   }
+}
+
+.tamer-figure {
+  position: absolute;
+  display: flex;
+}
+
+.tamer-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 4px 4px;
+}
+
+.tamer-sheet-head {
+  display: grid;
+  gap: 8px;
+}
+
+.tamer-sheet-name {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.tamer-sheet-level {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.tamer-sheet-xp {
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tamer-sheet-passive {
+  align-self: start;
+  padding: 6px 10px;
+  border: 1px solid rgb(61 139 253 / 0.35);
+  border-radius: 8px;
+  background: rgb(61 139 253 / 0.14);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tamer-sheet-partner {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tamer-sheet-partner-name {
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.tamer-sheet-go {
+  margin-top: auto;
+}
+
+.tamer-sheet-active {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin: auto 0 0;
+  border: 1px solid rgb(242 194 48 / 0.45);
+  border-radius: 12px;
+  background: rgb(242 194 48 / 0.08);
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .tamer-roster {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3982,7 +4135,7 @@
   align-items: center;
   gap: 2px;
   width: 100%;
-  height: 160px;
+  height: 132px;
   padding: 0 4px 8px;
   overflow: hidden;
   border: 1px solid var(--rim);
@@ -4034,97 +4187,33 @@
   font-weight: 700;
 }
 
-.tamer-card {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--rim);
-  border-radius: 16px;
-  background: linear-gradient(var(--raised), var(--raised-lo));
-}
+/* Below the full layout the sheet drops under the stage and the roster wraps in two rows. */
+@media (max-width: 1080px) {
+  .tamer-hero {
+    grid-template-columns: minmax(0, 1fr);
+    scroll-margin-top: 8px;
+  }
 
-.tamer-card-head {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 12px;
-}
+  .tamer-stage {
+    min-height: 260px;
+  }
 
-.tamer-card-booth {
-  display: grid;
-  place-items: end center;
-  height: 128px;
-  padding-bottom: 6px;
-  overflow: hidden;
-  border: 1px solid var(--rim);
-  border-radius: 12px;
-  background: var(--raised-lo);
-}
+  .tamer-stage-pair {
+    gap: 44px;
+    zoom: 1.25;
+  }
 
-.tamer-card-info {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
-}
+  .tamer-sheet-name {
+    font-size: 34px;
+  }
 
-.tamer-card-info h3 {
-  font-size: 26px;
-  line-height: 1;
-  text-transform: uppercase;
-}
+  .tamer-roster {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 
-.tamer-card-level {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  font-family: var(--head);
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.tamer-card-passive {
-  padding: 4px 8px;
-  border: 1px solid rgb(61 139 253 / 0.35);
-  border-radius: 8px;
-  background: rgb(61 139 253 / 0.14);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.tamer-card-partner {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tamer-card-partner-name {
-  color: var(--ink);
-  font-family: var(--head);
-  font-size: 14px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.tamer-card-active {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 12px;
-  border: 1px solid rgb(242 194 48 / 0.45);
-  border-radius: 12px;
-  background: rgb(242 194 48 / 0.08);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.tamer-card-active-label {
-  color: var(--gold-hi);
-  font-family: var(--head);
-  font-size: 15px;
-  font-weight: 800;
-  text-transform: uppercase;
+  .tamer-booth {
+    height: 120px;
+  }
 }
 
 .presets {

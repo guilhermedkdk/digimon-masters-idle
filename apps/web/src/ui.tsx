@@ -124,18 +124,40 @@ export function Portrait(props: { species: string; height?: number; animate?: bo
 /** A Tamer facing the camera, cut from its idle strip; `animate` plays the idle loop. */
 export function TamerPortrait(props: { tamer: string; height?: number; animate?: boolean }) {
   const { tamer, height = 72, animate = false } = props
-  const strip = sprites.tamers[tamer]
+  const strip = sprites.tamers[tamer]?.idle
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
   const scale = Math.min((PORTRAIT_ART * 1.2) / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} animate={animate} />
+}
+
+/**
+ * A Tamer at the art's own size with its feet on the parent's origin, so the turn and the idle,
+ * cut to different boxes, stand on the same spot. With `onTurned`, it first plays one full turn.
+ */
+export function TamerFigure(props: { tamer: string; onTurned?: (() => void) | undefined }) {
+  const strips = sprites.tamers[props.tamer]
+  if (!strips) return null
+  const strip = props.onTurned ? strips.turn : strips.idle
+  const scale = 1 / strip.scale
+  const style = {
+    left: -Math.round(strip.anchor.x * scale),
+    top: -Math.round(strip.anchor.y * scale),
+  }
+  return (
+    <span className="tamer-figure" style={style}>
+      <Strip strip={strip} scale={scale} animate onEnd={props.onTurned} />
+    </span>
+  )
 }
 
 function Strip(props: {
   strip: { file: string; frameWidth: number; frameHeight: number; frames: number; fps: number }
   scale: number
   animate: boolean
+  // When given, the strip plays once and calls it at the end instead of looping.
+  onEnd?: (() => void) | undefined
 }) {
-  const { strip, scale, animate } = props
+  const { strip, scale, animate, onEnd } = props
   const width = Math.round(strip.frameWidth * scale)
   const height = Math.round(strip.frameHeight * scale)
   const style = {
@@ -147,8 +169,9 @@ function Strip(props: {
     '--strip-steps': strip.frames,
     '--strip-ms': `${Math.round((strip.frames / strip.fps) * 1000)}ms`,
   } as CSSProperties
+  const motion = !animate ? '' : onEnd ? 'sprite-once' : 'sprite-idle'
   return (
-    <span className={`sprite ${animate ? 'sprite-idle' : ''}`} aria-hidden="true" style={style} />
+    <span className={`sprite ${motion}`} aria-hidden="true" style={style} onAnimationEnd={onEnd} />
   )
 }
 

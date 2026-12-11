@@ -491,11 +491,10 @@ const ui = {
   tamersScreen: {
     title: 'Tamers',
     active: 'Ativo',
-    activeNote: 'dá a passiva e ganha experiência',
+    activeNow: 'Na equipe agora',
     choose: 'Tornar {tamer} ativo',
     partner: 'Parceiro',
     pick: 'Ver {tamer}, nível {level}',
-    trackHint: 'Um marco a cada 10 níveis, resgatado à mão',
     accountTrack: 'Marcos da conta',
     tamerTrack: 'Marcos de {tamer}',
     claim: 'Resgatar',

@@ -20,11 +20,12 @@ test('every species has the four animations in both battle directions, on disk',
   }
 })
 
-test('every Tamer has its sprite on disk', () => {
+test('every Tamer has its idle and its turn on disk', () => {
   for (const id of Object.keys(world.tamers)) {
-    const strip = sprites.tamers[id]
-    expect(strip, id).toBeDefined()
-    expect(existsSync(`${PUBLIC}${strip?.file}`), `${strip?.file}`).toBe(true)
+    for (const strip of [sprites.tamers[id]?.idle, sprites.tamers[id]?.turn]) {
+      expect(strip, id).toBeDefined()
+      expect(existsSync(`${PUBLIC}${strip?.file}`), `${strip?.file}`).toBe(true)
+    }
   }
 })
 

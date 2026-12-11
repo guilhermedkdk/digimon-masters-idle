@@ -49,6 +49,9 @@ const COLUMNS: Record<Direction, { walk: number; action: number }> = {
 }
 const TAMER_COLUMNS = 8
 const TAMER_ROWS = 16
+// The sheet's columns in turning order, one full turn that ends on the idle's own direction.
+const TAMER_TURN = [1, 4, 0, 7, 3, 6, 2, 5]
+const TURN_FPS = 12
 
 // The deletion burst: a 4 × 10 grid of 128 px cells whose columns are copies; one column plays.
 const DEFEAT = {
@@ -306,20 +309,33 @@ async function main() {
   await prepareSpecies(manifest, data)
 
   for (const [id, art] of Object.entries(tamerArt)) {
-    const file = `sprites/tamers/${id}.webp`
-    const strip = await prepareStrip({
+    const sheet = {
       source: asset(`/img/tamer/${art}.png`),
       columns: TAMER_COLUMNS,
       rows: TAMER_ROWS,
       column: COLUMNS.se.walk,
-      frames: pickFrames(TAMER_ROWS / 2, TAMER_ROWS / 2),
-      fps: IDLE_FPS,
       footY: null,
       scale: SCALE,
       outline: true,
-      output: join(PUBLIC, file),
+    }
+    const idleFile = `sprites/tamers/${id}.webp`
+    const idle = await prepareStrip({
+      ...sheet,
+      frames: pickFrames(TAMER_ROWS / 2, TAMER_ROWS / 2),
+      fps: IDLE_FPS,
+      output: join(PUBLIC, idleFile),
     })
-    manifest.tamers[id] = toManifest(`/${file}`, strip)
+    const turnFile = `sprites/tamers/${id}-turn.webp`
+    const turn = await prepareStrip({
+      ...sheet,
+      frames: TAMER_TURN.map((column) => ({ column, row: 0 })),
+      fps: TURN_FPS,
+      output: join(PUBLIC, turnFile),
+    })
+    manifest.tamers[id] = {
+      idle: toManifest(`/${idleFile}`, idle),
+      turn: toManifest(`/${turnFile}`, turn),
+    }
   }
 
   await prepareEffects(manifest)

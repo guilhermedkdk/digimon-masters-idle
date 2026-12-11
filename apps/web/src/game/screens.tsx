@@ -29,6 +29,7 @@ import {
   Icon,
   LineArt,
   Portrait,
+  TamerFigure,
   TamerPortrait,
 } from '../ui'
 import { AdminScreen } from './admin'
@@ -1720,7 +1721,6 @@ function trackFill(milestones: readonly Milestone[], level: number): number {
 // track runs as a line of medals; a Tamer's sits as a row of tiles on its card.
 function MilestoneTrack(props: {
   title: string
-  hint?: string
   layout: 'line' | 'tiles'
   track: string
   level: number
@@ -1735,12 +1735,22 @@ function MilestoneTrack(props: {
     '--count': milestones.length,
     '--fill': trackFill(milestones, level),
   } as CSSProperties
+  const line = layout === 'line'
   return (
-    <section className={`milestones milestones-${layout}`} aria-label={title}>
-      <div className="milestones-head">
+    <section
+      className={`milestones milestones-${layout} ${line ? 'screen-block' : ''}`}
+      aria-label={title}
+    >
+      {line ? (
+        <div className="screen-block-head">
+          <h3 className="screen-block-title">{title}</h3>
+          <span className="chip numeric">
+            {fill(texts.ui.tamer.level, { level: formatNumber(level) })}
+          </span>
+        </div>
+      ) : (
         <h4 className="subhead">{title}</h4>
-        {props.hint ? <span className="muted small">{props.hint}</span> : null}
-      </div>
+      )}
       <div className="milestone-scroll">
         <ol className="milestone-track" style={style}>
           {milestones.map((milestone, index) => {
@@ -1786,16 +1796,17 @@ function TamersScreen({ state, api, act }: ScreenProps) {
   // The world's order keeps each starter group's pair side by side.
   const order = Object.keys(world.tamers)
   const roster = [...state.tamers].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-  const cardId = useId()
+  const heroId = useId()
   const pick = (id: string) => {
     setPicked(id)
-    revealOnPhone(cardId)
+    revealOnPhone(heroId)
   }
+  // The Tamer stands on the ground of the map the team farms, or of the first map from the Hub.
+  const ground = sprites.backgrounds[state.farm.map] ?? sprites.backgrounds[world.maps[0]?.id ?? '']
   return (
-    <div className="screen-body tamers">
+    <div className="screen-body screen-fit tamers">
       <MilestoneTrack
-        title={`${texts.ui.tamersScreen.accountTrack} · ${fill(texts.ui.tamer.level, { level: formatNumber(state.account.level) })}`}
-        hint={texts.ui.tamersScreen.trackHint}
+        title={texts.ui.tamersScreen.accountTrack}
         layout="line"
         track="account"
         level={state.account.level}
@@ -1804,48 +1815,47 @@ function TamersScreen({ state, api, act }: ScreenProps) {
         act={act}
         api={api}
       />
-      <div className="tamer-room">
-        <ul className="tamer-roster">
-          {roster.map((tamer) => {
-            const name = texts.tamers[tamer.id] ?? tamer.id
-            const active = tamer.id === state.account.activeTamer
-            return (
-              <li key={tamer.id}>
-                <button
-                  type="button"
-                  className="tamer-booth"
-                  data-active={active}
-                  aria-pressed={tamer.id === shown?.id}
-                  aria-label={fill(texts.ui.tamersScreen.pick, {
-                    tamer: name,
-                    level: formatNumber(tamer.level),
-                  })}
-                  onClick={() => pick(tamer.id)}
-                >
-                  {active ? (
-                    <span className="tamer-active-tag">{texts.ui.tamersScreen.active}</span>
-                  ) : null}
-                  <TamerPortrait tamer={tamer.id} height={92} animate={tamer.id === shown?.id} />
-                  <span className="tamer-booth-name">{name}</span>
-                  <span className="tamer-booth-level numeric">
-                    {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        {shown ? (
-          <TamerCard
-            id={cardId}
-            tamer={shown}
-            active={shown.id === state.account.activeTamer}
-            claimed={state.milestones.tamers[shown.id] ?? []}
-            act={act}
-            api={api}
-          />
-        ) : null}
-      </div>
+      {shown ? (
+        <TamerHero
+          id={heroId}
+          tamer={shown}
+          ground={ground}
+          active={shown.id === state.account.activeTamer}
+          claimed={state.milestones.tamers[shown.id] ?? []}
+          act={act}
+          api={api}
+        />
+      ) : null}
+      <ul className="tamer-roster" aria-label={texts.ui.tamersScreen.title}>
+        {roster.map((tamer) => {
+          const name = texts.tamers[tamer.id] ?? tamer.id
+          const active = tamer.id === state.account.activeTamer
+          return (
+            <li key={tamer.id}>
+              <button
+                type="button"
+                className="tamer-booth"
+                data-active={active}
+                aria-pressed={tamer.id === shown?.id}
+                aria-label={fill(texts.ui.tamersScreen.pick, {
+                  tamer: name,
+                  level: formatNumber(tamer.level),
+                })}
+                onClick={() => pick(tamer.id)}
+              >
+                {active ? (
+                  <span className="tamer-active-tag">{texts.ui.tamersScreen.active}</span>
+                ) : null}
+                <TamerPortrait tamer={tamer.id} height={84} animate={tamer.id === shown?.id} />
+                <span className="tamer-booth-name">{name}</span>
+                <span className="tamer-booth-level numeric">
+                  {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
@@ -1861,10 +1871,12 @@ function revealOnPhone(id: string) {
   )
 }
 
-// The picked Tamer: its passive, its partner, its own milestones and the switch to make it active.
-function TamerCard(props: {
+// The picked Tamer: on stage with its partner, then its level, passive, own milestones and the
+// switch to make it active.
+function TamerHero(props: {
   id: string
   tamer: GameState['tamers'][number]
+  ground: string | undefined
   active: boolean
   claimed: readonly number[]
   act: Act
@@ -1873,65 +1885,89 @@ function TamerCard(props: {
   const { id, tamer, active, act, api } = props
   const name = texts.tamers[tamer.id] ?? tamer.id
   const { passive, partner } = world.tamers[tamer.id] ?? {}
+  const next = experienceToNext(tamer.level)
   return (
-    <article id={id} className="tamer-card" aria-label={name}>
-      <div className="tamer-card-head">
-        <span className="tamer-card-booth">
-          <TamerPortrait tamer={tamer.id} height={120} animate />
-        </span>
-        <div className="tamer-card-info">
-          <h3>{name}</h3>
-          <span className="tamer-card-level">
+    <section id={id} className="screen-block tamer-hero" aria-label={name}>
+      <TamerStage key={tamer.id} tamer={tamer.id} partner={partner} ground={props.ground} />
+      <div className="tamer-sheet">
+        <div className="tamer-sheet-head">
+          <h3 className="tamer-sheet-name">{name}</h3>
+          <span className="tamer-sheet-level">
             <span className="numeric">
               {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
             </span>
-            <Bar
-              value={tamer.xp}
-              max={experienceToNext(tamer.level)}
-              tone="xp"
-              label={texts.ui.tamer.xp}
+            <Bar value={tamer.xp} max={next} tone="xp" label={texts.ui.tamer.xp} />
+            <span className="tamer-sheet-xp numeric">
+              {formatNumber(tamer.xp)} / {formatNumber(next)}
+            </span>
+          </span>
+        </div>
+        {passive ? (
+          <span className="tamer-sheet-passive">
+            {fill(texts.passives[passive.kind] ?? '', { bonus: Math.round(passive.bonus * 100) })}
+          </span>
+        ) : null}
+        {partner ? (
+          <span className="tamer-sheet-partner">
+            {texts.ui.tamersScreen.partner}
+            <span className="tamer-sheet-partner-name">{texts.species[partner]}</span>
+          </span>
+        ) : null}
+        <MilestoneTrack
+          title={fill(texts.ui.tamersScreen.tamerTrack, { tamer: name })}
+          layout="tiles"
+          track={tamer.id}
+          level={tamer.level}
+          milestones={world.tracks.tamer}
+          claimed={props.claimed}
+          partner={partner}
+          act={act}
+          api={api}
+        />
+        {active ? (
+          <p className="tamer-sheet-active">{texts.ui.tamersScreen.activeNow}</p>
+        ) : (
+          <button
+            className="button button-primary tamer-sheet-go"
+            type="button"
+            onClick={() => act(() => api.setTamer(tamer.id))}
+          >
+            {fill(texts.ui.tamersScreen.choose, { tamer: name })}
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+// The Tamer and its partner on the ground of a map. Keyed by the Tamer, so each pick plays the
+// arrival again: one full turn, then the idle.
+function TamerStage(props: {
+  tamer: string
+  partner: string | undefined
+  ground: string | undefined
+}) {
+  const [turning, setTurning] = useState(true)
+  const style = props.ground ? ({ '--ground': `url("${props.ground}")` } as CSSProperties) : {}
+  return (
+    <div className="tamer-stage" style={style} aria-hidden="true">
+      <div className="tamer-stage-cast">
+        <div className="tamer-stage-pair">
+          {props.partner ? (
+            <span className="tamer-stage-partner">
+              <Portrait species={props.partner} height={160} animate />
+            </span>
+          ) : null}
+          <span className="tamer-stage-tamer">
+            <span className="tamer-stage-ring" />
+            <TamerFigure
+              tamer={props.tamer}
+              onTurned={turning ? () => setTurning(false) : undefined}
             />
           </span>
-          {passive ? (
-            <span className="tamer-card-passive">
-              {fill(texts.passives[passive.kind] ?? '', { bonus: Math.round(passive.bonus * 100) })}
-            </span>
-          ) : null}
-          {partner ? (
-            <span className="tamer-card-partner muted small">
-              {texts.ui.tamersScreen.partner}
-              <Portrait species={partner} height={36} />
-              <span className="tamer-card-partner-name">{texts.species[partner]}</span>
-            </span>
-          ) : null}
         </div>
       </div>
-      <MilestoneTrack
-        title={fill(texts.ui.tamersScreen.tamerTrack, { tamer: name })}
-        layout="tiles"
-        track={tamer.id}
-        level={tamer.level}
-        milestones={world.tracks.tamer}
-        claimed={props.claimed}
-        partner={partner}
-        act={act}
-        api={api}
-      />
-      {active ? (
-        <p className="tamer-card-active">
-          <span className="tamer-card-active-label">{texts.ui.tamersScreen.active}</span>
-          {texts.ui.tamersScreen.activeNote}
-        </p>
-      ) : (
-        <button
-          className="button button-primary"
-          type="button"
-          onClick={() => act(() => api.setTamer(tamer.id))}
-        >
-          {fill(texts.ui.tamersScreen.choose, { tamer: name })}
-        </button>
-      )}
-    </article>
+    </div>
   )
 }
 
