@@ -1,9 +1,11 @@
 import { fill, type IconArt, sprites, texts } from '@dmi/content'
+import arrowLeft from 'pixelarticons/svg/arrow-left.svg?url'
 import close from 'pixelarticons/svg/close.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 const ICONS = {
+  'arrow-left': arrowLeft,
   close,
   logout,
 } as const

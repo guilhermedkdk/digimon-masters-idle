@@ -633,6 +633,48 @@ test('a Jogress with a favorite parent unlocks its confirmation after 5 s (J2, I
   }
 })
 
+test('the swap screen holds a form to its limit and goes back to the team once saved', async () => {
+  // INV7: a second Agumon waits until the first one leaves the hand.
+  const state = sampleState()
+  state.digimon.push({
+    id: 'd3',
+    species: 'agumon',
+    level: 2,
+    xp: 0,
+    size: 100,
+    hp: 100,
+    maxHp: 100,
+    origin: { grade: 'D', upgrade: 0 },
+    favorite: false,
+  })
+  const setTeam = vi.fn(() => Promise.resolve(state))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), setTeam })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.dock.swap }))
+  const pool = screen.getByRole('region', { name: texts.ui.teamScreen.pool })
+  const second = within(pool).getAllByRole('button', { name: /Agumon/ })[1] as HTMLButtonElement
+  expect(second.disabled).toBe(true)
+
+  fireEvent.click(
+    screen.getByRole('button', { name: fill(texts.ui.teamScreen.remove, { name: 'Agumon' }) }),
+  )
+  expect(second.disabled).toBe(false)
+  fireEvent.click(second)
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.teamScreen.save }))
+
+  await waitFor(() => expect(setTeam).toHaveBeenCalledWith(['d2', 'd3'], ['d2', 'd3']))
+  expect(await screen.findByRole('heading', { name: texts.ui.teamScreen.title })).toBeDefined()
+})
+
+test('the team editors cancel back to the team', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.dock.edit }))
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.teamScreen.cancel }))
+
+  expect(await screen.findByRole('heading', { name: texts.ui.teamScreen.title })).toBeDefined()
+})
+
 test('the swap screen saves the team as a preset and puts a preset back', async () => {
   const state = sampleState()
   state.presets = [

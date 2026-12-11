@@ -331,7 +331,7 @@ Peças elevadas e macias, em caixa alta condensada.
 - **Foco:** anel global de 2px em `gold` com 2px de afastamento.
 
 ### Chips
-- **Style:** pílula transparente com aro `rim`, texto Caption em `ink-dim`; faixa de nível e estado ao lado do nome do mapa, "Na equipe", escolha de material na fusão.
+- **Style:** pílula transparente com aro `rim`, texto Caption em `ink-dim`; só para filtro e escolha (filtros da coleção, escolha da Jogress). Nível, recompensa, chefe e identidade do Digimon não viram pílula.
 - **State:** ativo (`chip-on` ou `aria-pressed`) acende aro `gold` e texto `gold-hi`. Sobre papel, o ativo vira pílula cheia em `gold` com borda `gold-deep`.
 
 ### Cards / Containers
@@ -368,7 +368,7 @@ O Tamer ativo fica de pé, animado, numa janela de 64 × 84px com o chão do map
 Uma cúpula de vidro turquesa com o ovo pintado da linha, que balança de tempos em tempos (2,6s), a gema da grade no alto à direita, o nome e o tempo que falta em Condensed e a barra de progresso dourada. Vazia, a cúpula fica tracejada com um ovo cinza, e o clique abre os Ovos.
 
 ### Cartões de mapa
-Cada mapa é um cartão com o próprio chão da batalha em `cover`, escurecido em cima e embaixo: nome Display de 28px, pílulas de nível e recompensa, os inimigos animados de pé sobre sombras e o chefe à direita sobre um brilho vinho-roxo com a pílula "Chefe". O cartão inteiro é o botão de viagem; o rodapé diz "Clique para levar a equipe" e "Ir para cá →" em `gold-hi`. Onde a equipe está ganha aro `gold` e ponto verde pulsando; bloqueado fica cinza, os Digimon viram silhuetas e o rodapé traz o cadeado e quantos níveis faltam. Dois por linha no PC, um no celular.
+Cada mapa é um cartão com o próprio chão da batalha em `cover`, escurecido em cima e embaixo: nome Display de 28px e, logo abaixo, a faixa de nível como placa de trilha (um traço `gold` e "Nv. 1–5" em Condensed espaçado, sem pílula). No canto de cima, o que o mapa rende, mostrado como o próprio saque: os frascos de DNA das linhas dos inimigos, ou o chip e a proteção na Caverna. Os inimigos ficam animados de pé sobre sombras e os chefes à direita, cada um com a própria aura roxa contornando o sprite e respirando devagar; não há pílula "Chefe" nem mancha no chão. No PC os cartões dividem a altura da janela. O cartão inteiro é o botão de viagem; o rodapé diz "Clique para levar a equipe" e "Ir para cá →" em `gold-hi`. Onde a equipe está ganha aro `gold` e ponto verde pulsando; bloqueado fica cinza, os Digimon viram silhuetas e o rodapé traz o cadeado e quantos níveis faltam. Dois por linha no PC, um no celular.
 
 ### Ovos
 Duas metades em blocos rebaixados (`screen-block`: `well`, aro, 14px de raio), cada uma com a linha de título (`screen-block-head`, Condensed de 22px) e os controles à direita.
@@ -395,7 +395,9 @@ A tela é uma seleção de personagem, em três faixas que cabem na janela do PC
 ### Equipe e ficha
 No topo, as três cartinhas da mão (118px) lado a lado; a escolhida fica acesa com sombra `gold` na moldura e as outras esmaecem. Vaga vazia é cartinha tracejada que abre a troca. Editar e Trocar ficam numa coluna de 190px à direita. Embaixo, a ficha.
 
-A ficha abre no palco: um quadro com o brilho radial da afinidade sobre fundo escuro, um anel de chão em elipse, o selo de nível no canto e o ícone pintado do atributo no outro, e o Digimon grande e animado (acinzentado quando caído). Ao lado do palco, o nome em 38px, as pílulas (atributo com ícone, estágio, linha com a arte do ovo, grade, "Na equipe"), as barras de HP e XP com os números, o tamanho e, no pé, Favorito e Liberar. Abaixo, o losango dos atributos à esquerda (230px) e, à direita, o Básico, a Skill e as evoluções. A regra da Skill não é frase: a cabeça dela leva duas fichas, o ícone de chefe com "Só contra chefe" e uma barra cheia com "Barra cheia"; a explicação longa fica no tooltip. No PC a tela cabe sem rolar; no celular tudo vira uma coluna.
+A ficha abre no palco: um quadro com o brilho radial da afinidade sobre fundo escuro, um anel de chão em elipse, o selo de nível no canto e o ícone pintado do atributo no outro, e o Digimon grande e animado (acinzentado quando caído). Ao lado do palco, o nome em 38px e, embaixo, quem ele é numa linha só, sem pílulas: atributo (na cor dele), estágio, linha com a arte do ovo, a gema da grade e "Na equipe" em `gold`, separados por pontos; o ponto que abriria uma linha quebrada fica escondido. Depois as barras de HP e XP com os números, o tamanho e, no pé, Favorito e Liberar. Abaixo, o losango dos atributos à esquerda (230px) e, à direita, o Básico, a Skill e as evoluções. A regra da Skill não é frase: a cabeça dela leva duas marcas soltas, a barra cheia com "Barra cheia" e o ícone de chefe com "Só contra chefe"; a explicação longa fica no tooltip.
+
+**Trocar e Editar** abrem na janela com "← Voltar à equipe" no topo, e Cancelar e Salvar ao lado da mão; salvo, a janela volta para a equipe. Trocar mostra a mão com três cartinhas (tocar numa tira ela, com um X vermelho no canto) e, embaixo, a coleção em ladrilhos: o escolhido leva aro `gold` e o número da vaga, e o que não cabe (mão cheia ou forma repetida) fica apagado. Embaixo, as equipes salvas, com os rostos dos Digimon em vez dos nomes. Editar mostra as cartinhas na ordem em que as skills saem, um número grande em `gold` sobre cada uma, o nome da skill embaixo e uma seta redonda entre duas para adiantar a de trás. No PC a tela cabe sem rolar; no celular tudo vira uma coluna.
 
 ### Coleção
 Abre na grade, não na ficha. No topo, os filtros em pílulas de 36px, cada uma com a contagem: estágio (um por vez, dourado quando escolhido) e atributo (vários, com o ícone pintado de Vaccine, Data, Virus e Free, tingidos pela cor quando ligados), e o total à direita. Os ladrilhos ficam do mais alto nível para o mais baixo, cada um com o nível num selo da cor da afinidade, o ícone do atributo e a gema da grade no canto, o nome, "● Na equipe" em `gold` e a ★ do favorito. O escolhido ganha aro `gold` e anima. Ao lado (320px), a prévia: o mesmo palco da ficha, o nome, as pílulas de atributo, estágio, grade e tamanho, cada evolução com os requisitos em pílulas ✓/✕, o favorito e o único botão dourado, "Abrir a ficha". A grade e a prévia rolam dentro do próprio bloco; a ficha inteira abre no lugar da grade, com "← Voltar à coleção" no topo. No celular a prévia desce para baixo da grade e tocar num ladrilho rola até ela.
@@ -424,7 +426,7 @@ O resultado é carimbado na mesa: Display em caixa alta dentro de uma borda de 4
 Com o farm parado, o campo mostra o próprio mapa escurecido (brilho a 62%) sob uma vinheta, a equipe de pé e curada em retratos de 72px, a frase do estado e dois botões: "Voltar a farmar" (primário, volta ao mesmo mapa num clique) e "Escolher outro mapa". Depois de uma derrota vista nesta sessão, o mapa perde a cor (saturação a 30%), a vinheta puxa para o vinho e o carimbo "Derrota" entra por cima. Com um painel aberto, só o carimbo e os botões ficam.
 
 ### Evolução
-Cada evolução da ficha é um botão inteiro: o retrato do destino num quadro de 46px com o fundo radial da afinidade dele, "Evoluir para …" em Title de 17px e os requisitos em pílulas de 11px, verde com ✓ quando cumpridos e vermelho com ✕ quando faltam (nível e chips "tem/precisa"). Pronto, ganha aro e brilho `gold` e o retrato anima; faltando algo, o retrato fica acinzentado. Lado a lado, com pelo menos 250px cada.
+Cada evolução é um degrau: três chevrons apontando para o destino num quadro escuro de 72px, com o chão aceso na cor da afinidade dele, "Evoluir para …" em Title de 17px e um medidor por requisito (o nível e o ícone do chip, cada um com a trilha enchendo em `xp` e "tem/precisa" em Condensed; verde quando cumprido). Até cumprir tudo, o destino espera em silhueta com um fio de luz da afinidade; pronto, ele aparece em cor e anima, os chevrons correm em `gold` e o degrau ganha aro `gold`. Na ficha o degrau inteiro é o botão; na prévia da coleção ele é só leitura, sem chevrons e com o nome numa linha.
 
 ### Ícones
 Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/icones` pelo `pnpm assets`, 96px de origem, `iconArt` em `packages/content`) para menu, recursos, ganhos, ações da mão, incubadora e cabeçalho de painel, sempre decorativos e com sombra suave. **Ícones de linha** do pixelarticons (voltar, fechar, entrar, sair), em máscara na cor do texto e 20px, só para utilidades.
@@ -439,6 +441,7 @@ Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/ico
 - **Do** usar Saira Condensed com algarismos tabulares para todo número, e Saira só para frases.
 - **Do** dar sombra difusa só ao que está pousado sobre a mesa ou erguido dela; painéis ficam planos.
 - **Do** marcar espaço vago com borda tracejada de 2px em `rim-strong`.
+- **Do** mostrar a coisa em vez de rotulá-la: o saque como o próprio frasco, o requisito como medidor, a identidade como linha tipográfica. Pílula fica para filtro e escolha.
 - **Do** usar ícone pintado para menu, recurso e ação, e ícone de linha do pixelarticons só para voltar, fechar, entrar e sair.
 - **Do** zerar transições e animações sob `prefers-reduced-motion`.
 

@@ -2215,7 +2215,6 @@
 .log-entries,
 .egg-list,
 .map-list,
-.digimon-grid,
 .skill-order {
   margin: 0;
   padding: 0;
@@ -2223,7 +2222,6 @@
 }
 
 /* One row on the panel: a dark slab with a hairline rim. */
-.skill-order li,
 .egg-list li {
   border: 1px solid var(--rim);
   border-radius: 12px;
@@ -2386,38 +2384,53 @@
   text-transform: uppercase;
 }
 
-.sheet-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.affinity-badge,
-.sheet-line,
-.sheet-badges .stage-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 28px;
-  padding: 2px 10px;
-  border-radius: 999px;
+/* Who the Digimon is, as one typeset line split by dots; the attribute takes its color. The list
+   reaches past the clipped left edge, so the dot opening a wrapped line stays out of sight. */
+.digimon-kind {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-dim);
   font-family: var(--head);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.affinity-badge {
-  padding-left: 3px;
-  background: color-mix(in oklab, var(--c) 28%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 70%, transparent);
+.digimon-kind-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  margin-left: -20px;
 }
 
-.sheet-line {
-  padding-left: 4px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+.digimon-kind-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 20px;
+}
+
+.digimon-kind-item::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--rim-strong);
+}
+
+.digimon-kind-item:first-child {
+  color: color-mix(in oklab, var(--c) 40%, #fff);
+}
+
+.digimon-kind-team {
+  color: var(--gold);
 }
 
 .sheet-meters {
@@ -2619,25 +2632,24 @@
   gap: 6px 10px;
 }
 
-/* When the skill fires, drawn instead of told: a boss and a full bar. */
+/* When the skill fires, drawn instead of told: a boss and a full bar, as plain marks. */
 .sheet-trigger {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   cursor: help;
 }
 
-.trigger-chip {
+.trigger-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 10px 2px 4px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.07);
-  font-family: var(--head);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
 .trigger-bar {
@@ -2656,62 +2668,117 @@
   gap: 8px;
 }
 
-/* One evolution: the Digimon it becomes on its affinity's light, and what it still needs. Ready,
-   it takes the gold rim of what can be done now. */
+/* One evolution as a step up: chevrons toward the next form on its own lit floor, and a meter per
+   requirement. Until both fill, the form waits as a silhouette; ready, it steps out in color, the
+   chevrons run and the gold rim says it can be done now. */
 .evolve {
-  --c: var(--free);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  padding: 4px 10px 4px 4px;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 14px 6px 10px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.04);
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.18),
+    color-mix(in oklab, var(--c) 12%, transparent)
+  );
+  color: var(--ink);
   text-align: left;
-  cursor: pointer;
   transition:
     translate 140ms var(--ease-out),
-    background-color 140ms var(--ease-out);
+    box-shadow 140ms var(--ease-out);
 }
 
-.evolve:disabled {
-  cursor: not-allowed;
+button.evolve {
+  cursor: pointer;
 }
 
-.evolve:not(:disabled) {
+button.evolve:disabled {
+  cursor: default;
+}
+
+.evolve[data-ready="true"] {
   border-color: var(--gold);
-  background: rgb(242 194 48 / 0.08);
-  box-shadow: 0 0 16px rgb(242 194 48 / 0.25);
+  box-shadow: 0 0 18px rgb(242 194 48 / 0.22);
 }
 
-.evolve:not(:disabled):hover {
-  background: rgb(242 194 48 / 0.14);
-  translate: 0 -1px;
+button.evolve[data-ready="true"]:hover {
+  translate: 0 -2px;
+  box-shadow: 0 0 24px rgb(242 194 48 / 0.35);
+}
+
+.evolve-arrow {
+  display: flex;
+  color: var(--rim-strong);
+}
+
+.evolve-arrow i {
+  width: 10px;
+  height: 10px;
+  margin-left: -1px;
+  border-top: 3px solid currentcolor;
+  border-right: 3px solid currentcolor;
+  rotate: 45deg;
+}
+
+.evolve[data-ready="true"] .evolve-arrow {
+  color: var(--gold);
+}
+
+.evolve[data-ready="true"] .evolve-arrow i {
+  animation: chevron-run 1.2s ease-in-out infinite;
+}
+
+.evolve[data-ready="true"] .evolve-arrow i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.evolve[data-ready="true"] .evolve-arrow i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chevron-run {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  40% {
+    opacity: 1;
+  }
 }
 
 .evolve-art {
   display: grid;
-  flex: none;
   place-items: end center;
-  width: 46px;
-  height: 46px;
+  width: 72px;
+  height: 72px;
   overflow: hidden;
-  border-radius: 10px;
-  background: radial-gradient(circle at 50% 72%, #fff 15%, color-mix(in oklab, var(--c) 30%, #fff));
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      ellipse 60% 22% at 50% 86%,
+      color-mix(in oklab, var(--c) 70%, #fff) 0,
+      transparent 100%
+    ),
+    radial-gradient(
+      circle at 50% 75%,
+      color-mix(in oklab, var(--c) 45%, transparent),
+      transparent 70%
+    ),
+    #141c26;
 }
 
-.sheet .evolve-art {
-  width: 58px;
-  height: 58px;
-}
-
-.evolve:disabled .evolve-art .sprite {
-  filter: grayscale(0.7) brightness(0.9);
+.evolve[data-ready="false"] .evolve-art .sprite {
+  filter: brightness(0) drop-shadow(0 0 1px color-mix(in oklab, var(--c) 60%, #fff));
+  opacity: 0.85;
 }
 
 .evolve-body {
   display: grid;
-  gap: 3px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -2730,33 +2797,51 @@
   letter-spacing: 0.01em;
 }
 
-.evolve-needs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
 .evolve-need {
-  padding: 1px 7px 1px 5px;
-  border-radius: 999px;
-  background: rgb(255 95 109 / 0.14);
-  color: #ff9aa3;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
 }
 
-.evolve-need::before {
-  content: "✕ ";
+.evolve-need-mark {
+  display: grid;
+  place-items: center;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
-.evolve-need[data-met="true"] {
-  background: rgb(79 217 138 / 0.14);
+.evolve-need-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.1);
+}
+
+.evolve-need-fill {
+  display: block;
+  width: calc(var(--share) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--xp);
+}
+
+.evolve-need-count {
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.evolve-need[data-met="true"] .evolve-need-fill {
+  background: var(--hp);
+}
+
+.evolve-need[data-met="true"] .evolve-need-count {
   color: var(--hp);
-}
-
-.evolve-need[data-met="true"]::before {
-  content: "✓ ";
 }
 
 .fusion-picks,
@@ -2768,75 +2853,156 @@
   gap: 8px;
 }
 
-.digimon-grid {
+/* The two team editors: the hand on top with its way out, then what goes in it. */
+.team-edit {
+  align-content: start;
+}
+
+.team-edit-back {
+  justify-self: start;
+  gap: 6px;
+}
+
+.team-edit-hand {
+  grid-template-columns: minmax(0, 1fr) 220px;
+  align-items: center;
+  gap: 16px;
+}
+
+.team-order-head {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin: 0;
+}
+
+.team-edit-cards {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-edit-cards > li {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  justify-items: center;
+  gap: 6px;
+}
+
+.team-edit-cards .team-card {
+  min-height: 0;
+}
+
+.team-edit-out {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity 140ms ease-out,
+    scale 140ms var(--ease-out);
+}
+
+.team-card:is(:hover, :focus-visible) .team-edit-out {
+  opacity: 1;
+  scale: 1;
+}
+
+@media (hover: none) {
+  .team-edit-out {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.team-edit-actions {
+  display: grid;
   gap: 10px;
 }
 
-.digimon-tile {
-  --c: var(--free);
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  width: 100%;
-  padding: 8px 6px;
-  border: 4px solid var(--c);
-  border-radius: 12px;
-  background: var(--stock);
-  color: var(--stock-ink);
-  cursor: pointer;
-  transition: translate 140ms var(--ease-out);
+.team-edit-actions .button {
+  height: 48px;
+  font-size: 17px;
 }
 
-.digimon-tile .muted {
-  color: var(--stock-dim);
-  font-size: 13px;
-}
-
-.digimon-tile .team-name {
-  font-size: 16px;
-}
-
-.digimon-tile:hover {
-  translate: 0 -2px;
-}
-
-.digimon-tile[aria-pressed="true"] {
-  outline: 3px solid var(--gold);
-  outline-offset: 2px;
-}
-
-.digimon-tile .chip-on {
-  border-color: var(--gold-deep);
-  background: var(--gold);
-  color: var(--ink-on-gold);
-}
-
-.skill-order {
-  display: grid;
-  gap: 8px;
-}
-
-.skill-order li {
-  display: grid;
-  grid-template-columns: 32px 48px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-}
-
-.skill-slot {
+.team-edit-slot {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--gold);
   color: var(--ink-on-gold);
-  font-family: var(--head);
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 800;
+}
+
+/* The skill order: the cards in firing order, a big number over each and an arrow between two to
+   let the later one go first. */
+.skill-order {
+  gap: 48px;
+}
+
+.skill-order-rank {
+  color: var(--gold);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.skill-order .team-card {
+  width: 150px;
+  cursor: default;
+}
+
+.skill-order-name {
+  max-width: 150px;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.skill-order-move {
+  position: absolute;
+  top: 55%;
+  left: -41px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--rim-strong);
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.skill-order-move:hover {
+  background: var(--raised-hi);
+  color: var(--gold-hi);
+}
+
+.team-order .trigger-bar {
+  margin: 0;
 }
 
 .egg-list {
@@ -3219,6 +3385,10 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
+  .maps .map-list {
+    grid-auto-rows: minmax(230px, 1fr);
+  }
+
   .collection-grid,
   .collection-peek {
     min-height: 0;
@@ -3520,17 +3690,41 @@
   text-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
 }
 
-.map-tags {
+/* The level range under the name, set like a trail sign rather than a tag. */
+.map-levels {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+  color: #e8edf3;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
 }
 
-.map-tags .chip {
-  border-color: rgb(255 255 255 / 0.22);
-  background: rgb(10 16 24 / 0.55);
-  color: var(--ink);
-  font-size: 12px;
+.map-levels::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--gold);
+}
+
+/* What the map drops, shown as the loot itself: the DNA vials of its lines, or chips and shields. */
+.map-drops {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: flex;
+}
+
+.map-drops .art-icon {
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.6));
+}
+
+.map-drops .art-icon + .art-icon {
+  margin-left: -10px;
 }
 
 .map-enemies {
@@ -3571,46 +3765,27 @@
   align-items: center;
 }
 
-.map-boss-stage::before {
-  content: "";
-  position: absolute;
-  bottom: -6px;
-  width: 170px;
-  height: 110px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 70%,
-    rgb(190 40 90 / 0.55),
-    rgb(120 30 140 / 0.25) 45%,
-    transparent 70%
-  );
-}
-
-.map-boss-tag {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 4px;
-  padding: 2px 8px 2px 3px;
-  border: 1px solid rgb(255 120 150 / 0.45);
-  border-radius: 999px;
-  background: rgb(60 10 30 / 0.75);
-  font-family: var(--head);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .map-boss-sprites {
   position: relative;
   display: flex;
   align-items: flex-end;
 }
 
-.map-boss-sprites > * + * {
-  margin-left: -14px;
+/* The bosses carry their own purple aura, traced around each sprite and breathing slowly. */
+.map-boss-sprite {
+  display: flex;
+  filter: drop-shadow(0 0 2px rgb(224 140 255)) drop-shadow(0 0 12px rgb(150 60 230 / 0.9));
+  animation: boss-aura 2.4s ease-in-out infinite;
+}
+
+.map-boss-sprite + .map-boss-sprite {
+  margin-left: -16px;
+}
+
+@keyframes boss-aura {
+  50% {
+    filter: drop-shadow(0 0 3px rgb(236 170 255)) drop-shadow(0 0 20px rgb(160 70 240));
+  }
 }
 
 .map-no-boss {
@@ -4118,6 +4293,42 @@
     width: min(118px, 27vw);
   }
 
+  .team-edit-hand {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .team-edit-cards {
+    gap: 8px;
+  }
+
+  .team-edit-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .skill-order {
+    gap: 22px;
+  }
+
+  .skill-order .team-card,
+  .skill-order-name {
+    width: min(100px, 25vw);
+    font-size: 13px;
+  }
+
+  .skill-order-move {
+    left: -24px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .preset-list li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .preset-save {
+    flex-wrap: wrap;
+  }
+
   .team-pick-actions {
     grid-template-columns: 1fr 1fr;
   }
@@ -4612,32 +4823,53 @@
   }
 }
 
-.presets {
-  display: grid;
-  gap: 8px;
-  margin-top: 18px;
-}
-
 .preset-list li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 6px 10px;
-  border: 1px solid var(--rim);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.04);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.18);
 }
 
-.preset-list .muted {
-  flex: 1;
+.preset-faces {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.preset-faces {
+  display: flex;
+  gap: 4px;
+}
+
+.preset-list li[data-valid="false"] .preset-face {
+  display: grid;
+  place-items: end center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: radial-gradient(
+    circle at 50% 75%,
+    color-mix(in oklab, var(--c) 50%, transparent),
+    #141c26 75%
+  );
+}
+
+.preset-text {
+  display: grid;
+  min-width: 0;
 }
 
 .preset-save {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.preset-save input {
+  width: 180px;
 }
 
 .sheet-notice,
@@ -4826,6 +5058,12 @@
     border-color 120ms ease-out;
 }
 
+.collection-tile:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.7);
+  opacity: 0.4;
+}
+
 .collection-tile:hover {
   border-color: var(--rim-strong);
   translate: 0 -3px;
@@ -4912,7 +5150,7 @@
 .collection-peek {
   display: grid;
   align-content: start;
-  gap: 12px;
+  gap: 10px;
   min-height: 0;
   padding: 12px;
   border: 1px solid var(--rim);
@@ -4921,7 +5159,7 @@
 }
 
 .collection-peek .digi-stage {
-  min-height: 236px;
+  min-height: 214px;
 }
 
 .collection-peek-info {
@@ -4946,29 +5184,25 @@
 }
 
 .collection-peek-next {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin: 0;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: rgb(0 0 0 / 0.18);
 }
 
-.collection-peek-next .evolve-art {
-  width: 40px;
-  height: 40px;
+/* In the narrow peek the step goes without chevrons and keeps the name to one line. */
+.collection-peek .evolve {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 6px 12px 6px 6px;
 }
 
-.collection-peek-next-body {
-  display: grid;
-  gap: 2px;
+.collection-peek .evolve-art {
+  width: 56px;
+  height: 56px;
 }
 
-.collection-peek-next-title {
-  font-family: var(--head);
-  font-size: 15px;
-  font-weight: 800;
+.collection-peek .evolve-title {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .collection-peek-actions {
