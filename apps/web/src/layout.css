@@ -38,8 +38,9 @@
   padding: var(--space-5) var(--space-4) max(32px, 4dvh, env(safe-area-inset-bottom));
 }
 
-/* The backdrop carries the logo, so the crop must keep it above the door: the wide painting
-   centred clears a 768px-tall laptop; the tall one at 40% clears a 667px phone and a portrait tablet. */
+/* The backdrop carries the logo in its upper half, so the door stays narrow and low: on the wide
+   painting it stands in the gap between the two Tamers, on the tall one over the river. Short
+   screens crop the empty top first (30%), never the logo. */
 .entry-art {
   position: absolute;
   inset: 0;
@@ -50,7 +51,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 50%;
+  object-position: 50% 30%;
 }
 
 .entry-title-screen::before {
@@ -58,27 +59,16 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(
-    to top,
-    var(--felt-deep) 0,
-    rgb(24 34 46 / 0.94) 22%,
-    rgb(24 34 46 / 0.4) 40%,
-    transparent 54%
-  );
+  background: linear-gradient(to top, var(--felt-deep) 0, rgb(24 34 46 / 0.7) 14%, transparent 34%);
 }
 
 @media (max-aspect-ratio: 1 / 1) {
-  .entry-art img {
-    object-position: 50% 40%;
-  }
-
   .entry-title-screen::before {
     background: linear-gradient(
       to top,
       var(--felt-deep) 0,
-      var(--felt-deep) 36%,
-      rgb(24 34 46 / 0.6) 46%,
-      transparent 58%
+      rgb(24 34 46 / 0.75) 20%,
+      transparent 44%
     );
   }
 }
@@ -86,12 +76,50 @@
 .entry-door {
   display: grid;
   gap: 14px;
-  width: min(600px, 100%);
+  width: min(380px, 100%);
 }
 
+/* A phone on its side has no room under the logo: the painting keeps the left and the door gets
+   a column of its own. */
+@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
+  .entry-title-screen {
+    grid-template-columns: 1fr min(360px, 46%);
+    padding: 0;
+  }
+
+  .entry-art {
+    right: min(360px, 46%);
+  }
+
+  .entry-title-screen::before {
+    display: none;
+  }
+
+  .entry-door {
+    grid-column: 2;
+    align-self: stretch;
+    align-content: center;
+    width: auto;
+    padding: 16px max(16px, env(safe-area-inset-right)) 16px 16px;
+    background: var(--felt-deep);
+  }
+
+  .entry-door .entry-alert {
+    position: static;
+    translate: none;
+    width: auto;
+  }
+}
+
+/* The alert floats over the top of the painting, so it never pushes the door onto the logo. */
 .entry-alert {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
   display: flex;
   gap: 10px;
+  width: min(560px, calc(100% - 32px));
   margin: 0;
   padding: 12px 16px;
   border-radius: 12px;
@@ -119,13 +147,14 @@
 .entry-card {
   display: grid;
   gap: 12px;
-  padding: 20px;
+  padding: 18px;
   border-top: 2px solid var(--gold);
   border-radius: 18px;
-  background: rgb(35 48 63 / 0.92);
+  background: rgb(35 48 63 / 0.9);
   box-shadow:
     inset 0 0 0 1px var(--rim),
     0 18px 40px rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(6px);
 }
 
 /* Discord's own blurple, as its sign-in buttons look everywhere. */
@@ -140,7 +169,7 @@
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.22);
   color: #fff;
   font-family: var(--head);
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-decoration: none;
@@ -170,45 +199,45 @@
 }
 
 .entry-guest {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+  display: grid;
+  gap: 8px;
+  text-align: center;
 }
 
 .entry-guest p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .entry-guest-button {
-  flex: none;
   min-height: 48px;
-  padding-inline: 22px;
   border-color: var(--rim-strong);
   font-size: 18px;
 }
 
 .entry-dev {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
-  align-items: end;
-  justify-content: center;
 }
 
-.entry-dev label {
-  display: grid;
-  gap: 2px;
-  text-align: left;
+.entry-dev:not(:first-child) {
+  padding-top: 12px;
+  border-top: 1px dashed var(--rim);
+}
+
+.entry-dev input {
+  flex: 1;
+  min-width: 0;
 }
 
 .entry-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
   color: var(--ink-dim);
   font-size: 13px;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
 
 .entry-links {
@@ -234,8 +263,9 @@
 
 .entry-credits-body {
   position: absolute;
-  right: 0;
+  left: 50%;
   bottom: calc(100% + 10px);
+  translate: -50% 0;
   width: min(360px, calc(100vw - 32px));
   padding: 12px 14px;
   border-radius: 12px;
@@ -244,40 +274,13 @@
     inset 0 0 0 1px var(--rim),
     0 12px 30px rgb(0 0 0 / 0.4);
   color: var(--ink);
+  text-align: left;
+  text-shadow: none;
   white-space: normal;
 }
 
 .entry-credits-body p {
   margin: 0 0 6px;
-}
-
-@media (max-width: 600px) {
-  .entry-card {
-    padding: 16px;
-  }
-
-  .entry-discord {
-    font-size: 20px;
-  }
-
-  .entry-guest {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    text-align: center;
-  }
-
-  .entry-foot {
-    flex-direction: column;
-    gap: 6px;
-    text-align: center;
-  }
-
-  .entry-credits-body {
-    right: auto;
-    left: 50%;
-    translate: -50% 0;
-  }
 }
 
 /* Who signed in, above the nickname of the signup. */

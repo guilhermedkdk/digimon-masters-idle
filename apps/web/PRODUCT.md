@@ -55,8 +55,8 @@ and skills in slot order, driven by a game design team's own formulas.
   a DigiIdle-style dashboard (left profile and team panel, central battle, top navigation, right
   automation panel), and a Digimon DS menu. The direction: the same spirit, original and more
   modern, "as if made for the Switch", not a copy of any of them.
-- The sign-in art is provisional: AI-generated at low resolution (1219×941 and 442×941), soft on
-  large and high-density screens; the team will replace it with polished, larger versions.
+- The sign-in art is AI-generated (1672×941 and 941×1672): slightly soft past 1920 px wide and on
+  high-density phones; the team may replace it with larger, polished versions.
 
 ## Evidence on Hand
 

@@ -10,12 +10,12 @@ Um sprite `span` só ganha largura dentro de um pai flex (`.sprite` usa `flex: n
 
 ### 2026-12-10 — O logo pintado na arte da entrada manda no enquadramento
 
-**Regra:** o logo vem dentro da arte da entrada, então o recorte do `cover` tem que mantê-lo acima
-da porta. A arte larga fica centrada (a 35%, o aviso de erro encostava no "IDLE" num notebook de
-1366 × 768), a alta fica a 40% e entra da proporção 1:1 para baixo, o que cobre celular de 667px e
-tablet em pé. Porta mais alta (formulário de desenvolvimento, aviso de várias linhas) pode tocar o
-logo em tela baixa; em produção, sem o formulário, não toca.
-**Onde:** `.entry-art` em `apps/web/src/layout.css`.
+**Regra:** o logo vem dentro da arte da entrada, então a porta não pode crescer para cima dele. As
+artes são 16:9 e 9:16 com o logo na metade de cima; a porta tem no máximo 380px, para caber no vão
+entre os dois Tamers da arte larga, e o aviso de erro flutua no topo da tela em vez de empurrar a
+porta. O recorte fica a 30% da altura, que corta o céu vazio antes do logo. Celular deitado (até
+520px de altura) não tem espaço sob o logo: a arte fica à esquerda e a porta ganha coluna própria.
+**Onde:** `.entry-art`, `.entry-door` e `.entry-alert` em `apps/web/src/layout.css`.
 
 ### 2026-12-10 — Autenticação pronta para hospedar
 

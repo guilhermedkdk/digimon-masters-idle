@@ -163,7 +163,7 @@ const ui = {
     fan: 'Projeto de fã, sem fins lucrativos.',
     privacy: 'Privacidade',
     credits: 'Créditos',
-    devLogin: 'Entrar sem Discord (desenvolvimento)',
+    devLogin: 'Entrar no teste',
     devUser: 'Usuário de teste',
     retry: 'Tentar de novo',
     // Why an OAuth sign-in came back home, by the `erro` of the URL.

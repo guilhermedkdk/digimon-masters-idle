@@ -116,7 +116,8 @@ test('a sign-in that came back with a reason shows it once', async () => {
     'textContent',
     texts.ui.signIn.returned['login-cancelado'],
   )
-  expect(window.location.search).toBe('')
+  // The URL is cleaned by an effect, which can land after the alert is on screen.
+  await waitFor(() => expect(window.location.search).toBe(''))
 })
 
 test('the signup offers the nickname suggested by Discord', async () => {

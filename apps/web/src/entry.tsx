@@ -118,10 +118,12 @@ export function SignIn({ api, onSignedIn }: { api: Api; onSignedIn: () => void }
             ) : null}
             {options.dev ? (
               <form className="entry-dev" onSubmit={devLogin}>
-                <label>
-                  <span className="muted">{texts.ui.signIn.devUser}</span>
-                  <input value={devUser} onChange={(event) => setDevUser(event.target.value)} />
-                </label>
+                <input
+                  aria-label={texts.ui.signIn.devUser}
+                  placeholder={texts.ui.signIn.devUser}
+                  value={devUser}
+                  onChange={(event) => setDevUser(event.target.value)}
+                />
                 <button className="button button-small" type="submit" disabled={busy}>
                   {texts.ui.signIn.devLogin}
                 </button>
