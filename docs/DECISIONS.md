@@ -1,5 +1,22 @@
 # Decisões e aprendizados
 
+### 2026-12-11 — Produção atrás do Cloudflare Tunnel, e o IP do jogador vem de um lugar só
+
+**Regra:** o servidor não publica porta: o `cloudflared` abre o túnel de dentro, e o nginx de produção
+lê o IP do visitante do `CF-Connecting-IP` (`deploy/nginx-realip.conf`). O nginx _sobrescreve_ o
+`X-Forwarded-For` com esse IP, e a API confia só em proxies de rede privada
+(`trustProxy: 'loopback, uniquelocal'`).
+**Armadilha:** `trustProxy: true` confia na cadeia inteira, e o Fastify devolve o primeiro IP dela,
+que o cliente escreve: bastava trocar o cabeçalho para fugir de todo limite. E no Fastify 5 um número
+(contagem de saltos) não confia em nada, então todo jogador vira o IP do nginx e divide o mesmo limite.
+**Regra:** as rotas do jogo têm limite por sessão (300 por minuto, no grupo `game`), não por IP,
+porque operadoras de celular põem muita gente num IP só.
+**Armadilha:** a varredura de cada login apaga a conta de convidado sem sessão. No cadastro, a sessão
+nova entra antes da varredura; na ordem inversa, o convidado recém-criado era apagado na mesma
+transação.
+**Onde:** `apps/server/src/main.ts`, `apps/server/src/auth/sessions.ts`, `apps/web/nginx.conf`,
+`deploy/`.
+
 ### 2026-12-10 — O giro do Tamer acaba por temporizador, não por animationend
 
 **Armadilha:** uma animação CSS numa aba escondida não roda, e o `animationend` não chega. Se a troca

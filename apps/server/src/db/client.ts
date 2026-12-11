@@ -11,8 +11,10 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof schema>
 export async function connect(
   url: string,
   migrationsFolder: string,
+  poolSize: number,
 ): Promise<{ db: Database; close: () => Promise<void> }> {
-  const pool = new pg.Pool({ connectionString: url })
+  // A request that waits this long for a free connection fails instead of hanging.
+  const pool = new pg.Pool({ connectionString: url, max: poolSize, connectionTimeoutMillis: 5_000 })
   const db = drizzle(pool, { schema, casing: 'snake_case' })
   await migrate(db, { migrationsFolder })
   return { db, close: () => pool.end() }

@@ -22,6 +22,8 @@ const configSchema = z
     ADMIN_TOOLS: z.stringbool().default(false),
     NODE_ENV: z.string().optional(),
     DATABASE_URL: z.string().min(1),
+    // Each settlement holds a connection for its transaction; Postgres allows 100 by default.
+    DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(10),
     DISCORD_CLIENT_ID: optionalText,
     DISCORD_CLIENT_SECRET: optionalText,
     DISCORD_REDIRECT_URI: optionalText,
