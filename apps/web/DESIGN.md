@@ -274,9 +274,9 @@ Cores de estado, sempre num papel fixo.
 - **Headline** (Condensed 800, 28px, 1, maiúsculas): título da janela flutuante e nome do mapa sobre o campo (este com sombra de texto de 6px a 40%); 22px no chat, nos mapas e no celular.
 - **Title** (Condensed 800, 18px, 1, 0.02em, maiúsculas): nome de Digimon, de grupo e de Tamer em lista; 19px no retângulo da mão, 16px em abas e na coleção.
 - **Numeric** (Condensed 800, 24px, 1.05, tabular): apelido do jogador (19px na placa); 20px nos bits da placa, 17px no ganho da sessão, 22px na quantidade de item; 19px nos valores das pontas do losango da ficha (que perdeu o título próprio: o nome está no retângulo); no retângulo, o tamanho acompanha a largura dele (unidades de container).
-- **Button** (Condensed 700, 17px, 0.05em, maiúsculas): texto de botão; 15px no pequeno, 20px nas ações Editar e Trocar e na entrada com Discord; 16px nos botões do menu.
+- **Button** (Condensed 700, 17px, 0.05em, maiúsculas): texto de botão; 15px no pequeno, 20px nas ações Editar e Trocar; 22px na entrada com Discord (20px no celular); 16px nos botões do menu.
 - **Label** (Condensed 700, 13px, 0.16em, maiúsculas): título de painel e subtítulo de seção, em `ink-dim`; 11px com 0.08 a 0.12em nos rótulos de medidor, afinidade, recurso e selo.
-- **Body** (Saira 400, 15px, 1.4): texto corrido; até 36ch na entrada, 62ch nos créditos, 24ch no aviso do chat.
+- **Body** (Saira 400, 15px, 1.4): texto corrido; 62ch nos créditos, 24ch no aviso do chat.
 - **Caption** (Saira 600, 13px): chips, subtítulo do ganho, nome do Tamer, avisos curtos; 12px em `.small`.
 
 ### Named Rules
@@ -348,7 +348,7 @@ Peças elevadas e macias, em caixa alta condensada.
 
 ### Navigation
 - **Menu:** botões elevados em degradê de 160° com ícone pintado (40 a 56px) sobre o rótulo de 16px; hover ergue 2px e acende o aro; o aberto afunda (`raised-hi` com sombra interna). Um ponto `gold` de 12px no canto marca novidade.
-- **Opções:** a engrenagem pintada (30px, com sombra; cresce no hover e gira 60° aberta) no canto da placa abre um menu suspenso (fundo `raised`, aro `rim-strong`, sombra) com Admin (só em desenvolvimento), Créditos e Sair, em Label de 14px; fecha ao escolher, ao clicar fora ou com Esc.
+- **Opções:** a engrenagem pintada (30px, com sombra; cresce no hover e gira 60° aberta) no canto da placa abre um menu suspenso (fundo `raised`, aro `rim-strong`, sombra) com Admin (só em desenvolvimento), Conta, Créditos e Sair, em Label de 14px; fecha ao escolher, ao clicar fora ou com Esc.
 - **Abas da equipe:** nome e retrato, cantos só em cima; a selecionada ganha branco a 6%, texto `ink` e sublinhado `gold` de 3px.
 - **Celular:** o menu vira a fileira de seis botões de 58px no rodapé, rótulos de 11px, ícones de 32px, sem sombra.
 
@@ -395,8 +395,17 @@ Os Tamers ficam em cabines lisas, quatro por linha, na ordem do mundo (a dupla d
 ### Coleção
 Abre na grade, não na ficha. No topo, os filtros em pílulas: estágio (um por vez, dourado quando escolhido) e afinidade (vários, com o ponto da cor e o aro da cor quando ligados), e a contagem à direita. Os ladrilhos ficam do mais alto nível para o mais baixo, cada um com o nível num selo da cor da afinidade, a gema da grade, o nome, "● Na equipe" em `gold` e a ★ do favorito. O escolhido ganha aro `gold` e anima. Ao lado, a prévia: a carta da mão, as pílulas de afinidade e estágio, grade e tamanho, cada evolução com os requisitos em pílulas ✓/✕, o favorito e o único botão dourado, "Abrir a ficha". A ficha inteira abre no lugar da grade, com "← Voltar à coleção" no topo. No celular a prévia desce para baixo da grade e tocar num ladrilho rola até ela.
 
+### Entrada
+A arte com o logo pintado ocupa a tela inteira em `cover`: a larga (`login-pc.webp`) em telas deitadas, centrada; a alta (`login-mobile.webp`) da proporção 1:1 para baixo, a 40% da altura. O enquadramento existe para o logo ficar acima da porta num notebook de 768px e num celular de 667px; o título h1 fica só para leitores de tela. Um degradê sobe do `felt-deep` no pé até sumir na metade. A porta, de até 600px, fica no pé: o aviso de volta do Discord (placa opaca vinho, aro `danger`, "!" num círculo), o cartão (azul-ardósia a 92%, filete `gold` em cima, cantos de 18px) com "Entrar com Discord" no azul do próprio Discord (`#5865f2`, 56px), o divisor "ou" e "Jogar como convidado" com a nota ao lado (embaixo, no celular). O formulário de desenvolvimento só aparece com o login de desenvolvimento ligado. No rodapé, o alfa fechado e o projeto de fã à esquerda e, à direita, Privacidade e Créditos, que abre um balão sobre o link.
+
 ### Criação de conta
-Uma tela só, em três colunas sob o logo e "Seu começo". À esquerda, os quatro grupos iniciais como cabines com a dupla, o nome e o nível de início, em cabines lisas. No meio, a cena: o primeiro mapa de fundo, o nome do grupo, a dupla e o Tamer escolhido animados, e embaixo os nomes com a pílula da afinidade e o Tamer no centro. À direita, as cabines dos dois Tamers do grupo com a passiva, a nota de que no alfa os oito ficam abertos, o apelido e o único botão dourado, "Começar". Os passos são numerados nos rótulos (1 · Grupo inicial, 2 · Tamer, 3 · Apelido). No celular tudo empilha: grupos em duas colunas, a cena, o Tamer e o apelido.
+Uma tela só, em três colunas sob o logo e "Seu começo". À esquerda, os quatro grupos iniciais como cabines com a dupla, o nome e o nível de início, em cabines lisas. No meio, a cena: o primeiro mapa de fundo, o nome do grupo, a dupla e o Tamer escolhido animados, e embaixo os nomes com a pílula da afinidade e o Tamer no centro. À direita, as cabines dos dois Tamers do grupo com a passiva, a nota de que no alfa os oito ficam abertos, a placa de quem entra e o apelido com o único botão dourado, "Começar" ("Começar como convidado" para o convidado). Pelo Discord, a placa é um chip com o nome da conta e "Sair"; o apelido vem sugerido do nome do Discord. Como convidado, é um aviso de aro `gold` com o cadeado pintado, que explica que a conta mora só naquele navegador. Os passos são numerados nos rótulos (1 · Grupo inicial, 2 · Tamer, 3 · Apelido). No celular tudo empilha: grupos em duas colunas, a cena, o Tamer e o apelido.
+
+### Conta
+Janela flutuante aberta pelas Opções. Em cima, a placa com o apelido e o nível da conta; embaixo, Sair e o link de Privacidade. Separada por um filete, a zona de perigo: título em `danger`, a frase do que se perde e o botão de contorno `danger`. Ele abre a confirmação no lugar, num bloco de aro `danger` que diz quantos Digimon e ovos saem, e só libera "Excluir para sempre" (cheio em `danger`) quando o apelido digitado confere.
+
+### Privacidade
+Página própria em `/privacidade`, aberta sem sessão: o logo e "Voltar ao jogo" no topo, título Display, a frase de abertura e, em até 760px, a tabela do que guardamos (dado, para quê, até quando) num painel de aro `rim`, seguida de cookies, compartilhamento e direitos.
 
 ### Janela flutuante
 Fundo `screen`, aro branco a 18% em volta, cantos de 18px, sombra funda e o bico de 18px na borda esquerda. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.

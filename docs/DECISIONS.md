@@ -1,5 +1,14 @@
 # Decisões e aprendizados
 
+### 2026-12-10 — O logo pintado na arte da entrada manda no enquadramento
+
+**Regra:** o logo vem dentro da arte da entrada, então o recorte do `cover` tem que mantê-lo acima
+da porta. A arte larga fica centrada (a 35%, o aviso de erro encostava no "IDLE" num notebook de
+1366 × 768), a alta fica a 40% e entra da proporção 1:1 para baixo, o que cobre celular de 667px e
+tablet em pé. Porta mais alta (formulário de desenvolvimento, aviso de várias linhas) pode tocar o
+logo em tela baixa; em produção, sem o formulário, não toca.
+**Onde:** `.entry-art` em `apps/web/src/layout.css`.
+
 ### 2026-12-10 — Autenticação pronta para hospedar
 
 **Regra:** o banco guarda só o SHA-256 dos tokens de sessão e de cadastro (`digest`); a migration 0020

@@ -1,7 +1,7 @@
 import { fill, texts, world } from '@dmi/content'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useEffect } from 'react'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { type Api, ApiError } from './api'
 import { type BattleView, farmScene } from './battle/scene'
@@ -14,9 +14,14 @@ function unexpected(): never {
 function fakeApi(overrides: Partial<Api>): Api {
   return {
     me: unexpected,
+    // Every visitor's screens ask for these two; tests that care override them.
+    signInOptions: () => Promise.resolve({ discord: true, guest: false, dev: false }),
+    pendingSignup: () => Promise.resolve({ provider: 'discord', nickname: null }),
+    guestLogin: unexpected,
     createAccount: unexpected,
     devLogin: unexpected,
     logout: unexpected,
+    deleteAccount: unexpected,
     setTeam: unexpected,
     setTamer: unexpected,
     farm: unexpected,
@@ -64,6 +69,115 @@ test('a visitor without a session sees the Discord sign-in', async () => {
 
   const link = await screen.findByRole('link', { name: texts.ui.signIn.discord })
   expect(link.getAttribute('href')).toBe('/api/auth/discord')
+})
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/')
+})
+
+const signedOut = () => Promise.reject(new ApiError(401, 'signed-out'))
+
+test('a guest enters without Discord when the server opens that door', async () => {
+  let pending = false
+  const guestLogin = vi.fn(() => {
+    pending = true
+    return Promise.resolve()
+  })
+  render(
+    <App
+      api={fakeApi({
+        me: () => (pending ? Promise.reject(new ApiError(401, 'signup-pending')) : signedOut()),
+        signInOptions: () => Promise.resolve({ discord: true, guest: true, dev: false }),
+        pendingSignup: () => Promise.resolve({ provider: 'guest', nickname: null }),
+        guestLogin,
+      })}
+      Battle={Battle}
+    />,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.signIn.guest }))
+  expect(await screen.findByText(texts.ui.createAccount.guestTitle)).toBeDefined()
+  expect(guestLogin).toHaveBeenCalledOnce()
+  expect(screen.getByRole('button', { name: texts.ui.createAccount.startGuest })).toBeDefined()
+})
+
+test('the guest door stays hidden when the server keeps it closed', async () => {
+  render(<App api={fakeApi({ me: signedOut })} Battle={Battle} />)
+
+  await screen.findByRole('link', { name: texts.ui.signIn.discord })
+  expect(screen.queryByRole('button', { name: texts.ui.signIn.guest })).toBeNull()
+})
+
+test('a sign-in that came back with a reason shows it once', async () => {
+  window.history.replaceState(null, '', '/?erro=login-cancelado')
+  render(<App api={fakeApi({ me: signedOut })} Battle={Battle} />)
+
+  expect(await screen.findByRole('alert')).toHaveProperty(
+    'textContent',
+    texts.ui.signIn.returned['login-cancelado'],
+  )
+  expect(window.location.search).toBe('')
+})
+
+test('the signup offers the nickname suggested by Discord', async () => {
+  render(
+    <App
+      api={fakeApi({
+        me: () => Promise.reject(new ApiError(401, 'signup-pending')),
+        pendingSignup: () => Promise.resolve({ provider: 'discord', nickname: 'taichiyagami' }),
+      })}
+      Battle={Battle}
+    />,
+  )
+
+  expect(await screen.findByDisplayValue('taichiyagami')).toBeDefined()
+  expect(screen.getByText(texts.ui.createAccount.discordTitle)).toBeDefined()
+})
+
+test('the privacy page opens without a session', async () => {
+  window.history.replaceState(null, '', '/privacidade')
+  render(<App api={fakeApi({})} Battle={Battle} />)
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: texts.ui.privacy.title }),
+  ).toBeDefined()
+})
+
+test('deleting the account asks for the nickname, then returns to the sign-in', async () => {
+  const state = sampleState()
+  const deleteAccount = vi.fn((_nickname: string) => Promise.resolve())
+  let deleted = false
+  render(
+    <App
+      api={fakeApi({
+        me: () => (deleted ? signedOut() : Promise.resolve(state)),
+        deleteAccount: (nickname) => {
+          deleted = true
+          return deleteAccount(nickname)
+        },
+      })}
+      Battle={Battle}
+    />,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.options }))
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.nav.account }))
+  const panel = screen.getByRole('region', { name: texts.ui.account.title })
+  fireEvent.click(within(panel).getByRole('button', { name: texts.ui.account.deleteOpen }))
+  const confirm = within(panel).getByRole('button', { name: texts.ui.account.confirm })
+  expect(confirm).toHaveProperty('disabled', true)
+
+  const nickname = state.account.nickname
+  fireEvent.change(
+    within(panel).getByRole('textbox', {
+      name: fill(texts.ui.account.confirmLabel, { nickname }),
+    }),
+    { target: { value: nickname } },
+  )
+  fireEvent.click(confirm)
+
+  expect(await screen.findByRole('link', { name: texts.ui.signIn.discord })).toBeDefined()
+  expect(deleteAccount).toHaveBeenCalledWith(nickname)
 })
 
 test('a new player picks a starter and a nickname, then lands in the game', async () => {

@@ -1,12 +1,10 @@
 import { fill, type IconArt, sprites, texts } from '@dmi/content'
 import close from 'pixelarticons/svg/close.svg?url'
-import login from 'pixelarticons/svg/login.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 const ICONS = {
   close,
-  login,
   logout,
 } as const
 

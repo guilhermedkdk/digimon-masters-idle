@@ -4,6 +4,8 @@ import type {
   EvolveResponse,
   GameState,
   HatchResponse,
+  PendingSignup,
+  SignInOptions,
   UpgradeResponse,
 } from '@dmi/protocol'
 
@@ -20,6 +22,11 @@ export class ApiError extends Error {
 /** Everything the site asks the server; `httpApi` in the browser, a fake in tests. */
 export interface Api {
   me(): Promise<GameState>
+  /** The ways in the server has open. */
+  signInOptions(): Promise<SignInOptions>
+  /** The signed-in identity still choosing its nickname. */
+  pendingSignup(): Promise<PendingSignup>
+  guestLogin(): Promise<void>
   createAccount(input: {
     nickname: string
     starterGroup: string
@@ -27,6 +34,8 @@ export interface Api {
   }): Promise<GameState>
   devLogin(user: string): Promise<void>
   logout(): Promise<void>
+  /** Deletes the signed-in account; its nickname, typed again, confirms it. */
+  deleteAccount(nickname: string): Promise<void>
   setTeam(digimon: string[], skillOrder: string[]): Promise<GameState>
   setTamer(tamer: string): Promise<GameState>
   farm(map: string): Promise<GameState>
@@ -89,9 +98,13 @@ async function call<T>(method: string, url: string, body?: object): Promise<T> {
 /** The real server, on the same origin under /api. */
 export const httpApi: Api = {
   me: () => call('GET', '/api/me'),
+  signInOptions: () => call('GET', '/api/auth/options'),
+  pendingSignup: () => call('GET', '/api/auth/signup'),
+  guestLogin: () => call('POST', '/api/auth/guest'),
   createAccount: (input) => call('POST', '/api/account', input),
   devLogin: (user) => call('POST', '/api/auth/dev', { user }),
   logout: () => call('POST', '/api/auth/logout'),
+  deleteAccount: (nickname) => call('DELETE', '/api/account', { nickname }),
   setTeam: (digimon, skillOrder) => call('PUT', '/api/team', { digimon, skillOrder }),
   setTamer: (tamer) => call('PUT', '/api/tamer', { tamer }),
   farm: (map) => call('PUT', '/api/farm', { map }),

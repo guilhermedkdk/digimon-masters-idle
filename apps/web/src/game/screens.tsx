@@ -31,6 +31,7 @@ import {
   Portrait,
   TamerPortrait,
 } from '../ui'
+import { AccountScreen } from './account'
 import { AdminScreen } from './admin'
 import type { Run } from './Game'
 import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
@@ -47,6 +48,7 @@ export type ScreenId =
   | 'maps'
   | 'boss'
   | 'credits'
+  | 'account'
   | 'log'
   | 'admin'
 
@@ -75,6 +77,7 @@ const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   maps: { title: texts.ui.mapsScreen.title, icon: 'maps' },
   boss: { title: texts.ui.bossScreen.title, icon: 'boss' },
   credits: { title: texts.ui.credits.title, icon: 'credits' },
+  account: { title: texts.ui.account.title, icon: 'options' },
   log: { title: texts.ui.log.title, icon: 'log' },
   admin: { title: texts.ui.admin.title, icon: 'edit' },
 }
@@ -87,6 +90,8 @@ export function Screens(
     session: Session
     onSeen: () => void
     onClose: () => void
+    onLogout: () => void
+    onSignedOut: () => void
   },
 ) {
   const titleId = useId()
@@ -116,6 +121,7 @@ export function Screens(
         {props.screen === 'maps' ? <MapsScreen {...props} /> : null}
         {props.screen === 'boss' ? <BossScreen {...props} /> : null}
         {props.screen === 'credits' ? <CreditsScreen /> : null}
+        {props.screen === 'account' ? <AccountScreen {...props} /> : null}
         {props.screen === 'admin' ? <AdminScreen {...props} /> : null}
         {props.screen === 'log' ? (
           <FarmLogBody session={props.session} onSeen={props.onSeen} />
