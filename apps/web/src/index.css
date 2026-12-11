@@ -312,7 +312,6 @@ input[type="range"] {
   animation: strip-idle var(--strip-ms) steps(var(--strip-steps)) infinite;
 }
 
-/* Reduced motion keeps it: the duration drops to zero, so the strip still reports its end. */
 .sprite-once {
   animation: strip-idle var(--strip-ms) steps(var(--strip-steps)) 1;
 }

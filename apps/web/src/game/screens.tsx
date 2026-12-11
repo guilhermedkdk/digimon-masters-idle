@@ -1941,13 +1941,12 @@ function TamerHero(props: {
 }
 
 // The Tamer and its partner on the ground of a map. Keyed by the Tamer, so each pick plays the
-// arrival again: one full turn, then the idle.
+// arrival again.
 function TamerStage(props: {
   tamer: string
   partner: string | undefined
   ground: string | undefined
 }) {
-  const [turning, setTurning] = useState(true)
   const style = props.ground ? ({ '--ground': `url("${props.ground}")` } as CSSProperties) : {}
   return (
     <div className="tamer-stage" style={style} aria-hidden="true">
@@ -1960,10 +1959,7 @@ function TamerStage(props: {
           ) : null}
           <span className="tamer-stage-tamer">
             <span className="tamer-stage-ring" />
-            <TamerFigure
-              tamer={props.tamer}
-              onTurned={turning ? () => setTurning(false) : undefined}
-            />
+            <TamerFigure tamer={props.tamer} />
           </span>
         </div>
       </div>

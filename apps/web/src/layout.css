@@ -4187,6 +4187,14 @@
   font-weight: 700;
 }
 
+/* A big window gets a big stage: the cast grows with it. */
+@media (min-width: 1700px) and (min-height: 960px) {
+  .tamer-stage-pair {
+    gap: 68px;
+    zoom: 2;
+  }
+}
+
 /* Below the full layout the sheet drops under the stage and the roster wraps in two rows. */
 @media (max-width: 1080px) {
   .tamer-hero {
