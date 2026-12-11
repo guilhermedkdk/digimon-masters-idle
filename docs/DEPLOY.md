@@ -30,8 +30,14 @@ adduser dmi
 usermod -aG sudo dmi
 ```
 
-No seu PC, mande a sua chave SSH (`ssh-copy-id dmi@IP-DO-VPS`) e confira que entra sem senha. Depois,
-no servidor, feche a senha e o root em `/etc/ssh/sshd_config`:
+No seu PC (PowerShell), crie a chave se ainda não tiver (`ssh-keygen -t ed25519`), mande para o
+servidor e confira que `ssh dmi@IP-DO-VPS` entra sem senha:
+
+```powershell
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh dmi@IP-DO-VPS "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+```
+
+Depois, no servidor, feche a senha e o root em `/etc/ssh/sshd_config`:
 
 ```
 PasswordAuthentication no
