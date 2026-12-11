@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { and, eq, gt, lt } from 'drizzle-orm'
+import { and, eq, exists, gt, lt, ne, notExists, type SQL } from 'drizzle-orm'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { Database } from '../db/client'
-import { pendingSignups, sessions } from '../db/schema'
+import { accounts, identities, pendingSignups, sessions } from '../db/schema'
 import { HttpError } from '../http'
 
 const DAY = 86_400_000
@@ -38,6 +38,28 @@ export function cookieOptions(secure: boolean, maxAgeMs: number) {
   }
 }
 
+// Runs on every sign-in, so the tables stay bounded without a background job. A guest account is
+// reachable only through its session, so it goes with the last one (docs/SPEC.md, Conta e acesso).
+async function sweep(db: Database, now: number) {
+  const expired = new Date(now)
+  await db.delete(sessions).where(lt(sessions.expiresAt, expired))
+  await db.delete(pendingSignups).where(lt(pendingSignups.expiresAt, expired))
+  const identity = (provider: SQL) =>
+    db
+      .select()
+      .from(identities)
+      .where(and(eq(identities.accountId, accounts.id), provider))
+  await db
+    .delete(accounts)
+    .where(
+      and(
+        exists(identity(eq(identities.provider, 'guest'))),
+        notExists(identity(ne(identities.provider, 'guest'))),
+        notExists(db.select().from(sessions).where(eq(sessions.accountId, accounts.id))),
+      ),
+    )
+}
+
 export async function startSession(
   db: Database,
   reply: FastifyReply,
@@ -46,11 +68,11 @@ export async function startSession(
   secure: boolean,
 ) {
   const token = randomToken()
-  // Expired rows are swept here, so the table stays bounded without a background job.
-  await db.delete(sessions).where(lt(sessions.expiresAt, new Date(now)))
+  // The new session goes in first: a guest account being created has no other one yet.
   await db
     .insert(sessions)
     .values({ id: digest(token), accountId, expiresAt: new Date(now + SESSION_MS) })
+  await sweep(db, now)
   reply.setCookie(SESSION_COOKIE, token, cookieOptions(secure, SESSION_COOKIE_MS))
 }
 
@@ -62,7 +84,7 @@ export async function startSignup(
   secure: boolean,
 ) {
   const token = randomToken()
-  await db.delete(pendingSignups).where(lt(pendingSignups.expiresAt, new Date(now)))
+  await sweep(db, now)
   await db
     .insert(pendingSignups)
     .values({ id: digest(token), ...signup, expiresAt: new Date(now + SIGNUP_MS) })

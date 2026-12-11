@@ -144,6 +144,77 @@ test('guest signups are limited per address', async () => {
   expect(limited.json()).toEqual({ error: 'too-many-requests' })
 })
 
+test('behind the proxy, a forged X-Forwarded-For does not dodge the limits', async () => {
+  server = await startServer({ guestLogin: true, trustProxy: 'loopback, uniquelocal' })
+  const browser = new Browser(server.app)
+  // The client writes the start of the chain; the proxy appends the address it saw.
+  const from = (forged: number, real: string) => ({
+    'x-forwarded-for': `198.51.100.${forged}, ${real}`,
+  })
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const signup = await browser.request(
+      'POST',
+      '/api/auth/guest',
+      undefined,
+      from(attempt, '203.0.113.9'),
+    )
+    expect(signup.statusCode).toBe(204)
+  }
+
+  const guest = (real: string) =>
+    browser.request('POST', '/api/auth/guest', undefined, from(10, real))
+  expect((await guest('203.0.113.9')).statusCode).toBe(429)
+  expect((await guest('203.0.113.10')).statusCode).toBe(204)
+})
+
+test('game requests are limited per session, not per address', async () => {
+  server = await startServer()
+  const me = (sid: string) => server.app.inject({ method: 'GET', url: '/api/me', cookies: { sid } })
+  for (let request = 0; request < 300; request++) {
+    expect((await me('flooding')).statusCode).toBe(401)
+  }
+
+  const limited = await me('flooding')
+  expect(limited.statusCode).toBe(429)
+  expect(limited.json()).toEqual({ error: 'too-many-requests' })
+  expect((await me('someone-else')).statusCode).toBe(401)
+})
+
+test('a guest account goes away with its last session', async () => {
+  server = await startServer({ guestLogin: true })
+  const guest = new Browser(server.app)
+  await guest.request('POST', '/api/auth/guest')
+  await guest.request('POST', '/api/account', {
+    nickname: 'visitante',
+    starterGroup: 'adventure',
+    tamer: 'tai',
+  })
+  const { browser: tamer } = await newPlayer(server, 'taichi')
+
+  server.advance(31 * DAY)
+  // Any sign-in sweeps what expired; the Discord account outlives its session, the guest does not.
+  await new Browser(server.app).request('POST', '/api/auth/guest')
+  const left = await server.db.select({ nickname: accounts.nickname }).from(accounts)
+  expect(left).toEqual([{ nickname: 'taichi' }])
+  await signInWithDiscord(tamer, 'discord-taichi')
+  expect((await tamer.request('GET', '/api/me')).statusCode).toBe(200)
+})
+
+test('a guest who logs out leaves nothing behind', async () => {
+  server = await startServer({ guestLogin: true })
+  const guest = new Browser(server.app)
+  await guest.request('POST', '/api/auth/guest')
+  await guest.request('POST', '/api/account', {
+    nickname: 'visitante',
+    starterGroup: 'adventure',
+    tamer: 'tai',
+  })
+
+  await guest.request('POST', '/api/auth/logout')
+  await new Browser(server.app).request('POST', '/api/auth/guest')
+  expect(await server.db.select().from(accounts)).toEqual([])
+})
+
 test('a change sent from another site is refused', async () => {
   server = await startServer()
   const { browser } = await newPlayer(server, 'taichi')

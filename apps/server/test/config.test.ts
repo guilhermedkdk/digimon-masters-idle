@@ -13,6 +13,7 @@ test('defaults bind to localhost, plain cookies, no proxy trust, no dev tools an
     GUEST_LOGIN: false,
     ADMIN_TOOLS: false,
     DATABASE_URL: database.DATABASE_URL,
+    DATABASE_POOL_SIZE: 10,
     discord: null,
   })
 })
