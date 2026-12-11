@@ -359,8 +359,7 @@ const ui = {
     favoriteOn: 'Marcar {name} como favorito',
     favoriteOff: 'Tirar {name} dos favoritos',
     fuse: 'Jogress',
-    fuseHint:
-      'Escolha os dois Champions de uma receita, os dois no nível dela. Eles saem da equipe e dos presets.',
+    fusePick: 'Escolha dois Champions de uma receita',
     fuseInto: 'Fundir em {species}',
     fuseTitle: 'Jogress em {species}',
     fusePreview: 'Nível {level}, tamanho {size}, grade {grade}. Custa {chips} chips evolutivos.',
@@ -399,6 +398,8 @@ const ui = {
     skillHint:
       'Só nas batalhas de chefe, quando a barra de energia enche. Números no SKI natural, sem Tamer nem buffs.',
     skillTiming: 'Leva {execution}; o efeito sai em {application}',
+    bossOnly: 'Só contra chefe',
+    fullBar: 'Barra cheia',
     effects: {
       damage: 'Dano de {percent}% do SKI {target}',
       chain:

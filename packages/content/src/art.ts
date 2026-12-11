@@ -56,6 +56,10 @@ export const iconArt = {
   'medal-silver': 'meta-marco-prata',
   'medal-gold': 'meta-marco-ouro',
   'medal-legend': 'meta-marco-lendario',
+  'affinity-vaccine': 'elementos/vacina',
+  'affinity-data': 'elementos/data',
+  'affinity-virus': 'elementos/virus',
+  'affinity-free': 'elementos/free',
 } as const
 
 export type IconArt = keyof typeof iconArt

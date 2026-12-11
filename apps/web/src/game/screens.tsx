@@ -139,44 +139,60 @@ function teamOf(state: GameState): DigimonView[] {
   })
 }
 
-// The team in play, one tab per Digimon, with the chosen one's sheet.
+// The team in play as the cards under the field, one tab per Digimon, with the chosen one's sheet.
 function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
   const { state, onOpen } = props
+  const slots = [0, 1, 2].map((index) => {
+    const id = state.farm.team[index]
+    return id ? state.digimon.find((each) => each.id === id) : undefined
+  })
   const team = teamOf(state)
   const [selected, setSelected] = useState(props.focus ?? team[0]?.id)
   const digimon = team.find(({ id }) => id === selected) ?? team[0]
   return (
-    <div className="screen-body">
-      <div className="team-tabs" role="tablist" aria-label={texts.ui.team.title}>
-        {team.map((each) => (
-          <button
-            key={each.id}
-            type="button"
-            role="tab"
-            className="team-tab"
-            aria-selected={each.id === digimon?.id}
-            onClick={() => setSelected(each.id)}
-          >
-            <Portrait species={each.species} height={40} />
-            <span className="team-name">{texts.species[each.species]}</span>
-            <span className="numeric muted">
-              {fill(texts.ui.team.level, { level: formatNumber(each.level) })}
-            </span>
-          </button>
-        ))}
-        <p className="team-tab-hint muted small">{texts.ui.sheet.skillHint}</p>
-        <span className="team-tab-actions">
-          <button className="button button-small" type="button" onClick={() => onOpen('order')}>
-            <ArtIcon name="edit" size={22} />
+    <div className="screen-body team-screen">
+      <section className="screen-block team-pick" aria-label={texts.ui.team.title}>
+        <div className="team-cards">
+          <div className="team-tabs" role="tablist" aria-label={texts.ui.team.title}>
+            {team.map((each) => (
+              <button
+                key={each.id}
+                type="button"
+                role="tab"
+                className={`member team-card ${each.hp === 0 ? 'member-fallen' : ''}`}
+                data-affinity={world.species[each.species]?.affinity ?? 'free'}
+                aria-selected={each.id === digimon?.id}
+                onClick={() => setSelected(each.id)}
+              >
+                <DigimonFace digimon={each} />
+              </button>
+            ))}
+          </div>
+          {slots.slice(team.length).map((_, index) => (
+            <button
+              // biome-ignore lint/suspicious/noArrayIndexKey: vacant slots have nothing else to key on.
+              key={index}
+              type="button"
+              className="member member-vacant team-card"
+              aria-label={texts.ui.dock.vacant}
+              onClick={() => onOpen('swap')}
+            >
+              <span>{texts.ui.team.empty}</span>
+            </button>
+          ))}
+        </div>
+        <div className="team-pick-actions">
+          <button type="button" className="button dock-action" onClick={() => onOpen('order')}>
+            <ArtIcon name="edit" size={32} />
             {texts.ui.dock.edit}
           </button>
-          <button className="button button-small" type="button" onClick={() => onOpen('swap')}>
-            <ArtIcon name="swap" size={22} />
+          <button type="button" className="button dock-action" onClick={() => onOpen('swap')}>
+            <ArtIcon name="swap" size={32} />
             {texts.ui.dock.swap}
           </button>
-        </span>
-      </div>
-      {digimon ? <DigimonSheet {...props} digimon={digimon} skillHint={false} /> : null}
+        </div>
+      </section>
+      {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
     </div>
   )
 }
@@ -490,15 +506,36 @@ function StatDiamond({
   )
 }
 
-// The team screen shows the skill hint once above its tabs, so long skills keep the sheet unscrolled.
-function DigimonSheet({
-  digimon,
-  state,
-  api,
-  act,
-  run,
-  skillHint = true,
-}: ScreenProps & { digimon: DigimonView; skillHint?: boolean }) {
+// The Digimon large on a floor lit in its affinity's color, with its level and affinity on top.
+function DigimonStage({ digimon }: { digimon: DigimonView }) {
+  const affinity = world.species[digimon.species]?.affinity ?? 'free'
+  const fallen = digimon.hp === 0
+  return (
+    <div className="digi-stage" data-affinity={affinity} data-fallen={fallen} aria-hidden="true">
+      <span className="digi-stage-level numeric">
+        {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
+      </span>
+      <span className="digi-stage-affinity">
+        <ArtIcon name={`affinity-${affinity}`} size={40} />
+      </span>
+      <span className="digi-stage-art">
+        <Portrait species={digimon.species} height={150} animate={!fallen} />
+      </span>
+    </div>
+  )
+}
+
+// A Digimon's affinity as its painted icon and its name, in its color.
+function AffinityBadge({ affinity }: { affinity: Affinity }) {
+  return (
+    <span className="affinity-badge" data-affinity={affinity}>
+      <ArtIcon name={`affinity-${affinity}`} size={22} />
+      {texts.ui.collection.affinity[affinity]}
+    </span>
+  )
+}
+
+function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon: DigimonView }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [removed, setRemoved] = useState<string[]>([])
   const species = world.species[digimon.species]
@@ -507,78 +544,83 @@ function DigimonSheet({
   const inTeam = state.farm.team.includes(digimon.id)
   const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
   const name = texts.species[digimon.species] ?? digimon.species
-  const facts = [
-    { key: 'level', label: texts.ui.sheet.level, value: formatNumber(digimon.level) },
-    { key: 'stage', label: texts.ui.sheet.stage, value: texts.ui.collection.stage[species.stage] },
-    { key: 'line', label: texts.ui.sheet.line, value: texts.species[species.line] ?? species.line },
-    {
-      key: 'affinity',
-      label: texts.ui.sheet.affinity,
-      value: texts.ui.collection.affinity[species.affinity],
-    },
-    {
-      key: 'origin',
-      label: texts.ui.collection.origin,
-      value: digimon.origin
-        ? `${digimon.origin.grade} +${digimon.origin.upgrade}`
-        : texts.ui.sheet.noGrade,
-    },
-    {
-      key: 'xp',
-      label: texts.ui.sheet.xp,
-      value: `${formatNumber(digimon.xp)} / ${formatNumber(experienceToNext(digimon.level))}`,
-    },
-  ]
+  const toNext = experienceToNext(digimon.level)
   return (
     <div className="sheet" data-affinity={species.affinity}>
-      <div className="sheet-side">
-        <div
-          className={`member sheet-card ${digimon.hp === 0 ? 'member-fallen' : ''}`}
-          data-affinity={species.affinity}
-        >
-          <DigimonFace digimon={digimon} />
-        </div>
-        <div className="sheet-tools">
-          <button
-            className="button button-small"
-            type="button"
-            aria-pressed={digimon.favorite}
-            aria-label={fill(
-              digimon.favorite ? texts.ui.collection.favoriteOff : texts.ui.collection.favoriteOn,
-              { name },
-            )}
-            onClick={() => act(() => api.setDigimonFavorite(digimon.id, !digimon.favorite))}
-          >
-            <span className="favorite-star" aria-hidden="true">
-              {digimon.favorite ? '★' : '☆'}
+      <div className="sheet-hero">
+        <DigimonStage digimon={digimon} />
+        <div className="sheet-id">
+          <h3 className="sheet-name">{name}</h3>
+          <div className="sheet-badges">
+            <AffinityBadge affinity={species.affinity} />
+            <span className="stage-pill">{texts.ui.collection.stage[species.stage]}</span>
+            <span className="sheet-line">
+              <LineArt kind="eggs" line={species.line} size={24} />
+              {texts.species[species.line] ?? species.line}
             </span>
-            {texts.ui.collection.favorite}
-          </button>
-          <button
-            className="button button-small button-quiet"
-            type="button"
-            onClick={() => setNotice(texts.ui.collection.releaseSoon)}
-          >
-            {texts.ui.collection.release}
-          </button>
-          {inTeam ? <span className="chip">{texts.ui.collection.inTeam}</span> : null}
+            {digimon.origin ? (
+              <span className="sheet-origin" title={texts.ui.sheet.grade}>
+                <GradeGem grade={digimon.origin.grade} upgrade={digimon.origin.upgrade} />
+              </span>
+            ) : null}
+            {inTeam ? <span className="chip chip-on">{texts.ui.collection.inTeam}</span> : null}
+          </div>
+          <div className="sheet-meters">
+            <span className="sheet-meter">
+              <span className="sheet-meter-label">{texts.ui.collection.statNames.hp}</span>
+              <Bar
+                value={digimon.hp}
+                max={digimon.maxHp}
+                label={fill(texts.ui.team.hp, { species: name })}
+              />
+              <span className="numeric">
+                {formatNumber(digimon.hp)} / {formatNumber(digimon.maxHp)}
+              </span>
+            </span>
+            <span className="sheet-meter">
+              <span className="sheet-meter-label">{texts.ui.tamer.xp}</span>
+              <Bar
+                value={digimon.xp}
+                max={toNext}
+                tone="xp"
+                label={fill(texts.ui.team.xp, { species: name })}
+              />
+              <span className="numeric">
+                {formatNumber(digimon.xp)} / {formatNumber(toNext)}
+              </span>
+            </span>
+          </div>
+          <SizeGauge digimon={digimon} />
+          <div className="sheet-tools">
+            <button
+              className="button button-small"
+              type="button"
+              aria-pressed={digimon.favorite}
+              aria-label={fill(
+                digimon.favorite ? texts.ui.collection.favoriteOff : texts.ui.collection.favoriteOn,
+                { name },
+              )}
+              onClick={() => act(() => api.setDigimonFavorite(digimon.id, !digimon.favorite))}
+            >
+              <span className="favorite-star" aria-hidden="true">
+                {digimon.favorite ? '★' : '☆'}
+              </span>
+              {texts.ui.collection.favorite}
+            </button>
+            <button
+              className="button button-small button-quiet"
+              type="button"
+              onClick={() => setNotice(texts.ui.collection.releaseSoon)}
+            >
+              {texts.ui.collection.release}
+            </button>
+            {notice ? (
+              <p className="sheet-notice muted small" role="status">
+                {notice}
+              </p>
+            ) : null}
+          </div>
         </div>
-        {notice ? (
-          <p className="sheet-notice muted small" role="status">
-            {notice}
-          </p>
-        ) : null}
-      </div>
-      <div className="sheet-info">
-        <dl className="sheet-facts" aria-label={fill(texts.ui.sheet.facts, { species: name })}>
-          {facts.map(({ key, label, value }) => (
-            <div key={key}>
-              <dt>{label}</dt>
-              <dd className="numeric">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <SizeGauge digimon={digimon} />
       </div>
       <section className="sheet-stats" aria-label={texts.ui.sheet.stats}>
         <StatDiamond distribution={species.distribution} stats={stats} />
@@ -596,13 +638,25 @@ function DigimonSheet({
           <h4 className="subhead">{texts.ui.sheet.basic}</h4>
           <p>{describeBasic(species)}</p>
         </section>
-        <section className="sheet-move" aria-label={texts.ui.sheet.skill}>
-          <h4 className="subhead">
-            {texts.ui.sheet.skill}
-            <span className="sheet-skill-name">
-              {texts.skills[digimon.species] ?? texts.ui.sheet.skillUnnamed}
+        <section className="sheet-move sheet-skill" aria-label={texts.ui.sheet.skill}>
+          <div className="sheet-skill-head">
+            <h4 className="subhead">
+              {texts.ui.sheet.skill}
+              <span className="sheet-skill-name">
+                {texts.skills[digimon.species] ?? texts.ui.sheet.skillUnnamed}
+              </span>
+            </h4>
+            <span className="sheet-trigger" title={texts.ui.sheet.skillHint}>
+              <span className="trigger-chip">
+                <ArtIcon name="boss" size={20} />
+                {texts.ui.sheet.bossOnly}
+              </span>
+              <span className="trigger-chip">
+                <span className="trigger-bar" aria-hidden="true" />
+                {texts.ui.sheet.fullBar}
+              </span>
             </span>
-          </h4>
+          </div>
           <ul className="sheet-effects">
             {describeEffects(species, { ski: stats.ski, level: digimon.level }).map((line) => (
               <li key={line}>{line}</li>
@@ -613,9 +667,7 @@ function DigimonSheet({
               {line}
             </p>
           ))}
-          <p className="muted small">
-            {describeTiming(species)}.{skillHint ? ` ${texts.ui.sheet.skillHint}` : ''}
-          </p>
+          <p className="muted small">{describeTiming(species)}.</p>
         </section>
       </div>
       {evolutions.length ? (
@@ -642,7 +694,7 @@ function DigimonSheet({
                 }}
               >
                 <span className="evolve-art">
-                  <Portrait species={evolution.to} height={40} animate={levelMet && chipsMet} />
+                  <Portrait species={evolution.to} height={52} animate={levelMet && chipsMet} />
                 </span>
                 <span className="evolve-body">
                   <span className="evolve-title" data-long={title.length > 24}>
@@ -688,7 +740,8 @@ function DigimonSheet({
   )
 }
 
-// The picked Digimon at a glance: its card, its egg, its next step and the way into the full sheet.
+// The picked Digimon at a glance: on stage, its affinity, egg and size, its next step and the way
+// into the full sheet.
 function CollectionPeek(props: {
   id: string
   digimon: DigimonView
@@ -704,26 +757,22 @@ function CollectionPeek(props: {
   const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
   return (
     <article id={id} className="collection-peek" data-affinity={species.affinity} aria-label={name}>
-      <div className="collection-peek-head">
-        <div className="member sheet-card collection-peek-card" data-affinity={species.affinity}>
-          <DigimonFace digimon={digimon} />
-        </div>
-        <div className="collection-peek-info">
-          <h3>{name}</h3>
-          <span className="collection-peek-pills">
-            <span className="affinity-pill">{texts.ui.collection.affinity[species.affinity]}</span>
-            <span className="stage-pill">{texts.ui.collection.stage[species.stage]}</span>
-          </span>
+      <DigimonStage digimon={digimon} />
+      <div className="collection-peek-info">
+        <h3>{name}</h3>
+        <span className="sheet-badges">
+          <AffinityBadge affinity={species.affinity} />
+          <span className="stage-pill">{texts.ui.collection.stage[species.stage]}</span>
           {digimon.origin ? (
             <GradeGem grade={digimon.origin.grade} upgrade={digimon.origin.upgrade} />
           ) : null}
-          <span className="muted small numeric">
+          <span className="stage-pill numeric">
             {texts.ui.sheet.size} {formatSize(digimon.size)}
           </span>
           {state.farm.team.includes(digimon.id) ? (
-            <span className="collection-tile-team">{texts.ui.collection.inTeam}</span>
+            <span className="chip chip-on">{texts.ui.collection.inTeam}</span>
           ) : null}
-        </div>
+        </span>
       </div>
       {evolutions.length ? (
         <ul className="collection-peek-evolutions">
@@ -801,15 +850,19 @@ function CollectionScreen(props: ScreenProps) {
   const [stage, setStage] = useState<Stage | 'all'>('all')
   const [affinities, setAffinities] = useState<Affinity[]>([])
   const [reading, setReading] = useState(false)
-  const [fusion, setFusion] = useState<string[]>([])
-  const [confirming, setConfirming] = useState(false)
   const peekId = useId()
   const sheetId = useId()
+  const entryOf = (species: string) => world.species[species]
   const shown = sorted.filter(({ species }) => {
-    const entry = world.species[species]
+    const entry = entryOf(species)
     if (stage !== 'all' && entry?.stage !== stage) return false
     return affinities.length === 0 || affinities.includes(entry?.affinity as Affinity)
   })
+  const countOf = (test: (entry: NonNullable<ReturnType<typeof entryOf>>) => boolean) =>
+    state.digimon.filter(({ species }) => {
+      const entry = entryOf(species)
+      return entry ? test(entry) : false
+    }).length
   const digimon = shown.find(({ id }) => id === selected) ?? shown[0]
   const pick = (id: string) => {
     setSelected(id)
@@ -827,21 +880,6 @@ function CollectionScreen(props: ScreenProps) {
     setAffinities((current) =>
       current.includes(id) ? current.filter((each) => each !== id) : [...current, id],
     )
-  const parents = fusion.flatMap((id) => state.digimon.filter((each) => each.id === id))
-  const recipe = (() => {
-    const [a, b] = parents.map((each) => each.species)
-    return world.recipes.find(({ parents: [x, y] }) => (x === a && y === b) || (x === b && y === a))
-  })()
-  const [first, second] = parents
-  const chips = recipe ? (state.inventory.chips[recipe.chip] ?? 0) : 0
-  const preview =
-    recipe && first && second
-      ? fuse({ first, second, recipe, chips: Math.max(chips, recipe.chipCost) })
-      : null
-  // J11: the parents may be in the team; the Jogress takes them out.
-  const champions = state.digimon.filter(
-    ({ species }) => world.species[species]?.stage === 'champion',
-  )
   if (reading && digimon) {
     return (
       <div className="screen-body collection">
@@ -858,9 +896,9 @@ function CollectionScreen(props: ScreenProps) {
     )
   }
   return (
-    <div className="screen-body collection">
+    <div className="screen-body screen-fit collection">
       <div className="collection-filters">
-        <fieldset className="filter-group" aria-label={texts.ui.sheet.stage}>
+        <fieldset className="filter-group filter-stages" aria-label={texts.ui.sheet.stage}>
           {(['all', ...STAGES] as const).map((id) => (
             <button
               key={id}
@@ -870,6 +908,9 @@ function CollectionScreen(props: ScreenProps) {
               onClick={() => setStage(id)}
             >
               {id === 'all' ? texts.ui.collection.all : texts.ui.collection.stage[id]}
+              <span className="filter-count numeric" aria-hidden="true">
+                {id === 'all' ? state.digimon.length : countOf((entry) => entry.stage === id)}
+              </span>
             </button>
           ))}
         </fieldset>
@@ -883,8 +924,11 @@ function CollectionScreen(props: ScreenProps) {
               aria-pressed={affinities.includes(id)}
               onClick={() => toggleAffinity(id)}
             >
-              <span className="affinity-dot" aria-hidden="true" />
+              <ArtIcon name={`affinity-${id}`} size={26} />
               {texts.ui.collection.affinity[id]}
+              <span className="filter-count numeric" aria-hidden="true">
+                {countOf((entry) => entry.affinity === id)}
+              </span>
             </button>
           ))}
         </fieldset>
@@ -893,45 +937,51 @@ function CollectionScreen(props: ScreenProps) {
         </span>
       </div>
       <div className="collection-room">
-        {shown.length ? (
-          <ul className="collection-grid">
-            {shown.map((each) => {
-              const name = texts.species[each.species] ?? each.species
-              const picked = each.id === digimon?.id
-              return (
-                <li key={each.id}>
-                  <button
-                    type="button"
-                    className="collection-tile"
-                    data-affinity={world.species[each.species]?.affinity ?? 'free'}
-                    aria-pressed={picked}
-                    onClick={() => pick(each.id)}
-                  >
-                    <span className="collection-tile-level numeric">
-                      {fill(texts.ui.team.level, { level: formatNumber(each.level) })}
-                    </span>
-                    {each.origin ? <GradeGem grade={each.origin.grade} /> : null}
-                    <span className="collection-tile-art">
-                      <Portrait species={each.species} height={64} animate={picked} />
-                    </span>
-                    <span className="collection-tile-name">{name}</span>
-                    {state.farm.team.includes(each.id) ? (
-                      <span className="collection-tile-team">{texts.ui.collection.inTeam}</span>
-                    ) : null}
-                    {each.favorite ? (
-                      <span className="collection-tile-star">
-                        <span aria-hidden="true">★</span>
-                        <span className="visually-hidden">{texts.ui.collection.favorite}</span>
+        <div className="screen-block collection-list">
+          {shown.length ? (
+            <ul className="collection-grid">
+              {shown.map((each) => {
+                const name = texts.species[each.species] ?? each.species
+                const picked = each.id === digimon?.id
+                const affinity = entryOf(each.species)?.affinity ?? 'free'
+                return (
+                  <li key={each.id}>
+                    <button
+                      type="button"
+                      className="collection-tile"
+                      data-affinity={affinity}
+                      aria-pressed={picked}
+                      onClick={() => pick(each.id)}
+                    >
+                      <span className="collection-tile-level numeric">
+                        {fill(texts.ui.team.level, { level: formatNumber(each.level) })}
                       </span>
-                    ) : null}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className="muted collection-none">{texts.ui.collection.none}</p>
-        )}
+                      <span className="collection-tile-marks">
+                        <ArtIcon name={`affinity-${affinity}`} size={22} />
+                        {each.origin ? <GradeGem grade={each.origin.grade} /> : null}
+                      </span>
+                      <span className="collection-tile-art">
+                        <Portrait species={each.species} height={64} animate={picked} />
+                      </span>
+                      <span className="collection-tile-name">{name}</span>
+                      {state.farm.team.includes(each.id) ? (
+                        <span className="collection-tile-team">{texts.ui.collection.inTeam}</span>
+                      ) : null}
+                      {each.favorite ? (
+                        <span className="collection-tile-star">
+                          <span aria-hidden="true">★</span>
+                          <span className="visually-hidden">{texts.ui.collection.favorite}</span>
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="muted collection-none">{texts.ui.collection.none}</p>
+          )}
+        </div>
         {digimon ? (
           <CollectionPeek
             id={peekId}
@@ -943,16 +993,73 @@ function CollectionScreen(props: ScreenProps) {
           />
         ) : null}
       </div>
-      {champions.length >= 2 ? (
-        <div className="fusion">
-          <h3 className="subhead">{texts.ui.collection.fuse}</h3>
-          <p className="muted">{texts.ui.collection.fuseHint}</p>
-          <div className="fusion-picks">
-            {champions.map((each) => (
+      <Jogress state={state} api={api} act={act} run={run} onFused={setSelected} />
+    </div>
+  )
+}
+
+// Two Champions of a recipe fuse into one (J1): the pair, a plus and the result as a formula,
+// the Champions to pick from beside it.
+function Jogress(props: {
+  state: GameState
+  api: Api
+  act: Act
+  run: ScreenProps['run']
+  onFused: (id: string) => void
+}) {
+  const { state, api, act, run } = props
+  const [fusion, setFusion] = useState<string[]>([])
+  const [confirming, setConfirming] = useState(false)
+  const parents = fusion.flatMap((id) => state.digimon.filter((each) => each.id === id))
+  const recipe = (() => {
+    const [a, b] = parents.map((each) => each.species)
+    return world.recipes.find(({ parents: [x, y] }) => (x === a && y === b) || (x === b && y === a))
+  })()
+  const [first, second] = parents
+  const chips = recipe ? (state.inventory.chips[recipe.chip] ?? 0) : 0
+  const preview =
+    recipe && first && second
+      ? fuse({ first, second, recipe, chips: Math.max(chips, recipe.chipCost) })
+      : null
+  // J11: the parents may be in the team; the Jogress takes them out.
+  const champions = state.digimon.filter(
+    ({ species }) => world.species[species]?.stage === 'champion',
+  )
+  if (champions.length < 2) return null
+  const slot = (species: string | undefined) => (
+    <span
+      className="fusion-slot"
+      data-affinity={species ? (world.species[species]?.affinity ?? 'free') : 'free'}
+      data-empty={!species}
+    >
+      {species ? <Portrait species={species} height={60} animate /> : '?'}
+    </span>
+  )
+  return (
+    <section className="screen-block fusion" aria-label={texts.ui.collection.fuse}>
+      <div className="fusion-formula" aria-hidden="true">
+        {slot(first?.species)}
+        <span className="fusion-op">+</span>
+        {slot(second?.species)}
+        <span className="fusion-op">→</span>
+        {slot(recipe?.result)}
+      </div>
+      <div className="fusion-side">
+        <div className="screen-block-head">
+          <h3 className="screen-block-title">{texts.ui.collection.fuse}</h3>
+          <span className="muted small">{texts.ui.collection.fusePick}</span>
+        </div>
+        <div className="fusion-picks">
+          {champions.map((each) => {
+            const name = texts.species[each.species] ?? each.species
+            const level = fill(texts.ui.team.level, { level: each.level })
+            return (
               <button
                 key={each.id}
                 type="button"
-                className="chip"
+                className="fusion-pick"
+                data-affinity={world.species[each.species]?.affinity ?? 'free'}
+                aria-label={`${name} ${level}`}
                 aria-pressed={fusion.includes(each.id)}
                 onClick={() => {
                   // A confirmation answers one pair; a new pick asks again.
@@ -964,81 +1071,81 @@ function CollectionScreen(props: ScreenProps) {
                   )
                 }}
               >
-                {texts.species[each.species]} {fill(texts.ui.team.level, { level: each.level })}
+                <Portrait species={each.species} height={30} />
+                <span className="fusion-pick-name">{name}</span>
+                <span className="numeric muted">{level}</span>
               </button>
-            ))}
-          </div>
-          {recipe && first && second ? (
-            <>
-              {first.level < recipe.level || second.level < recipe.level ? (
-                <p className="muted">
-                  {fill(texts.ui.collection.fuseLevel, { level: recipe.level })}
-                </p>
-              ) : chips < recipe.chipCost ? (
-                <p className="muted">
-                  {fill(texts.ui.collection.fuseChips, {
-                    chips: formatNumber(recipe.chipCost),
-                    have: formatNumber(chips),
-                  })}
-                </p>
-              ) : null}
-              <button
-                className="button button-primary"
-                type="button"
-                disabled={
-                  first.level < recipe.level ||
-                  second.level < recipe.level ||
-                  chips < recipe.chipCost
-                }
-                onClick={() => setConfirming(true)}
-              >
-                {fill(texts.ui.collection.fuseInto, {
-                  species: texts.species[recipe.result] ?? recipe.result,
-                })}
-              </button>
-              {confirming && preview?.kind === 'fused' ? (
-                <Confirm
-                  title={fill(texts.ui.collection.fuseTitle, {
-                    species: texts.species[recipe.result] ?? recipe.result,
-                  })}
-                  confirm={texts.ui.collection.fuseConfirm}
-                  // J2 and INV8: a favorite parent locks the confirmation for 5 s.
-                  {...(first.favorite || second.favorite ? { lockSeconds: 5 } : {})}
-                  onCancel={() => setConfirming(false)}
-                  onConfirm={async () => {
-                    setConfirming(false)
-                    const response = await run(() => api.fuse(first.id, second.id))
-                    if (response) {
-                      await act(async () => response.state)
-                      setFusion([])
-                      setSelected(response.result.digimon)
-                    }
-                  }}
-                >
-                  <p>
-                    {fill(texts.ui.collection.fusePreview, {
-                      level: formatNumber(preview.digimon.level),
-                      size: formatSize(preview.digimon.size),
-                      grade: preview.digimon.origin?.grade ?? '',
-                      chips: formatNumber(recipe.chipCost),
-                    })}
-                  </p>
-                  <p className="error">
-                    {fill(texts.ui.collection.fuseWarning, {
-                      first: texts.species[first.species] ?? first.species,
-                      second: texts.species[second.species] ?? second.species,
-                    })}
-                  </p>
-                  {first.favorite || second.favorite ? (
-                    <p className="error">{texts.ui.collection.fuseFavorite}</p>
-                  ) : null}
-                </Confirm>
-              ) : null}
-            </>
-          ) : null}
+            )
+          })}
         </div>
+        {recipe && first && second ? (
+          <div className="fusion-go">
+            {first.level < recipe.level || second.level < recipe.level ? (
+              <p className="muted small">
+                {fill(texts.ui.collection.fuseLevel, { level: recipe.level })}
+              </p>
+            ) : chips < recipe.chipCost ? (
+              <p className="muted small">
+                {fill(texts.ui.collection.fuseChips, {
+                  chips: formatNumber(recipe.chipCost),
+                  have: formatNumber(chips),
+                })}
+              </p>
+            ) : null}
+            <button
+              className="button button-primary"
+              type="button"
+              disabled={
+                first.level < recipe.level || second.level < recipe.level || chips < recipe.chipCost
+              }
+              onClick={() => setConfirming(true)}
+            >
+              {fill(texts.ui.collection.fuseInto, {
+                species: texts.species[recipe.result] ?? recipe.result,
+              })}
+            </button>
+          </div>
+        ) : null}
+      </div>
+      {recipe && first && second && confirming && preview?.kind === 'fused' ? (
+        <Confirm
+          title={fill(texts.ui.collection.fuseTitle, {
+            species: texts.species[recipe.result] ?? recipe.result,
+          })}
+          confirm={texts.ui.collection.fuseConfirm}
+          // J2 and INV8: a favorite parent locks the confirmation for 5 s.
+          {...(first.favorite || second.favorite ? { lockSeconds: 5 } : {})}
+          onCancel={() => setConfirming(false)}
+          onConfirm={async () => {
+            setConfirming(false)
+            const response = await run(() => api.fuse(first.id, second.id))
+            if (response) {
+              await act(async () => response.state)
+              setFusion([])
+              props.onFused(response.result.digimon)
+            }
+          }}
+        >
+          <p>
+            {fill(texts.ui.collection.fusePreview, {
+              level: formatNumber(preview.digimon.level),
+              size: formatSize(preview.digimon.size),
+              grade: preview.digimon.origin?.grade ?? '',
+              chips: formatNumber(recipe.chipCost),
+            })}
+          </p>
+          <p className="error">
+            {fill(texts.ui.collection.fuseWarning, {
+              first: texts.species[first.species] ?? first.species,
+              second: texts.species[second.species] ?? second.species,
+            })}
+          </p>
+          {first.favorite || second.favorite ? (
+            <p className="error">{texts.ui.collection.fuseFavorite}</p>
+          ) : null}
+        </Confirm>
       ) : null}
-    </div>
+    </section>
   )
 }
 
