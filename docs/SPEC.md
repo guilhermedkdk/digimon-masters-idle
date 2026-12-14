@@ -64,10 +64,6 @@ ratificação do game design:
 - **Farm offline no alfa** (2026-12-09). A 0.53 adia o farm offline para depois do MVP (PROG11 a
   PROG20). O alfa mantém o da fase 8, com metade das recompensas e 6 h por dia, as referências que a
   própria 0.53 dá para o alfa na PROG13 e na PROG14 (DEV-40).
-- **Caverna mantida** (2026-12-09). A 0.53 troca a Hunt de farm por desafios de entrada com ticket, sem
-  ticket, custo nem recompensa definidos (HUNT7), e substitui os drops por abate (ECO35, ECO36). Até o
-  DEV-37, a caverna segue farmável com chips e proteções por abate, para a evolução não parar, mas sem
-  relógio nem chefe, que a HUNT5 limita aos mapas de Farm.
 - **Acesso aos mapas só pelo nível de conta** (2026-12-09). A PVE20 pede nível de conta 1, 10 e 20 e
   não diz se a vitória sobre o chefe anterior continua exigida; o jogo não exige (DEV-38).
 
@@ -139,6 +135,10 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Combate da 0.53: energia do instante (D13), cura e escudo antes do dano (C14), stun no slot (C15), desempate (H4), sem latente (H10), Bleed vivo (H33) e Matt (T24) | 11   | `mechanics.test.ts`, `battle.test.ts`, `skills.test.ts` (jogo), `world.test.ts` (conteúdo)                                          |
 | [x] | Afinidades e nomes de skill da 0.53 (PVE22, D30–D32)                                                                                                                | 11   | `world.test.ts` (conteúdo)                                                                                                          |
 | [x] | Progressão Alpha da 1.1: Digimon até o nível 100, reserva de XP, XP-Alpha e Ultimate no 45 (XP3, XP5, XP10, E11)                                                    | 12   | `progression.test.ts`, `farm.test.ts`, `evolution.test.ts`, `world.test.ts`, `App.test.tsx`; migration `0022_alpha_xp_reserve`      |
+| [x] | Hunts por ticket da 0.54: seis duplas fixas a 120%, abertas pelo nível de conta 15 e 60, no lugar da caverna (HUNT7, HUNT9)                                         | 12   | `world.test.ts`, `hunt.test.ts` (jogo e servidor); migration `0023_hunt_tickets`                                                    |
+| [x] | Ticket por vitória de chefe de Farm, a 15, 25 e 35% por mapa, gasto só na vitória da Hunt (HUNT8)                                                                   | 12   | `boss.test.ts` (jogo), `hunt.test.ts` (jogo e servidor)                                                                             |
+| [x] | Sequência da Hunt: entrada com reviver e poções, vitórias seguidas, chips e proteção por vitória, fim e volta ao Hub (HUNT10, HUNT11)                               | 12   | `hunt.test.ts` (jogo e servidor)                                                                                                    |
+| [ ] | Tela das Hunts, com a confirmação, a batalha e o relatório (HUNT12)                                                                                                 | 12   |                                                                                                                                     |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 13   |                                                                                                                                     |
 
 ## Conta e acesso
@@ -159,7 +159,8 @@ marcado depois de conferido no navegador, e a prova diz isso.
   pequenas (ECO27, ECO28), uma incubadora vazia e o mapa 1 aberto. No alfa, recebe os oito Tamers.
 - A conta tem nível próprio, na mesma curva de experiência (XP4). Cada recompensa de experiência dá à
   conta e ao Tamer ativo o mesmo valor que dá a um Digimon, uma vez só (XP9).
-- Bits, DNA, energia, chips, proteções e poções são da conta, sem limite de estoque (ECO30, ECO31).
+- Bits, DNA, energia, chips, proteções, poções e tickets de Hunt são da conta, sem limite de estoque
+  (ECO30, ECO31).
 
 ## Tamers
 
@@ -317,8 +318,8 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - O acerto acontece em toda requisição da conta. Ele simula as batalhas do tempo passado desde o último
   acerto e aplica o que elas renderam.
 - **Offline** (decisão do responsável para o alfa, DEV-40; a 0.53 adia, PROG11 a PROG20): a batalha
-  que começa depois de um tempo sem requisição da conta é offline. Ela rende metade (experiência, bits, DNA, chips e proteções), não tem chefe e gasta a cota de
-  6 h de farm offline por dia do servidor, que não acumula. Acabada a cota, o farm espera o dia seguinte
+  que começa depois de um tempo sem requisição da conta é offline. Ela rende metade (experiência, bits
+  e DNA), não tem chefe e gasta a cota de 6 h de farm offline por dia do servidor, que não acumula. Acabada a cota, o farm espera o dia seguinte
   ou a volta do jogador; o tempo de espera não rende. As poções gastam igual, e a derrota para o farm.
 - Ao voltar depois de um tempo, o jogo mostra um resumo do que o farm rendeu, com o tempo offline.
 
@@ -341,9 +342,11 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   no nível 1 e 950 a 1.050 no 200 (ECO33, ECO14).
 - Nos mapas de Farm, DNA da linha de cada inimigo derrotado: 1, 2 ou 3 com 60, 30 e 10% (ECO34).
   Vencer um Agumon rende DNA de Agumon.
-- Na caverna, o mapa de recursos (TERM1), um sorteio de chip evolutivo e outro de proteção por
-  inimigo, no lugar do DNA: 15% e 0,3% na Rookie, 25% e 0,4% na Champion. São as taxas que a 0.53
-  substituiu (ECO35, ECO36), mantidas pela decisão do responsável até o DEV-37.
+- A vitória sobre um chefe de Farm faz ainda um sorteio de ticket de Hunt, um por vitória da dupla,
+  à parte dos de ovo e DNA: 15% no Mapa 1, 25% no 2 e 35% no 3 (HUNT8, PVE23).
+- A vitória numa Hunt rende só dois sorteios: o total de chips evolutivos, 1, 2, 3, 4 ou 5 com 40, 30,
+  15, 10 e 5%, e uma proteção de ovo com 33%. Nada de experiência, bits, DNA, ovo ou ticket; derrota e
+  desistência não rendem nada (HUNT11, XP1, ECO2).
 
 ## DNA, ovos e incubadora
 
@@ -428,7 +431,7 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 
 ## Mapas e chefes
 
-A área do MVP é a Ilha File: o Hub, três mapas de farm e um mapa de recursos.
+A área do MVP é a Ilha File: o Hub, três mapas de Farm e seis Hunts (TERM1).
 
 | Mapa | Cenário (`assets/mapas/`) | Linhas (DNA e ovos)            | Inimigos      | Chefe                   | Nível de conta |
 | ---- | ------------------------- | ------------------------------ | ------------- | ----------------------- | -------------- |
@@ -436,11 +439,9 @@ A área do MVP é a Ilha File: o Hub, três mapas de farm e um mapa de recursos.
 | 1    | Floresta (`plantBiome`)   | Tentomon, Palmon, Betamon      | nível 1 a 5   | Goblimon + Impmon, 5    | 1              |
 | 2    | Montanha (`steelBiome`)   | Gotsumon, Hawkmon, Monodramon  | nível 10 a 15 | Dracomon + Dracomon, 15 | 10             |
 | 3    | Geleira (`iceBiome`)      | Gomamon, Gaomon, Gabumon Black | nível 20 a 25 | Icemon + Garurumon, 25  | 20             |
-| 4    | Caverna (`caveBiome`)     | — (chips e proteções)          | nível 10 a 20 | —                       | 5              |
 
-O número do chefe é o nível. Cada mapa abre quando a conta chega ao nível da tabela (PVE20; a caverna
-é provisória), sem pedir a vitória sobre o chefe anterior (decisão do responsável, DEV-38). O Mapa 1
-segue a 0.46 (PVE3), o Mapa 2 a PVE18 e o Mapa 3 a PVE21 e a PVE22. A Montanha usa o cenário
+O número do chefe é o nível. Cada mapa abre quando a conta chega ao nível da tabela (PVE20), sem pedir
+a vitória sobre o chefe anterior (decisão do responsável, DEV-38). O Mapa 1 segue a 0.46 (PVE3), o Mapa 2 a PVE18 e o Mapa 3 a PVE21 e a PVE22. A Montanha usa o cenário
 `steelBiome`, de paredões de pedra, porque `assets/mapas/` não tem montanha. As linhas dos grupos
 iniciais não têm mapa de farm, por decisão do responsável (DEV-39): a do Gabumon só sai do chefe do
 Mapa 3.
@@ -450,8 +451,7 @@ Mapa 3.
   nível da faixa do mapa, o mesmo para todos os inimigos dele (PVE20). O chefe pode repetir forma
   quando é desenhado assim (PVE18).
 - **Encontros do Mapa 1:** 1, 2 ou 3 inimigos com 80, 20 e 0% até a primeira eclosão da conta, e 35, 50
-  e 15% dali em diante, para sempre. **Mapas 2 e 3:** 2 ou 3 inimigos com ⅔ e ⅓ (PVE6, PVE14). A
-  caverna traz um inimigo por vez.
+  e 15% dali em diante, para sempre. **Mapas 2 e 3:** 2 ou 3 inimigos com ⅔ e ⅓ (PVE6, PVE14).
 - **Todo chefe** começa com as duas barras de energia em 60 de 100 (B6).
 - **Chefe do Mapa 1:** Goblimon na posição 1 e Impmon na 2, nível 5 e tamanho 100, com as skills
   inimigas na ordem Impmon → Goblimon (PVE13). Nas oito montagens de cada dupla inicial (dois Tamers,
@@ -465,24 +465,50 @@ Mapa 3.
 - **Chefe de Farm:** aparece no meio do farm online. Cada mapa tem um relógio de tempo de farm
   online; a cada 10 min completos, a batalha seguinte rola 66% para o chefe, e acertando ou errando
   um ciclo novo começa (HUNT5). O relógio só existe nos mapas de Farm. A batalha do chefe não conta no
-  relógio, e offline não há chefe. Só o relógio do mapa em farm anda; os outros esperam pausados, e ir ao Hub ou cair num
-  encontro comum também pausa. Mais de 1 min sem requisição ou mais de 10 min fora de combate zeram
-  os relógios (HUNT6). A batalha usa a barra de energia e as skills (B1). A equipe entra com o HP
-  que tinha. Cada integrante do chefe rende 5 DNA da própria linha, 5% de chance de um ovo dela
-  (grade pelas chances universais, +0), 5 vezes os bits e 3 vezes a experiência de um inimigo do seu
-  nível, sem chip nem proteção (HUNT2 a HUNT4). Integrante Champion rende DNA e ovo do Rookie de
-  origem (o Icemon dá Gotsumon, o Garurumon dá Gabumon), nas mesmas chances (PVE23). Perder para o
-  chefe leva ao Hub (B7.1; o resto em Farm e acerto).
+  relógio, e offline não há chefe. Só o relógio do mapa em farm anda; os outros esperam pausados, e ir
+  ao Hub, entrar numa Hunt ou cair num encontro comum também pausa. Mais de 1 min sem requisição ou
+  mais de 10 min fora de combate zeram os relógios (HUNT6). A batalha usa a barra de energia e as
+  skills (B1). A equipe entra com o HP que tinha. Cada integrante do chefe rende 5 DNA da própria
+  linha, 5% de chance de um ovo dela (grade pelas chances universais, +0), 5 vezes os bits e 3 vezes a
+  experiência de um inimigo do seu nível, sem chip nem proteção, e a vitória rende um sorteio de
+  ticket (HUNT2 a HUNT4, HUNT8). Integrante Champion rende DNA e ovo do Rookie de origem (o Icemon dá
+  Gotsumon, o Garurumon dá Gabumon), nas mesmas chances (PVE23). Perder para o chefe leva ao Hub
+  (B7.1; o resto em Farm e acerto).
 - **Fila de ovos de chefe** (HUNT2, INV17): todo ovo de chefe vai para uma fila da conta, mesmo com
   espaço entre os ovos, com linha, grade e +0 fixados no drop. A fila não expira e sai na ordem de chegada.
   O relógio do chefe abre uma tela que explica o encontro e tem o botão "Resgatar ovos", que passa
   os mais antigos até os 100 ovos fora da incubadora; com os 100 ocupados, um aviso diz isso. O farm segue enquanto a fila
   cresce.
-- **Mapa 4, caverna:** os inimigos, Palmon, Hawkmon e Tentomon, são provisórios e não rendem DNA. Cada
-  inimigo vencido tem chance de render um chip evolutivo e uma proteção. A caverna não tem relógio
-  nem chefe (decisão do responsável; a 0.53 troca a Hunt de farm pelos desafios de ticket da HUNT7,
-  ainda sem regras, DEV-37). Como a equipe farma um mapa por vez, ir ao mapa 4 custa o DNA dos
-  outros.
+- **Hunts** (HUNT7 a HUNT13): seis desafios de uma batalha só contra uma dupla fixa, a 120%, com
+  skills e as duas barras em 60 (B6), sem ondas nem bônus escondido. Não são mapas de Farm: não têm
+  relógio de chefe (HUNT5) nem farm.
+
+  | Hunt | Estágio e afinidade | Slot 1           | Slot 2            | Skills | Nível |
+  | ---- | ------------------- | ---------------- | ----------------- | ------ | ----- |
+  | HR1  | Rookie Vaccine      | Tentomon         | Terriermon        | 2 → 1  | 20    |
+  | HR2  | Rookie Data         | Gotsumon         | Gaomon            | 1 → 2  | 20    |
+  | HR3  | Rookie Virus        | Guilmon          | Betamon           | 1 → 2  | 20    |
+  | HC1  | Champion Vaccine    | Greymon          | Angemon           | 1 → 2  | 75    |
+  | HC2  | Champion Data       | Golemon          | Seadramon         | 1 → 2  | 75    |
+  | HC3  | Champion Virus      | Coredramon Verde | Garurumon (Black) | 2 → 1  | 75    |
+  - **Ticket** (HUNT8, ECO29, ECO31): item da conta, começa em 0, sem limite nem prazo. Só sai do
+    chefe de Farm. Entrar pede pelo menos 1; cada vitória gasta exatamente um, e derrota, desistência
+    e desconexão não gastam.
+  - **Acesso** (HUNT9): as três Rookie abrem no nível de conta 15, as três Champion no 60, sem outro
+    requisito, espera nem limite diário. A equipe é a do farm, de 1 a 3 Digimon.
+  - **Entrada** (HUNT10): equipe, ordem de skills e Tamer ficam travados até o fim. Quem caiu volta com
+    1 HP, e a equipe bebe poções na ordem da ECO10 até 100%, seja qual for o limiar; sem estoque, entra
+    com o que tem. O jogador escolhe X vitórias ou "todos os tickets". Entrar tira a equipe do farm,
+    como ir ao Hub: uma batalha de chefe em curso conta como desistência (B7.1).
+  - **Sequência** (HUNT10): as batalhas seguem uma atrás da outra, com o intervalo de 2 s, o HP que
+    sobrou e as poções do limiar normal; a energia volta a 60 a cada batalha. Quem cai fica fora até o
+    fim. A sequência para na meta, no último ticket, na derrota, na desistência ou na desconexão, e a
+    equipe volta ao Hub revivida e curada, sem voltar sozinha ao farm (B4 não vale). A Hunt não anda os
+    relógios de chefe (HUNT5).
+  - **Desconexão** (HUNT10): encerra na hora, sem a tolerância de 60 s: só conta a batalha que acaba
+    até 20 s depois da última requisição; o cliente pergunta a cada 10 s durante a Hunt.
+  - **Transação** (HUNT10): o ticket e a recompensa de cada vitória entram no mesmo acerto, que refaz
+    cada batalha pela semente da Hunt e o índice, e nunca paga a mesma vitória duas vezes.
 
 ## Conteúdo do MVP
 
@@ -603,17 +629,20 @@ o game design decidir.
 | Gogmamon nos aliados             | Metade da intensidade própria: de 20% a 40%, com passo de 5 pontos por uso (D77)                                                                                                                                                                                                                                                                                                               |
 | Energia por básico               | Vale enquanto o buff próprio da Meteormon está ativo, mesmo com outro buff de frequência mais forte; o básico exatamente na expiração já dá a energia normal (D93.1)                                                                                                                                                                                                                           |
 | Duração calculada                | Durações da ELN arredondadas para milissegundo inteiro                                                                                                                                                                                                                                                                                                                                         |
-| Inimigos no farm                 | A caverna traz um inimigo por vez, no seu nível sorteado de 10 a 20                                                                                                                                                                                                                                                                                                                            |
-| Acesso aos mapas                 | Só o nível de conta: 1, 10 e 20 nos Mapas 1 a 3 (PVE20) e 5 na caverna, sem pedir o chefe anterior (decisão do responsável, DEV-38)                                                                                                                                                                                                                                                            |
+| Acesso aos mapas                 | Só o nível de conta: 1, 10 e 20 nos Mapas 1 a 3 (PVE20), sem pedir o chefe anterior (decisão do responsável, DEV-38)                                                                                                                                                                                                                                                                           |
 | Digimon caído no farm            | Revive com o HP cheio depois da batalha (decisão do responsável); ganha a experiência da batalha em que caiu (BAL2)                                                                                                                                                                                                                                                                            |
 | Chefe                            | Relógio de 10 min contado em tempo de farm online, do começo de cada batalha comum ao fim do intervalo seguinte, só nos mapas de Farm. A ausência é a da HUNT6 (mais de 1 min sem requisição), e o reset zera os relógios de todos os mapas. A rolagem sai da semente do farm e do índice da batalha                                                                                           |
-| Chefe e farm                     | A batalha de chefe conta como uma batalha do farm: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Fora da batalha do chefe, trocar equipe, Tamer ou preset não mexe no relógio; no meio dela, isso ou sair do mapa conta como desistência e zera o relógio dele (B7.1)                                                                      |
-| Trocar equipe, Tamer ou mapa     | Acerta antes; a batalha em curso é descartada e uma nova começa na hora                                                                                                                                                                                                                                                                                                                        |
+| Chefe e farm                     | A batalha de chefe conta como uma batalha do farm: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Fora da batalha do chefe, trocar equipe, Tamer ou preset não mexe no relógio; no meio dela, isso, sair do mapa ou entrar numa Hunt conta como desistência e zera o relógio dele (B7.1)                                                    |
+| Trocar equipe, Tamer ou mapa     | Acerta antes; a batalha em curso é descartada e uma nova começa na hora. Durante a Hunt, recusado (HUNT10)                                                                                                                                                                                                                                                                                     |
 | Evolução e HP                    | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                                                                                                                                                                                                                         |
 | Convidados                       | Lista de IDs do Discord na tabela `allowlist`, mantida pelo responsável; quem já tem conta continua entrando                                                                                                                                                                                                                                                                                   |
-| Mapa 4                           | Sem relógio nem chefe; cada inimigo rola as chances de chip e de proteção da ECO35 e da ECO36 substituídas (decisão do responsável, DEV-37)                                                                                                                                                                                                                                                    |
 | DNA das linhas iniciais          | Nenhum mapa de farm: vêm do grupo inicial e do ovo do parceiro na trilha do Tamer, e a do Gabumon também do chefe do Mapa 3 (decisão do responsável, DEV-39)                                                                                                                                                                                                                                   |
-| Inimigos da Hunt                 | Palmon, Hawkmon e Tentomon na caverna; os desafios por ticket da HUNT7 esperam o DEV-37                                                                                                                                                                                                                                                                                                        |
+| Hunt no Alpha                    | Níveis 20 e 75 e acesso pela conta 15 e 60, os da baseline MVP (HUNT7, HUNT9; DEV-46)                                                                                                                                                                                                                                                                                                          |
+| Desconexão na Hunt               | Só conta a batalha que acaba até 20 s depois da última requisição (`HUNT_LINK_MS`); passou disso, a Hunt termina na última vitória contada. O cliente pergunta a cada 10 s (DEV-46)                                                                                                                                                                                                            |
+| Desmaiado na sequência           | Fica fora até o fim da Hunt, a convenção do simulador na HUNT10; poção não revive (DEV-46)                                                                                                                                                                                                                                                                                                     |
+| Poções da entrada                | Gastas mesmo com a poção automática desligada, e nunca restituídas, nem por falha técnica (HUNT10; DEV-46)                                                                                                                                                                                                                                                                                     |
+| Impasse na Hunt                  | A batalha sem vencedor em 120 s encerra a sequência como a derrota, sem gastar ticket (DEV-05, DEV-46)                                                                                                                                                                                                                                                                                         |
+| Hunt e relógios de chefe         | Entrar numa Hunt é sair do farm: o tempo fora de combate da HUNT6 corre desde a entrada, e mais de 10 min zeram os relógios                                                                                                                                                                                                                                                                    |
 | Aprimorar sem proteção           | A confirmação da BAL4 só aparece quando a tentativa pode quebrar o ovo (do +5 em diante); antes disso a proteção não tem efeito                                                                                                                                                                                                                                                                |
 | Casas decimais                   | O HP fica inteiro: cura fracionária e HP do level up sobem para o inteiro seguinte (ECO37, VIT1, BAL3, DEV-41). A XP-B e a XP-Alpha de cada abate são arredondadas para cima, com duas casas, no crédito, e o 3× do chefe de Farm multiplica o valor já arredondado (XP10, DEV-41)                                                                                                             |
 | Linha da Silphymon               | Fica na linha do primeiro pai, como a Paildramon                                                                                                                                                                                                                                                                                                                                               |
@@ -622,7 +651,7 @@ o game design decidir.
 | Reserva na Jogress               | A reserva de XP dos dois componentes vai somada para a do resultado, sem virar XP de progressão. A média nunca passa de C(100), porque cada componente para nele (J4, XP5; DEV-47)                                                                                                                                                                                                             |
 | Requisito da Jogress             | Componentes no nível 75, o da baseline MVP, mesmo com o Ultimate convencional no 45 (J7; DEV-47)                                                                                                                                                                                                                                                                                               |
 | Digimon acima do 100             | A migration `0022_alpha_xp_reserve` leva ao nível 100 quem passou dele, com a experiência excedente na reserva e o HP cheio                                                                                                                                                                                                                                                                    |
-| Farm offline                     | Mantido no alfa por decisão do responsável (DEV-40). Offline começa 2 min depois da última requisição; a cota renova à meia-noite de Brasília; a metade é arredondada para baixo a cada acerto e cada chip ou proteção sai com 50%; a batalha começada antes do fim da cota termina e conta inteira; um acerto olha no máximo 3 dias para trás                                                 |
+| Farm offline                     | Mantido no alfa por decisão do responsável (DEV-40). Offline começa 2 min depois da última requisição; a cota renova à meia-noite de Brasília; a metade é arredondada para baixo a cada acerto; a batalha começada antes do fim da cota termina e conta inteira; um acerto olha no máximo 3 dias para trás                                                                                     |
 | Sessão                           | 30 dias                                                                                                                                                                                                                                                                                                                                                                                        |
 | Ângulo de visão                  | Diagonal: aliados de costas, virados para cima-esquerda; inimigos de frente, virados para baixo-direita                                                                                                                                                                                                                                                                                        |
 | Quadros por segundo da batalha   | 30                                                                                                                                                                                                                                                                                                                                                                                             |

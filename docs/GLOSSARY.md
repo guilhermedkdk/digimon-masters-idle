@@ -242,14 +242,13 @@ _Evite_: região (nos dados, é um conjunto de áreas), zona
 O lugar sem combate de uma área, onde a equipe se cura.
 _Evite_: cidade, base, área inicial
 
-**Mapa** (`Map`):
-Um lugar de uma área onde a equipe farma, com os seus inimigos: um mapa de Farm, com chefe, ou uma
-Hunt.
+**Mapa** (`MapDef`):
+Um lugar de uma área onde a equipe farma, com os seus inimigos e o seu chefe. A Hunt não é mapa.
 _Evite_: fase, zona, bioma (é o cenário)
 
-**Mapa de Farm** (`reward: 'dna'`):
-O mapa convencional, que rende experiência, bits e DNA.
-_Evite_: mapa convencional, mapa de DNA
+**Mapa de Farm**:
+O nome do GDD para o mapa (TERM1): rende experiência, bits e DNA, e o chefe dele rende tickets.
+_Evite_: mapa convencional, mapa de DNA, mapa de recursos
 
 **Montanha** (`mountain`):
 O Mapa 2, de Gotsumon, Hawkmon e Monodramon, com o chefe de dois Dracomon.
@@ -259,12 +258,18 @@ _Evite_: Vento (o mapa provisório que ela substituiu), mapa montanhoso
 O Mapa 3, de Gomamon, Gaomon e Gabumon Black, com o chefe Icemon e Garurumon.
 _Evite_: Terra (o mapa provisório que ela substituiu), mapa glacial
 
-**Hunt** (`reward: 'items'`):
-O mapa de recursos, que rende chips e proteções no lugar do DNA.
-_Evite_: desafio, dungeon, raid
+**Hunt** (`HuntDef`; a sequência em curso, `Hunt`):
+O desafio de entrada por ticket: uma batalha com skills contra uma dupla fixa, repetida até a meta de
+vitórias, o último ticket, a derrota ou a desistência. Cada vitória rende chips e talvez uma proteção.
+_Evite_: desafio, dungeon, raid, caverna, mapa de recursos
+
+**Ticket** (`ticket`):
+O item da conta que paga a Hunt: sai da vitória sobre um chefe de Farm, e cada vitória na Hunt gasta
+um. Derrota e desistência não gastam.
+_Evite_: chave, passe, entrada
 
 **Farm** (`Farm`):
-A equipe lutando sem parar num mapa, de Farm ou Hunt, com o jogador presente ou não.
+A equipe lutando sem parar num mapa, com o jogador presente ou não. A Hunt não é farm.
 _Evite_: expedição, caça, grind
 
 **Farm offline** (`offline`):
@@ -282,12 +287,12 @@ _Evite_: luta, combate (é o sistema), round
 **Reviver**:
 Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. A queda da equipe
 inteira num encontro comum não revive ninguém: a manda ao Hub. Contra um chefe, a equipe inteira
-revive e fica no mapa.
+revive e fica no mapa. Na Hunt, quem cai fica fora até o fim da sequência.
 _Evite_: ressuscitar, renascer (é a Eclosão)
 
 **Chefe** (`Boss`):
 O encontro de um mapa de Farm que aparece a cada 10 minutos de farm online no mapa, numa batalha com
-skills. A Hunt não tem chefe.
+skills. A dupla da Hunt não é chefe: não tem relógio nem as recompensas dele.
 _Evite_: boss (o GDD diz "boss de Farm"), chefão
 
 **Chefe evoluído**:
@@ -414,8 +419,8 @@ A moeda do jogo.
 _Evite_: ouro, gold, moeda
 
 **Drop** (`Drop`):
-O que pode cair numa vitória: DNA nos mapas de Farm, chip ou proteção na Hunt, e ovo do chefe de Farm,
-que vai para a fila de resgate.
+O que pode cair numa vitória: DNA nos mapas de Farm, ovo e ticket do chefe de Farm (o ovo vai para a
+fila de resgate), e chip ou proteção na Hunt.
 _Evite_: loot, recompensa
 
 ## Alfa 2

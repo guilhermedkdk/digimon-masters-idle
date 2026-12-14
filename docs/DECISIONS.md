@@ -1,5 +1,17 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — A Hunt acerta como o farm, e a desconexão é falta de requisição
+
+**Regra:** a Hunt mora na tabela `hunts`, uma linha por conta, que guarda a sequência em curso e,
+depois, o relatório. Não há processo em segundo plano: o mesmo acerto que trava a linha do farm acerta
+a Hunt depois dele, refazendo cada batalha pela semente da Hunt e o índice. O ticket gasto e os chips
+de uma vitória entram na mesma transação que avança o índice, então nenhum acerto paga a mesma
+vitória duas vezes.
+**Armadilha:** o servidor não vê a aba fechar, só a falta de requisições. Contar todas as batalhas
+até `now` daria à Hunt o progresso offline que a HUNT10 proíbe. Só conta a batalha que termina até
+`HUNT_LINK_MS` (20 s) depois da última requisição, e o cliente pergunta a cada 10 s (DEV-46).
+**Onde:** `packages/game/src/hunt.ts`, `packages/game/src/farm.ts`, `apps/server/src/game/state.ts`.
+
 ### 2026-12-14 — Reserva de XP à parte, e o teste de migration com a tabela antiga
 
 **Regra:** o Digimon guarda `level`, `xp` (o parcial do nível) e `reserve`. A `gainDigimonExperience`

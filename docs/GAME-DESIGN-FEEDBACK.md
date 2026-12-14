@@ -152,24 +152,6 @@ Cada item segue este formato:
   propriedade, e mantém a anticura e a supressão, que reduzem. Segue a pergunta: o bônus vale para o
   dano do DoT?
 
-### DEV-13 · DNA de inimigo que não é Rookie
-
-- **Origem:** conferência da 0.43 (PR #14), 2026-12-03.
-- **O que acontece:** os selvagens dão DNA "da própria espécie" e 100 DNA viram um ovo "dessa espécie"
-  (AQ-O1), mas ovo sempre choca um Rookie (AQ-O6). O boss intermitente é um Champion (Greymon,
-  Angemon, Growlmon), e a Hunt de desafio tem dois Champion.
-- **O que o GDD diz:** nada sobre DNA de Champion ou Ultimate.
-- **O que o jogo faz hoje (provisório):** inimigo e boss dão DNA da linha, isto é, do Rookie de onde
-  vem a espécie (o Greymon dá DNA de Agumon). Na fase 9, o boss de Farm dá 5 por integrante (HUNT2),
-  e os de Champion dos Mapas 2 e 3 continuam dando DNA da linha.
-- **Pergunta:** Champion e Ultimate dão DNA de quê? Existe ovo de Champion?
-- **Na 0.51 (fase 10):** a PVE23 responde para o boss de Farm: o integrante evoluído dá DNA e ovo do
-  Rookie de origem, sem ovo de Champion, como o jogo já fazia. Seguem em aberto o aumento da taxa
-  (DEV-33) e o DNA de boss de Hunt.
-- **Na 0.53 (PR #28):** a HUNT4 diz que os chefes de Hunt não seguem as recompensas dos de Farm, e a
-  fase 11 tira o chefe da caverna (decisão do responsável, DEV-37). O DNA de chefe de Hunt fica com o
-  DEV-37.
-
 ### DEV-18 · Registro do inicial
 
 - **Origem:** conferência da 0.45 (PR #16), 2026-12-03.
@@ -296,16 +278,6 @@ Cada item segue este formato:
 - **Na 0.53 (PR #28):** a H4 troca o empate pelo menor slot por sete critérios, e a frequência efetiva
   fica; a fase 11 aplica. Falta a fixação do alvo no efeito "se o alvo sobreviver".
 
-### DEV-37 · Entrada e recompensas das Hunts por ticket
-
-- **Origem:** parcela em aberto do DEV-03, após a revisão 0.53 (PR #28).
-- **O que o GDD diz:** HUNT7 e HR1–HR3/HC1–HC3 definem a estrutura básica de entrada por ticket
-  e seis duplas. HUNT5 limita o relógio de 10 minutos ao Farm.
-- **Pergunta:** como obter, consumir ou reembolsar o ticket, quais são os limites de acesso e quais
-  recompensas a Hunt concede na conclusão? O formato completo da dungeon segue em definição.
-- **O que o jogo faz na fase 11 (decisão do responsável, 2026-12-09):** a caverna segue farmável, com
-  as chances de chip e de proteção por abate da ECO35 e da ECO36, sem relógio nem chefe.
-
 ### DEV-38 · Desbloqueio de mapas após vitória sobre boss de Farm
 
 - **Origem:** parcela em aberto do DEV-03, após a revisão 0.53 (PR #28).
@@ -408,7 +380,10 @@ Cada item segue este formato:
   caiu (decisão do responsável, DEV-28).
 - **O que o GDD diz:** HUNT7, HUNT9, HUNT10, B5 e B7.
 - **O que o jogo faz hoje (provisório):** níveis 20 e 75, acesso 15 e 60, desmaiado fora até o fim
-  da sequência, como na convenção do simulador, e nenhuma restituição de poções.
+  da sequência, como na convenção do simulador, e nenhuma restituição de poções. O servidor só vê a
+  desconexão pela falta de requisições: conta a batalha que acaba até 20 s depois da última, e o
+  cliente pergunta a cada 10 s. A batalha sem vencedor em 120 s (DEV-05) encerra a sequência como a
+  derrota.
 - **Pergunta:** os níveis e o acesso das Hunts mudam no Alpha? E o desmaiado na sequência fica fora
   ou volta como no farm?
 
@@ -448,6 +423,8 @@ Cada item segue este formato:
 
 ## Encerrados
 
+- **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.
+- **DEV-13 · DNA de inimigo que não é Rookie:** respondido na 0.54 (HUNT11: a Hunt não rende DNA nem ovo) e na 0.51 (PVE23, para o chefe de Farm), aplicado na fase 12.
 - **DEV-34 · Nível dos inimigos: referência ou nível fixo:** respondido na 0.53 (PVE20: faixa por mapa, um nível por encontro), aplicado na fase 11 (PR #30).
 - **DEV-33 · Quanto sobe a recompensa do chefe evoluído:** respondido na 0.53 (PVE23: as mesmas chances, sem aumento), aplicado na fase 11 (PR #30).
 - **DEV-32 · Receita da Silphymon e ramificação do Gotsumon:** respondido na 0.53 (E7, J7, J8: Silphymon com os requisitos e o custo da Paildramon); o jogo já seguia (PR #30).
