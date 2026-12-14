@@ -79,7 +79,8 @@ interface que os testes de TDD passam.
   rodadas entre as batalhas, para na derrota total num encontro comum (`defeated`) e devolve o farm
   atualizado, experiência, bits, DNA, os ovos e os tickets do chefe e o tempo offline. A derrota contra
   chefe não para o farm: a equipe volta curada no mesmo mapa, o ciclo zera e `bossDefeats` a conta
-  para o registro do farm (B7). O servidor grava só os ovos que cabem no limite.
+  para o selo de derrota do palco (B7). O acerto também soma o que rendeu ao rendimento do mapa
+  (`farms.earnings`), que a troca de mapa zera. O servidor grava só os ovos que cabem no limite.
 - `settleHunt` acerta a Hunt em curso como o farm: as batalhas que terminam até `now`, uma atrás da
   outra com 2 s de intervalo, cada uma pela semente `<id da Hunt>:<índice>`. Ela mesma conta a
   vitória, gasta o ticket e sorteia chips e proteção, e encerra a sequência na meta, no último ticket,

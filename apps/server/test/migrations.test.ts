@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PGlite } from '@electric-sql/pglite'
 import { asc, eq } from 'drizzle-orm'
-import { integer, jsonb, numeric, pgTable, smallint, text, uuid } from 'drizzle-orm/pg-core'
+import { bigint, integer, jsonb, numeric, pgTable, smallint, text, uuid } from 'drizzle-orm/pg-core'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { afterEach, expect, test } from 'vitest'
@@ -44,6 +44,18 @@ const digimonBefore22 = pgTable('digimon', {
   originUpgrade: smallint('origin_upgrade'),
   hp: integer('hp'),
   provenance: jsonb('provenance'),
+})
+
+// The farms table as it stood before 0024, for the same reason.
+const farmsBefore24 = pgTable('farms', {
+  accountId: uuid('account_id').notNull(),
+  map: text('map').notNull(),
+  team: uuid('team').array().notNull(),
+  skillOrder: uuid('skill_order').array().notNull(),
+  status: text('status', { enum: ['farming', 'stopped'] }).notNull(),
+  settledAt: bigint('settled_at', { mode: 'number' }).notNull(),
+  nextBattleAt: bigint('next_battle_at', { mode: 'number' }).notNull(),
+  bossClocks: jsonb('boss_clocks'),
 })
 
 const cleanup: (() => Promise<unknown>)[] = []
@@ -93,7 +105,7 @@ test('0015 moves the saved maps and species that left in the 0.51 to their repla
     settledAt: 0,
     nextBattleAt: 0,
   }
-  await db.insert(farms).values([
+  await db.insert(farmsBefore24).values([
     {
       ...farm,
       accountId: windy.id,
@@ -282,7 +294,7 @@ test('0023 sends a team farming the cave back to the Hub, healed, in the forest'
     bossClocks: { cave: 0, forest: 120_000 },
   })
   await db
-    .insert(farms)
+    .insert(farmsBefore24)
     .values([
       farm(caver.id, 'cave', team[0]?.id ?? ''),
       farm(climber.id, 'mountain', team[1]?.id ?? ''),

@@ -1,4 +1,5 @@
 import type { Grade } from '@dmi/game'
+import type { MapEarnings } from '@dmi/protocol'
 import {
   bigint,
   boolean,
@@ -13,6 +14,16 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+
+/** A map's earnings before its first battle. */
+export const NO_EARNINGS: MapEarnings = {
+  victories: 0,
+  bossVictories: 0,
+  bits: 0,
+  dna: {},
+  tickets: 0,
+  eggs: 0,
+}
 
 /** A parent of a Jogress as it was when fused (J2). */
 export interface FusionParent {
@@ -232,6 +243,8 @@ export const farms = pgTable('farms', {
   // The server day and the offline farm time spent on it, out of the daily quota (PROG14).
   offlineDay: integer().notNull().default(0),
   offlineUsedMs: bigint({ mode: 'number' }).notNull().default(0),
+  // What the farm paid on this map since the team got here; another map starts it over.
+  earnings: jsonb().$type<MapEarnings>().notNull().default(NO_EARNINGS),
 })
 
 /**

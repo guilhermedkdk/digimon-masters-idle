@@ -55,6 +55,7 @@ import {
   hunts,
   incubations,
   milestoneClaims,
+  NO_EARNINGS,
   presets,
   tamers,
 } from '../db/schema'
@@ -246,10 +247,22 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       await refuseWhileHunting(tx, accountId)
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
       const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      const [here] = await tx
+        .select({ map: farms.map })
+        .from(farms)
+        .where(eq(farms.accountId, accountId))
       await tx
         .update(farms)
         // Each map keeps its own boss clock; the settlement already reset them after an absence.
-        .set({ map, status: 'farming', nextBattleAt: now, leftAt: null, bossClocks })
+        // Its earnings start over only on another map: the Hub and back keeps them.
+        .set({
+          map,
+          status: 'farming',
+          nextBattleAt: now,
+          leftAt: null,
+          bossClocks,
+          ...(here?.map === map ? {} : { earnings: NO_EARNINGS }),
+        })
         .where(eq(farms.accountId, accountId))
     }),
   )

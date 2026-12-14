@@ -1,0 +1,1 @@
+ALTER TABLE "farms" ADD COLUMN "earnings" jsonb DEFAULT '{"victories":0,"bossVictories":0,"bits":0,"dna":{},"tickets":0,"eggs":0}'::jsonb NOT NULL;

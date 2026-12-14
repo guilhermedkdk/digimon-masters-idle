@@ -196,6 +196,17 @@ export interface SinceLastVisit {
   hatched: string[]
 }
 
+/** What the farm paid on its current map since the team got there; another map starts it over. */
+export interface MapEarnings {
+  victories: number
+  bossVictories: number
+  bits: number
+  dna: Record<string, number>
+  tickets: number
+  /** Boss eggs sent to the rescue queue. */
+  eggs: number
+}
+
 /** A Digimon of the account, with its HP in the farm. */
 export interface DigimonView {
   id: string
@@ -296,6 +307,7 @@ export interface GameState {
     bossClocks: Record<string, number>
     /** When the team left combat for the Hub or a defeat; null while it farms. */
     leftAt: number | null
+    earnings: MapEarnings
   }
   /** Offline farm time spent today, out of the daily quota. */
   offline: { usedMs: number; quotaMs: number }

@@ -310,6 +310,15 @@ _Evite_: boss evoluído, chefe Champion
 O cálculo, feito pelo servidor, de tudo o que o farm rendeu desde o último acerto.
 _Evite_: coleta, claim, sincronização, tick
 
+**Rendimento do mapa** (`MapEarnings`):
+O que o farm rendeu no mapa atual desde que a equipe chegou nele: vitórias, bits, DNA, tickets e
+ovos. Ir ao Hub e voltar ao mesmo mapa continua somando; trocar de mapa zera.
+_Evite_: sessão, registro do farm, saldo
+
+**Caminho do mapa** (`GroundPath`):
+A faixa do cenário que a equipe percorre entre batalhas, com uma parada por batalha.
+_Evite_: loop, scroll, rota
+
 **Registro de batalha** (`BattleLog`):
 A sequência de acontecimentos de uma batalha no tempo.
 _Evite_: replay, histórico, log de combate

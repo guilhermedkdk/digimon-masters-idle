@@ -169,6 +169,13 @@
       "when": 1797259342087,
       "tag": "0023_hunt_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797273781092,
+      "tag": "0024_map_earnings",
+      "breakpoints": true
     }
   ]
 }

@@ -64,6 +64,7 @@ export function sampleState(): GameState {
       battleIndex: 0,
       bossClocks: {},
       leftAt: null,
+      earnings: { victories: 0, bossVictories: 0, bits: 0, dna: {}, tickets: 0, eggs: 0 },
     },
     offline: { usedMs: 0, quotaMs: 6 * 3_600_000 },
     maps: ['forest'],

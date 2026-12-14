@@ -23,7 +23,7 @@ import {
   settleHunt,
   type World,
 } from '@dmi/game'
-import type { DigimonView, GameState, SinceLastVisit } from '@dmi/protocol'
+import type { DigimonView, GameState, MapEarnings, SinceLastVisit } from '@dmi/protocol'
 import { and, asc, count, eq, inArray, isNull, like, lte, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
@@ -433,6 +433,7 @@ export async function settleAccount(
       leftAt: result.farm.leftAt,
       offlineDay: result.farm.offline.day,
       offlineUsedMs: result.farm.offline.usedMs,
+      earnings: addEarnings(row.earnings, result),
     })
     .where(eq(farms.accountId, accountId))
   // The first win opens the maps behind this boss; later ones only move its date.
@@ -463,6 +464,22 @@ export async function settleAccount(
     chips: chip && hunted.chips ? { [chip]: hunted.chips } : {},
     protections: hunted.protections,
     hatched,
+  }
+}
+
+function addEarnings(
+  earnings: MapEarnings,
+  paid: Omit<MapEarnings, 'eggs'> & { eggs: readonly unknown[] },
+): MapEarnings {
+  const dna = { ...earnings.dna }
+  for (const [line, amount] of Object.entries(paid.dna)) dna[line] = (dna[line] ?? 0) + amount
+  return {
+    victories: earnings.victories + paid.victories,
+    bossVictories: earnings.bossVictories + paid.bossVictories,
+    bits: earnings.bits + paid.bits,
+    dna,
+    tickets: earnings.tickets + paid.tickets,
+    eggs: earnings.eggs + paid.eggs.length,
   }
 }
 
@@ -589,6 +606,7 @@ export async function readState(
       battleIndex: farm.battleIndex,
       bossClocks: farm.bossClocks,
       leftAt: farm.leftAt,
+      earnings: farm.earnings,
     },
     offline: {
       usedMs: farm.offlineDay === serverDay(now) ? farm.offlineUsedMs : 0,
