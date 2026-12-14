@@ -2317,8 +2317,15 @@ function linesOf(enemies: readonly string[]): string[] {
   return [...new Set(enemies.flatMap((species) => world.species[species]?.line ?? []))]
 }
 
-function MapsScreen({ state, api, act }: ScreenProps) {
+function MapsScreen({ state, api, act, run, onClose }: ScreenProps & { onClose: () => void }) {
   const hunting = isHunting(state)
+  // A trip ends on the field, so the window gets out of the way once the team is there.
+  const travel = async (map: string) => {
+    const next = await run(() => api.farm(map))
+    if (!next) return
+    await act(async () => next)
+    onClose()
+  }
   const inHub = state.farm.status === 'stopped' && !hunting
   return (
     <div className="screen-body screen-fit maps">
@@ -2427,7 +2434,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                   className="map-hit"
                   type="button"
                   aria-label={fill(texts.ui.mapsScreen.travelTo, { map: name })}
-                  onClick={() => act(() => api.farm(map.id))}
+                  onClick={() => void travel(map.id)}
                 />
               ) : null}
             </li>

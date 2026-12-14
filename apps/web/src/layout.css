@@ -1072,10 +1072,12 @@
   height: 6px;
 }
 
+/* Seven doors in four rows take the height three rows of bigger ones used to, so the incubator
+   keeps its size. A door left alone on the last row spans it, icon beside the name. */
 .game-menu {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 
 .menu-button {
@@ -1083,15 +1085,15 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 4px;
-  height: clamp(76px, 11.5dvh, 104px);
+  gap: 3px;
+  height: clamp(56px, calc(8.625dvh - 1px), 77px);
   padding: 4px;
   border: 1px solid var(--rim);
   border-radius: 16px;
   background: linear-gradient(160deg, var(--raised-hi), var(--raised-lo));
   box-shadow: 0 6px 12px rgb(0 0 0 / 0.3);
   font-family: var(--head);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1;
@@ -1099,12 +1101,14 @@
   cursor: pointer;
   transition:
     translate 120ms ease-out,
-    border-color 120ms ease-out;
+    border-color 120ms ease-out,
+    box-shadow 160ms ease-out,
+    color 160ms ease-out;
 }
 
 .menu-button .art-icon {
-  width: clamp(40px, 6.2dvh, 56px);
-  height: clamp(40px, 6.2dvh, 56px);
+  width: clamp(32px, 4.8dvh, 44px);
+  height: clamp(32px, 4.8dvh, 44px);
 }
 
 .menu-button:hover {
@@ -1112,10 +1116,25 @@
   translate: 0 -2px;
 }
 
+/* The open door is lit in gold: that, not an arrow, says where the window came from. */
 .menu-button[aria-pressed="true"] {
-  border-color: var(--rim-strong);
-  background: var(--raised-hi);
-  box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.35);
+  border-color: var(--gold);
+  background:
+    radial-gradient(ellipse at 50% 120%, rgb(242 194 48 / 0.22), transparent 70%), var(--raised-hi);
+  box-shadow:
+    0 0 0 1px rgb(242 194 48 / 0.35),
+    0 0 18px rgb(242 194 48 / 0.18),
+    inset 0 2px 8px rgb(0 0 0 / 0.3);
+  color: var(--gold-hi);
+  translate: 0;
+}
+
+.menu-button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 
 .menu-badge {
@@ -2125,40 +2144,60 @@
   text-align: center;
 }
 
-/* What the player opens floats over the centre beside the menu: the same size for every screen,
-   with a notch pointing at the button it came from. The battle keeps running underneath. */
+/* What the player opens floats over the centre beside the menu, the same size for every screen.
+   It grows out of the door it came from and shrinks back toward the menu as it closes (a view
+   transition holds its last frame). The battle keeps running underneath. */
 .float {
   grid-area: center;
   position: relative;
   z-index: 10;
   display: grid;
   min-height: 0;
-  animation: float-in 200ms var(--ease-out);
+  transform-origin: 0 var(--origin-y, 50%);
+  animation: float-in 260ms var(--ease-out);
+  view-transition-name: float;
 }
 
 @keyframes float-in {
   from {
     opacity: 0;
-    translate: -14px 0;
+    scale: 0.94;
+    translate: -18px 0;
   }
 }
 
-.float::before {
-  content: "";
-  position: absolute;
-  top: calc(var(--notch, 40px) - 9px);
-  left: -9px;
-  z-index: 1;
-  width: 18px;
-  height: 18px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.18);
-  border-left: 1px solid rgb(255 255 255 / 0.18);
-  background: var(--screen);
-  rotate: 45deg;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
 }
 
-.float[data-notch="off"]::before {
-  display: none;
+::view-transition-old(float) {
+  transform-origin: 0 50%;
+  animation: float-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes float-rise {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 24px;
+  }
+}
+
+@keyframes float-sink {
+  to {
+    opacity: 0;
+    scale: 0.98;
+    translate: 0 20px;
+  }
+}
+
+@keyframes float-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+    translate: -14px 0;
+  }
 }
 
 .screen {
@@ -4514,9 +4553,15 @@ button.evolve[data-ready="true"]:hover {
     display: none;
   }
 
-  /* The window covers the field and the hand; the menu sits below it, so there is no notch. */
-  .float::before {
-    display: none;
+  /* The window covers the field and the hand, so it rises from the menu below it. */
+  .float {
+    transform-origin: 50% 100%;
+    animation-name: float-rise;
+  }
+
+  ::view-transition-old(float) {
+    transform-origin: 50% 100%;
+    animation-name: float-sink;
   }
 
   /* The plate shrinks to one line: the level, the nickname, the bits and the gear. */
@@ -4703,6 +4748,12 @@ button.evolve[data-ready="true"]:hover {
     box-shadow: none;
     font-size: 11px;
     letter-spacing: 0.02em;
+  }
+
+  .menu-button:last-child:nth-child(odd) {
+    grid-column: auto;
+    display: grid;
+    gap: 2px;
   }
 
   .menu-button .art-icon {

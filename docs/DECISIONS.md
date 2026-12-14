@@ -1,5 +1,17 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — A janela flutuante só fecha quando o jogador a fecha
+
+**Regra:** clicar fora não fecha mais a janela (pedido do responsável): só o X, a mesma porta do menu
+ou Esc. Viajar para outro mapa ou entrar numa Hunt fecha a janela, porque a ação termina no campo.
+A seta que apontava para o botão saiu: ela ficava sempre na borda direita do menu e, com duas colunas,
+apontava para a porta errada. A porta aberta acende em dourado.
+**Armadilha:** a animação de fechar precisa do último quadro da janela, que o React já desmontou. O
+fechamento passa por `document.startViewTransition` com `flushSync`, e o CSS anima
+`::view-transition-old(float)`; sem a API (jsdom, navegador antigo) ou com movimento reduzido, a
+janela some na hora.
+**Onde:** `Game` em `apps/web/src/game/Game.tsx`, `.float` em `apps/web/src/layout.css`.
+
 ### 2026-12-14 — O Alfa 1 segue o Alpha do GDD, e a Hunt é zona de combate
 
 **Regra:** desde a 1.3, o game design numera 0.x como o seu MVP (congelado na 0.54) e 1.x como
@@ -111,7 +123,7 @@ em `security-headers.conf`, incluído em cada `location`.
 internet. O convidado hospedado é outra porta (`GUEST_LOGIN`): id aleatório, sem volta por nome.
 **Onde:** `apps/server/src/auth/`, `apps/web/security-headers.conf`, `apps/web/vite.config.ts`.
 
-### 2026-12-10 — A janela flutuante fecha no pointerdown, menos no menu
+### 2026-12-10 — A janela flutuante fecha no pointerdown, menos no menu (substituída em 2026-12-14)
 
 **Armadilha:** a janela fecha com um `pointerdown` fora dela, que chega antes do `click`. Se o menu
 contasse como "fora", clicar no botão da tela aberta fecharia no `pointerdown` e o `click` reabriria

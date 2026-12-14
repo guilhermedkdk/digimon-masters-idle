@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { type Api, ApiError } from '../api'
 import {
   addVisit,
@@ -202,44 +203,38 @@ export function Game(props: {
 
   const onOpen: Open = useCallback((screen, focus) => setOpen({ screen, focus }), [])
 
-  // The window points at the menu button it came from; a click outside it or Escape closes it.
+  // The window stays until the player closes it: its own button, its menu door again or Escape.
+  // Closing plays it out where the browser can hold its last frame; elsewhere it just goes.
+  const close = useCallback(() => {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (typeof document.startViewTransition !== 'function' || still) {
+      setOpen(null)
+      return
+    }
+    document.startViewTransition(() => flushSync(() => setOpen(null)))
+  }, [])
+
+  // The window grows out of the menu door it came from.
   const floatRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLElement>(null)
   const openScreen = open?.screen
   useLayoutEffect(() => {
     const float = floatRef.current
     if (!float || !openScreen) return
-    const place = () => {
-      const button = menuRef.current?.querySelector('[aria-pressed="true"]')
-      const top = float.getBoundingClientRect().top
-      const at = button ? button.getBoundingClientRect() : null
-      float.style.setProperty('--notch', at ? `${at.top + at.height / 2 - top}px` : '')
-      float.dataset.notch = at ? 'on' : 'off'
-    }
-    place()
-    window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
+    const button = menuRef.current?.querySelector('[aria-pressed="true"]')
+    const at = button?.getBoundingClientRect()
+    const top = float.getBoundingClientRect().top
+    float.style.setProperty('--origin-y', at ? `${at.top + at.height / 2 - top}px` : '')
   }, [openScreen])
   useEffect(() => {
     if (!open) return
-    const away = (event: PointerEvent) => {
-      const target = event.target as Element
-      if (floatRef.current?.contains(target) || menuRef.current?.contains(target)) return
-      // The plate's options open their own doors; they close this window themselves.
-      if (target.closest('.plate-options')) return
-      setOpen(null)
-    }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(null)
+      if (event.key === 'Escape') close()
     }
-    document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', away)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-  const toggle = (screen: ScreenId) => setOpen(open?.screen === screen ? null : { screen })
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, close])
+  const toggle = (screen: ScreenId) => (open?.screen === screen ? close() : setOpen({ screen }))
 
   const logout = async () => {
     const done = await run(async () => {
@@ -367,7 +362,7 @@ export function Game(props: {
       </main>
 
       {open ? (
-        <div className="float" ref={floatRef}>
+        <div className="float" key={open.screen} ref={floatRef}>
           <Screens
             key={`${open.screen}-${open.focus ?? ''}`}
             screen={open.screen}
@@ -380,7 +375,7 @@ export function Game(props: {
             run={run}
             now={now}
             onOpen={onOpen}
-            onClose={() => setOpen(null)}
+            onClose={close}
             onLogout={() => void logout()}
             onSignedOut={onSignedOut}
           />

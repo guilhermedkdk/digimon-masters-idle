@@ -534,6 +534,24 @@ test('an open map card takes the team there, and a locked one says when it opens
   fireEvent.click(screen.getByRole('button', { name: travel('Montanha') }))
 
   await waitFor(() => expect(farm).toHaveBeenCalledWith('mountain'))
+  // The trip ends on the field: the window closes so the farm shows.
+  await waitFor(() =>
+    expect(screen.queryByRole('heading', { name: texts.ui.mapsScreen.title })).toBeNull(),
+  )
+})
+
+test('an open window stays open while the player clicks elsewhere, and Escape closes it', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.items }))
+  const title = () => screen.queryByRole('heading', { name: texts.ui.resources.items })
+  expect(title()).not.toBeNull()
+
+  fireEvent.pointerDown(screen.getByTestId('battle'))
+  fireEvent.pointerDown(document.body)
+  expect(title()).not.toBeNull()
+
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(title()).toBeNull()
 })
 
 test('chips, energy, tickets and protections show on the items screen once the account has any', async () => {
