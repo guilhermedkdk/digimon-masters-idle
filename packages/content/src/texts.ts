@@ -737,8 +737,17 @@ const ui = {
   account: {
     title: 'Conta',
     level: 'Conta nível {level}',
+    tamerLevel: 'Tamer nível {level}',
+    statDigimon: 'Digimon',
+    statEggs: 'ovos guardados',
+    statTamers: 'Tamers',
+    statMaps: 'mapas abertos',
+    sessionTitle: 'Sessão',
+    sessionNote: 'Sai da conta só neste aparelho. O farm segue offline.',
     logout: 'Sair',
     privacy: 'Privacidade',
+    privacyNote: 'O que guardamos e por quanto tempo.',
+    privacyOpen: 'Ver a página',
     deleteTitle: 'Excluir conta',
     deleteNote: 'Apaga a conta e tudo dela: Digimon, ovos, itens e progresso. Não tem volta.',
     deleteOpen: 'Excluir minha conta',
@@ -790,6 +799,10 @@ const ui = {
   },
   credits: {
     title: 'Créditos',
+    lede: 'Um jogo idle de fã, para jogar no navegador do PC e do celular.',
+    fanTitle: 'Projeto de fã',
+    rightsTitle: 'Direitos',
+    teamTitle: 'Quem fez',
     fan: 'Digimon Masters Idle é um projeto de fã, sem fins comerciais no alfa.',
     rights:
       'Digimon, seus personagens, nomes e imagens pertencem aos seus detentores de direitos. Este jogo não é um produto oficial.',

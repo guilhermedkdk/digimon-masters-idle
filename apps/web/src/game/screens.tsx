@@ -86,8 +86,8 @@ const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   maps: { title: texts.ui.mapsScreen.title, icon: 'maps' },
   hunts: { title: texts.ui.huntsScreen.title, icon: 'hunts' },
   credits: { title: texts.ui.credits.title, icon: 'credits' },
-  account: { title: texts.ui.account.title, icon: 'options' },
-  admin: { title: texts.ui.admin.title, icon: 'edit' },
+  account: { title: texts.ui.account.title, icon: 'account' },
+  admin: { title: texts.ui.admin.title, icon: 'admin' },
 }
 
 /** The screen the player opened, risen over the lower half of the table while the battle runs. */
@@ -2429,12 +2429,47 @@ function MapsScreen({ state, api, act, run, onClose }: ScreenProps & { onClose: 
   )
 }
 
+const CREDITS: { art: IconArt; title: string; text: string }[] = [
+  { art: 'fan', title: texts.ui.credits.fanTitle, text: texts.ui.credits.fan },
+  { art: 'rights', title: texts.ui.credits.rightsTitle, text: texts.ui.credits.rights },
+  { art: 'makers', title: texts.ui.credits.teamTitle, text: texts.ui.credits.team },
+]
+
+// Tamers and partners of the starter groups, walking the forest under the credits.
+const PARADE: [tamer: string, species: string][] = [
+  ['tai', 'agumon'],
+  ['matt', 'gabumon'],
+  ['takato', 'guilmon'],
+  ['henry', 'terriermon'],
+]
+
 function CreditsScreen() {
+  const ground = sprites.backgrounds.forest
   return (
     <div className="screen-body credits">
-      <p>{texts.ui.credits.fan}</p>
-      <p>{texts.ui.credits.rights}</p>
-      <p className="muted">{texts.ui.credits.team}</p>
+      <img className="credits-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
+      <p className="credits-lede">{texts.ui.credits.lede}</p>
+      <div className="credits-cards">
+        {CREDITS.map((credit) => (
+          <section key={credit.art} className="credits-card">
+            <ArtIcon name={credit.art} size={52} />
+            <h3>{credit.title}</h3>
+            <p>{credit.text}</p>
+          </section>
+        ))}
+      </div>
+      <ul
+        className="credits-parade"
+        style={ground ? ({ '--ground': `url("${ground}")` } as CSSProperties) : undefined}
+        aria-hidden="true"
+      >
+        {PARADE.map(([tamer, species]) => (
+          <li key={tamer}>
+            <TamerPortrait tamer={tamer} height={96} animate />
+            <Portrait species={species} height={72} animate />
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

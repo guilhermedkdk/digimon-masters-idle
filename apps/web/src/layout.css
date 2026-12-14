@@ -4723,8 +4723,85 @@ button.evolve[data-ready="true"]:hover {
   }
 }
 
-.credits p {
-  max-width: 62ch;
+/* The credits: the logo, three cards and the starter Tamers with their partners on the forest. */
+.credits {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.credits-logo {
+  width: min(300px, 80%);
+  height: auto;
+  margin-top: 8px;
+}
+
+.credits-lede {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+.credits-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+.credits-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  background: var(--well);
+}
+
+.credits-card h3 {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.credits-card p {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+.credits-parade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px 28px;
+  width: 100%;
+  min-height: 170px;
+  margin: 0;
+  padding: 16px 16px 22px;
+  border-radius: 12px;
+  background:
+    linear-gradient(rgb(31 43 57 / 0.9), rgb(31 43 57 / 0.2) 45%, transparent),
+    var(--ground, none) center 70% / cover;
+  list-style: none;
+}
+
+.credits-parade li {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+@media (max-width: 1080px) {
+  .credits-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Without room for the chat, its column waits for a wider screen. */
@@ -6178,53 +6255,189 @@ button.evolve[data-ready="true"]:hover {
   }
 }
 
-/* The account window: who plays, leaving, the privacy page and, apart, deleting the account. */
+/* The account window: the active Tamer on the farmed map with who plays, what the account holds,
+   the session and privacy in two cards and, apart under a dashed red rim, deleting the account. */
 .account {
   display: grid;
-  gap: 16px;
-  max-width: 520px;
+  gap: 14px;
 }
 
-.account-who {
+.account-hero {
+  position: relative;
   display: grid;
-  gap: 2px;
-  padding: 14px;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: end;
+  min-height: 200px;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg, rgb(24 34 46 / 0.15), rgb(24 34 46 / 0.94) 58%),
+    var(--ground, none) center / cover,
+    var(--raised-lo);
+}
+
+.account-hero-tamer {
+  position: relative;
+  align-self: stretch;
+}
+
+.account-hero-feet {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  scale: 1.45;
+  transform-origin: 0 0;
+}
+
+.account-hero-id {
+  display: grid;
+  gap: 6px;
+  padding: 20px 22px 22px 0;
+}
+
+.account-nick {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--head);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-tamer,
+.account-level {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.account-tamer b,
+.account-level b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.account-hero-id .bar {
+  max-width: 360px;
+  height: 8px;
+}
+
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-stats li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  padding: 12px;
+  border: 1px solid var(--rim);
   border-radius: 12px;
   background: var(--well);
 }
 
-.account-who strong {
-  font-size: 18px;
-  font-weight: 600;
+.account-stats .art-icon {
+  grid-row: span 2;
 }
 
-.account-actions {
-  display: flex;
-  flex-wrap: wrap;
+.account-stats strong {
+  font-family: var(--head);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.account-stats span {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.account-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.account-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  justify-items: start;
+  gap: 4px 12px;
+  padding: 14px;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  background: var(--well);
 }
 
-.account-link {
-  color: var(--gold);
+.account-card > .art-icon {
+  grid-row: span 3;
+  align-self: start;
+}
+
+.account-card > :not(.art-icon) {
+  grid-column: 2;
+}
+
+.account-card h3 {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.account-card p {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.account-card .button {
+  margin-top: 6px;
+  text-decoration: none;
 }
 
 .account-danger {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rim);
+  border: 1px dashed rgb(255 107 107 / 0.45);
+  background: rgb(255 107 107 / 0.05);
 }
 
 .account-danger h3 {
-  margin: 0;
   color: #ff9b9b;
-  font-size: 16px;
 }
 
-.account-danger > p {
-  margin: 0;
+@media (max-width: 1080px) {
+  .account-hero {
+    grid-template-columns: 110px minmax(0, 1fr);
+    min-height: 150px;
+  }
+
+  .account-hero-feet {
+    scale: 1;
+  }
+
+  .account-hero-id {
+    padding: 14px 14px 16px 0;
+  }
+
+  .account-nick {
+    font-size: 28px;
+  }
+
+  .account-stats,
+  .account-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .button-danger {

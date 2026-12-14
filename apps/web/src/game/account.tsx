@@ -1,11 +1,17 @@
-import { fill, texts } from '@dmi/content'
+import { fill, type IconArt, sprites, texts } from '@dmi/content'
+import { experienceToNext } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
-import { useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
-import { formatNumber } from '../ui'
+import { ArtIcon, Bar, formatNumber, TamerFigure } from '../ui'
 import type { Run } from './Game'
 
-/** The account window: who is playing, leaving, the privacy page and deleting the account. */
+const words = texts.ui.account
+
+/**
+ * The account window: the active Tamer on the farmed map with who is playing, what the account
+ * holds, leaving, the privacy page and, set apart, deleting the account.
+ */
 export function AccountScreen(props: {
   state: GameState
   api: Api
@@ -13,32 +19,93 @@ export function AccountScreen(props: {
   onLogout: () => void
   onSignedOut: () => void
 }) {
-  const { nickname, level } = props.state.account
+  const { state } = props
+  const { nickname, level, xp, activeTamer } = state.account
+  const tamer = state.tamers.find(({ id }) => id === activeTamer)
+  const toNext = experienceToNext(level)
+  const ground = sprites.backgrounds[state.farm.map]
   const [deleting, setDeleting] = useState(false)
+  const stats: { art: IconArt; count: number; label: string }[] = [
+    { art: 'collection', count: state.digimon.length, label: words.statDigimon },
+    { art: 'egg', count: state.eggs.length, label: words.statEggs },
+    { art: 'tamers', count: state.tamers.length, label: words.statTamers },
+    { art: 'maps', count: state.maps.length, label: words.statMaps },
+  ]
   return (
     <div className="screen-body account">
-      <div className="account-who">
-        <strong>{nickname}</strong>
-        <span className="muted numeric">
-          {fill(texts.ui.account.level, { level: formatNumber(level) })}
+      <section
+        className="account-hero"
+        style={ground ? ({ '--ground': `url("${ground}")` } as CSSProperties) : undefined}
+        aria-label={nickname}
+      >
+        <span className="account-hero-tamer" aria-hidden="true">
+          <span className="account-hero-feet">
+            <TamerFigure tamer={activeTamer} />
+          </span>
         </span>
+        <div className="account-hero-id">
+          <h3 className="account-nick">{nickname}</h3>
+          {tamer ? (
+            <p className="account-tamer">
+              <b>{texts.tamers[tamer.id]}</b> ·{' '}
+              <span className="numeric">
+                {fill(words.tamerLevel, { level: formatNumber(tamer.level) })}
+              </span>
+            </p>
+          ) : null}
+          <p className="account-level numeric">
+            <b>{fill(words.level, { level: formatNumber(level) })}</b> ·{' '}
+            {fill(texts.ui.tamer.toNext, {
+              percent: Math.floor((xp / toNext) * 100),
+              next: formatNumber(level + 1),
+            })}
+          </p>
+          <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
+        </div>
+      </section>
+
+      <ul className="account-stats">
+        {stats.map((stat) => (
+          <li key={stat.art}>
+            <ArtIcon name={stat.art} size={36} />
+            <strong className="numeric">{formatNumber(stat.count)}</strong>
+            <span>{stat.label}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="account-cards">
+        <section className="account-card">
+          <ArtIcon name="session" size={48} />
+          <h3>{words.sessionTitle}</h3>
+          <p>{words.sessionNote}</p>
+          <button className="button button-small" type="button" onClick={props.onLogout}>
+            {words.logout}
+          </button>
+        </section>
+        <section className="account-card">
+          <ArtIcon name="privacy" size={48} />
+          <h3>{words.privacy}</h3>
+          <p>{words.privacyNote}</p>
+          <a className="button button-small button-quiet" href="/privacidade">
+            {words.privacyOpen}
+          </a>
+        </section>
       </div>
-      <div className="account-actions">
-        <button className="button" type="button" onClick={props.onLogout}>
-          {texts.ui.account.logout}
-        </button>
-        <a className="account-link" href="/privacidade">
-          {texts.ui.account.privacy}
-        </a>
-      </div>
-      <section className="account-danger" aria-label={texts.ui.account.deleteTitle}>
-        <h3>{texts.ui.account.deleteTitle}</h3>
-        <p className="muted">{texts.ui.account.deleteNote}</p>
+
+      <section className="account-card account-danger" aria-label={words.deleteTitle}>
+        <ArtIcon name="trash" size={48} />
+        <h3>{words.deleteTitle}</h3>
+        <p>{words.deleteNote}</p>
         {deleting ? (
           <DeleteAccount {...props} onCancel={() => setDeleting(false)} />
         ) : (
-          <button className="button button-danger" type="button" onClick={() => setDeleting(true)}>
-            {texts.ui.account.deleteOpen}
+          <button
+            className="button button-small button-danger"
+            type="button"
+            onClick={() => setDeleting(true)}
+          >
+            {words.deleteOpen}
           </button>
         )}
       </section>
