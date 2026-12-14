@@ -33,6 +33,8 @@ export const iconArt = {
   maps: 'menu-mapa',
   hub: 'menu-casa',
   boss: 'menu-boss',
+  hunts: 'menu-desafios',
+  ticket: 'safari-ticket',
   collection: 'colecao',
   items: 'hud-mochila',
   tamers: 'hud-perfil',
