@@ -1,0 +1,957 @@
+# Digital Masters Idle — Game Design Consolidado
+
+**Revisão 0.53 | 08/12/2026 | Consolidação de decisões do MVP**
+
+Base: [GDD 0.52](Digimon_Game_Design_rev_0.52.md) e [Fórmulas 0.52](Digimon_Formulas_Universais_rev_0.52.md), versões corrigidas fornecidas pelo responsável. Revisões substituídas são preservadas em `archive/` na publicação. Documento complementar: [Fórmulas Universais 0.53](Digimon_Formulas_Universais_rev_0.53.md).
+
+## 1. Convenções e autoridade
+
+Aprovado = decisão explícita vigente, inclusive parâmetros iniciais revisáveis; Candidato = solução em avaliação; Proposta = recomendação não ratificada; Em aberto = decisão pendente; Substituído = não implementar, consultar histórico somente se necessário; Adiado = fora do MVP, referência para etapa futura, sem implementação vigente. Em entradas aprovadas, condições marcadas como pendentes ou propostas não são aprovação. Os prefixos históricos Digi- são mantidos nos IDs das rodadas iniciais (C1 etc. são abreviações do mesmo ID). IDs de aquisição AQ-O1–AQ-O7 distinguem-se dos O1–O3 de orçamento. Referências às seções 12.xx e 3.xx da 0.51 são referências de origem, não numeração vigente. A regra explícita mais recente prevalece, não a proposta mais recente. Fichas de referência não equivalem a homologação do motor.
+
+## 2. Visão, escopo e elenco inicial
+
+**Confirmado:** o time decidiu migrar de One Piece para Digimon, como jogo de fã. Segundo o responsável, a equipe obteve permissão da Bandai e direitos de uso das imagens. O escopo da permissão não foi verificado aqui; regras anteriores de RMT, comércio e monetização não devem ser presumidas autorizadas nem mantidas automaticamente. Não se está avaliando juridicamente a licença neste documento.
+
+**Confirmado:** foco em jogo idle de celular. **Candidatos herdados:** navegador/computador, farm automático como loop central, bosses/dungeons mais longos, PvP e multiplayer, otimização e tempo investido relevantes. Confirmar se a visão permanece.
+
+**Princípio de design recomendado para reaproveitamento:** o poder é inerente ao personagem; a dificuldade é inerente ao desafio. O conteúdo não deve alterar arbitrariamente o dano de uma ação em condições idênticas. O FRC global havia sido descartado e não é reintroduzido nesta transição.
+
+**D1** — **Aprovado.** Escolha de grupo temático inicial e um Tamer associado; Terriermon é parceiro de Guilmon. A escolha não impõe composição permanente.
+
+**D2** — **Aprovado.** Priorizar coerência temática com a obra, sem aprovação em bloco de sugestões de grupos.
+
+**D3** — **Aprovado.** Grupos inspirados no anime, Tamers distintos favorecem o parceiro sem exigir sua presença; quatro duplas vigentes abaixo.
+
+**D4** — **Em aberto.** Investigação de alternativas de grupos iniciais e disponibilidade de assets; não inferir disponibilidade nem novos starters. Shoutmon/Ballistamon, Starmons e Cutemon permanecem candidatos condicionados a assets (0.51 §12.18–12.19), não requisitos do MVP.
+
+**D5** — **Aprovado.** Direção de escopo condicionada à disponibilidade de sprites/animações; verificar inventário real de assets.
+
+**D6** — **Aprovado.** Patamon + Salamon integra os iniciais.
+
+| Grupo | Digimon | Tamers | Identidade |
+| --- | --- | --- | --- |
+| Adventure | Agumon / Gabumon | Tai / Matt | Bruiser + debuff DEF |
+| Adventure 02 | V-mon / Wormmon | Davis / Ken | Versatilidade Free + lentidão |
+| Tamers | Guilmon / Terriermon | Takato / Henry | Básicos, Berserk e interrupção |
+| Esperança e Luz | Patamon / Salamon | T.K. / Kari | Cura e escudo |
+
+**PROG10** — **Aprovado.** Os oito Tamers estão disponíveis no MVP. Aquisição/desbloqueio de novos Tamers fica fora do MVP.
+
+## 3. Combate e efeitos
+
+**Digi-C1** — **Aprovado.** Básicos automáticos independentes, temporizador individual.
+
+**Digi-C2** — **Aprovado.** Todos os básicos aliados suspendem durante toda a sequência de skills; inimigos continuam salvo controle impeditivo.
+
+**Digi-C3** — **Aprovado.** Energia por básico varia conforme ficha; barra coletiva (D13).
+
+**Digi-C4** — **Aprovado.** Ordem livre; formação e sequência são independentes (C16).
+
+**Digi-C5** — **Aprovado.** Slot 1 é frente; alvo padrão primeiro inimigo vivo, salvo exceções de skill/Provocar.
+
+**Digi-C6** — **Aprovado.** Sobreviventes continuam; derrotado não gera energia nem executa skill; ignorar slots derrotados.
+
+**Digi-C7** — **Aprovado.** Farm convencional apenas básicos, sem energia/skills; bosses intermitentes usam avançado. Skills reduzidas no farm não aprovadas.
+
+**Digi-C9** — **Aprovado.** Energia por ação concluída, não por hit/alvo; passivas futuras podem alterar.
+
+**Digi-C10.1** — **Aprovado.** ATK para básicos, SKI para skills, DEF única; ver M1/M2/H7/H14 nas Fórmulas.
+
+**Digi-C10.2** — **Aprovado.** Tanque/DPS/Suporte funções, composição livre.
+
+**Digi-C11** — **Aprovado.** Intervalo entre encontros de no mínimo 2 s (2 s em condições normais; atrasos técnicos possíveis). Processamento instantâneo de poções, sem tempo adicional por unidade (ECO9/ECO10). HP atual preservado nas transições normais, inclusive Farm↔boss; efeitos temporários descartados ao fim da batalha. Saída voluntária para Hub com cura completa; derrota/desistência de boss conforme B7/B7.1.
+
+**Digi-C12** — **Aprovado.** Farm convencional só básicos, sem energia. Todo combate com energia começa bilateralmente em 60/100, salvo determinação explícita em contrário (B6).
+
+**Digi-A1** — **Aprovado.** Quatro atributos VIT/ATK/SKI/DEF após VIT1; HP derivado.
+
+**Digi-A2** — **Aprovado.** Sem SPD; intervalo próprio da ficha, não cooldown/AGI.
+
+**Digi-A3** — **Aprovado.** Composição de até três livre quanto a funções, sujeita a INV7/J13/H24.
+
+**D13** — **Aprovado.** Barra coletiva de 100 pontos, frações preservadas internamente. Ações básicas concluídas e válidas geram energia; ação interrompida ou sem alvo válido não gera. Resolver todas as ações válidas do mesmo instante antes do gatilho; atingidos 100, consumir toda energia, inclusive excedente, executar fila sem recarga entre skills; básicos voltam a gerar após fim da sequência. Ambas equipes atingindo 100 simultaneamente iniciam suas sequências. Energia inicial B6.
+
+**C13** — **Aprovado.** Pausa/retomada do progresso normalizado dos básicos (q); não avançar durante sequência; efeitos continuam em tempo real.
+
+**C14** — **Aprovado.** Básicos simultâneos de lados opostos são válidos mesmo se o executor for derrotado pelo impacto adversário simultâneo. Dentro de cada equipe, resolver básicos simultâneos sequencialmente e redirecionar cada ação ao próximo inimigo vivo quando o anterior morrer; sem transferir excedente de dano de um golpe. Sem alvo válido, não aplicar nem gerar energia. Critério candidato para ordenar básicos da mesma equipe: maior frequência efetiva, depois menor slot (não ratificado). Cura e escudo simultâneos ao dano são resolvidos antes do dano; buffs/debuffs aplicados ou expirados no mesmo instante não influenciam aquele dano (novo efeito só afeta eventos posteriores; efeito expirado não conta). Preservar exceções de resolução sequencial H22 e fim de batalha H14. KO mútuo integral em PvE é derrota sem recompensa de vitória; PvP pendente. Demais desempates entre tipos de eventos não expressamente decididos: homologar.
+
+**C15** — **Aprovado.** Interrupção antes da aplicação cancela o efeito, sem liberar a janela temporal original. Se o aliado estiver atordoado ao iniciar seu slot, a skill permanece cancelada mesmo se o stun expirar antes da aplicação prevista; toda a janela de windup/execução transcorre. Não cancelar toda a fila por stun em área: avaliar cada executor em seu slot. Efeitos já aplicados não são revertidos; básicos preservam progresso D29/C13. Animação de básico e casos de interrupção concorrente a homologar. Fim da batalha H14 interrompe toda execução pendente.
+
+**C16** — **Aprovado.** Formação e ordem de skills são permutações independentes, ambos os lados e todos os estágios. Slots fixos não renumerados após morte; ignorar derrotados. Dupla 4 configurações, trio 36. Ordem de campo é padrão se não configurada outra. Presets e persistência INV14; fim de batalha H14.
+
+**Digi-H2** — **Aprovado.** Dano direto, cura, escudo, buff, debuff, controle, dano contínuo; Bleed reativo separado do DoT por H33; categorias adicionais H18–H36.
+
+**Digi-H3** — **Aprovado.** Preferência eixo único por efeito, intensidade OU duração; ELN H13 revê dependência exclusiva de SKI para efeitos limitados; H14 permite efeitos múltiplos.
+
+**Digi-H4** — **Aprovado.** Seletores próprios por efeito; exceções declaradas por skill. Em empate após aplicar o seletor específico, comparar lexicograficamente: maior nível, maior tamanho, maior grade original do ovo, vantagem ofensiva de afinidade do executor contra alvo inimigo, maior HP percentual, maior HP absoluto; empate total por ordem de campo. Desconsiderar afinidade quando não houver relação ofensiva pertinente. Seletor/desempate explícito de ficha prevalece; não substituir INV13 nem sorteios uniformes. Para entidades sem grade de origem definida, convenção de representação a homologar.
+
+**Digi-H5** — **Aprovado.** Instante de aplicação relativo ao cast; efeitos em tempo real; cancelar efeitos ainda não aplicados após derrota do executor. Não reverter efeitos já aplicados.
+
+**Digi-H6** — **Aprovado.** Empilhamento pela natureza do efeito; ver H9–H12, H15, H28, H33.
+
+**Digi-H10** — **Aprovado.** Buff/debuff de mesma propriedade, direção e categoria: maior intensidade prevalece, sem soma. Mais forte substitui e apaga o menor mesmo se durar menos; mais fraco é descartado, sem efeito latente. Igual intensidade: renovar apenas se a nova duração superar a restante; caso contrário manter vigente. Propriedades distintas e direções opostas coexistem; combinação aritmética de direções opostas ainda a homologar. Escudos H11, controle H12, DoT/Bleed H15/H33 e Fragmentação H23/H28 têm regras específicas.
+
+**Digi-H11** — **Aprovado.** Comparar capacidade inicial do novo escudo com absorção restante do vigente; maior prevalece, menor descartado definitivamente, independentemente da duração. Empate exato mantém vigente sem renovar duração; nunca somar. Absorção pós-modificadores de dano; prioridade sobre dano simultâneo C14.
+
+**Digi-H12** — **Aprovado.** Nome/ID da categoria mecânica do efeito (não nome da skill) determina sua classe. Categorias distintas não se sobrescrevem mesmo quando desempenham função idêntica; impedimento permanece enquanto ao menos uma categoria impeditiva estiver ativa. Na mesma categoria, controle não soma duração: intensidade primeiro, duração restante versus nova no desempate; empate exato mantém vigente conforme H10. Hierarquia entre controles distintos, proteção contra permalock e implementação a homologar.
+
+**H14** — **Aprovado.** Uma skill por forma; a partir de Champion, múltiplos efeitos permitidos. Rookie de efeito único por execução, inclusive bifurcação D85. Cada efeito tem seletor, escalonamento, instante e empilhamento próprios; intensidade OU duração por efeito (H7). Cancelamento por interrupção/derrota permanece. O fim da batalha interrompe toda ativação, inclusive efeitos subsequentes, hits ou cadeia pendentes; não reverter efeitos resolvidos. Cura e escudo simultâneos ao dano têm prioridade (C14); respeitar ordem/condições explícitas de efeitos sequenciais da ficha.
+
+**H15** — **Aprovado.** DoT temporizado: aplicações independentes; primeiro tick após intervalo configurado, último inclusive quando coincide com expiração, sem tick parcial. Recalcular mitigação e modificadores a cada tick, inclusive atributos do aplicador enquanto vivo; após sua derrota, usar atributos naturais do aplicador escalados por nível, tamanho, estágio e fator de forma, sem buffs/debuffs temporários. Efeito permanece após derrota do aplicador, termina com a batalha. Inicialmente sem limite artificial de aplicações, sujeito a homologação. HP máximo original H23/H28, H9/H13; escudo normalmente salvo exceção. Não criar snapshot de SKI.
+
+**H16** — **Aprovado.** Supressão reduz contribuição individual para barra coletiva: $e_{gerada}=e_{vigente}(1-r_{supressao})$ (D57/D63: r=0,50). Preservar frações; não remover energia acumulada nem mudar frequência ou cancelar sequência. Maior intensidade, sem soma ou efeitos latentes (H10). D93.1 define contribuição vigente de Meteormon.
+
+**H17** — **Aprovado.** anticura: $H_{efetiva}=\min(HP_{faltante}, H_{apos\ modificadores\ do\ aplicador}(1-r_{anticura}))$. Atua sobre cura recebida por habilidade em combate, não poções entre lutas nem escudos. Efeitos simultâneos não somam intensidades, prevalece o mais forte (H10); empate entre fontes elegíveis à apropriação por D64 usa H4; não altera curas passadas. Togemon vincula anticura de 50% ao veneno aplicado; aplicações independentes de DoT não implicam acumular anticura. Ver D64 para apropriação de Lillymon.
+
+**H18** — **Aprovado.** Penetração de DEF: aplicar somente ao cálculo de dano do efeito que possui penetração, sobre a DEF efetiva após modificadores de DEF, antes da mitigação universal M2. Não é debuff, não altera a DEF persistente nem beneficia outros atacantes. Ex.: Thunder Javelin considera 90% da DEF efetiva; sua penetração não se aplica aos básicos de MegaSeadramon.
+
+**H19** — **Aprovado.** Dano adicional contra escudos: aplicar o multiplicador exclusivamente ao dano absorvido pelo escudo após mitigação, afinidade e demais modificadores de dano pertinentes. O excedente que alcança HP não recebe o bônus. Escudo continua sendo absorção normal não cumulativa, segundo H11. Não equivale a ignorar escudo.
+
+**H20** — **Aprovado.** Dois tipos de manipulação de alvo: nomes provisórios **Provocar** (somente ataques básicos) e **Redirecionar** (seleção de alvo de skills). Para básicos, prioridade: Provocar válido de provocador vivo > redirecionamento especial próprio de Mephistomon válido > primeiro inimigo vivo pela formação. Provocar não muda seletores de skill nem DoTs já aplicados, não cancela a marca de Death Cloud, e termina na morte do provocador. A forma Redirecionar está aprovada como categoria, não como efeito de Etemon. Ainda não há skill com Redirecionar ratificada nesta seção; tratamento de AoE, suporte, múltiplos seletores, empates entre provocadores e múltiplas marcas não está homologado. Não assumir que uma convenção experimental do motor seja regra final.
+
+**H21** — **Aprovado.** Contador individual de aplicações bem-sucedidas por habilidade e combate; crescimento limitado na ficha; expirar buff não zera contador; interromper antes do efeito não incrementa; fim do combate zera. Buff ativo segue regra de maior intensidade.
+
+**H22** — **Aprovado.** Multihit sequencial no instante de aplicação, sem janelas adicionais de interrupção; dano, mitigação, afinidade e escudo por impacto; sem energia adicional. Alvo fixo: descartar restante se morrer. Alvo aleatório: novo sorteio independente entre vivos a cada hit.
+
+**H23** — **Aprovado.** Fragmentação reduz HP máximo disponível, não VIT. Limita HP atual ao novo máximo; cura respeita limite; não altera escudo. Aplicações convencionais não somam, prevalece maior intensidade; fim do combate restaura máximo original sem cura automática. DoT usa HP máximo anterior à Fragmentação. Perda por clamp não é dano direto nem absorvida pelo escudo.
+
+**H24** — **Aprovado.** Exceções de duplicidade e sinergia declaradas na descrição da skill, sem campo separado de passiva. Dracomon até dois, bônus de Baby Breath condicionado ao outro vivo.
+
+**H25** — **Aprovado.** Aceleração multiplica frequência natural, preservando progresso do básico; não altera energia por ataque. Buffs de frequência prevalecem pelo mais forte; Takato e lentidão são fatores multiplicativos distintos.
+
+**H26** — **Aprovado.** Multiplicador de dano por HP atual/faltante avaliado na aplicação; usar máximo efetivamente disponível inclusive após Fragmentação.
+
+**H27** — **Aprovado.** Efeito condicional contínuo incorporado à descrição da skill, não depende da execução; condição reavaliada conforme combate. SIN3 conforme fichas D75/D76 e D80/D81; não duplicar efeito. Aprovado com ressalva de possível mudança futura.
+
+**H28** — **Aprovado.** estado convencional F_c=max(aplicações convencionais) e cumulativo F_a'=min(0,75,F_a+f), por alvo e combate; F_ef=max(F_c,F_a), HP disponível=HP original×(1−F_ef), HP atual limitado ao disponível; sem alteração de VIT/escudo, DoT sobre HP original; cura limitada ao disponível; fim do combate restaura máximo sem cura automática. Piso 25% do HP original para Cyberdramon (cap 75% fragmentado) aprovado. Não soma com convencional.
+
+**H29** — **Aprovado.** Multihit global de Silphymon: sorteio uniforme independente entre todos os vivos por hit; inimigo recebe dano, aliado escudo. H22; não intercalar ações inimigas; encerrar impactos quando batalha termina.
+
+**H30** — **Aprovado.** Contador por alvo e por execução, reinicia a cada cast; dano/escudo crescem linearmente por repetição, coeficientes na ficha D82; escudos não cumulativos, H11.
+
+**H31** — **Aprovado.** Executor incluído entre os possíveis alvos aliados do multihit global.
+
+**H32** — **Aprovado.** Resistência direta multiplica por (1−r_res) após mitigação/afinidade e antes do escudo. Não altera DEF ou HP máximo, não soma reaplicações e não atua em DoT/Bleed. D83 escala somente duração. Prioridade de modificadores: efeitos de Tamer primeiro, modificadores diretos de dano em segundo lugar, modificadores de atributos em terceiro como hierarquia conceitual; coexistem, não se anulam. Incorporar atributos efetivos antes do cálculo de dano bruto e DEF/mitigação; fatores diretos multiplicativos conforme condições H27/T20/H32. Ordem aritmética completa e regressão a homologar (Fórmulas §2/4).
+
+**H33** — **Aprovado.** Cada aplicação independente de Bleed aciona uma vez por básico concluído do alvo, depois do dano e energia do básico; não por hit, skill ou ação interrompida. Sem energia extra. Duração em tempo real inclusive nas pausas, sem ativação se básico coincidir com expiração. Recalcular SKI efetiva/modificadores e mitigação por ativação enquanto aplicador vivo; após derrota, usar atributos naturais escalados sem modificadores temporários (H15), mantendo efeito até expiração ou fim da luta. Coeficiente/duração na ficha; não impor D84 a todos os Bleeds. Ordem de múltiplas ativações e casos concorrentes a homologar.
+
+**H34** — **Aprovado.** Distinguir Cleanse genérico (remoção de debuffs adquiridos durante combate; catálogo de categorias elegíveis a definir quando houver ficha dessa classe) e Cleanse seletivo (somente categorias especificadas pela habilidade). D85, GB-C1 e D92 permanecem exclusivamente DEF↓; não ampliar automaticamente. H10 elimina efeitos latentes da mesma categoria. Sem alteração de DEF↑ nem restauração retroativa.
+
+**GB-R** — **Aprovado (escopo específico).** Cleanse seletivo de DEF↓, alvos e bifurcação conforme D85 e H34.
+
+**H35** — **Aprovado.** armazenar 50% do dano direto efetivamente perdido em HP por Zudomon desde o início da luta, após mitigação e escudo, excluindo DoT, Bleed e Fragmentação. Não acumular dano absorvido pelo escudo nem dano evitado; cura não reduz a reserva. Teto 150% SKI efetiva. Para SKI constante, R' = min(1,5 SKI, R + 0,5 D_HP); dano bruto da skill = 1,6 SKI + R, máximo 3,1 SKI. Resolver dano de saída normalmente contra DEF/afinidade/escudo do alvo. Consumo integral na aplicação bem-sucedida (não no início do cast), reset ao fim do combate. Overkill não acumula (somente HP efetivamente perdido); skill cancelada não consome reserva. Homologar mudança de SKI durante acúmulo, simultaneidade, morte e ordem de consumo/renovação; não permitir transferência de reserva entre batalhas.
+
+**H36** — **Aprovado.** enquanto vigente, bloquear novas aplicações da categoria indicada pela skill (D92: DEF↓), sem impedir dano direto nem outras categorias da mesma skill. Não restaurar dano passado ou remover efeitos retroativamente; debuff bloqueado não é armazenado para aplicação posterior. Homologar reaplicação e expiração simultânea; não presumir imunidade global a debuffs.
+
+## 4. Afinidades, atributos e parâmetros universais
+
+As equações de atributos, VIT1, mitigação, afinidades, energia e ELN estão nas Fórmulas Universais, pelos IDs Digi-O1–O3, Digi-P1–P3, Digi-E3/E6, Digi-M1–M3, Digi-AF1–AF8, AF9, Digi-H7–H9 e H13. Não há Raridade nem SPD; o poder não depende diretamente da letra do ovo nem de multiplicador oculto de conteúdo.
+
+**Digi-E4** — **Aprovado.** Sobreposição de orçamento entre estágios por tamanho é desejada.
+
+**Digi-E5** — **Aprovado.** Evolução pode reduzir atributos individuais desde que aumente orçamento total.
+
+## 5. Elenco e fichas vigentes
+
+Referência N1, 100% de tamanho. VIT/ATK/SKI/DEF naturais, HP=2×VIT efetiva (VIT1). F=1 e um slot para formas convencionais; Paildramon e Silphymon F=1,5, um slot cada (J1/J13); orçamento 200/300/450 ou 675. Básico de referência 100% ATK; os tempos são execução/aplicação em segundos. Parâmetros de prototipagem são mantidos como referência, não promovidos a homologação; onde a origem distingue candidato de aprovação, anotado abaixo. SKI em efeitos absolutos = SKI efetiva; ELN em efeitos limitados conforme H13; tetos assintóticos, salvo cap explícito. Seletores e condições são parte da ficha.
+
+### 5.1 Rookie — iniciais
+
+**D11/D12** — **Aprovado.** Agumon — Vaccine / DPS bruiser. 65/65/35/35; HP 130; intervalo 2 s, energia 10. Pepper Breath: 250% SKI ao primeiro inimigo vivo, execução/aplicação 1,5/1 s. D8–D10 e D40; coeficiente/tempos de prototipagem.
+
+Gabumon — Data / Suporte debuffer. 60/45/65/30; HP 120; intervalo 1,5 s, energia 15. Blue Blaster: DEF−30% fixa ao primeiro inimigo vivo; ELN duração ref. 4 s/teto 8 s, K0=65 (D42); execução/aplicação 1,2/0,8 s. D8–D10, D14, D40.
+
+**D15** — **Aprovado.** V-mon — Free / Generalista: 55/55/50/40; HP 110; intervalo 1,8 s, energia 12; Veemon Headbutt 180% SKI primeiro inimigo vivo, execução/aplicação 1,4/0,9 s. Wormmon — Free / Suporte: 50/40/75/35; HP 100; intervalo 1,5 s, energia 14; Sticky Net todos inimigos vivos, Slow intensidade ELN ref.30%/teto60%, K0=75, duração fixa 4 s, sem dano; execução/aplicação 1,2/0,7 s. D17–D20/D41.
+
+**D21** — **Aprovado.** Guilmon — Virus / DPS básicos: 55/85/30/30; HP 110; intervalo 2,2 s (D37), energia 8. Digital Hazard: converter temporariamente 50% DEF natural em ATK próprio; ELN duração ref.6 s/teto12 s, K0=30; sem dano, não acumula, nova aplicação renova sem converter DEF já reduzida. Exec./aplic. 1,3/0,9 s. Conversão antes de Tai foi convenção de teste; outros modificadores a homologar.
+
+**D22** — **Aprovado.** Terriermon — Vaccine / controle: 55/40/55/50; HP 110; intervalo 1,2 s, energia 12. Terrier Tornado: stun primeiro inimigo vivo; ELN duração ref.1 s/teto2 s, K0=55; execução/aplicação 1,2/0,7 s. D27–D29/C15, sem dano.
+
+**D30–D32** — **Aprovado.** Patamon — Vaccine / healer: 50/35/80/35; HP 100; intervalo 1,4 s, energia 16. Hidden Power: cura 90% SKI (D62), aliado vivo de menor %HP, inclui executor, limitada HP faltante, não revive. Exec./aplic. 1,3/0,9 s.
+
+Salamon — Vaccine / tanque escudo: 65/40/50/45; HP 130; intervalo 1,8 s, energia 12. Sacred Protection: escudo 105% SKI (D62), primeiro aliado vivo, inclui executor, 5 s fixos; H11. Exec./aplic. 1,2/0,7 s.
+
+**D9** — **Aprovado.** Identidades de skills Adventure preservadas em D11/D12.
+
+**D10** — **Aprovado.** Intervalos e energia Adventure em D11/D12.
+
+**D16** — **Aprovado.** Direção de Wormmon passa de escudo a Slow; D18/D41.
+
+**D17** — **Aprovado.** Intervalos e energia V-mon/Wormmon em D15.
+
+**D18** — **Aprovado.** Sticky Net em área, Slow, preservar progresso do básico; intensidade vigente D41.
+
+**D19** — **Aprovado.** Veemon Headbutt 180% SKI, D15.
+
+**D20** — **Aprovado.** Fichas Adventure 02 aprovadas para prototipagem; tempos/coeficiente básico eram candidatos.
+
+**D25** — **Aprovado.** Digital Hazard conforme D21; duração ELN H13.
+
+**D27** — **Aprovado.** Stun interrompe básicos/skills; referência 1 s (D22).
+
+**D29** — **Aprovado.** Stun preserva progresso dos básicos, cancela aplicação pendente e respeita C15.
+
+**D37** — **Aprovado.** Guilmon 2,2 s, ATK 85 e demais atributos preservados.
+
+**D40** — **Aprovado.** Agumon/Gabumon/V-mon/Terriermon mantidos.
+
+**D41** — **Aprovado.** Sticky Net intensidade ELN ref.30%/teto60%, K0=75, 4 s fixos, todos inimigos vivos.
+
+**D42** — **Aprovado.** Blue Blaster DEF−30% fixa; duração ELN ref.4 s/teto8 s, K0=65.
+
+**D43** — **Aprovado.** Manter Digital Hazard, Terrier Tornado e distribuições originais de Esperança e Luz; D62 atualiza sustentação.
+
+### 5.2 Rookie — Mapas de Farm
+
+**D52** — **Aprovado.** Tentomon (D52); Vaccine; 75/35/35/55; 1,8 / 12; Super Shocker; Dano linear 180% SKI (63 brutos ref.), primeiro inimigo vivo; 1,3 / 0,8
+
+**D53** — **Aprovado.** Palmon (D53); Data; 55/45/65/35; 1,4 / 16; Poison Ivy; DoT 5% HP máximo do primeiro inimigo vivo por tick de 1 s; duração ELN ref. 5 s, teto assintótico 10 s, K0=65; 1,2 / 0,8
+
+**D54** — **Aprovado.** Betamon (D54); Virus; 50/60/50/40; 1,4 / 10; Electric Shock; Dano linear 170% SKI (85 brutos ref.), primeiro inimigo vivo; 1,4 / 0,9
+
+**D55.1–D55.3** — **Aprovado.** Impmon (D55.1–D55.3); Virus; 50/55/70/25; 1,5 / 15; Night of Fire; DoT 8% HP máximo do primeiro inimigo vivo por tick de 1 s; duração ELN ref. 6 s, teto assintótico 12 s, K0=70; 1,2 / 0,8
+
+**D56** — **Aprovado.** Goblimon (D56); Virus; 70/65/30/35; 2,0 / 10; Goblin Strike; Redução ATK efetivo primeiro inimigo vivo, ELN intensidade ref. 35%, teto assintótico 70%, K0=30, duração fixa 5 s; sem dano direto; 1,3 / 0,8
+
+**AL02** — **Aprovado.** D52/D53/D54/D56 ratificados na 0.48.
+
+**D68** — **Aprovado.** Gotsumon — Data; VIT/ATK/SKI/DEF 80/30/25/65; intervalo 2,0 s; energia 12; Stone Guard, exec./aplic. 1,2/0,7 s. buff próprio de DEF +30% fixos, duração ELN ref. 5 s, teto assintótico 10 s, K0=25. Sem dano direto.
+
+**D69** — **Aprovado.** Hawkmon — Free; VIT/ATK/SKI/DEF 45/65/55/35; intervalo 1,4 s; energia 12; Feather Slash, exec./aplic. 1,3/0,8 s. dois impactos de 85% SKI cada, alvo primeiro inimigo vivo fixado na aplicação; descartar impactos restantes se esse alvo morrer. H22.
+
+**D70** — **Aprovado.** Monodramon — Vaccine; VIT/ATK/SKI/DEF 55/70/40/35; intervalo 1,8 s; energia 10; Crack Bite, exec./aplic. 1,4/0,9 s. 120% SKI ao primeiro inimigo vivo; após o dano, se sobreviver, Fragmentação ELN ref. 10%, teto 20%, K0=40, até o fim da batalha. H23.
+
+**D71** — **Aprovado.** Dracomon — Data; VIT/ATK/SKI/DEF 55/55/50/40; intervalo 1,7 s; energia 12; Baby Breath, exec./aplic. 1,4/0,9 s. 180% SKI ao primeiro inimigo vivo, ×1,30 se outro Dracomon aliado estiver vivo na aplicação (234% SKI total). A própria descrição de Baby Breath declara que permite dois Dracomon na equipe, não três. Limite avaliado na montagem de equipe, bônus avaliado na aplicação; sem campo separado de passiva. A sinergia Rookie não é ativada por Coredramon ou outras formas.
+
+**D83** — **Aprovado.** Gomamon — Vaccine / bruiser defensivo; VIT/ATK/SKI/DEF 70/60/30/40; HP 140; F=1; intervalo 1,8 s; energia 12; Marching Fishes, exec./aplic. 1,2/0,7 s.  Marching Fishes reduz em 40% fixos o dano de básicos e skills de dano direto recebido pelo próprio Gomamon, após modificadores convencionais e antes do escudo; não reduz dano periódico, incluindo Bleed. Duração ELN ref.5 s/teto assintótico 10 s, K0=30. Sem cura, escudo, dano ou DEF adicional.
+
+**D84** — **Aprovado.** Gaomon — Data / DPS Bleed; VIT/ATK/SKI/DEF 50/65/50/35; HP 100; F=1; intervalo 1,3 s; energia 12; Double Backhand, exec./aplic. 1,3/0,8 s.  Double Backhand aplica Bleed no primeiro inimigo vivo, sem dano imediato; duração fixa de 8 s, dano bruto por ativação = 0,95×SKI efetiva do aplicador. Aplicações independentes cumulativas; cada básico concluído pelo alvo aciona as aplicações ativas, após dano e energia desse básico. H33. Dano sujeito a DEF, afinidade e escudos; não gera energia e permanece após derrota do aplicador.
+
+**D85** — **Aprovado.** Gabumon (Black) — Virus / suporte defensivo, Cleanser; VIT/ATK/SKI/DEF 55/60/40/45; HP 110; F=1; intervalo 1,5 s; energia 10; Dark Purge, exec./aplic. 1,2/0,7 s.  Dark Purge avalia a situação no instante da aplicação. Se algum aliado vivo (incluindo executor) tiver redução de DEF ativa, seleciona o afetado de menor HP atual absoluto e remove integralmente sua redução de DEF. Não remove ATK↓, Slow, supressão, anticura, DoT/Bleed, stun ou Fragmentação. Não concede buff nessa ramificação. Se nenhum aliado vivo tiver redução de DEF, concede +30% DEF fixa ao aliado vivo com menor HP atual absoluto (inclui executor), duração ELN ref.5 s/teto 10 s, K0=40. Empate por ordem de campo. Buff não soma com buffs da mesma propriedade/direção: maior efeito ativo prevalece (H10). Um único resultado por aplicação; não acumula Cleanse e buff no mesmo cast. Sem dano direto; não restaura HP, energia ou dano passado.
+
+### 5.3 Champion — iniciais
+
+- Agumon → Greymon; Vaccine; 100/95/55/50; 2.1 s / 10; Mega Flame; Dano em área, 180% SKI por inimigo vivo; Linear / —; 1.7 / 1.1 s
+
+- Gabumon → Garurumon; Data; 85/70/100/45; 1.4 s / 15; Fox Fire; DEF -25% fixa, todos os inimigos vivos, duração ref. 4,5 s, teto 9 s; ELN duração / 100; 1.3 / 0.8 s
+
+- V-mon → ExVeemon; Free; 85/85/75/55; 1.8 s / 12; Vee Laser; Dano 220% SKI, primeiro inimigo vivo; Linear / —; 1.5 / 1 s
+
+- Wormmon → Stingmon; Free; 75/65/110/50; 1.4 s / 14; Spiking Strike; ATK -30% ref., primeiro inimigo vivo, 5 s fixos, teto 60%; ELN intensidade / 110; 1.2 / 0.7 s
+
+- Guilmon → Growlmon; Virus; 95/105/45/55; 2.3 s / 8; Crimson Roar; ATK próprio +20% ref., 6 s fixos, teto +40%; sem conversão DEF; ELN intensidade / 45; 1.4 / 0.9 s
+
+- Terriermon → Gargomon; Vaccine; 80/60/85/75; 1.2 s / 12; Dumdum Uppercut; Stun primeiro inimigo vivo, ref. 1,3 s, teto 2,6 s; ELN duração / 85; 1.3 / 0.7 s
+
+- Patamon → Angemon; Vaccine; 75/65/110/50; 1,4 s / 16; Heaven’s Knuckle; Dano 100% SKI primeiro inimigo vivo + cura 52,5% SKI por aliado vivo, inclui executor (D62); Linear ambos; 1,5 / 1 s
+
+- Salamon → Gatomon; Vaccine; 95/70/65/70; 1,6 s / 12; Lightning Paw; Dano 120% SKI primeiro inimigo vivo + escudo 52,5% SKI por aliado vivo, inclui executor; 5 s fixos (D62); Linear ambos; 1,3 / 0,8 s
+
+**D44** — **Aprovado.** Greymon e Garurumon ratificados; fichas imediatamente acima.
+
+**D45** — **Aprovado.** ExVeemon e Stingmon ratificados; fichas acima.
+
+**D46** — **Aprovado.** Growlmon (redistribuição 95/105/45/55) e Gargomon ratificados.
+
+**D47** — **Aprovado.** Angemon/Gatomon híbridos ratificados; cura/escudo atualizados por D62.
+
+### 5.4 Champion — Mapas de Farm
+
+**D57** — **Aprovado.** Kabuterimon; Vaccine; 110/60/50/80; 1,8 / 12; Electro Shocker: dano 160% SKI ao primeiro inimigo vivo; suprime 50% da geração individual de energia desse mesmo alvo, duração ELN ref. 5 s, mínimo 1 s, teto assintótico 10 s, K0=50; 1,5 / 1,0
+
+**D58** — **Aprovado.** Togemon; Data; 80/65/105/50; 1,6 / 15; Needle Spray: DoT 8% HP máximo/tick de 1 s, primeiro inimigo vivo, redução fixa de 50% da cura recebida pelo mesmo alvo enquanto veneno ativo; duração comum ELN ref. 5 s, mínimo 1 s, teto 10 s, K0=105; sem dano inicial nem redução de escudo; 1,4 / 0,9
+
+**D59** — **Aprovado.** Seadramon; Data; 80/75/95/50; 1,6 / 20; Ice Arrow: dano linear 200% SKI ao primeiro inimigo vivo; sem efeito adicional; 1,5 / 1,0
+
+**D60** — **Aprovado.** Devimon; Virus; 75/80/110/35; 1,6 / 15; Death Claw: DoT 8% HP máximo de cada inimigo vivo/tick de 1 s, todos os inimigos vivos na aplicação, duração ELN ref. 6 s, teto assintótico 12 s, K0=110; sem dano direto inicial; 1,5 / 1,0
+
+**D61** — **Aprovado.** Ogremon; Virus; 105/100/50/45; 2,1 / 10; Pummel Whack: dano linear 140% SKI ao primeiro inimigo vivo; se sobreviver, ATK reduzido (ELN intensidade ref. 30%, teto 60%, K0=50), duração fixa 5 s; 1,5 / 0,9
+
+**D62** — **Aprovado.** Sustentação Esperança e Luz: Patamon Hidden Power 90% SKI, Angemon Heaven’s Knuckle cura 52,5% SKI por aliado (dano 100% SKI inalterado), Salamon Sacred Protection 105% SKI, Gatomon Lightning Paw escudo 52,5% SKI por aliado (dano 120% SKI inalterado); ambos escudos 5 s. Seletores nas respectivas fichas. T.K./Kari inalterados.
+
+**D72** — **Aprovado.** Golemon — Data; VIT/ATK/SKI/DEF 115/45/35/105; intervalo 2,0 s; energia 12; Rock Guard, exec./aplic. 1,4/0,9 s. DEF própria +30% na primeira aplicação bem-sucedida, +10 pontos percentuais por aplicação posterior, máximo +70%; duração ELN ref. 5 s, teto 10 s, K0=35; contador H21. A intensidade não escala com SKI.
+
+**D73** — **Aprovado.** Aquilamon — Free; VIT/ATK/SKI/DEF 65/95/90/50; intervalo 1,5 s; energia 12; Blast Rings, exec./aplic. 1,5/1,0 s. 4 impactos independentes de 50% SKI; cada hit sorteia uniformemente entre inimigos ainda vivos, com repetição possível. H22.
+
+**D74** — **Aprovado.** Strikedramon — Vaccine; VIT/ATK/SKI/DEF 85/105/55/55; intervalo 1,8 s; energia 10; Strike Fang, exec./aplic. 1,5/0,9 s. 160% SKI ao primeiro inimigo vivo; se sobreviver, Fragmentação ELN ref. 20%, teto assintótico 40%, K0=55, até o fim da batalha. Outros parâmetros preservados.
+
+**D75** — **Aprovado.** Coredramon Azul — Vaccine; VIT/ATK/SKI/DEF 75/70/105/50; intervalo 1,3 s; energia 14; Blue Flare Breath, exec./aplic. 1,4/0,9 s. 180% SKI ao primeiro inimigo vivo, aceleração própria de básicos +25% fixos, duração ELN ref. 5 s, teto 10 s, K0=105. A descrição da habilidade também inclui o texto de Vínculo Dracônico abaixo.
+
+**D76** — **Aprovado.** Coredramon Verde — Virus; VIT/ATK/SKI/DEF 100/105/55/40; intervalo 2,0 s; energia 11; Green Flare Breath, exec./aplic. 1,5/1,0 s. ao primeiro inimigo vivo, dano bruto = SKI efetivo × [1,6 + 1,6 × (1 − HP atual do executor/HP máximo efetivamente disponível do executor)]. 160% em HP cheio, 320% limite teórico em HP zero. Avaliar na aplicação. Nome Green Flare Breath por escolha do responsável. A descrição da habilidade também inclui exatamente o mesmo texto de Vínculo Dracônico abaixo.
+
+**AZ1** — **Aprovado.** Coredramon Azul, ver D75.
+
+**VD3** — **Aprovado.** Coredramon Verde, ver D76.
+
+**SIN3** — **Aprovado (revisável).** Enquanto Coredramon Azul e Coredramon Verde estiverem vivos na mesma equipe, ambos recebem 15% menos dano de ataques básicos. O terceiro integrante não recebe a redução. O efeito opera independentemente de ativar a skill, inclusive no farm, não acumula pela presença nas duas descrições e cessa quando um é derrotado. Não incluir um campo separado de passiva. Multiplicador após mitigação/afinidade e demais modificadores convencionais, antes de escudos. **H27 aprovado, mas sujeito a revisão futura por decisão explícita do responsável.**
+
+**IK1** — **Aprovado.** Ikkakumon — Vaccine / Bruiser; VIT/ATK/SKI/DEF 105/85/50/60; HP 210; intervalo 1,8 s; energia 12; Harpoon Torpedo, exec./aplic. 1,5/0,9 s.  dano direto 160% SKI no primeiro inimigo vivo; resistência própria de 40% fixa (H32), duração ELN ref.5 s/teto 10 s, K0=50. Não transfere resistência a aliados.
+
+**GG1** — **Aprovado.** Gaogamon — Data / DPS Bleed; VIT/ATK/SKI/DEF 75/95/75/55; HP 150; intervalo 1,3 s; energia 12; Dash Double Claw, exec./aplic. 1,5/0,9 s.  dano direto 120% SKI no primeiro inimigo vivo; se sobreviver, aplicar Bleed de 95% SKI por ação básica concluída, duração fixa 8 s, H33.
+
+**GB-C1** — **Aprovado.** Garurumon (Black) — Virus / Cleanser; VIT/ATK/SKI/DEF 85/90/60/65; HP 170; intervalo 1,4 s; energia 10; Black Hole, exec./aplic. 1,3/0,8 s.  se houver DEF↓ em aliados vivos, remover integralmente DEF↓ de até dois afetados, prioridade menor HP atual absoluto, empate por ordem de campo, incluindo executor. Se nenhum afetado, +30% DEF fixa ao primeiro aliado vivo da formação, incluindo executor, ELN ref.5 s/teto 10 s, K0=60. Não usar capacidade sobrante para buff quando houver Cleanse. Não limpar outras categorias. A mudança de alvo do buff (frente, não menor HP) foi aprovada; a regra D85 Rookie permanece distinta.
+
+**IC1** — **Aprovado.** Icemon — Data / Tanque controlador; VIT/ATK/SKI/DEF 110/55/55/80; HP 220; intervalo 1,8 s; energia 12; Iceball Bomb, exec./aplic. 1,5/0,9 s.  selecionar inimigo vivo de maior frequência efetiva de básicos no instante da aplicação, considerando haste/Slow/Takato sem zerar por pausas de skills/stun; empate ordem de campo. Dano 160% SKI, sobrevivente recebe Slow de 35% fixo (redução de frequência, não acréscimo de intervalo), ELN ref.5 s/teto 10 s, K0=55, H25.
+
+### 5.5 Ultimate — iniciais e Jogress
+
+- MetalGreymon / Greymon; Vaccine; 150/140/80/80; 2,0 s / 10; Giga Destroyer; Dano 200% SKI a todos os inimigos vivos, depois 100% SKI adicional em um alvo vivo, prioridade de campo 2→1→3. Sem escudo.; Linear; 1,8 / 1,2
+
+- WereGarurumon / Garurumon; Data; 130/105/140/75; 1,5 s / 15; Kaiser Nail; DEF −20% fixa em todos os inimigos vivos; alvo prioritário 2→1→3 recebe −30% total (10 pontos percentuais adicionais). Duração ref. 5,5 s, teto assintótico 11 s; sem dano direto.; ELN duração / 140; 1,5 / 0,9
+
+- Paildramon / ExVeemon + Stingmon; Free; 175/190/190/120; 1,8 s / 25; Sting Strike; Dano inicial 180% SKI no menor EHP restante; se o golpe eliminar o alvo, repete contra o sobrevivente de menor EHP, com 20% de perda multiplicativa por repetição. Sem debuff.; Linear; 1,6 / 1,0
+
+- WarGrowlmon / Growlmon; Virus; 145/155/65/85; 2,4 s / 8; Assault Balancer; Buff próprio ATK +25% ref. e DEF +7,5% ref., ambos por 6 s fixos; tetos assintóticos +50% e +15%, respectivamente. Sem dano direto.; ELN intensidade (cada efeito) / 65; 1,6 / 1,0
+
+- Rapidmon (verde) / Gargomon; Vaccine; 120/90/130/110; 1,2 s / 12; Golden Triangle; Dano 80% SKI a todos os inimigos vivos, stun único em inimigo vivo com skill em cast cujo efeito ainda não foi aplicado no instante da aplicação; se nenhum, primeiro inimigo vivo. Duração ref. 1,5 s, teto 3 s.; Linear dano; ELN duração stun / 130; 1,5 / 0,9
+
+- MagnaAngemon / Angemon; Vaccine; 140/95/125/90; 1,4 s / 16; Heaven’s Gate; Dano 120% SKI ao primeiro inimigo vivo + cura 40% SKI por aliado vivo, inclusive executor.; Linear ambos; 1,7 / 1,1
+
+- Angewomon / Gatomon; Vaccine; 125/105/140/80; 1,6 s / 12; Heaven’s Charm; Dano 140% SKI ao primeiro inimigo vivo + escudo 40% SKI por aliado vivo, inclusive executor, 5 s fixos.; Linear ambos; 1,5 / 1,0
+
+**D48** — **Aprovado.** Ultimate convencionais e seletores conforme fichas acima, com D50/D51.
+
+**D50** — **Aprovado.** Paildramon: ficha final Sting Strike, F=1,5; J1–J13.
+
+**D51** — **Aprovado.** Ultimate consolidados acima. Não impor igualdade isolada de DPS; avaliar composições completas. Dinobeemon permanece fora do elenco inicial (D49).
+
+C16 permanece: formação em campo e sequência de skills independentes. A prioridade 2→1→3 usa slots fixos; nunca renumerar após derrota. MetalGreymon resolve dano em área antes de selecionar sobrevivente para o adicional; WereGarurumon aplica um único debuff por alvo (−20% ou −30%), respeitando não cumulatividade. Rapidmon seleciona o stun na aplicação, após o dano coletivo, sem aguardar cast futuro; desempate entre vários casts elegíveis por H4; prioridade de eventos C14. Para Paildramon, reavaliar alvos vivos a cada aplicação, encerrar cadeia no primeiro golpe não letal ou na ausência de sobreviventes. Não tratar cada repetição como nova skill independente; sem recarga ou energia adicional. Resolver a cadeia na mesma aplicação, sem ampliar o cast reservado, conforme H22; sincronização visual a validar. Não restaurar o debuff de ATK descartado. Empate de EHP por H4; detalhes de modificadores dependentes de estado a homologar.
+
+### 5.6 Ultimate — Mapas de Farm e Silphymon
+
+**D63** — **Aprovado.** Tentomon → Kabuterimon → MegaKabuterimon (AtlurKabuterimon); Vaccine / tanque controlador; 155/85/75/135; 310; 1,8 s / 12; Horn Buster; 1,6 / 1,0 s. Primeiro inimigo vivo: dano direto linear de 160% SKI (120 bruto ref.). Drenagem coletiva adversária de até 20 pontos fixos, sem transferir energia ao executor; ocorre mesmo se o alvo do dano morrer. Se alvo sobreviver, suprimir 50% fixos da sua geração individual de energia, duração ELN ref. 5 s, mínimo 1 s, teto assintótico 10 s, K0=75. Não afeta geração de outros aliados nem interrompe sequência iniciada.
+
+**D64** — **Aprovado.** Palmon → Togemon → Lillymon; Data / suporte ofensivo antissustentação; 120/80/170/80; 240; 1,5 s / 16; Temptation; 1,5 / 0,9 s. Primeiro inimigo vivo: DoT de 8% do HP máximo do alvo por tick de 1 s, mitigado normalmente; +50% de efetividade exclusivamente sobre escudos (H19), não ignora escudos. Redução fixa de 50% da cura recebida e apropriação de 50% da cura efetivamente impedida. Duração compartilhada ELN ref. 5 s, mínimo 1 s, teto 10 s, K0=170. Cura apropriada ao aliado vivo de menor %HP da equipe de Lillymon, inclui a própria, exige Lillymon viva; sem overhealing artificial, sem reaplicar bônus do aplicador, sujeita à anticura do destinatário e sem apropriação recursiva.
+
+**D65** — **Aprovado.** Betamon → Seadramon → MegaSeadramon; Data / DPS de alvo único; 125/90/180/55; 250; 1,9 s / 22; Thunder Javelin; 1,8 / 1,2 s. Primeiro inimigo vivo: dano direto linear de 300% SKI (540 bruto ref.), penetração de 10% da DEF efetiva apenas para Thunder Javelin (H18).
+
+**D66** — **Aprovado.** Impmon → Devimon → Mephistomon; Virus / DPS periódico coletivo e pressão de backline; 125/90/180/55; 250; 1,6 s / 18; Death Cloud; 1,5 / 1,0 s. DoT de 10% do HP máximo de **cada inimigo vivo** no momento da aplicação, ticks a cada 1 s, duração ELN ref. 6 s, teto assintótico 12 s, K0=180. Somente o último inimigo vivo na aplicação recebe a marca que redireciona os próprios básicos de Mephistomon; outros recebem apenas DoT. A marca não muda os seletores das skills ou ataques dos aliados; exige Mephistomon e alvo vivos e seu DoT ativo. Provocar prevalece temporariamente; após expiração, a marca volta a valer se ainda válida. Se marca expirar/alvo morrer, retornar à seleção convencional, não remarcar automaticamente outro inimigo. Nenhum dano direto inicial. Contra alvo único ainda aplica o DoT de 10%; direcionamento é redundante.
+
+**D67** — **Aprovado.** Goblimon → Ogremon → Etemon; Virus / tanque protetor; 180/110/55/105; 360; 2,0 s / 12; Love Serenade; 1,5 / 0,9 s. Todos os inimigos vivos: redução de ATK fixa de 25%, duração ELN ref. 5 s, teto assintótico 10 s, K0=55; Provocar coletivo de 3 s fixos, somente básicos. Nenhum dano direto. Provocar termina quando Etemon é derrotado; redução de ATK permanece até expiração.
+
+**D77** — **Aprovado.** Gogmamon / Data / tanque protetor; 165/65/50/170; 2,0 / 12; Crystal Guard; 1,6/1,0. +40% DEF própria inicial, +10 pp por aplicação bem-sucedida, cap +80%, aliados vivos recebem metade da intensidade (20→40%), duração comum ELN ref. 6 s/teto 12, K0=50, H21. Sem dano.
+
+**D78** — **Aprovado.** Garudamon / Free / DPS multihit; 100/135/145/70; 1,5 / 12; Wing Blade; 1,7/1,1. seis impactos aleatórios independentes; no n-ésimo sobre o mesmo inimigo, dano bruto=0,40 SKI×[1+0,10(n−1)]; contador por alvo por execução.
+
+**D79** — **Aprovado.** Cyberdramon / Vaccine / DPS debuffer; 125/150/85/90; 1,8 / 10; Erase Claw; 1,7/1,1. 200% SKI primeiro inimigo vivo; sobrevivente recebe f=0,20 F_ELN(r) de Fragmentação cumulativa, K0=85, teto por aplicação 40%, cap agregado 75% conforme H28.
+
+**D80** — **Aprovado.** Wingdramon / Vaccine / DPS acelerador; 110/100/165/75; 1,3 / 14; Blaze Sonic Breath; 1,6/1,0. 200% SKI primeiro inimigo vivo; frequência própria de básicos +35% fixa, duração ELN ref.6 s/teto12, K0=165.
+
+**D81** — **Aprovado.** Groundramon / Virus / bruiser; 145/145/80/80; 2,0 / 11; Blaze Terra Breath; 1,7/1,1. 200% SKI + 180% SKI×(1−HP atual do executor/HP máximo disponível do executor), primeiro inimigo vivo, coeficiente 2→3,8, H26.
+
+Vínculo Dracônico D80/D81: descrição de ambas skills inclui Vínculo Dracônico: enquanto ambos vivos na mesma equipe, cada um recebe 15% menos dano de básicos; terceiro não; não acumula, atua no farm, H27. Não estender automaticamente a pares entre estágios.
+
+**D82** — **Aprovado.** Silphymon — Free / DPS protetor; VIT/ATK/SKI/DEF 100/175/330/70; HP 200; F=1,5; intervalo 1,8 s; energia 22; Dual Sonic Arrow, exec./aplic. 1,5/0,9 s.  seis impactos globais H29–H31, sorteio uniforme entre todos os vivos incluindo executor, independente por impacto. Contador por alvo e por execução. Inimigo: dano bruto = 0,55×SKI efetiva×[1+0,10(n−1)]. Aliado: escudo bruto = SKI efetiva×[0,25+0,06(n−1)], duração fixa 5 s, H11 (novo versus capacidade restante, sem soma). H22 para resolução sequencial. Aquilamon + Gatomon, ambos Champion Nv≥75, 180 chips, sem Bits ou material adicional; J7/J8. J13 permanece vigente.
+
+**D90** — **Aprovado.** Zudomon — Vaccine / Bruiser retaliação; VIT/ATK/SKI/DEF 155/125/80/90; HP 310; intervalo 1,8 s; energia 12; Vulcan's Hammer, exec./aplic. 1,7/1,1 s.  primeiro inimigo vivo, dano bruto 160% SKI + retaliação armazenada; consumo na aplicação bem-sucedida; resistência própria 40% fixa, ELN ref.6 s/teto 12 s, K0=80. Acúmulo desde o início da batalha segundo H35, sem depender de resistência ativa.
+
+**D91** — **Aprovado.** MachGaogamon — Data / DPS Bleed; VIT/ATK/SKI/DEF 110/140/120/80; HP 220; intervalo 1,3 s; energia 12; Winning Knuckle, exec./aplic. 1,6/1,0 s.  mesmo seletor de IC1; dano 125% SKI, sobrevivente recebe Bleed 100% SKI por ação básica concluída, duração fixa 8 s, aplicações independentes cumulativas H33.
+
+**D92** — **Aprovado.** WereGarurumon (Black) — Virus / Cleanser; VIT/ATK/SKI/DEF 130/155/75/90; HP 260; intervalo 1,4 s; energia 10; Shadow Purification, exec./aplic. 1,5/0,9 s.  se algum aliado vivo tiver DEF↓ ativa, purificar integralmente DEF↓ de todos os aliados vivos afetados, incluindo executor. Caso nenhum tenha DEF↓, conceder imunidade temporária a novas aplicações de DEF↓ a todos os aliados vivos, incluindo executor, ELN ref.5 s/teto 10 s, K0=75. H36. Ramos mutuamente exclusivos; não concede buff DEF↑ nem imunidade após Cleanse; outras categorias intactas. Especialização deliberadamente situacional; MetalGarurumon (Black) futuro poderá ampliar utilidade, sem ficha Mega aprovada.
+
+**D93** — **Aprovado.** Meteormon (Insekimon) — Data / DPS acelerador; VIT/ATK/SKI/DEF 120/185/70/75; HP 240; intervalo 3,0 s; energia 18; Galactic Flare, exec./aplic. 1,5/0,9 s.  Galactic Flare sem dano direto. Meteormon recebe +200% frequência própria fixa, demais aliados vivos +20% frequência fixa, duração ELN ref.8 s/teto 16 s, K0=70. Maior buff de frequência prevalece H25/H10. Durante aceleração própria de Galactic Flare, energia por ação de Meteormon cai de 18 para 6; na expiração retorna a 18 imediatamente. Não compensar Takato ou aceleração residual nos aliados, não aplicar regra global de compensação. Farm comum continua sem skill/energia. Intervalo natural 3 s, sob buff próprio 1 s antes de outros modificadores.
+
+**D93.1** — **Aprovado.** Compensação específica: somente durante a aceleração própria de Galactic Flare, energia por ação de Meteormon 6 em lugar de 18; volta imediatamente a 18 ao expirar. Não compensar Takato ou aliados. H16 sobre contribuição vigente. Ver equações nas Fórmulas.
+
+**D86–D89** — **Em aberto.** Numeração conceitual anterior não consolidada (GDD 0.51 §12.60); não atribuir esses IDs às fichas. Fichas aprovadas sob IK1, GG1, GB-C1, IC1; não atribuir IDs por inferência.
+
+| Afinidade | Rookie | Champion | Ultimate | Total |
+|---|---:|---:|---:|---:|
+| Vaccine | 7 | 8 | 8 | 23 |
+| Data | 5 | 6 | 6 | 17 |
+| Virus | 5 | 5 | 5 | 15 |
+| Free | 3 | 3 | 3 | 9 |
+| **Total** | **20** | **22** | **22** | **64** |
+
+## 6. Tamers
+
+**T1** — **Aprovado.** Tamer escolhido entra no roster de Tamers; pode ser trocado posteriormente.
+
+**T2** — **Aprovado.** Benefícios gerais, desenhados intencionalmente para sinergia com o parceiro canônico, sem exigência de espécie ou linha.
+
+**T3** — **Aprovado.** Progressão individual do Tamer por nível; somente nível no escopo inicial.
+
+**T5** — **Aprovado.** Um Tamer ativo por equipe; os demais permanecem no roster.
+
+**T6** — **Aprovado.** Passivas no MVP exclusivamente de combate, conforme 0.31; efeitos econômicos/XP/poções não fazem parte das passivas vigentes.
+
+**T7** — **Aprovado.** Uma passiva única fixa por Tamer, não escala com nível; nível é progressão e trilha de marcos.
+
+**T8** — **Aprovado.** Somente o Tamer ativo recebe XP nas atividades elegíveis.
+
+**T9** — **Aprovado.** Níveis de Tamer ilimitados.
+
+**T11** — **Aprovado.** Troca somente fora de combate.
+
+**T12** — **Aprovado.** Fontes de XP iguais às dos Digimon; crédito agregado XP9/BAL2.
+
+**T13** — **Aprovado.** Marcos únicos por Tamer/conta, resgate manual sem expiração, PROG3/5/6.
+
+**T14** — **Aprovado.** Somente o Tamer ativo concede a passiva.
+
+**T15** — **Aprovado.** Tai: +8% ATK (correção 0.31), não +10%.
+
+**T20** — **Aprovado.** Henry: −10% dano recebido de básicos inimigos; não reduz skill/DoT.
+
+**T23** — **Aprovado.** Takato +5% frequência, energia por básico inalterada.
+
+**T24** — **Aprovado.** Matt +20% dano contra alvo com debuff de propriedade, não por quantidade; stun, Poison, Burn, Bleed e outros controles sem redução de propriedade não qualificam por si só.
+
+**T25** — **Aprovado.** Ken −20% execução e instante relativo de aplicação de skills; duração do efeito não alterada.
+
+**T26** — **Aprovado.** T.K. +20% cura exclusivamente de skills, não poções.
+
+**T27** — **Aprovado.** Kari +20% capacidade inicial de absorção dos escudos aplicados.
+
+**T28** — **Aprovado.** Davis +5% dano geral; Henry mantém redução de básicos. Valores fixos.
+
+## 7. Evolução, qualidade, aquisição e Jogress
+
+**Digi-E1** — **Aprovado.** Evolução ordinária permanente; nível e tamanho preservados.
+
+**Digi-E2** — **Aprovado.** Ovo gera Rookie; Champion/Ultimate exigem nível/material; convergência de formas equivalente sob mesmas variáveis (E8–E11).
+
+**E7** — **Aprovado (escopo MVP).** Silphymon usa os mesmos requisitos e custos de Paildramon, com receita Aquilamon + Gatomon (J7/J8). Detalhes de futuras fusões em aberto, fora do MVP.
+
+**E8** — **Aprovado.** Evolução sempre exige nível e material.
+
+**E9** — **Aprovado.** Chips genéricos no MVP (ECO21/22); arquitetura suporta chips específicos de elemento sem confundir afinidade.
+
+**E10** — **Aprovado.** Arquitetura admite requisitos adicionais materiais ou não materiais por linha, não presumir implementação. Gotsumon possui dois caminhos evolutivos distintos e permanentes, escolhidos na evolução Champion (Digi-E1).
+
+**E11** — **Aprovado.** Rookie 1; starter 5; Champion 20; Ultimate 75; Mega 200 provisório, fora do MVP.
+
+Linhas Rookie → Champion → Ultimate: Agumon → Greymon → MetalGreymon; Gabumon → Garurumon → WereGarurumon; V-mon → ExVeemon, Wormmon → Stingmon, ExVeemon + Stingmon → Paildramon; Guilmon → Growlmon → WarGrowlmon; Terriermon → Gargomon → Rapidmon; Patamon → Angemon → MagnaAngemon; Salamon → Gatomon → Angewomon; Gomamon→Ikkakumon→Zudomon; Gaomon→Gaogamon→MachGaogamon; Gabumon (Black)→Garurumon (Black)→WereGarurumon (Black); Gotsumon→Icemon→Meteormon (Insekimon), em paralelo a Golemon→Gogmamon.
+
+Linhas Mapa 1: Tentomon→Kabuterimon→MegaKabuterimon; Palmon→Togemon→Lillymon; Betamon→Seadramon→MegaSeadramon; Impmon→Devimon→Mephistomon; Goblimon→Ogremon→Etemon. Mapa 2: PVE18/PVE19. Silphymon Aquilamon+Gatomon, requisitos J7/J8. Ramificações permanentes de Gotsumon e Dracomon conforme E10/PVE19.
+
+**Digi-Q1** — **Aprovado.** Qualidade = grade do ovo, aprimoramento e tamanho; não multiplicador de grade.
+
+**Digi-Q2** — **Aprovado.** Aprimoramento eleva limite inferior da faixa, mantém superior.
+
+**Digi-Q3** — **Aprovado.** Grade imutável, faixas sobrepostas, equivalência pelo tamanho final.
+
+**Digi-Q4** — **Aprovado.** Falha e quebra no MVP; AQ-O4/ECO24/BAL4.
+
+**Digi-Q5** — **Aprovado.** +10 garante tamanho máximo se alcançado.
+
+**Digi-Q6** — **Aprovado.** Tamanho imutável pós-eclosão (ratificação AQ-O6).
+
+**Digi-Q7** — **Aprovado.** Tamanho preservado na evolução.
+
+**Digi-Q8** — **Aprovado.** Mesma forma/nível/tamanho/demais variáveis, equivalência independente do ovo/caminho.
+
+**Digi-Q9** — **Aprovado.** Tamanho 80–180% multiplica uniformemente os atributos; sem lambda.
+
+**Digi-Q10** — **Aprovado.** Representação visual do tamanho.
+
+**Digi-Q12** — **Aprovado.** Sucesso +1, falha mantém, quebra destrói; proteção converte em regressão de um nível.
+
+**Digi-Q13** — **Aprovado.** Sorteio uniforme na faixa disponível, precisão BAL3.
+
+**Digi-Q14** — **Aprovado.** D–S 30 pp, 3 pp por upgrade, S teto160%; SS/SSS futuras, menores faixas.
+
+**Digi-Q15** — **Aprovado.** Faixas na tabela AQ-O3; SS/SSS não disponíveis MVP.
+
+**AQ-O1** — **Aprovado.** 100 DNA da espécie + 1.000 Bits por ovo dessa espécie, sorteio de grade uma vez na conversão, INV17.
+
+**AQ-O2** — **Aprovado.** 1 DNA → 1 energia genérica de aprimoramento, sem Bits, válida para todos os ovos no MVP. Conversão alternativa à criação de ovo; não receber ambos. Famílias específicas fora do MVP.
+
+**AQ-O3** — **Aprovado.** Distribuição e faixas abaixo. Sorteio uniforme dentro da faixa após aprimoramento; sem pity aprovado.
+
+| Grade | Chance de conversão MVP | Faixa +0 | Faixa +5 | Tamanho +10 |
+| --- | ---: | --- | --- | ---: |
+| D | 49% | 80–110 | 95–110 | 110 |
+| C | 30% | 92–122 | 107–122 | 122 |
+| B | 15% | 105–135 | 120–135 | 135 |
+| A | 5% | 118–148 | 133–148 | 148 |
+| S | 1% | 130–160 | 145–160 | 160 |
+| SS | 0% (futuro) | 150–170 | 160–170 | 170 |
+| SSS | 0% (futuro) | 170–180 | 175–180 | 180 |
+
+**AQ-O4** — **Aprovado.** Tabela de custos e chances por tentativa. +1 a +5 sem quebra. Custos não cumulativos; energia genérica consumida em cada tentativa. Probabilidades mutuamente exclusivas, sem distinção D–S. Ver Q12/ECO24/BAL4 e Fórmulas.
+
+| Destino | Energia/tentativa | Sucesso | Falha | Quebra |
+| --- | ---: | ---: | ---: | ---: |
+| +1 | 10 | 100% | 0% | 0% |
+| +2 | 15 | 95% | 5% | 0% |
+| +3 | 25 | 90% | 10% | 0% |
+| +4 | 40 | 85% | 15% | 0% |
+| +5 | 65 | 80% | 20% | 0% |
+| +6 | 100 | 71% | 25% | 4% |
+| +7 | 150 | 62% | 30% | 8% |
+| +8 | 200 | 53% | 35% | 12% |
+| +9 | 250 | 44% | 40% | 16% |
+| +10 | 300 | 35% | 45% | 20% |
+
+**AQ-O5** — **Aprovado.** Proteção disponível na Hunt; não exigir pagamento real. ECO24/BAL4 definem consumo e seleção.
+
+**AQ-O6** — **Aprovado.** Eclosão gratuita +0..+10 via incubação INV10–12, não imediata. Sorteio uniforme e tamanho permanente; Rookie nível 1 (BAL1).
+
+**AQ-O7** — **Aprovado.** Starters predeterminados nível 5, tamanho 100%, grade C (maior compatível), sem sorteio. Upgrade técnico inicial não inferido. Três slots desbloqueados desde início.
+
+**BAL1** — **Aprovado.** Eclodidos Nv1 com HP cheio; starters Nv5 com HP cheio. Jogress segue J4 e nasce com HP cheio. Level up conserva percentual de HP atual; evolução recupera integralmente o HP (VIT1).
+
+**BAL2** — **Aprovado.** Em vitória, cada integrante vivo ao início recebe integralmente XP base x, inclusive se derrotado durante a luta; desmaiados antes do início não recebem XP. Conta e Tamer ativo recebem x cada, independentemente de quantidade de integrantes elegíveis (XP9). KO mútuo integral PvE é derrota, sem recompensa de vitória.
+
+**BAL3** — **Aprovado.** Tamanho individual persistido com duas casas decimais, arredondando sempre para cima qualquer fração além da segunda casa (teto decimal). Aplicar no resultado persistido da operação, não em etapas intermediárias. Mesma política para média de tamanho J5, XP média J4 e cura fracionária ECO37. Utilizar tamanho persistido nos atributos e INV13.
+
+**BAL4** — **Aprovado.** checkbox de proteção antes da tentativa de aprimoramento. Se desmarcada, exigir pop-up de confirmação antes de tentar sem proteção. Se marcada e estoque insuficiente, mostrar pop-up de aviso; não executar tentativa desprotegida silenciosamente. Se o jogador optar por prosseguir sem proteção, aplicar confirmação de tentativa desprotegida. Proteção consumida somente se impedir quebra, com regressão de um nível conforme ECO24; energia paga em cada tentativa executada. Não consumir recursos ao cancelar. Fluxo de interface e atomicidade a homologar.
+
+**J1** — **Aprovado.** Paildramon conserva ficha final D50 e F=1,5. Orçamento natural de referência 675 no nível 1, tamanho 100%; não aplicar F novamente ao dano. Multiplicador de outras formas excepcionais a definir.
+
+**J2** — **Aprovado.** fusão permanente e irreversível, os dois componentes deixam de existir como unidades utilizáveis; preservar a proveniência da fusão (incluindo grades dos componentes), sem reutilizá-los. Não há separação no MVP. Se qualquer componente for favorito, pop-up de confirmação com aviso de consumo permanente; botão Confirmar indisponível por 5 s com contagem regressiva visível, Cancelar disponível.
+
+**J3** — **Aprovado.** Paildramon ocupa uma única posição de combate. Ocupação configurável por forma para futuras Jogress, não generalizar uma posição para todas.
+
+**J4** — **Aprovado.** XP acumulada individual do resultado = média aritmética das XP acumuladas dos componentes, incluindo progresso parcial. Determinar nível pela curva universal e conservar o resto de XP parcial; persistir a média com duas casas decimais, teto decimal BAL3. Não somar níveis. XP da conta e dos Tamers não diminui nem recebe novo crédito pela operação.
+
+**J5** — **Aprovado.** tamanho resultante = média aritmética dos tamanhos individuais, arredondada a duas casas decimais para cima (BAL3); não há bônus de tamanho além da fórmula natural. Ex.: 100% + 160% → 130%.
+
+**J6** — **Aprovado.** grade resultante = menor grade cujo intervalo natural inclusivo contém o tamanho resultante. Não herdar automaticamente o menor grade dos componentes. Guardar grades dos componentes como proveniência; grade do resultado usado em INV13. D 80–110%, C 110,01–122%, B 122,01–135%, A 135,01–148%, S 148,01–160% (faixas de classificação de Jogress, NÃO novas faixas de eclosão). SS 160,01–170% e SSS 170,01–180% somente quando disponíveis futuramente. Ex.: SSS 180% + D 110% → 145%, A, exemplo futuro. Grade não é multiplicador de poder.
+
+**J7** — **Aprovado.** Paildramon: ExVeemon + Stingmon; Silphymon: Aquilamon + Gatomon. Ambos componentes Champion nível ≥75, fora de combate, sem boss específico ou materiais exclusivos no MVP.
+
+**J8** — **Aprovado.** custo mínimo universal em chips = custo convencional de evolução para o estágio de destino × número de componentes (pode haver requisitos adicionais em futuras fusões). Paildramon e Silphymon custam exatamente 180 chips (2 × 90), sem Bits nem outros materiais. Os 40 chips das duas evoluções anteriores são independentes; total de 220 chips desde os dois Rookie. Não generalizar a disponibilidade de fusões com mais de dois componentes.
+
+**J9** — **Aprovado.** sucesso determinístico (100% se requisitos satisfeitos), prévia do resultado, materiais e aviso de irreversibilidade antes da confirmação.
+
+**J10** — **Aprovado.** rejeitada a proposta de registro histórico adicional da XP descartada pela média. Não criar saldo ou contabilização extra dessa XP; a soma das XP dos Digimon atuais pode divergir da XP da conta/Tamers após Jogress. Preservar a XP destas duas progressões sem ajuste retroativo. Não confundir proveniência da fusão com contabilidade da XP não herdada.
+
+**J11** — **Aprovado.** componentes retirados da formação, referências aos componentes nos presets invalidadas, Paildramon entregue à coleção e equipado manualmente. Não substituir automaticamente referências ou slots; validar a transação fora de combate.
+
+**J12** — **Aprovado.** quantidade ilimitada de Jogress na coleção; INV7 permanece, formas idênticas não podem coexistir na mesma party. Sem limite de fusões por conta.
+
+**J13** — **Aprovado.** Jogress distintas coexistem no limite três slots sem penalidade por quantidade; formas idênticas proibidas, exceção Dracomon. Paildramon/Silphymon F=1,5 e um slot; outras configuráveis, sem progressão obrigatória de F/slots. Sem novos Mega.
+
+Fusão atômica: verificar requisitos, consumir componentes/chips e entregar uma instância com HP cheio. XP média e favoritos conforme J4/J2. Estado favorito do resultado a homologar; não inferir herança automática. Ver Fórmulas J4–J8.
+
+## 8. Progressão e jornada
+
+**XP1** — **Aprovado.** Fontes de XP no MVP: Farm e Hunt; recompensas de Hunt ainda a definir. PvP sem XP no MVP. Bosses intermitentes pertencem ao Farm.
+
+**XP3** — **Aprovado.** Nível ilimitado, level up automático.
+
+**XP4** — **Aprovado.** Curva universal quadrática nas Fórmulas, ID XP4; mesmos custos para conta, Tamer e Digimon. Conta e cada Tamer começam Nv1; starters Nv5, eclodidos Nv1 (BAL1). XP acumulada inicial correspondente ao nível, sem parcial (XP5).
+
+**XP8** — **Aprovado (meta).** Quatro níveis/h em média solo, sem bônus/modificadores, em conteúdo apropriado e otimizado. Referência de calibragem, não garantia universal; MVP limitado ao conteúdo disponível, sem objetivo de alcançar níveis centenários. Desaceleração quando nível inimigo fica abaixo do jogador é aceitável nesta etapa.
+
+**XP9** — **Aprovado.** XP base x integral a cada Digimon elegível, sem divisão por contribuição ou número de integrantes; conta e Tamer ativo recebem separadamente o mesmo x, não nx. BAL2 para elegibilidade.
+
+**XP10** — **Aprovado.** Recompensa base por abate convencional definida pelo nível do inimigo, não pelo nível do jogador. Fórmula XP-B nas Fórmulas Universais §5, calibrada para quatro níveis a 300 abates/h de inimigos de nível equivalente; precisão de duas casas decimais. Boss de Farm multiplicador HUNT3; recompensas de Hunt pendentes. Não adicionar multiplicador de estágio por analogia.
+
+**XP5** — **Aprovado.** Preservar todo excedente após level up e permitir múltiplos níveis por crédito. Inicializar XP acumulada sem progresso parcial: conta/Tamer Nv1=0, starter Nv5=5.340, eclodido Nv1=0; Jogress J4. Precisão XP-B e detalhes de persistência a homologar.
+
+**XP7** — **Aprovado.** Elegibilidade resolvida por BAL2; XP de derrota não inferida.
+
+Conta, cada Tamer e cada Digimon têm progressões distintas. Conta e Tamer ativo recebem x cada por vitória, independentemente de n elegíveis; cada elegível recebe x. Ausência de Tamer ativo não gera crédito de Tamer. Jogress J4/J10 não ajusta retroativamente XP de conta/Tamers.
+
+**PROG1** — **Aprovado.** Início hands-on, exploração, reorganização e otimização; sem cliques repetitivos ou penalizar idle; autonomia crescente.
+
+**PROG2** — **Aprovado.** Trilha de conta a cada 10 níveis até 100 no MVP; níveis ilimitados.
+
+**PROG3** — **Aprovado.** Trilha de cada Tamer a cada 25 níveis até 100 no MVP.
+
+**PROG4** — **Aprovado.** Recompensas de conta da tabela aprovada abaixo.
+
+**PROG5** — **Aprovado.** Resgate manual único por conta/marco ou conta/Tamer/marco, sem expiração; não reiniciar ao trocar Tamer.
+
+**PROG6** — **Aprovado.** Recompensas Tamer da tabela abaixo, ovo A parceiro no nível 100; entrega +0 sem custo de DNA/Bits, resgate manual único sem expiração, respeitando INV17.
+
+**PROG7** — **Aprovado.** Coleções temáticas com recompensas pós-MVP.
+
+**PROG9** — **Aprovado.** Sem obrigações diárias ou sequência de login no MVP.
+
+| Nível da conta | Recompensa |
+| ---: | --- |
+| 10 | 20 Small HP Potions |
+| 20 | 2.000 Bits |
+| 30 | 10 chips evolutivos |
+| 40 | 20 Medium HP Potions |
+| 50 | 5.000 Bits |
+| 60 | 20 chips evolutivos |
+| 70 | 20 Large HP Potions |
+| 80 | 10.000 Bits |
+| 90 | 30 chips evolutivos |
+| 100 | 1 proteção de ovo |
+
+| Nível de cada Tamer | Recompensa |
+| ---: | --- |
+| 25 | 2.000 Bits |
+| 50 | 10 chips evolutivos |
+| 75 | 5.000 Bits |
+| 100 | 1 ovo grade A do parceiro canônico |
+
+| Tamer | Espécie do ovo A |
+| --- | --- |
+| Tai | Agumon |
+| Matt | Gabumon |
+| Davis | V-mon |
+| Ken | Wormmon |
+| Takato | Guilmon |
+| Henry | Terriermon |
+| T.K. | Patamon |
+| Kari | Salamon (Rookie da linha de Gatomon) |
+
+Totais da conta até 100: 17.000 Bits, 60 chips, 60 poções (20 de cada Small/Medium/Large), uma proteção. Cada Tamer: 7.000 Bits, 10 chips, um ovo A. Caso os oito estejam disponíveis e completem as trilhas: 73.000 Bits, 140 chips, 60 poções, uma proteção e oito ovos A no total combinado. São créditos únicos, não drops recorrentes. Entrega do ovo A +0 sem custo de DNA/Bits, faixa 118–148, conforme PROG6/INV17. Não conceder ovo S, nem sortear novamente o grade garantido.
+
+**PROG8** — **Adiado (pós-MVP).** Tutorial/jornada guiada fora do MVP; direção de referência na revisão 0.52 arquivada.
+
+**PROG11** — **Adiado (pós-MVP).** Farm offline fora do MVP; direção para eventual Alpha.
+
+**PROG12** — **Adiado (pós-MVP).** No eventual Alpha, somente farm convencional offline, sem bosses/combate avançado.
+
+**PROG13** — **Adiado (pós-MVP).** Referência provisória Alpha: 50% das recompensas do farm efetivo.
+
+**PROG14** — **Adiado (pós-MVP).** Referência provisória Alpha: 6 h/dia por conta.
+
+**PROG15** — **Adiado (pós-MVP).** Benefício pago futuro fora do MVP; possibilidade de 100% das recompensas offline, sem preço ou cota adicional definidos.
+
+**PROG16** — **Adiado (pós-MVP).** Referência provisória Alpha: poções consumidas integralmente.
+
+**PROG17** — **Adiado (pós-MVP).** Referência provisória Alpha: derrota integral interrompe farm offline, recuperação no Hub e sem reinício automático.
+
+**PROG18** — **Adiado (pós-MVP).** Referência provisória Alpha: renovação diária em horário fixo do servidor, sem acumular saldo; horário/fuso em aberto.
+
+**PROG19** — **Adiado (pós-MVP).** Referência provisória Alpha: início automático ao desconectar durante farm; desconexão durante boss leva a farm automático sem bosses, detalhes a definir.
+
+**PROG20** — **Adiado (pós-MVP).** Referência provisória Alpha: entrega automática ao reconectar, com relatório.
+
+No MVP só há farm enquanto o jogo está aberto e conectado; desconexão não produz recompensas nem progresso de combate. Incubação continua em tempo real (INV12). HUNT6 rege desconexões e relógios. Regras offline provisórias não são requisitos de implementação do MVP.
+
+## 9. Economia e recursos
+
+**ECO1** — **Aprovado.** Bits é a moeda convencional.
+
+**ECO2** — **Aprovado.** Fontes de Bits: farm e Hunt.
+
+**ECO3** — **Aprovado.** Consumo de Bits no MVP: compra de poções e conversão de DNA em ovos. Não incluir outros consumíveis de loja neste escopo inicial; forma de obtenção do ticket de Hunt ainda em aberto (HUNT7).
+
+**ECO4** — **Aprovado.** Poções de cura absoluta e uma poção percentual final de 50% do HP máximo.
+
+**ECO5** — **Aprovado.** Comércio entre jogadores fora do MVP.
+
+**ECO6** — **Aprovado.** Moeda premium e Cash Shop fora do MVP.
+
+**ECO7** — **Aprovado.** Cinco categorias de poções, valores vigentes ECO37.
+
+**ECO8** — **Aprovado.** Preços de 30/75/180/375/600 Bits, parâmetros iniciais aprovados, revisáveis após validação integrada.
+
+**ECO9** — **Aprovado.** Auto Potion global da party, com ativação e limiar de HP restante por slider em incrementos de 10 pontos percentuais, padrão 100%. MVP não permite escolher prioridade de poções (ECO10); configuração personalizada prevista para Alpha/Beta, fora do MVP.
+
+**ECO10** — **Aprovado.** Somente entre combates, nunca durante luta. Priorizar aliados vivos em ordem de campo, recuperando cada um até atingir ou superar o limiar ECO9 ou acabar estoque, depois passar ao próximo. Consumir sempre maior categoria disponível: Ultimate → Superior → Large → Medium → Small, mesmo se outra categoria curar mais ou houver desperdício. Não reviver, não exceder HP disponível, não comprar automaticamente. Sem estoque, não interromper automaticamente farm. Consumo instantâneo, sem ampliar intervalo normal de 2 s (Digi-C11). Prioridade personalizável será revisada no Alpha.
+
+**ECO11** — **Aprovado.** Converter 100 DNA de uma espécie em um ovo dessa espécie custa também 1.000 Bits, independentemente do grade sorteado.
+
+**ECO12** — **Aprovado.** Converter DNA em energia genérica (1:1) sem custo em Bits. Eclosão gratuita, aprimoramento com energia e, quando aplicável, proteção.
+
+**ECO13 / ECO13.1** — **Aprovado.** Metas brutas de farm comum: 3.000/9.000/24.000 Bits/h, respectivamente Rookie nível 5, Champion nível 20 e Ultimate nível 75. Solo, tamanho 100%, sem modificadores, conteúdo apropriado e otimizado para cada referência, não necessariamente mesmo mapa. Hunts adicionais separadas.
+
+**ECO14** — **Aprovado.** Bits e DNA creditados à conta uma vez por inimigo abatido, sem multiplicação pelo número de Digimons da equipe; equipe ganha eficiência por abates. Não altera crédito integral de XP por Digimon.
+
+**ECO15** — **Aprovado.** Meta de custo operacional de poções de 10–25% da receita bruta em farm apropriado, principalmente early game. Não é regra de cobrança, limite, imposto, nem obrigação. Equipes eficientes podem gastar menos, conteúdo difícil mais; custos tendem a ficar triviais em níveis altos. Sem indexação automática de preço por nível.
+
+**ECO17** — **Aprovado.** Metas iniciais de obtenção de chips para uma evolução: Champion 30–60 min; Ultimate 2–4 h. Referências, não garantia; quantidades ECO21/22; recompensas por conclusão de Hunt pendentes.
+
+**ECO18** — **Aprovado.** DNA da espécie desejada: 150 unidades/h como referência central de aquisição inicial (100 em 40 min); faixa desejada 100–200/h, correspondente a 60–30 min, não garantia.
+
+**ECO19** — **Aprovado.** DNA com drops frequentes e baixa variabilidade, evitando frustração antes da conversão de ovos. Probabilidade e quantidade por abate ECO34; produtividade efetiva a validar.
+
+**ECO20** — **Aprovado.** Chips genéricos: meta de 30/h no desafio Rookie e 45/h no desafio Champion (+50%).
+
+**ECO21** — **Aprovado.** Evolução convencional para Champion: 20 chips, além do nível mínimo 20.
+
+**ECO22** — **Aprovado.** Evolução convencional para Ultimate: 90 chips, além do nível mínimo 75. Requisitos particulares e Jogress permanecem separados.
+
+**ECO23** — **Aprovado.** Proteção: média de uma a cada 2 h no desafio Rookie (0,5/h); uma a cada 1 h 30 min no desafio Champion (2/3 por hora). Substitui propostas anteriores de 30/60/48 min.
+
+**ECO24** — **Aprovado.** Consumir uma proteção somente quando uma rolagem de quebra é efetivamente impedida; ovo preservado e aprimoramento atual −1 (piso zero). Sucesso/falha simples não consomem proteção. Energia gasta em toda tentativa, sem mudança de chances.
+
+**ECO25** — **Aprovado.** Chips e proteções obtidos na mesma atividade de desafio evolutivo, sem necessidade de escolher um recurso em detrimento do outro.
+
+**ECO26** — **Aprovado.** Desafios de dificuldade superior devem recompensar com produtividade superior de recursos; calibrar cada recurso separadamente. Não fixar multiplicador universal para demais drops.
+
+**ECO27** — **Aprovado.** A conta inicia com 1.000 Bits.
+
+**ECO28** — **Aprovado.** A conta inicia com 20 Small HP Potions.
+
+**ECO29** — **Aprovado.** Demais poções, DNA de todas as espécies, energia genérica, chips evolutivos e proteções de ovos começam zerados.
+
+**ECO30** — **Aprovado.** Bits e recursos econômicos são compartilhados pela conta, independentemente do Digimon ou Tamer equipado; não há saldos individuais desses recursos. A progressão individual de XP permanece inalterada.
+
+**ECO31** — **Aprovado.** Sem limite de armazenamento definido pelo game design para Bits, DNA, energia genérica, chips evolutivos, proteções de ovos e poções.
+
+**ECO32** — **Aprovado (referência de validação).** 300 abates creditáveis/h em Farm convencional (12 s/abate equivalente), sujeito a homologação. A referência anterior de 180 abates/h em farm de desafio está substituída para a Hunt por tickets; produtividade será medida por entradas, vitórias e recompensas.
+
+**ECO33** — **Aprovado.** Recompensas de Bits por nível inimigo: 8–11 no N1 e 950–1.050 no N200, duas retas sem teto; limites inteiros e sorteio uniforme inclusivo conforme Fórmulas §7. Metas ECO13 preservadas; validação integrada pendente.
+
+**ECO34** — **Aprovado.** Inimigo convencional de Farm concede DNA próprio: rolagem única 60% de 1, 30% de 2, 10% de 3; sem zero. Pesos iguais PVE2/PVE5; produtividade efetiva a validar.
+
+**ECO35** — **Substituído (aplicabilidade à Hunt).** Taxas por abate da antiga Hunt de farm não são regras de drop da dungeon por tickets. Recompensas de chips por conclusão em aberto; metas ECO20/ECO21/ECO22 preservadas. Consultar revisão 0.52 para referência histórica.
+
+**ECO36** — **Substituído (aplicabilidade à Hunt).** Taxas por abate da antiga Hunt de farm não são regras de drop da dungeon por tickets. Recompensas de proteção por conclusão em aberto; meta ECO23 preservada. Consultar revisão 0.52 para referência histórica.
+
+**ECO37** — **Aprovado.** Valores de cura e preços vigentes abaixo. Cura fracionária persistida com duas casas decimais, arredondando para cima conforme BAL3, limitada ao HP faltante. Ultimate cura 50% do HP máximo derivado.
+
+| Poção | Cura vigente | Preço Bits |
+|---|---:|---:|
+| Small HP Potion | 100 HP | 30 |
+| Medium HP Potion | 300 HP | 75 |
+| Large HP Potion | 800 HP | 180 |
+| Superior HP Potion | 2.000 HP | 375 |
+| Ultimate HP Potion | 50% HP máximo derivado | 600 |
+
+Hunt por tickets deve ser acessível antes da evolução-alvo, com dificuldade e produtividade a validar. Sustentabilidade: sem novas restrições econômicas no MVP; medir produtividade, custo de poções, energia/h e tempos de aquisição/aprimoramento. Não confundir metas/h com garantias.
+
+## 10. Inventário, coleção e incubação
+
+**INV1** — **Aprovado.** Recursos acumuláveis organizados por categoria, sem limite de quantidade ou pilha (ECO30–31); estoque compartilhado por conta.
+
+**INV2** — **Aprovado.** Inventário de ovos com capacidade de 100 ovos simultâneos, excluindo ovos em incubadoras.
+
+**INV3** — **Aprovado.** Reciclagem de ovos em energia genérica, por grade, inclusive seleção múltipla; tabela abaixo.
+
+**INV4** — **Aprovado.** Retorno independente do aprimoramento; não devolver DNA, Bits ou energia investidos. Ex.: D +2 e D +0 retornam igualmente 10 energias.
+
+**INV5** — **Aprovado.** Armazenamento de Digimon ilimitado, incluindo os equipados.
+
+**INV6** — **Aprovado.** Duplicatas permitidas na coleção; cada Digimon tem identidade individual persistente.
+
+**INV7** — **Aprovado.** Party de até três Digimon de formas atuais distintas. Mesma linhagem em formas diferentes é permitida; duas cópias da mesma forma são proibidas mesmo com tamanho/grade/nível distintos, salvo exceção explícita H24 (Dracomon até dois). Jogress distintas coexistem conforme J13.
+
+**INV8** — **Aprovado.** Ovos e Digimon favoritos protegidos contra descarte acidental. Jogress de favorito exige confirmação reforçada J2 (5 s).
+
+**INV9** — **Aprovado.** Dez presets de equipes por conta no MVP (desenvolvimento em paralelo com UI).
+
+**INV10** — **Aprovado.** Incubação por grade conforme tabela abaixo; substitui eclosão imediata.
+
+**INV11** — **Aprovado.** Uma incubadora disponível inicialmente por conta; incubadoras adicionais e forma de aquisição a definir futuramente.
+
+**INV12** — **Aprovado.** Incubação gratuita, em tempo real, inclusive com jogo fechado, independente do Farm; ovo em incubação deixa de ocupar o inventário. Não pode ser retirado, aprimorado ou reciclado. Eclosão automática disponibiliza Digimon na coleção, sem equipá-lo automaticamente.
+
+**INV13** — **Aprovado.** Após evolução que gere formas duplicadas na formação, resolver por nível, tamanho, grade original, nessa ordem; empate total remove ambas. Sem aviso prévio; pop-up de motivo após remoção exige fechamento manual. A retirada afeta somente a formação, sem remover o Digimon da coleção nem alterar XP, tamanho, grade ou evolução. Preserve os slots dos demais e a independência entre formação e ordem de skills (C16). Não use ordem de aquisição, slot ou identidade como desempate adicional.
+
+**INV14** — **Aprovado.** Preset guarda identidades individuais, formação, ordem de skills, Tamer e auto potion (limiar global e ativação; prioridade fixa ECO10 no MVP). Aplicação fora de combate. Impedir duplicata de forma ao editar, salvo H24; se preset se tornar inválido por evolução/Jogress ou outra perda de elegibilidade, bloquear aplicação integral e permitir correção; não aplicar parcialmente. Informar conflito, preservar configuração até edição. Dez presets INV9.
+
+**INV15** — **Aprovado.** ECO16 revisado: 30–60 min para obter o primeiro ovo (DNA e Bits), antes da incubação. Sem exceção de incubação para o primeiro ovo.
+
+**INV16** — **Aprovado.** Liberação/eliminação de Digimon não implementada no MVP; ao tentar usar a função, apresentar notificação de funcionalidade ainda não implementada. Prever qualitativamente compensação futura pela eliminação, sem valor/material aprovado.
+
+**INV17** — **Aprovado.** Inventário cheio impede conversão em ovo sem consumir DNA/Bits; recompensas de marcos aguardam resgate. Todos os ovos de boss entram em fila de resgate, mesmo havendo espaço; espécie, grade e +0 definidos no drop e persistidos sem novo sorteio. Sem expiração; ordem de aquisição (mais antigos primeiro). Tela acessível ao clicar no relógio do boss explica funcionamento do encontro e inclui botão Resgatar ovos. Resgate transfere até preencher capacidade disponível; restantes ficam na fila; se já cheio ao clicar, pop-up informa inventário cheio. Farm e acumulação continuam; atomicidade/idempotência a homologar. Escopo global/por mapa da fila na interface a definir.
+
+| Grade | Energia retornada | Tempo de incubação (vigente) |
+| --- | ---: | ---: |
+| D | 10 | 30 min |
+| C | 20 | 1 h 20 min |
+| B | 30 | 3 h 30 min |
+| A | 50 | 9 h |
+| S | 100 | 24 h |
+
+Tempos aprovados na tabela, não extrapolar para SS/SSS. Ovo +0..+10 pode entrar em incubadora livre, libera imediatamente vaga do inventário; uma incubadora permite 100 ovos na mochila mais um incubando. Incubação continua mesmo desconectado, eclode automaticamente para coleção ilimitada, sem equipar. Tamanho sorteado na faixa do grade/aprimoramento e persistido conforme BAL3; eclodido Nv1 HP cheio (BAL1); grade original preservado. Recompensa de ovo não é perdida nem marcada resgatada se não houver vaga. Favoritos não podem ser reciclados enquanto protegidos; descarte de Digimon fora do MVP.
+
+Exemplos: Gabumon + Garurumon + WereGarurumon é permitido; Garurumon + Garurumon não. Evolução permanente não é bloqueada por colisão de forma. Após evoluir, comparar as duas identidades que agora compartilham a mesma forma atual: (1) remover a de menor nível; (2) se níveis iguais, remover a de menor tamanho; (3) se ambos iguais, remover a de menor grade original do ovo (D<C<B<A<S no MVP); (4) se todos iguais, retirar as duas. A retirada é somente da formação, nunca da coleção, sem perda de XP, tamanho, grade ou evolução. Não usar ordem de aquisição, slot ou identidade como desempate adicional. O pop-up posterior informa motivo da remoção por sobreposição e precisa ser fechado manualmente. Não há aviso prévio de conflito. Preservar slots dos demais integrantes e independência entre formação e ordem de habilidades (C16).
+
+Presets referenciam ID do indivíduo, não espécie; validar INV14 na edição e aplicação. UI/UX e atomicidade de validação a homologar.
+
+## 11. PvE — Farm, Hunt e bosses
+
+**B1** — **Aprovado.** Bosses intermitentes usam combate avançado; energia inicial B6; Hunts por tickets também usam combate avançado.
+
+**B2** — **Aprovado.** Gatilho por tempo ativo de farm, não por abates; HUNT5/HUNT6.
+
+**B3** — **Aprovado.** Derrota exclusivamente por desistência ou equipe toda desmaiada; sem timeout automático. KO mútuo integral em PvE = derrota sem recompensa de vitória (C14/BAL2). Destino B7/B7.1.
+
+**B4** — **Aprovado.** Vitória de boss intermitente retorna automaticamente ao farm anterior.
+
+**B5** — **Aprovado (desmaio); Substituído (tamanho Hunt).** ID histórico homônimo: desmaiados indisponíveis até recuperação no Hub; vitória/poção comum não revive; item de ressurreição fora do MVP. O tamanho antigo de boss de Hunt não é vigente; 120% conforme HR1–HC3. Preservar distinção dos dois sentidos do ID.
+
+**B6** — **Aprovado.** Regra universal: todo combate com energia começa bilateralmente em 60/100, salvo determinação explícita em contrário. Farm convencional não tem energia nem skills. Testes de balanceamento usam E60 bilateral; não testar E0 ou assimetria sem pedido explícito.
+
+**B7** — **Aprovado.** Derrota ou desistência contra boss retorna ao Hub (não ao mapa de origem); recuperação e retomada B7.1. Vitória retorna automaticamente ao Farm de origem B4. Consequência econômica da derrota em Hunt por tickets e demais regras específicas da dungeon a definir.
+
+**PVE18** — **Aprovado.** Mapa 2 montanhoso; Farm com Gotsumon, Hawkmon e Monodramon; boss com dois Dracomon idênticos Rookie Nv15, tamanho 100%, E60 bilateral; formação e ordem de skills indiferentes. Caminhos: Gotsumon→Golemon→Gogmamon; Hawkmon→Aquilamon→Garudamon; Monodramon→Strikedramon→Cyberdramon; Dracomon→Coredramon Azul→Wingdramon ou Coredramon Verde→Groundramon. Nenhuma Jogress além de Paildramon e Silphymon aprovada no MVP.
+
+**PVE19** — **Aprovado.** DNA e ovo únicos de Dracomon, escolha irreversível entre os caminhos no momento da evolução Champion. Boss concede 10 DNA totais garantidos e duas rolagens independentes de ovo de 5% (9,75% de ao menos um, 0,25% de dois), conforme HUNT2. Diferenciação visual dos dois Rookie é proposta de arte, não alteração de stats/afinidade.
+
+**PVE20** — **Aprovado.** Níveis inteiros por encontro de Farm convencional: M1 1–5, M2 10–15, M3 20–25, sorteio uniforme de um nível compartilhado por todos os inimigos do encontro. Tamanho 100%, todos Rookie. Acesso por nível mínimo da conta: 1/10/20 respectivamente. Pesos e quantidade PVE2/PVE5/PVE6/PVE14.
+
+**B7.1** — **Aprovado.** Derrota/desistência contra boss de Farm: Hub, ressurreição de todos e cura integral gratuita, retomada manual, zerar relógio daquele boss. Vitória: retorno automático ao mapa, HP atual mantido, poções e descarte de efeitos Digi-C11/ECO10, novo ciclo HUNT5. Desistência equivale a derrota. Item de ressurreição em luta fora do MVP. Possível aumento de drops/chances em vitórias consecutivas: direção futura, não implementar agora.
+
+**PVE1** — **Aprovado.** inimigos e jogadores compartilham a mesma definição por forma, orçamento, distribuição, atributos, nível, tamanho, afinidade, intervalos, energia, habilidades e fórmulas. Não criar multiplicador oculto exclusivo de inimigos. Parâmetros do encontro (nível, tamanho, quantidade, passivas aplicáveis e configuração explícita) podem variar. Farm convencional permanece só com básicos e sem barra; Hunts/bosses usam combate avançado; farm offline fora do MVP. Inimigos comuns dos três mapas têm tamanho 100% (PVE20).
+
+**PVE2** — **Aprovado.** composição, formação e ordem de skills sorteadas independentemente por padrão; conteúdo explicitamente desenhado pode sobrescrever a geração. Espécies de cada mapa com pesos exatos iguais (1/3), sem reposição dentro do encontro convencional; nível compartilhado sorteado PVE20. A formação e a ordem de skills permanecem independentes, conforme C16.
+
+**PVE3/PVE4** — **Aprovado.** Três espécies Rookie em cada um dos três mapas convencionais. M1 floresta: Tentomon Vaccine, Palmon Data, Betamon Virus; M2 PVE18; M3 PVE21. Nove espécies comuns; limite não imposto aos bosses/Hunts.
+
+**PVE5** — **Aprovado.** encontros convencionais sem formas repetidas, exceto exceções explicitamente desenhadas. Para as três espécies, há 7 subconjuntos não vazios, 15 formações consecutivas distintas e 51 configurações com ordens de skills independentes. Pesos iguais sem reposição PVE2.
+
+**PVE6/PVE14** — **Aprovado.** antes da primeira eclosão da conta, probabilidades do farm Mapa 1 de 1/2/3 inimigos = 80%/20%/0%; após a primeira eclosão, marco permanente, 35%/50%/15%. Médias de 1,2 e 1,8 inimigo por encontro. Não exigir equipar o Digimon para alterar a distribuição. Mapas 2 e 3: 0/2⁄3/1⁄3 para 1/2/3 inimigos respectivamente, média 7/3. A regra de primeira eclosão aplica-se exclusivamente ao M1.
+
+**PVE7/PVE12/PVE13/PVE13.1/PVE13.2** — **Aprovado.** Boss M1 Goblimon posição 1, Impmon posição 2, ambos Rookie nível 5 tamanho 100%; skill Impmon→Goblimon; energia 60/100 bilateral. Não programar derrota obrigatória; drops HUNT2–4, frequência HUNT5.
+
+**PVE8–PVE11** — **Aprovado (direção).** Linhas do Mapa 1 conforme fichas finais D52–D67; direção qualitativa de supressão coletiva/ignorar escudo substituída pelas fichas individuais (D57/D64). Betamon transição para maior dependência de SKI; Impmon backline por marca em Mephistomon; Goblimon ATK↓, Ogremon dano/ATK↓, Etemon coletivo/Provocar. Não reintroduzir candidatos superados.
+
+**PVE21** — **Aprovado.** gelo/neve; farm convencional de Gomamon (Vaccine), Gaomon (Data) e Gabumon (Black) (Virus), todos Rookie no intervalo Nv20–25 conforme PVE20. Público-alvo: equipes Champion; acesso com Rookie permitido, assumindo risco, respeitado o nível mínimo de conta 20 (PVE20), sem exigir evolução Champion.
+
+**PVE22** — **Aprovado.** Boss M3 Icemon Data + Garurumon convencional Data, Champion nível 25. PVE22.1/22.2 e B6. IceDevimon reservado para futuro via Impmon/DemiDevimon, sem receita aprovada.
+
+**PVE22.1** — **Aprovado.** Ambos nível 25, tamanho 120%; Icemon posição 1, Garurumon posição 2.
+
+**PVE22.2** — **Aprovado.** Ordem de skills Fox Fire (Garurumon) → Iceball Bomb (Icemon), energia inicial bilateral 60/100 (B6).
+
+**PVE23** — **Aprovado.** No MVP, bosses evoluídos de Farm têm as mesmas regras de recompensas dos demais: 5 DNA e 5% ovo por integrante, vinculados ao Rookie de origem (Icemon→Gotsumon; Garurumon→Gabumon), grade universal; HUNT2–HUNT4. Multiplicadores de XP/Bits iguais, valores absolutos dependem do nível. Para eventual Alpha, revisar drops pelo nível do mapa, não necessariamente pelo estágio do boss. Sem aumento especial no MVP.
+
+**TERM1** — **Aprovado.** Farm = mapas convencionais de XP, Bits e DNA com bosses intermitentes. Hunt = dungeon/desafio de entrada limitada por ticket, voltada a recursos evolutivos, não farm irrestrito. Ver HUNT7/HR1–HC3. Não transferir automaticamente regras de boss de Farm às Hunts.
+
+**HUNT1** — **Aprovado.** Espécies de boss de Farm têm aquisição inicialmente vinculada aos bosses no MVP; outras fontes de DNA podem surgir futuramente. Não impor exclusividade permanente.
+
+**HUNT2** — **Aprovado.** Na vitória, cada integrante de boss de Farm concede 5 DNA próprios garantidos e rola independentemente 5% para um ovo da própria espécie. Possível drop de dois ovos na mesma vitória de boss duplo. Ovo direto destinado à fila de resgate, com distribuição universal D/C/B/A/S = 49/30/15/5/1%, aprimoramento +0, sem custo de conversão nem consumo de DNA; regras usuais de inventário, aprimoramento e incubação. Nenhum pity aprovado. 20 vitórias concedem 100 DNA por espécie quando há um integrante daquela espécie por boss (10 vitórias para os dois Dracomon), suficientes para converter um ovo mediante custo vigente de 1.000 Bits; não é garantia de ovo direto. Todos os ovos vão à fila de resgate INV17, inclusive com espaço disponível.
+
+**HUNT3** — **Aprovado.** Na vitória de boss de Farm, cada integrante concede 5× os Bits convencionais correspondentes ao próprio nível e 3× sua XP base; regras de crédito universais preservadas. Valores de Bits conforme ECO33; XP-B conforme XP10.
+
+**HUNT4** — **Aprovado.** Bosses de Farm não concedem chips nem proteção de ovos; esses recursos permanecem associados às Hunts. Recompensas de conclusão de Hunt por tickets continuam em aberto. Não aplicar por analogia as recompensas de boss de Farm aos bosses de Hunt.
+
+**HUNT5** — **Aprovado.** Aprovado para bosses de Farm: a cada 10 minutos completos de farm ativo online, rolagem independente de 66%; sem aparecimento garantido/pity. Em falha, iniciar novo ciclo; em sucesso, novo ciclo após o encontro. Não contar tempo durante combate de boss, offline ou fora de atividade elegível. Tutorial fora do MVP. Não aplicar este relógio automaticamente às Hunts por tickets.
+
+**HUNT6** — **Aprovado.** Relógios próprios de cada mapa de Farm, não transferíveis. Pausar ao sair do mapa; não avançar durante boss ou desconexão. Ausência offline >60 s ou fora de qualquer zona de combate elegível >600 s zera TODOS os relógios da conta. Troca direta entre mapas elegíveis não transfere nem zera progresso. Durante desconexão, sem farm, recompensa ou progresso de combate no MVP. Desconexão durante boss ≤60 s preserva estado para retomada; >60 s = derrota, retorno ao Hub B7.1. Não acumular rolagens offline. Na reconexão após farm comum, permitir retomada da atividade. Fronteira exata da rolagem/desconexão e persistência transacional a homologar.
+
+No eventual Alpha, desconexão poderá iniciar farm offline sem bosses (PROG11–20, adiados). Não implementar antecipadamente.
+
+### 11.1 Hunts por tickets
+
+**HUNT7** — **Aprovado (direção e estrutura básica).** Seis desafios de entrada limitada por uma moeda/ticket único, três Rookie e três Champion, separados por afinidade Vaccine/Data/Virus; recompensas garantidas e pool adicional diversa como direção de design, sem valores ratificados. Dupla fixa adversária do mesmo estágio da dificuldade, Nv20/Nv75, tamanho 120%, energia bilateral 60 (B6), combate avançado. Preparação por counters de afinidade e mecânicos; não exigir trio integral do atributo de vantagem. Acesso deve ser viável antes da evolução-alvo. Obtenção, custo, consumo/reembolso do ticket, limites de acesso, estrutura/ondas da dungeon, consequências econômicas de derrota/desistência, HP/transições internas e tabela de recompensas ainda em aberto (retorno ao Hub conforme B7/B7.1). Não aplicar relógio de Farm nem antigas taxas por abate ECO35/ECO36.
+
+| ID | Estado | Dificuldade / atributo | Frente (slot 1) | Retaguarda (slot 2) | Ordem de skills | Identidade |
+|---|---|---|---|---|---|---|
+| **HR1** | Aprovado | Rookie Vaccine | Tentomon | Terriermon | 2→1 | Interrupção de Terriermon, Tentomon protege e causa dano (não suprime energia) |
+| **HR2** | Aprovado | Rookie Data | Gotsumon | Gaomon | 1→2 | DEF e Bleed |
+| **HR3** | Aprovado | Rookie Virus | Guilmon | Betamon | 1→2 | Pressão ofensiva |
+| **HC1** | Aprovado | Champion Vaccine | Greymon | Angemon | 1→2 | Dano coletivo e cura |
+| **HC2** (HC2-A) | Aprovado | Champion Data | Golemon | Seadramon | 1→2 | Defesa progressiva e burst |
+| **HC3** (CV2) | Aprovado | Champion Virus | Coredramon Verde | Garurumon (Black) | 2→1 | Proteção da frente e dano crescente com HP faltante do executor |
+
+Fichas vigentes §5; nenhum bônus oculto de boss (PVE1). Composições aprovadas para design, não homologação definitiva de dificuldade. Validar em E60 bilateral conforme B6, incluindo HC2-A ainda não simulada na rodada de seleção.
+
+## 12. Pendências, conflitos e homologação
+
+Pendências remanescentes após consolidação 0.53. Decisão em aberto não é autorização de implementação; regras aprovadas ainda requerem homologação e validação integrada.
+
+| Frente | Decisões em aberto antes do MVP | Dependência/entrega |
+|---|---|---|
+| A. Farm e bosses | Homologar fronteira da rolagem HUNT6, desconexão, fila de ovos e persistência; validar níveis/quantidade/tamanho, acesso, dificuldade e produtividade dos três mapas | Parâmetros PVE20/PVE6/PVE18/PVE22, B7/B7.1 e HUNT2–6 aprovados. |
+| B. Hunt | Definir ticket (fontes, quantidade, custo, consumo, reembolso, limites), requisitos de acesso, estrutura/ondas e duração, efeitos econômicos de derrota/desistência, transições, drops garantidos/pool adicional, XP/Bits/chips/proteções e eventual DNA/ovo; calibrar taxa de vitória e produtividade | HUNT7, HR1–3/HC1–3 aprovados. Não usar taxas anteriores por abate. |
+| C. Economia e XP | Validar XP-B/ECO33 e metas com TTK e níveis reais; calibrar recompensas da Hunt; medir XP/h, Bits/h, DNA/h, poções, tempo de ovos/chips/proteção e energia genérica; precisão de crédito XP-B (ponto de arredondamento) e representação numérica a homologar | Sem novas restrições econômicas no MVP; metas não são garantias. |
+| D. Aquisição, evolução e inventário | Homologar arredondamento, transações atômicas/idempotentes, favoritos do resultado de Jogress, fila de resgate (escopo na UI), presets, Auto Potion (faixa inferior do slider e UI), HP após mudanças de atributos e combate | BAL1–4, J2/J4–8, INV9/14/17, ECO9/10/37 e C11 aprovados. |
+| E. Jornada | Validar criação de conta, oito Tamers, trilhas de marcos e interface de acesso; notificações e conquistas não ratificadas | Tutorial e farm offline adiados; incubação em tempo real permanece. |
+| F. Homologação de combate e simulador | Atualizar motor e 64 fichas; testar simultaneidade C14, interrupções C15, H10–H12, H14–H17, H20 (provocadores/marcas/redirecionar), H23/H28, H27/H32/T20, H33–H36, D93.1, desempates H4 (incl. grade ausente), seletores/empates, H35 mudança de SKI e consumo concorrente, combinação de buff/debuff de sentidos opostos, demais eventos não decididos | Convenções aprovadas nesta revisão; regressão e testes reprodutíveis pendentes. Cleanse genérico: categorias a definir quando houver ficha (não bloqueia MVP). |
+| G. Balanceamento integrado | Equipes mistas, duplas/trios, tamanhos/níveis, oito Tamers, duas Jogress, sustentação/impasses sem timeout, Bleed/Slow, linhagem Black, D93.1, Farm/poções/downtime e economia de tickets; HC2-A e demais Hunts validar E60 | Gates QA: jornada até Ultimate disponível para teste, ausência de deadlock/exploit crítico e integridade de recompensas. |
+| H. Produção paralela e lançamento | UI/UX, câmera/layout, sprites/animações, implementação cliente/servidor, testes de carga, RNG, persistência, telemetria, critérios de aceite/teste fechado; verificar plataformas/PvP/multiplayer/licença antes de expansão | Estado de código/arte/QA não confirmado. |
+
+**Proposta de trabalho** — Fechar estrutura e economia de Hunt (B), em paralelo atualizar motor/roster (F), validar Farm e economia (A/C), homologar aquisição/jornada (D/E), balancear de forma integrada (G), aceite/produção (H). UI/arte/desenvolvimento em paralelo; não inferir cronograma ou estado de implementação.
+
+**SIM1** — **Aprovado (direção técnica).** Versionar e preservar simulador, roster, exportação de fichas e testes reprodutíveis. Em aberto: atualizar para 64 formas antes da validação integrada. Último arquivo reproduzível arquivado 0.49; não certificar testes históricos sem código/log. Limite computacional é censura, não derrota.
+
+**Conflitos/pendências de origem:** B5 é ID homônimo; tamanho Hunt antigo substituído por 120%, regra de desmaio preservada. D86–D89 numeração não consolidada; manter IK1/GG1/GB-C1/IC1. D74 ref.20%/teto40% vigente. E7 resolvido para Silphymon, demais fusões futuras. ECO35/ECO36 não vigentes na nova arquitetura de Hunt; recompensas em aberto. H20 continua pendente de homologação. Não aprovar por inferência.
+
+**Fora do MVP ou escopo não confirmado:** Mega/estágios superiores, IceDevimon/DemiDevimon e outras linhas, SS/SSS, Jogress adicionais, tutorial, farm offline (Alpha provisório), item de ressurreição, famílias de energia, prioridade de poções configurável e outros sistemas herdados não ratificados, recompensas de coleções temáticas, aquisição de Tamers, incubadoras extras, descarte de Digimon, comércio/marketplace/RMT, Cash Shop/moeda premium e benefício pago de offline, PvP/multiplayer de produção e plataformas além do foco móvel. Sem obrigações diárias ou sequência de login. Não incluir como bloqueio do MVP sem mudança explícita de escopo. Situação da licença/ativos/plataformas a confirmar com a equipe, sem presunção de aprovação legal.
+
+**Proposta — direções Mega pós-MVP:** MetalGarurumon continua redução de DEF; CresGarurumon possível amplificação ofensiva coletiva; MetalGarurumon (Black) poderá ampliar utilidade de Cleanse. Não fixar outras ramificações nem fichas Mega.
+
+## 13. Inventário de IDs e estados
+
+Contagem de entradas agrupadas conforme convenção histórica (intervalos e IDs compostos não expandidos); HUNT7 é novo ID organizacional, HR1–3/HC1–3 ratificados nesta rodada. HC2-A e CV2 são variantes selecionadas, SK-N e Pn são identificadores auxiliares da discussão, não novos IDs de regra.
+
+**Aprovado — GDD (295 entradas):** D1, D2, D3, D5, D6, PROG10, Digi-C1, Digi-C2, Digi-C3, Digi-C4, Digi-C5, Digi-C6, Digi-C7, Digi-C9, Digi-C10.1, Digi-C10.2, Digi-C11, Digi-C12, Digi-A1, Digi-A2, Digi-A3, D13, C13, C14, C15, C16, Digi-H2, Digi-H3, Digi-H4, Digi-H5, Digi-H6, Digi-H10, Digi-H11, Digi-H12, H14, H15, H16, H17, H18, H19, H20, H21, H22, H23, H24, H25, H26, H27, H28, H29, H30, H31, H32, H33, H35, H36, Digi-E4, Digi-E5, D11/D12, D15, D21, D22, D30–D32, D9, D10, D16, D17, D18, D19, D20, D25, D27, D29, D37, D40, D41, D42, D43, D52, D53, D54, D55.1–D55.3, D56, AL02, D68, D69, D70, D71, D83, D84, D85, D44, D45, D46, D47, D57, D58, D59, D60, D61, D62, D72, D73, D74, D75, D76, AZ1, VD3, IK1, GG1, GB-C1, IC1, D48, D50, D51, D63, D64, D65, D66, D67, D77, D78, D79, D80, D81, D82, D90, D91, D92, D93, D93.1, T1, T2, T3, T5, T6, T7, T8, T9, T11, T12, T13, T14, T15, T20, T23, T24, T25, T26, T27, T28, Digi-E1, Digi-E2, E8, E9, E10, E11, Digi-Q1, Digi-Q2, Digi-Q3, Digi-Q4, Digi-Q5, Digi-Q6, Digi-Q7, Digi-Q8, Digi-Q9, Digi-Q10, Digi-Q12, Digi-Q13, Digi-Q14, Digi-Q15, AQ-O1, AQ-O2, AQ-O3, AQ-O4, AQ-O5, AQ-O6, AQ-O7, BAL1, BAL2, BAL3, BAL4, J1, J2, J3, J4, J5, J6, J7, J8, J9, J10, J11, J12, J13, XP1, XP3, XP4, XP9, XP10, XP7, PROG1, PROG2, PROG3, PROG4, PROG5, PROG6, PROG7, PROG9, ECO1, ECO2, ECO3, ECO4, ECO5, ECO6, ECO7, ECO8, ECO9, ECO10, ECO11, ECO12, ECO13 / ECO13.1, ECO14, ECO15, ECO17, ECO18, ECO19, ECO20, ECO21, ECO22, ECO23, ECO24, ECO25, ECO26, ECO27, ECO28, ECO29, ECO30, ECO31, ECO34, ECO37, INV1, INV2, INV3, INV4, INV5, INV6, INV7, INV8, INV9, INV10, INV11, INV12, INV13, INV14, INV15, INV16, INV17, B1, B2, B3, B4, B6, B7, PVE18, PVE19, PVE1, PVE2, PVE3/PVE4, PVE5, PVE6/PVE14, PVE7/PVE12/PVE13/PVE13.1/PVE13.2, PVE21, PVE22, PVE22.1, PVE22.2, TERM1, HUNT1, HUNT2, HUNT3, HUNT4, HUNT5, HUNT6, PVE20, PVE23, H34, B7.1, XP5, ECO33, HR1, HR2, HR3, HC1, HC2, HC3.
+
+**Aprovado (meta) — GDD (1 entrada):** XP8.
+
+**Adiado (pós-MVP) — GDD (11 entradas):** PROG11, PROG12, PROG13, PROG14, PROG15, PROG16, PROG17, PROG18, PROG19, PROG20, PROG8.
+
+**Aprovado (referência de validação) — GDD (1 entrada):** ECO32.
+
+**Substituído (aplicabilidade à Hunt) — GDD (2 entradas):** ECO35, ECO36.
+
+**Aprovado (desmaio); Substituído (tamanho Hunt) — GDD (1 entrada):** B5.
+
+**Aprovado — Fórmulas (22 entradas):** Digi-P1, Digi-P2, Digi-P3, Digi-O1, Digi-O2, Digi-O3, Digi-E3, Digi-E6, VIT1, Digi-M1, Digi-M2, Digi-AF1, Digi-AF2, Digi-AF3, Digi-AF4, Digi-AF5, Digi-AF6, Digi-AF7, Digi-AF8, Digi-H7, H13, Digi-H9.
+
+**Aprovado (corrigido 0.22) — Fórmulas (1 entrada):** AF9.
+
+**Aprovado (direção técnica) — GDD (1 entrada):** SIM1.
+
+**Aprovado (direção) — GDD (1 entrada):** PVE8–PVE11.
+
+**Aprovado (escopo específico) — GDD (1 entrada):** GB-R.
+
+**Aprovado (meta) — Fórmulas (1 entrada):** Digi-M3.
+
+**Aprovado (revisável) — GDD (1 entrada):** SIN3.
+
+**Em aberto — GDD (2 entradas):** D4, D86–D89.
+
+**Aprovado (escopo MVP) — GDD (1 entrada):** E7.
+
+**Substituído — GDD (24 entradas):** D7, T4, T22, Digi-C8, Digi-H1, D8, D14, D23, D24, D26, D28, D33–D36, D38, D39, D49, T10, T16, T17, T18, T19, T21, Digi-Q11, XP2, ECO16.
+
+**Substituído — Fórmulas (1 entrada):** Digi-H8.
+
+**Aprovado (direção e estrutura básica) — GDD (1 entrada):** HUNT7.
+
+## 14. Histórico de revisões
+
+| Data | Revisão | Mudanças |
+|---|---|---|
+| 25/11/2026 | Idle Piece 0.5 | Fundação anterior e fórmulas consolidadas; preservada nos arquivos históricos. |
+| 01/12/2026 | 0.1 | Nova franquia, remoção de Raridade, uma skill por estágio e energia coletiva; atributos/SPD em aberto; inventário de decisões herdadas e prioridades. |
+| 01/12/2026 | 0.2 | Respostas Digi-C1–C4, E1, P1, Q1; ciclo coletivo, posição, energia variável, evolução permanente e nível preservado, progressão ilimitada, Qualidade a reformular; novas pendências e propostas. |
+| 01/12/2026 | 0.3 | Respostas C5–C10 e E2: farm só básicos, reinício dos timers, energia por ação, trindade, escaladores exclusivos, três estágios por ovo e evolução, convergência de formas; proposta de DEF única e conjunto mínimo de atributos. |
+| 01/12/2026 | 0.4 | A1–A3, C11–C12 e Q2: quatro atributos, DEF única, sem SPD, composição livre, recuperação e farm sem energia; Qualidade reformulada como classificação de ovo, aprimoramento e tamanho. |
+| 01/12/2026 | 0.5 | Q3–Q10: grade imutável, aprimoramento +10 com risco, tamanho direto e uniforme 80–180%, preservação na evolução e representação visual; imutabilidade pós-eclosão provisória; propostas de risco e faixas. |
+| 01/12/2026 | 0.6 | Q11–Q13: amplitude 40 pp, passo 4 pp, sorteio uniforme, proteção com regressão; tabela de faixas candidata; início da revisão de orçamento e progressão. |
+| 01/12/2026 | 0.7 | Q14, O1–O3, P2–P3, E3–E4: sete grades, largura 30 pp D–S, teto S 160; faixas SS/SSS candidatas; arquitetura de atributos aprovada; exceções futuras e nova validação de mitigação. |
+| 01/12/2026 | 0.8 | Q15, E5–E6, M1–M3 aprovados; faixas, F e mitigação vigentes; arquitetura de skills v0.1 proposta. |
+| 01/12/2026 | 0.9 | H1–H6: efeito único no MVP, inclusão de DoT, eixo único de escalonamento, nível via SKI, alvos e relógio aprovados; curvas e empilhamento candidatos. |
+| 01/12/2026 | 0.10 | H7–H10: Scaling Mode, hipérbole comprimida, DoT por HP máximo mitigado, escudos e controle não cumulativos; renomeação para SKI. |
+| 01/12/2026 | 0.11 | H11–H12 e AF1–AF5: escudos por absorção restante, controle por intensidade/duração, afinidades confirmadas, benchmark e multiplicadores pendentes. |
+| 01/12/2026 | 0.12 | AF6–AF8: triângulo recíproco 1,20, sem bônus de composição; Free com vantagem 1,10 proposto, reciprocidade e Free × Free a validar. |
+| 01/12/2026 | 0.13 | AF9 aprovado; elenco inicial indicado, verificação oficial de Shoutmon/Ballistamon e sugestões de dupla e novos protótipos. |
+| 01/12/2026 | 0.14 | D1/D3 e filosofia dos iniciais: escolha de grupo e Tamer; propostas canônicas de Xros Wars, duplas/trios/solo e riscos de paridade inicial. |
+| 01/12/2026 | 0.15 | D5/D6/D7 e T1–T4: cinco grupos de trabalho; Impmon solo e Patamon/Salamon; limitação de sprites; roster/troca de Tamer, benefícios gerais com sinergia, nível individual e compensação temporária candidata. |
+| 01/12/2026 | 0.16 | T5–T10: um Tamer ativo, passiva única fixa, XP apenas ao ativo, nível ilimitado, obtenção por missões/progressão da conta; trilha de recompensas e Cash Shop em avaliação. |
+| 01/12/2026 | 0.17 | T11–T14: troca fora de combate, fontes de XP iguais às dos Digimon, marcos únicos, passiva somente do ativo. Protótipo Adventure v0.1 candidato. |
+| 01/12/2026 | 0.18 | D8–D10/T15–T16: revisão de SKI de Gabumon, identidades de skills e intervalo/energia aceitos; Tai +10% ATK, Matt +10% duração de debuffs; especialização sem benefício de farm aceita na interpretação de T16. Nova distribuição ainda candidata. |
+| 01/12/2026 | 0.19 | D11–D13: distribuições Adventure e barra de 100 aprovadas; redução de DEF fixa por habilidade e duração escalável por SKI; Blue Blaster 20%, 4 s de referência a validar; nova calibração candidata. |
+| 01/12/2026 | 0.20 | D14 ratifica curva de duração de Blue Blaster; protótipo candidato V-mon/Wormmon/Davis/Ken, comparação analítica de dano e energia. |
+| 01/12/2026 | 0.21 | D15/D17 aprovados; Sticky Net revisada como lentidão candidata; esclarecimento de afinidades e auditoria Davis/Tai/Matt/Ken. |
+| 01/12/2026 | 0.22 | Free unilateral substitui reciprocidade AF9; D18–D20 aprovados; T18 experimental; protótipo Tamers e auditoria comparativa corrigida. |
+| 01/12/2026 | 0.23 | D21/D22 e Takato aprovados; Fire Ball rejeitado; comparação discreta A/B, Berserk, curva de controle e Henry candidatos. |
+| 01/12/2026 | 0.24 | C13, D25–D27, T20; protocolo de balanceamento, protótipo Esperança e Luz e benchmark vigente. |
+| 01/12/2026 | 0.25 | D28–D32, T21; bosses intermitentes confirmados; Impmon candidato e benchmark DoT. |
+| 01/12/2026 | 0.26 | B1–B3; Impmon solo/Ai/Mako suspensos como iniciais, quatro duplas e oito Tamers; benchmark unilateral reproduzido e balanceamento bilateral planejado. |
+| 01/12/2026 | 0.27 | Primeira bateria bilateral e economia experimental executadas, sem alterações de balanceamento; convenções pendentes documentadas. |
+| 01/12/2026 | 0.28 | C14–C15, B4–B5; Terrier Tornado alvo único confirmado; regressão bilateral e econômica sem alteração material dos indicadores. |
+| 01/12/2026 | 0.29 | Auditoria de Takato e testes de sensibilidade de Tamers; propostas de calibração sem alteração de passivas vigentes. |
+| 01/12/2026 | 0.30 | T24–T28 aprovados (Matt/Ken/T.K./Kari atualizados; Tai/Davis/Henry mantidos); T23 em aberto após teste fatorial de Takato e intervalos. |
+| 01/12/2026 | 0.31 | T23 +5% sem compensação, Tai +8%, T.K. sem bônus de poções; passivas de combate; investigação de calibração Rookie sem novas fichas aprovadas. |
+| 01/12/2026 | 0.32 | D37/D40 aprovados, D38/D39 em investigação; comparação de expoente 0,20/0,50 e bosses reforçados, sem aprovar nova curva. |
+| 01/12/2026 | 0.33 | Investigação analítica de sensibilidade de SKI, três alternativas candidatas; sem mudanças nas regras vigentes. |
+| 01/12/2026 | 0.34 | Proposta ELN; validação analítica, bosses, multialvo e economia; sem novas aprovações. |
+| 01/12/2026 | 0.35 | H13 aprovado; ELN vigente, comparação histórica AGI e calibração individual pendente. |
+| 01/12/2026 | 0.36 | Calibração individual candidata D41–D43; 27.648 batalhas e 192 sessões. |
+| 01/12/2026 | 0.37 | D41–D43 aprovados, oito Champion candidatos, regressão do motor Rookie. |
+| 01/12/2026 | 0.38 | C16 ordens independentes; D44/D45 aprovados, Growlmon revisado, D47 híbrido candidato e teste bilateral Champion. |
+| 01/12/2026 | 0.39 | C16, D46, D47 e H14 ratificados; Ultimate candidatos e DNA pendente. |
+| 01/12/2026 | 0.40 | D48/D50/D51 aprovados; Paildramon final, Dinobeemon fora do elenco inicial, F=1,5 aprovado; balanceamento por composições completas e detalhes Jogress adiados. |
+| 02/12/2026 | 0.41 | XP4 (1.000/10/2), XP8–XP10, três progressões e objetivo de equivalência aproximada; Rookie inicial nível 5, Champion 20, Ultimate 75, Mega 200 provisório; E8–E11, trilhas e coleção futuras. Revisão em andamento. |
+| 02/12/2026 | 0.42 | Corrige equivalência por XP acumulada; AQ-O1–O7, DNA/energia, grades D–S, custos e probabilidades de aprimoramento, proteção e chips no quarto mapa, starters C 100% nível 5, slots livres, SS/SSS e Alpha futuros; cálculos analíticos e roadmap PvE.; ECO1–ECO17 e ECO13.1 aprovados; preços de poções e ovos, Bits, auto potion global, metas econômicas e exclusões MVP; PvE e arte em paralelo. |
+| 02/12/2026 | 0.43 | ECO18–ECO26 aprovados; DNA 150/h, chips 30/45 por hora e custos 20/90, proteções 0,5 e 2/3 por hora consumidas somente na quebra; bosses duplos de desafio 130%, Greymon + Garurumon nv.20 e dupla Ultimate nv.75 a definir.; ECO27–ECO31 aprovados: 1.000 Bits, 20 Small HP Potions, demais recursos econômicos zerados, estoque compartilhado por conta e sem limite para os recursos acumuláveis listados. |
+| 02/12/2026 | 0.44 | PROG1–PROG20: trilhas de conta/Tamer, ovos A canônicos, jornada ideal, aquisição de Tamers e coleção temática pós-MVP, farm offline 50%, sem bosses, cota 6h/dia e regras operacionais; ver 12.50. |
+| 02/12/2026 | 0.45 | INV1–INV17: 100 ovos, incubação por grade e uma incubadora inicial, reciclagem por grade, coleção ilimitada, restrição por forma e resolução de conflitos, presets MVP, liberação futura, ECO16 revisado; ver 12.51. |
+| 02/12/2026 | 0.46 | BAL1–BAL4, J1–J12, PVE1–PVE14 e cinco Rookie do Mapa 1; Impmon revisado, boss 100% e energia inicial 60 bilateral, proteção inicial do farm; H15 e homologação pendentes. |
+| 03/12/2026 | 0.47 | VIT1, D57–D62, H15–H17, ECO32–ECO37 (ECO33 pendente): HP máximo derivado 2× VIT, cinco Champions, sustentação +50%, drops e poções revisados; ver 12.53.; TERM1 e HUNT1–HUNT6 aprovados; relógios independentes e reset por ausência; ECO33 nova proposta de retas por nível, pendente; drops bosses de Hunt em aberto; ver 12.54.; D63–D67 aprovados; D65 C 300%, D66 DoT coletivo 10%; H18–H20, distinção Provocar/Redirecionar; dados experimentais auditados por leitura; Hunt e ECO33 pendentes; ver 12.55.; D68–D76 aprovados (D74 ref.25%/teto50%), H21–H27 com H27 revisável; PVE18–PVE20, bosses 100% Hunt, energia 60 bilateral e retorno ao mapa após derrota. |
+| 05/12/2026 | 0.48 | SIM1, H28–H31, J13; candidatos Ultimate Mapa 2, AL02. |
+| 05/12/2026 | 0.49 | D77–D81 ratificados; recalibração D82 candidata. |
+| 07/12/2026 | 0.50 | D82–D85 ratificados, H32–H34 escopo específico; Mapa 3. |
+| 08/12/2026 | 0.51 | Champion/Ultimate Mapa 3, H35–H36, D93.1, PVE22.1/22.2; 64 formas, roadmap e pendências. |
+| 08/12/2026 | 0.52 | DEV-29: reorganização editorial por tema, estados explícitos e referências cruzadas. Nome confirmado: Digital Masters Idle. |
+| 08/12/2026 | 0.53 | Farm PVE1/2/5/6/14/18–23, B5–7/B7.1, HUNT2–7; HR1–3/HC1–3; XP4/5/8–10, BAL1–3, ECO9/10/12/32–37, AQ-O2/4/5, J2/4/5/7/8, E7/E10, INV3/8/9/12/14/17, PROG6/8/10–20; C11–16, D13/D29, H4/10–17/20/23/27/28/32–36, D93.1/T24; afinidades D30–32/D44/D48/D51 e nomes D56/D83/D85/D48/D51/GG1/GB-C1/IC1/D81/D92/D93. |
