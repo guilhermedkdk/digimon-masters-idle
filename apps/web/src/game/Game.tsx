@@ -41,6 +41,7 @@ const AFTER_BATTLE_MS = 800
 const RETRY_MS = 4000
 // Shorter than the rest before the next battle, which already shows behind it.
 const BOSS_RESULT_MS = 2500
+const TOAST_MS = 3500
 
 const RESULT_CLASS = {
   victory: 'stamp',
@@ -78,6 +79,7 @@ export function Game(props: {
   const [defeated, setDefeated] = useState(() => defeatAfter(false, props.initial))
   const [open, setOpen] = useState<{ screen: ScreenId; focus?: string | undefined } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ text: string; key: number } | null>(null)
   const [, setTick] = useState(0)
 
   const serverNow = useCallback(() => Date.now() + offset, [offset])
@@ -192,6 +194,17 @@ export function Game(props: {
   )
 
   const onOpen: Open = useCallback((screen, focus) => setOpen({ screen, focus }), [])
+
+  // A short word over the field, for what a closed window just did there.
+  const notify = useCallback(
+    (text: string) => setToast((current) => ({ text, key: (current?.key ?? 0) + 1 })),
+    [],
+  )
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), TOAST_MS)
+    return () => window.clearTimeout(timer)
+  }, [toast])
 
   // The window stays until the player closes it: its own button, its menu door again or Escape.
   // Closing plays it out where the browser can hold its last frame; elsewhere it just goes.
@@ -349,6 +362,11 @@ export function Game(props: {
                 </p>
               </div>
             ) : null}
+            {toast ? (
+              <p key={toast.key} className="stage-toast" role="status">
+                {toast.text}
+              </p>
+            ) : null}
           </div>
         </section>
 
@@ -374,6 +392,7 @@ export function Game(props: {
             now={now}
             onOpen={onOpen}
             onClose={close}
+            onNotify={notify}
             onLogout={() => void logout()}
             onSignedOut={onSignedOut}
           />

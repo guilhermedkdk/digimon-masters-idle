@@ -1656,6 +1656,52 @@
   text-align: center;
 }
 
+/* What a closed window just did on the field, said once over it. */
+.stage-toast {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  z-index: 4;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 12px;
+  background: rgb(16 23 32 / 0.92);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  translate: -50% 0;
+  animation: stage-toast 3.5s var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes stage-toast {
+  from {
+    opacity: 0;
+    translate: -50% 8px;
+  }
+
+  8%,
+  85% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  to {
+    opacity: 0;
+    translate: -50% 0;
+  }
+}
+
+/* With the animation zeroed the toast would rest on its last, invisible frame; the timer removes it. */
+@media (prefers-reduced-motion: reduce) {
+  .stage-toast {
+    animation: none;
+  }
+}
+
 /* The stopped farm stands on its own map, dimmed; after a defeat the map drains of colour under a
    red vignette and the stamp lands on it. */
 .stage-idle {
@@ -5819,42 +5865,756 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px;
 }
 
-/* Admin panel: development-only shortcuts, plain rows of fields with their action at the end. */
-.admin section {
+/* Admin panel, in development only: five tabs that each show what the account holds first and
+   put the change on the thing itself. Numbers wait as drafts under a save bar. */
+.admin {
   display: grid;
-  gap: var(--space-2);
+  gap: 14px;
+  padding-top: 0;
 }
 
-.admin-subhead {
-  margin: var(--space-2) 0 0;
+/* Pulled over the scroller's 12px top padding, so nothing shows above the tabs once they stick. */
+.admin-tabs {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -12px -16px 0;
+  padding: 20px 16px 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rim);
+  background: var(--screen);
+  scrollbar-width: none;
+}
+
+.admin-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-tab:hover {
+  color: var(--ink);
+}
+
+.admin-tab[aria-selected="true"] {
+  border-bottom-color: var(--gold);
+  color: var(--ink);
+}
+
+.admin-dev {
+  flex: none;
+  margin-left: auto;
+}
+
+.admin-pane {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.admin-head h3 {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-head p {
+  margin: 0;
   color: var(--ink-dim);
   font-size: 13px;
 }
 
-.admin-row {
+.admin-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-box {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  background: var(--well);
+}
+
+.admin-box[data-changed="true"] {
+  border-color: var(--gold);
+}
+
+.admin-box h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--head);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.admin-box p {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.admin-box .bar {
+  width: 100%;
+  height: 10px;
+}
+
+.admin-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-chips .chip {
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+.admin-quota {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.admin-box .admin-big,
+.admin-big {
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.admin-empty,
+.admin-note,
+.admin-pending {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+/* Maps: the ground of each, its bosses standing on it, the team's own map rimmed in gold. */
+.admin-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-map {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 236px;
+  overflow: hidden;
+  border: 2px solid var(--rim);
+  border-radius: 14px;
+  background:
+    linear-gradient(rgb(15 21 30 / 0.05) 20%, rgb(15 21 30 / 0.94) 72%),
+    var(--ground, none) center / cover,
+    var(--raised-lo);
+}
+
+.admin-map[data-here="true"] {
+  border-color: var(--gold);
+}
+
+.admin-map-here {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--gold);
+  color: var(--ink-on-gold);
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-map-bosses {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  min-height: 96px;
+}
+
+.admin-map-info {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.admin-map-info h4 {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-map-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.admin-map-state[data-beaten="true"] {
+  color: var(--hp);
+}
+
+/* Digimon: tiles framed by affinity on the left, the picked one's editor on the right. */
+.admin-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 14px;
+}
+
+.admin-mons,
+.admin-species,
+.admin-lines,
+.admin-fields,
+.admin-tamers {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-mons {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.admin-mon,
+.admin-species-pick,
+.admin-line {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 6px 4px 8px;
+  border: 2px solid var(--rim);
+  border-radius: 12px;
+  background: var(--well);
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+}
+
+.admin-mon[data-affinity],
+.admin-species-pick[data-affinity] {
+  border-top: 4px solid var(--affinity, var(--rim));
+}
+
+[data-affinity="vaccine"] {
+  --affinity: var(--vaccine);
+}
+
+[data-affinity="data"] {
+  --affinity: var(--data);
+}
+
+[data-affinity="virus"] {
+  --affinity: var(--virus);
+}
+
+[data-affinity="free"] {
+  --affinity: var(--free);
+}
+
+.admin-mon:hover,
+.admin-species-pick:hover,
+.admin-line:hover {
+  border-color: var(--rim-strong);
+}
+
+.admin-mon[aria-pressed="true"],
+.admin-species-pick[aria-pressed="true"],
+.admin-line[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+
+.admin-mon .grade-gem-row {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  scale: 0.75;
+  transform-origin: 100% 0;
+}
+
+.admin-mon-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 64px;
+}
+
+.admin-mon b,
+.admin-species-pick b,
+.admin-line b {
+  font-family: var(--head);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.admin-mon small {
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+
+.admin-mon-add {
+  align-content: center;
+  border-style: dashed;
+  border-color: var(--rim-strong);
+  background: transparent;
+  color: var(--gold-hi);
+}
+
+.admin-editor {
+  position: sticky;
+  top: 56px;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--rim-strong);
+  border-radius: 14px;
+  background: var(--raised-lo);
+}
+
+.admin-editor-head {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
   align-items: end;
+  gap: 10px;
+}
+
+.admin-editor-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 86px;
+  border-bottom: 3px solid var(--affinity, var(--rim));
+  border-radius: 10px;
+  background: radial-gradient(60% 50% at 50% 80%, rgb(255 255 255 / 0.1), transparent);
+}
+
+.admin-editor h4 {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-editor p {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.admin-slider {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.admin-slider label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.admin-slider label b {
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-slider input {
+  width: 100%;
+}
+
+.admin-search {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--rim-strong);
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.25);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.admin-species {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  max-height: 260px;
+  padding: 2px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.admin-species .admin-mon-art {
+  height: 54px;
+}
+
+.admin-grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-grades button {
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.admin-grades button[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+
+.admin-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-go {
+  justify-self: end;
+}
+
+.admin-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--rim-strong);
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.25);
+}
+
+.admin-stepper button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  border: 0;
+  background: var(--raised);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.admin-stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.admin-stepper input {
+  width: 9ch;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 800;
+  text-align: center;
+  appearance: textfield;
+}
+
+.admin-stepper input::-webkit-inner-spin-button,
+.admin-stepper input::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+/* Eggs: the incubator and the stored ones, the lines as painted eggs, the spawn row. */
+.admin-incubator {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-incubator > div {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.admin-incubator-egg {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 2px dashed var(--rim-strong);
+  border-radius: 50%;
+}
+
+.admin-lines {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+/* Items, DNA and levels: a tile per number, rimmed in gold while it waits to be saved. */
+.admin-fields {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 
 .admin-field {
   display: grid;
-  gap: 4px;
-  font-size: 13px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  background: var(--well);
 }
 
-.admin-field input {
-  width: 9ch;
+.admin-box[data-changed="true"],
+.admin-field[data-changed="true"],
+.admin-tamer[data-changed="true"] {
+  border-color: var(--gold);
 }
 
-.admin-field select {
-  min-height: 40px;
-  max-width: 22ch;
-  padding: 8px 12px;
-  border: 1px solid var(--rim-strong);
-  border-radius: 10px;
-  background: var(--raised-lo);
+.admin-field-art {
+  display: grid;
+  place-items: center;
+}
+
+.admin-field b {
+  font-family: var(--head);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Inside a tile the stepper takes the whole row under the name, so a long number still fits. */
+.admin-field .admin-stepper {
+  display: flex;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.admin-field .admin-stepper button {
+  flex: none;
+}
+
+.admin-field .admin-stepper input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+
+.admin-box .admin-amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-tamers {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.admin-tamer {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 6px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  background: var(--well);
+}
+
+.admin-tamer[data-active="true"] {
+  box-shadow: inset 0 0 0 1px var(--gold-deep);
+}
+
+.admin-tamer-active {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 3px 6px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 5px;
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-tamer-art {
+  display: flex;
+  align-items: flex-end;
+  height: 74px;
+}
+
+.admin-tamer b {
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.admin-tamer .admin-stepper input {
+  width: 5ch;
+}
+
+.admin-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 12px;
+  background: #2a2410;
+  box-shadow: 0 -8px 20px rgb(0 0 0 / 0.35);
+  font-size: 14px;
+}
+
+.admin-savebar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-test {
+  margin-top: 6px;
+}
+
+.admin-notice {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: center;
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 12px;
+  background: var(--felt-deep);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+  font-size: 14px;
+  animation: notice-in 200ms var(--ease-out);
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .admin-tabs {
+    margin: -12px -12px 0;
+    padding: 18px 12px 0;
+  }
+
+  .admin-tab {
+    gap: 6px;
+    padding: 4px 8px 8px;
+    font-size: 14px;
+  }
+
+  .admin-dev {
+    display: none;
+  }
+
+  .admin-pair,
+  .admin-split,
+  .admin-maps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-editor {
+    position: static;
+  }
+
+  .admin-map {
+    flex-direction: row;
+    align-items: flex-end;
+    min-height: 140px;
+  }
+
+  .admin-map-bosses {
+    flex: none;
+    width: 130px;
+    min-height: 0;
+    scale: 0.85;
+    transform-origin: 50% 100%;
+  }
+
+  .admin-map-info {
+    flex: 1;
+  }
 }
 
 /* The collection: filters on top, the grid of tiles beside the picked one's peek, the Jogress at

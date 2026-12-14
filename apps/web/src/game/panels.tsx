@@ -248,7 +248,8 @@ export function IncubatorPanel(props: { state: GameState; now: number; onOpen: O
 
 const POTION_KINDS = (Object.keys(POTIONS) as PotionKind[]).reverse()
 
-const POTION_ICONS: Record<PotionKind, IconArt> = {
+/** The painted flask of each potion kind. */
+export const POTION_ICONS: Record<PotionKind, IconArt> = {
   small: 'potion',
   medium: 'potion-medium',
   large: 'potion-large',

@@ -344,11 +344,13 @@ Peças elevadas e macias, em caixa alta condensada.
 - **Campo de texto:** preto a 25%, aro `rim-strong`, cantos de 10px, 40px de altura.
 - **Checkbox:** 20px, mesmo poço e aro, cantos de 6px; marcado mostra um quadrado `gold` de 10px com cantos de 3px.
 - **Range:** largura total, tingido pelo `accent-color` dourado.
+- **Contador:** o número em Condensed 17px num poço preto a 25% de aro `rim-strong`, entre dois botões `raised` de 32px com os ícones de linha menos e mais; digitar também vale.
 - **Erro:** texto `danger`; o aviso sobre o campo é uma placa de borda `danger` e fundo vinho escuro, centrada no topo.
 
 ### Navigation
 - **Menu:** botões elevados em degradê de 160° com ícone pintado (40 a 56px) sobre o rótulo de 16px; hover ergue 2px e acende o aro; o aberto afunda (`raised-hi` com sombra interna). Um ponto `gold` de 12px no canto marca novidade.
-- **Opções:** a engrenagem pintada (30px, com sombra; cresce no hover e gira 60° aberta) no canto da placa abre um menu suspenso (fundo `raised`, aro `rim-strong`, sombra) com Admin (só em desenvolvimento), Conta, Créditos e Sair, em Label de 14px; fecha ao escolher, ao clicar fora ou com Esc.
+- **Opções:** a engrenagem da placa (ver Placa do jogador) abre o menu com Conta, Créditos, Admin (só em desenvolvimento) e Sair; fecha ao escolher, ao clicar fora ou com Esc.
+- **Abas do painel:** ícone pintado de 30px e o nome em Condensed; a aberta ganha texto `ink` e sublinhado `gold` de 3px. A faixa gruda no topo da janela ao rolar, e as setas do teclado andam entre as abas.
 - **Abas da equipe:** nome e retrato, cantos só em cima; a selecionada ganha branco a 6%, texto `ink` e sublinhado `gold` de 3px.
 - **Celular:** o menu vira a fileira de seis botões de 58px no rodapé, rótulos de 11px, ícones de 32px, sem sombra.
 
@@ -416,6 +418,9 @@ Janela flutuante aberta pelas Opções. Abre com uma faixa de 200px: o Tamer ati
 ### Créditos
 Janela flutuante aberta pelas Opções, centrada: o logo (até 300px), uma frase em `ink-dim`, três cartões de poço com ícone pintado de 52px, título Condensed 20px e o texto (projeto de fã, direitos, quem fez) e, embaixo, os Tamers iniciais com os parceiros, animados, de pé no chão da Floresta. No celular os cartões empilham.
 
+### Admin
+Janela flutuante, só em desenvolvimento, com o selo "Só no desenvolvimento" na faixa de abas. Cinco abas, cada uma mostrando primeiro o que a conta tem: **Farm e chefes** (um cartão por mapa com o chão dele, os chefes de pé, "Sua equipe está aqui" em selo `gold`, o estado do chefe e "Chamar agora" como a ação dourada; ausência simulada em chips e a cota offline numa barra `energy`), **Digimon** (a coleção em ladrilhos com a afinidade no aro de cima e a gema da grade; o escolhido abre ao lado, ou embaixo no celular, com nível e tamanho em range e chips de atalho; "Adicionar" troca a grade pela busca de espécies), **Ovos** (incubadora e guardados no topo, as linhas como ovos pintados, grade e quantidade em caixas), **Itens e DNA** e **Conta** (ladrilhos com ícone pintado e contador). Nas duas últimas a mudança não vale na hora: o ladrilho mudado ganha aro `gold` e uma barra presa ao pé ("1 mudança: Poção suprema 0 → 3", Desfazer e Salvar dourado) manda tudo de uma vez. Ação que acontece no campo (chamar chefe, voltar da ausência, chocar agora) fecha a janela e avisa no campo; o resto avisa numa linha dentro da janela.
+
 ### Privacidade
 Página própria em `/privacidade`, aberta sem sessão: o logo e "Voltar ao jogo" no topo, título Display, a frase de abertura e, em até 760px, a tabela do que guardamos (dado, para quê, até quando) num painel de aro `rim`, seguida de cookies, compartilhamento e direitos.
 
@@ -428,11 +433,14 @@ O resultado é carimbado na mesa: Display em caixa alta dentro de uma borda de 4
 ### Campo parado
 Com o farm parado, o campo mostra o próprio mapa escurecido (brilho a 62%) sob uma vinheta, a equipe de pé e curada em retratos de 72px, a frase do estado e dois botões: "Voltar a farmar" (primário, volta ao mesmo mapa num clique) e "Escolher outro mapa". Depois de uma derrota vista nesta sessão, o mapa perde a cor (saturação a 30%), a vinheta puxa para o vinho e o carimbo "Derrota" entra por cima. Com um painel aberto, só o carimbo e os botões ficam.
 
+### Aviso no campo
+O que uma janela fechada acabou de fazer no campo vira uma placa no pé do campo, centrada: fundo quase preto a 92%, aro `gold-deep`, sombra funda, cantos de 12px, texto de 14px. Sobe, fica 3,5s e some; com movimento reduzido ela só aparece e sai.
+
 ### Evolução
 Cada evolução é um degrau: três chevrons apontando para o destino num quadro escuro de 72px, com o chão aceso na cor da afinidade dele, "Evoluir para …" em Title de 17px e um medidor por requisito (o nível e o ícone do chip, cada um com a trilha enchendo em `xp` e "tem/precisa" em Condensed; verde quando cumprido). Até cumprir tudo, o destino espera em silhueta com um fio de luz da afinidade; pronto, ele aparece em cor e anima, os chevrons correm em `gold` e o degrau ganha aro `gold`. Na ficha o degrau inteiro é o botão; na prévia da coleção ele é só leitura, sem chevrons e com o nome numa linha.
 
 ### Ícones
-Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/icones` pelo `pnpm assets`, 96px de origem, `iconArt` em `packages/content`) para menu, recursos, ganhos, ações da mão, incubadora e cabeçalho de painel, sempre decorativos e com sombra suave. **Ícones de linha** do pixelarticons (voltar, fechar, entrar, sair), em máscara na cor do texto e 20px, só para utilidades.
+Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/icones` pelo `pnpm assets`, 96px de origem, `iconArt` em `packages/content`) para menu, recursos, ganhos, ações da mão, incubadora e cabeçalho de painel, sempre decorativos e com sombra suave. **Ícones de linha** do pixelarticons (voltar, fechar, entrar, sair, menos, mais), em máscara na cor do texto e 20px, só para utilidades.
 
 ## Do's and Don'ts
 

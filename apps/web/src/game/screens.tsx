@@ -96,6 +96,7 @@ export function Screens(
     screen: ScreenId
     focus?: string | undefined
     onClose: () => void
+    onNotify: (text: string) => void
     onLogout: () => void
     onSignedOut: () => void
   },

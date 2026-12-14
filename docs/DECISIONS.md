@@ -1,5 +1,16 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — Ação do admin que acontece no campo fecha a janela
+
+**Escolha:** chamar o chefe, voltar da ausência e chocar agora fecham o painel e avisam numa placa
+no pé do campo (`notify` em `Game.tsx`), porque o que importa acontece atrás da janela e o
+primeiro golpe se perdia enquanto ela era fechada à mão. Os números de Itens e DNA e de Conta não
+valem na hora: viram rascunho e uma barra manda os comandos um a um ao salvar.
+**Armadilha:** `position: sticky` dentro de um rolador com padding gruda abaixo do padding, e o
+conteúdo aparece por cima das abas; elas sobem o mesmo tanto (`top` e margem negativos). Com
+movimento reduzido a animação zerada deixa o aviso no último quadro, invisível, então lá ela sai.
+**Onde:** `apps/web/src/game/admin.tsx`, `Game.tsx`, `layout.css` (`.admin-tabs`, `.stage-toast`).
+
 ### 2026-12-14 — Os enfeites do caminho respeitam a área da luta
 
 **Armadilha:** os Digimon ficam puxados para baixo à esquerda da linha da caminhada (o inimigo do
