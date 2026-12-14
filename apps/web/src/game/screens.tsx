@@ -37,7 +37,13 @@ import { AccountScreen } from './account'
 import { AdminScreen } from './admin'
 import type { Run } from './Game'
 import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
-import { describeBasic, describeEffects, describeTiming, describeTraits } from './skill'
+import {
+  describeBasic,
+  describeEffects,
+  describeTiming,
+  describeTrait,
+  describeTraits,
+} from './skill'
 
 export type ScreenId =
   | 'team'
@@ -762,6 +768,7 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
   const species = world.species[digimon.species]
   if (!species) return null
   const stats = naturalStats({ ...species, level: digimon.level, size: digimon.size })
+  const trait = describeTrait(species)
   const inTeam = state.farm.team.includes(digimon.id)
   const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
   const name = texts.species[digimon.species] ?? digimon.species
@@ -877,6 +884,15 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
           ))}
           <p className="muted small">{describeTiming(species)}.</p>
         </section>
+        {trait ? (
+          <section className="sheet-move" aria-label={texts.ui.sheet.trait}>
+            <h4 className="subhead" title={texts.ui.sheet.traitHint}>
+              {texts.ui.sheet.trait}
+              <span className="sheet-skill-name">{texts.traits[digimon.species]}</span>
+            </h4>
+            <p>{trait}</p>
+          </section>
+        ) : null}
       </div>
       {evolutions.length ? (
         <div className="sheet-evolve">
