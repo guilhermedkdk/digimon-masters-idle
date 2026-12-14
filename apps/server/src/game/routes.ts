@@ -288,9 +288,11 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       const fighting = teamOf(rows, farm, world)
       if (!fighting) throw new HttpError(409, 'empty-team')
       const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      // A Hunt is a combat zone, so its time does not count toward HUNT6's ten minutes out of
+      // combat; the count starts when the team is back at the Hub.
       await tx
         .update(farms)
-        .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})`, bossClocks })
+        .set({ status: 'stopped', leftAt: null, bossClocks })
         .where(eq(farms.accountId, accountId))
       const potions = await potionStock(tx, accountId)
       const prepared = prepareHunt({ team: fighting.team, potions, world })
@@ -327,6 +329,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .where(and(eq(hunts.accountId, accountId), eq(hunts.status, 'hunting')))
         .returning({ id: hunts.id })
       if (!ended.length) throw new HttpError(409, 'not-hunting')
+      await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
       const farm = await farmOf(tx, accountId)
       if (farm.team.length) {
         await tx

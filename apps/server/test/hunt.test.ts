@@ -219,3 +219,19 @@ test('a farm boss victory rolls for a ticket', async () => {
   expect(state.sinceLastVisit).toMatchObject({ bossVictories: 1, tickets: 1 })
   expect(state.inventory.tickets).toBe(1)
 })
+
+test('a Hunt longer than 10 min keeps the farm boss clocks: it counts as combat (HUNT6)', async () => {
+  // Strong enough, with potions to spare, to keep winning past 10 min.
+  await ready({ tickets: 500, digimonLevel: 100 })
+  await server.db.insert(inventory).values({ accountId, item: 'potion:ultimate', quantity: 5000 })
+  await server.db.update(farms).set({ bossClocks: { forest: 5 * 60_000 } })
+  await enter('hr1', 'all')
+  for (let step = 0; step < 66; step++) {
+    server.advance(10_000)
+    await me()
+  }
+  expect((await me()).hunt?.status).toBe('hunting')
+  await browser.request('POST', '/api/hunt/give-up')
+
+  expect((await me()).farm.bossClocks.forest).toBe(5 * 60_000)
+})

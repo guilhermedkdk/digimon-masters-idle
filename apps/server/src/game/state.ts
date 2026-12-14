@@ -270,6 +270,7 @@ async function settleHunting(
       .update(hunts)
       .set({ status: 'ended', endedAt: now, result: 'defeat' })
       .where(eq(hunts.accountId, accountId))
+    await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
     return { chips: 0, protections: 0 }
   }
   const potions = await potionStock(tx, accountId)
@@ -314,6 +315,10 @@ async function settleHunting(
         : {}),
     })
     .where(eq(hunts.accountId, accountId))
+  // Back at the Hub: from here HUNT6 counts the time out of combat.
+  if (result.ended) {
+    await tx.update(farms).set({ leftAt: result.ended.at }).where(eq(farms.accountId, accountId))
+  }
   return { chips: result.chips, protections: result.protections }
 }
 
