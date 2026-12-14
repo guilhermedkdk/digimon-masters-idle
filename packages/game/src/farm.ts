@@ -510,8 +510,7 @@ export function settleFarm(input: {
       }
       if (farmBoss) {
         report.bossVictories += 1
-        // One ticket roll per boss victory, on a stream of its own so the other drops keep their
-        // values (HUNT8).
+        // One ticket roll per victory of the pair, apart from the egg and DNA draws (HUNT8).
         const ticket = createRandom(`${input.seed}:${index}:ticket`)
         if (ticket.integer(1, DROP_SCALE) <= map.ticketChance) report.tickets += 1
       } else report.victories += 1
