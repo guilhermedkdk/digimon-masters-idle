@@ -13,28 +13,26 @@ import {
 import { flushSync } from 'react-dom'
 import { type Api, ApiError } from '../api'
 import {
-  addVisit,
   type BattleScene,
   type BattleView,
-  EMPTY_SESSION,
+  defeatAfter,
   farmScene,
   huntScene,
   isHunting,
   nextAction,
 } from '../battle/scene'
-import { ArtIcon, formatLevels, formatNumber, Portrait } from '../ui'
+import { ArtIcon, formatNumber, Portrait } from '../ui'
 import { HuntStatus } from './hunts'
 import {
-  BossClock,
   ChatPanel,
   IncubatorPanel,
   NextCallout,
   type PlateOption,
-  SessionEarnings,
   TamerPanel,
   TeamDock,
 } from './panels'
 import { type Open, type ScreenId, Screens } from './screens'
+import { BossComing, MapEarningsPeek } from './stage-head'
 
 const POLL_MS = 30_000
 // Half the window in which a Hunt battle still counts: a missing request ends the Hunt (HUNT10).
@@ -77,9 +75,7 @@ export function Game(props: {
   const { api, Battle, onSignedOut } = props
   const [state, setState] = useState(props.initial)
   const [offset, setOffset] = useState(props.initial.now - Date.now())
-  const [session, setSession] = useState(() =>
-    addVisit(EMPTY_SESSION, props.initial, { away: true }),
-  )
+  const [defeated, setDefeated] = useState(() => defeatAfter(false, props.initial))
   const [open, setOpen] = useState<{ screen: ScreenId; focus?: string | undefined } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [, setTick] = useState(0)
@@ -89,7 +85,7 @@ export function Game(props: {
   const apply = useCallback((next: GameState) => {
     setState(next)
     setOffset(next.now - Date.now())
-    setSession((current) => addVisit(current, next, { away: false }))
+    setDefeated((current) => defeatAfter(current, next))
   }, [])
 
   const run: Run = useCallback(
@@ -195,14 +191,6 @@ export function Game(props: {
     [],
   )
 
-  const markSeen = useCallback(() => {
-    setSession((current) =>
-      current.entries.some((entry) => !entry.seen)
-        ? { ...current, entries: current.entries.map((entry) => ({ ...entry, seen: true })) }
-        : current,
-    )
-  }, [])
-
   const onOpen: Open = useCallback((screen, focus) => setOpen({ screen, focus }), [])
 
   // The window stays until the player closes it: its own button, its menu door again or Escape.
@@ -258,7 +246,7 @@ export function Game(props: {
   const now = serverNow()
   const next = nextAction(state)
   const badge: Partial<Record<ScreenId, boolean>> = {
-    eggs: next.kind === 'convert' || next.kind === 'incubate',
+    eggs: next.kind === 'convert' || next.kind === 'incubate' || state.bossEggs.length > 0,
     maps: next.kind === 'resume',
   }
   const huntName = state.hunt && hunting ? (texts.hunts[state.hunt.hunt] ?? '') : null
@@ -310,21 +298,13 @@ export function Game(props: {
                 ? `${texts.ui.battle.boss} · ${mapName}`
                 : mapName}
             </h2>
-            {mapDef ? <span className="chip numeric">{formatLevels(mapDef.levels)}</span> : null}
             {state.hunt && hunting ? (
               <HuntStatus state={state} hunt={state.hunt} api={api} act={act} />
             ) : (
-              <>
-                <span className="chip">
-                  {state.farm.status === 'farming'
-                    ? texts.ui.battle.farming
-                    : texts.ui.battle.stopped}
-                </span>
-                <SessionEarnings session={session} onOpen={onOpen} />
-              </>
+              <MapEarningsPeek map={state.farm.map} earnings={state.farm.earnings} />
             )}
             {mapDef?.boss?.length ? (
-              <BossClock clockMs={bossClockAt(state, scene, now)} onOpen={() => onOpen('boss')} />
+              <BossComing map={mapDef.id} clockMs={bossClockAt(state, scene, now)} />
             ) : null}
             <NextCallout action={next} onOpen={onOpen} />
           </div>
@@ -333,10 +313,7 @@ export function Game(props: {
             {!scene && state.farm.status === 'stopped' && !hunting ? (
               <StageIdle
                 state={state}
-                defeated={
-                  session.entries[0]?.defeated === true ||
-                  (session.entries[0]?.bossDefeats ?? 0) > 0
-                }
+                defeated={defeated}
                 onResume={() => void act(() => api.farm(state.farm.map))}
                 onOpen={onOpen}
               />
@@ -366,8 +343,6 @@ export function Game(props: {
             key={`${open.screen}-${open.focus ?? ''}`}
             screen={open.screen}
             focus={open.focus}
-            session={session}
-            onSeen={markSeen}
             state={state}
             api={api}
             act={act}

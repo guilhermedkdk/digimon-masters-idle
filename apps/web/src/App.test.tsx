@@ -210,7 +210,7 @@ test('a new player picks a starter and a nickname, then lands in the game', asyn
   })
 })
 
-test('the game shows the team, the resources, the farm log and the battle being farmed', async () => {
+test('the game shows the team, the resources and the battle being farmed', async () => {
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
 
   const team = await screen.findByRole('region', { name: texts.ui.team.title })
@@ -219,50 +219,44 @@ test('the game shows the team, the resources, the farm log and the battle being 
   const plate = screen.getByRole('region', { name: 'Taichi' })
   expect(within(plate).getByText('500')).toBeDefined()
   expect(screen.getByTestId('battle').textContent).toBe('farm-farm-1-0')
-
-  fireEvent.click(screen.getByRole('button', { name: texts.ui.log.open }))
-  const log = screen.getByRole('region', { name: texts.ui.log.title })
-  expect(within(log).getByText(texts.ui.log.away)).toBeDefined()
 })
 
-test('new farm log entries stay lit while the log is open and clear once it closes', async () => {
-  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
-
-  const opener = await screen.findByRole('button', { name: texts.ui.log.open })
-  fireEvent.pointerEnter(opener)
-  fireEvent.click(opener)
-  const log = screen.getByRole('region', { name: texts.ui.log.title })
-  expect(within(log).getByText(texts.ui.log.away).closest('li')?.className).toBe('log-new')
-
-  fireEvent.click(within(log).getByRole('button', { name: texts.ui.nav.close }))
-  expect(screen.getByRole('button', { name: texts.ui.log.open }).className).not.toContain(
-    'earnings-unseen',
-  )
-})
-
-test('a boss that fell while away shows in the farm log', async () => {
+test('over the field the map shows only its name, its earnings and the boss, each opening on a look', async () => {
   const state = sampleState()
-  state.sinceLastVisit = { ...state.sinceLastVisit, victories: 0, bossVictories: 1, bits: 60 }
+  state.farm.earnings = {
+    victories: 12,
+    bossVictories: 1,
+    bits: 340,
+    dna: { palmon: 7, tentomon: 3 },
+    tickets: 1,
+    eggs: 0,
+  }
   render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+  const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
+  // No level or status badges.
+  expect(within(stage).queryByText('Nv. 1–5')).toBeNull()
+  expect(within(stage).queryByText(texts.ui.battle.farming)).toBeNull()
 
-  fireEvent.click(await screen.findByRole('button', { name: texts.ui.log.open }))
-  const log = screen.getByRole('region', { name: texts.ui.log.title })
-  const entry = within(log).getByText(texts.ui.log.away).parentElement
-  expect(entry?.textContent).toContain(fill(texts.ui.log.boss, { count: '1' }))
-  expect(entry?.textContent).not.toContain(fill(texts.ui.log.victories, { count: '0' }))
-})
+  const earnings = within(stage).getByRole('button', { name: texts.ui.mapEarnings.open })
+  expect(earnings.textContent).toContain('340')
+  expect(earnings.textContent).toContain('10')
+  fireEvent.click(earnings)
+  const tally = within(stage).getByRole('region', { name: texts.ui.mapEarnings.open })
+  expect(
+    within(tally).getByText(texts.ui.mapEarnings.victories).parentElement?.textContent,
+  ).toContain('12')
+  expect(within(tally).getByText('Palmon')).toBeDefined()
+  expect(within(tally).getByText('Tentomon')).toBeDefined()
+  expect(within(tally).getByText(texts.ui.mapEarnings.tickets)).toBeDefined()
+  expect(within(tally).queryByText(texts.ui.mapEarnings.eggs)).toBeNull()
+  // A look is not a window: clicking elsewhere puts it away.
+  fireEvent.pointerDown(document.body)
+  expect(within(stage).queryByRole('region', { name: texts.ui.mapEarnings.open })).toBeNull()
 
-test('a boss that beat the team shows in the farm log as a stay on the map, not a trip to the Hub', async () => {
-  const state = sampleState()
-  state.sinceLastVisit = { ...state.sinceLastVisit, bossDefeats: 1 }
-  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
-
-  fireEvent.click(await screen.findByRole('button', { name: texts.ui.log.open }))
-  const log = screen.getByRole('region', { name: texts.ui.log.title })
-  const entry = within(log).getByText(texts.ui.log.away).parentElement
-  expect(entry?.textContent).toContain(texts.ui.log.bossDefeat)
-  expect(entry?.textContent).not.toContain(texts.ui.log.defeated)
-  expect(log.textContent).toContain(fill(texts.ui.log.bossDefeatsTotal, { count: '1' }))
+  fireEvent.click(within(stage).getByRole('button', { name: texts.ui.boss.about }))
+  const boss = within(stage).getByRole('region', { name: texts.ui.boss.about })
+  expect(within(boss).getByText('Goblimon')).toBeDefined()
+  expect(within(boss).getByText(texts.ui.boss.howItWorks)).toBeDefined()
 })
 
 test('the boss result stays on the stage after the farm moves on to the next battle', async () => {
@@ -319,7 +313,7 @@ test('the boss clock runs down by the second during a farm battle, not only when
     // Seconds left on the clock; the suite's own pace moves the real clock a little too.
     const left = () => {
       const [, minutes, seconds] = /(\d+) min (\d+) s/.exec(
-        document.querySelector('.boss-clock')?.textContent ?? '',
+        document.querySelector('.boss-figure')?.textContent ?? '',
       ) ?? ['', '0', '0']
       return Number(minutes) * 60 + Number(seconds)
     }
@@ -659,10 +653,9 @@ test('a milestone the account reached is claimed from the Tamers screen', async 
   expect(claimMilestone).toHaveBeenCalledWith('account', 10)
 })
 
-test('the boss clock opens the boss screen, which rescues the queued eggs', async () => {
-  // HUNT2 and INV17: three minutes into the cycle, two eggs wait in the rescue queue.
+test('the eggs the bosses left wait in the eggs screen, which rescues them', async () => {
+  // HUNT2 and INV17: two eggs wait in the rescue queue, and the eggs door says so.
   const state = sampleState()
-  state.farm.bossClocks = { forest: 3 * 60_000 }
   state.bossEggs = [
     { id: 'q1', line: 'goblimon', grade: 'D' },
     { id: 'q2', line: 'impmon', grade: 'S' },
@@ -670,14 +663,13 @@ test('the boss clock opens the boss screen, which rescues the queued eggs', asyn
   const claimBossEggs = vi.fn(() => Promise.reject(new ApiError(409, 'egg-limit')))
   render(<App api={fakeApi({ me: () => Promise.resolve(state), claimBossEggs })} Battle={Battle} />)
 
-  // The clock keeps running during the battle, so only its label is matched.
-  const clockLabel = fill(texts.ui.bossScreen.clock, { time: '' })
-  fireEvent.click(
-    await screen.findByRole('button', { name: (name) => name.startsWith(clockLabel) }),
-  )
-  const queue = screen.getByRole('region', { name: texts.ui.bossScreen.queue })
+  const menu = await screen.findByRole('navigation', { name: texts.ui.nav.menu })
+  const door = within(menu).getByRole('button', { name: texts.ui.nav.eggs })
+  expect(door.querySelector('.menu-badge')).not.toBeNull()
+  fireEvent.click(door)
+  const queue = screen.getByRole('region', { name: texts.ui.boss.queue })
   expect(within(queue).getAllByRole('listitem')).toHaveLength(2)
-  fireEvent.click(screen.getByRole('button', { name: texts.ui.bossScreen.rescue }))
+  fireEvent.click(within(queue).getByRole('button', { name: texts.ui.boss.rescue }))
 
   expect(claimBossEggs).toHaveBeenCalled()
   expect(await screen.findByText(texts.errors['egg-limit'] as string)).toBeTruthy()

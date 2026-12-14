@@ -1,5 +1,15 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — O rendimento é do mapa, guardado no servidor; o registro do farm saiu
+
+**Regra:** sobre a batalha só ficam o nome do mapa, o rendimento do mapa e o chefe a caminho, sem
+selos; cada um abre um balão curto (`Peek`), não uma janela. O rendimento mora em `farms.earnings`:
+o acerto soma, a troca de mapa zera e o Hub não, para sobreviver a recarregar e contar o que rendeu
+com o jogo fechado. A fila de ovos de chefe foi para a tela de Ovos. Decisões do responsável.
+**Armadilha:** o selo de "Derrota" vinha da lista de visitas do registro; agora é `defeatAfter`, e a
+última resposta com novidade decide.
+**Onde:** `apps/web/src/game/stage-head.tsx`, `apps/server/src/game/state.ts`, migration 0024.
+
 ### 2026-12-14 — Entre batalhas o chão anda, não os inimigos
 
 **Regra:** a batalha `index` acontece na parada `index` de um caminho cortado do bioma real ao longo

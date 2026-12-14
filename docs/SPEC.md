@@ -516,7 +516,7 @@ Mapa 3.
   (B7.1; o resto em Farm e acerto).
 - **Fila de ovos de chefe** (HUNT2, INV17): todo ovo de chefe vai para uma fila da conta, mesmo com
   espaço entre os ovos, com linha, grade e +0 fixados no drop. A fila não expira e sai na ordem de chegada.
-  O relógio do chefe abre uma tela que explica o encontro e tem o botão "Resgatar ovos", que passa
+  A fila fica no topo da tela de Ovos, que ganha o ponto dourado no menu, com o botão "Resgatar ovos", que passa
   os mais antigos até os 100 ovos fora da incubadora; com os 100 ocupados, um aviso diz isso. O farm segue enquanto a fila
   cresce.
 - **Hunts** (HUNT7 a HUNT13): seis desafios de uma batalha só contra uma dupla fixa, a 120%, com
@@ -605,14 +605,18 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   relance; no celular tudo funciona, com a batalha no topo e a navegação numa barra embaixo.
 - Telas: entrar; criar conta (grupo inicial, Tamer e apelido); e o jogo, com a batalha do farm sempre à
   vista e os painéis de Tamer e conta, recursos (bits, poções e proteções), equipe com HP,
-  registro do farm, próxima ação e incubadora.
+  rendimento do mapa, chefe a caminho, próxima ação e incubadora.
 - Sob a batalha abrem as telas de equipe; trocar, com os presets; coleção, com a ficha do Digimon
   (atributos, tamanho, afinidade, evoluções e favorito) e a fusão; ovos (DNA em ovo ou energia,
   aprimoramento, favoritos, reciclagem e incubação); itens, com a poção automática, a loja, o DNA,
   a energia e os chips; Tamers, com os marcos da conta e de cada Tamer; mapas, com o Hub, o farm e o
   chefe de cada um; Hunts, com os tickets, as chances, a entrada, a batalha em curso e o relatório;
-  o relógio do chefe, com a fila de ovos; e créditos.
-- O registro do farm abre com o resumo de enquanto você esteve fora e soma o que a sessão rendeu.
+  e créditos.
+- Sobre a batalha ficam só o nome do mapa e dois números soltos, sem selo: o **rendimento do mapa**
+  (bits e DNA desde que a equipe chegou, guardado no servidor e zerado ao trocar de mapa) e o tempo até
+  o chefe, com um filete que enche até a rolagem. Cada um abre um balão curto ao passar o mouse ou
+  tocar: o rendimento por ícones (vitórias, bits, chefes, tickets, ovos e o DNA de cada linha) e o
+  chefe com a dupla e a regra do encontro. Não há mais tela de registro nem de chefe.
 - A tela de créditos diz que é um projeto de fã e nomeia os detentores dos direitos. O texto final é do
   responsável.
 

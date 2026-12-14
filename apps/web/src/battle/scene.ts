@@ -10,7 +10,7 @@ import {
   nextHuntBattle,
   type World,
 } from '@dmi/game'
-import type { GameState, SinceLastVisit } from '@dmi/protocol'
+import type { GameState } from '@dmi/protocol'
 import type { ReactNode } from 'react'
 
 export interface SceneFighter {
@@ -190,33 +190,11 @@ export function nextAction(state: GameState): NextAction {
   return { kind: 'nothing' }
 }
 
-/** One line of the farm log: what a request found the farm had earned. */
-export interface LogEntry extends SinceLastVisit {
-  id: number
-  at: number
-  away: boolean
-  seen: boolean
-}
-
-/** What the farm earned since the page opened, and the entries that earned it. */
-export interface Session {
-  total: Pick<
-    SinceLastVisit,
-    'victories' | 'bossVictories' | 'bossDefeats' | 'bits' | 'dna' | 'chips' | 'protections'
-  >
-  entries: LogEntry[]
-}
-
-const MAX_ENTRIES = 30
-
-function merge(a: Record<string, number>, b: Record<string, number>) {
-  const merged = { ...a }
-  for (const [key, value] of Object.entries(b)) merged[key] = (merged[key] ?? 0) + value
-  return merged
-}
-
-/** Adds one response's earnings to the session; `away` marks those found on opening the game. */
-export function addVisit(session: Session, state: GameState, { away }: { away: boolean }): Session {
+/**
+ * Whether the stopped stage stamps a defeat: the latest response with any news decides, so a
+ * quiet heartbeat keeps the stamp and the next victory clears it.
+ */
+export function defeatAfter(stamped: boolean, state: GameState): boolean {
   const earned = state.sinceLastVisit
   const quiet =
     earned.victories === 0 &&
@@ -224,37 +202,5 @@ export function addVisit(session: Session, state: GameState, { away }: { away: b
     !earned.defeated &&
     earned.bits === 0 &&
     !earned.hatched.length
-  if (quiet) return session
-  const entry: LogEntry = {
-    ...earned,
-    id: (session.entries[0]?.id ?? 0) + 1,
-    at: state.now,
-    away,
-    seen: false,
-  }
-  return {
-    total: {
-      victories: session.total.victories + earned.victories,
-      bossVictories: session.total.bossVictories + earned.bossVictories,
-      bossDefeats: session.total.bossDefeats + earned.bossDefeats,
-      bits: session.total.bits + earned.bits,
-      dna: merge(session.total.dna, earned.dna),
-      chips: merge(session.total.chips, earned.chips),
-      protections: session.total.protections + earned.protections,
-    },
-    entries: [entry, ...session.entries].slice(0, MAX_ENTRIES),
-  }
-}
-
-export const EMPTY_SESSION: Session = {
-  total: {
-    victories: 0,
-    bossVictories: 0,
-    bossDefeats: 0,
-    bits: 0,
-    dna: {},
-    chips: {},
-    protections: 0,
-  },
-  entries: [],
+  return quiet ? stamped : earned.defeated || earned.bossDefeats > 0
 }

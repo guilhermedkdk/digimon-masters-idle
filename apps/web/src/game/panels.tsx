@@ -1,6 +1,5 @@
 import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
 import {
-  BOSS_CYCLE_MS,
   experienceToNext,
   MAX_DIGIMON_LEVEL,
   naturalStats,
@@ -10,7 +9,7 @@ import {
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
-import { isHunting, type NextAction, type Session } from '../battle/scene'
+import { isHunting, type NextAction } from '../battle/scene'
 import {
   ArtIcon,
   Bar,
@@ -158,204 +157,6 @@ function PlateOptions({ options }: { options: PlateOption[] }) {
           ))}
         </ul>
       ) : null}
-    </div>
-  )
-}
-
-type Earnings = Session['total']
-
-/** The parts of an earnings line, in the player's words. */
-export function earningsParts(entry: Earnings): { key: string; text: string }[] {
-  // A line where only a boss fell leaves out its "0 victories".
-  const parts = [
-    ...(entry.victories > 0 || entry.bossVictories === 0
-      ? [
-          {
-            key: 'victories',
-            text: fill(entry.victories === 1 ? texts.ui.log.victory : texts.ui.log.victories, {
-              count: formatNumber(entry.victories),
-            }),
-          },
-        ]
-      : []),
-    ...(entry.bossVictories > 0
-      ? [
-          {
-            key: 'bosses',
-            text: fill(entry.bossVictories === 1 ? texts.ui.log.boss : texts.ui.log.bosses, {
-              count: formatNumber(entry.bossVictories),
-            }),
-          },
-        ]
-      : []),
-    { key: 'bits', text: `${formatNumber(entry.bits)} ${texts.ui.resources.bits.toLowerCase()}` },
-    ...Object.entries(entry.dna).map(([line, amount]) => ({
-      key: `dna-${line}`,
-      text: `${formatNumber(amount)} ${fill(texts.ui.resources.lineDna, { species: texts.species[line] ?? '' })}`,
-    })),
-    ...Object.entries(entry.chips).map(([chip, count]) => ({
-      key: `chip-${chip}`,
-      text: `${count}× ${texts.chips[chip]}`,
-    })),
-  ]
-  if (entry.protections > 0) {
-    parts.push({
-      key: 'protections',
-      text: `${entry.protections}× ${texts.ui.resources.protections}`,
-    })
-  }
-  return parts
-}
-
-const COUNT_MS = 700
-
-function blend(from: Earnings, to: Earnings, progress: number): Earnings {
-  const mix = (a: number, b: number) => Math.round(a + (b - a) * progress)
-  const mixAll = (a: Record<string, number>, b: Record<string, number>) =>
-    Object.fromEntries(Object.entries(b).map(([key, value]) => [key, mix(a[key] ?? 0, value)]))
-  return {
-    victories: mix(from.victories, to.victories),
-    bossVictories: mix(from.bossVictories, to.bossVictories),
-    bossDefeats: mix(from.bossDefeats, to.bossDefeats),
-    bits: mix(from.bits, to.bits),
-    protections: mix(from.protections, to.protections),
-    dna: mixAll(from.dna, to.dna),
-    chips: mixAll(from.chips, to.chips),
-  }
-}
-
-// The session total ticks up to each new value instead of jumping, unless motion is reduced.
-function useCountUp(target: Earnings): Earnings {
-  const [shown, setShown] = useState(target)
-  const current = useRef(target)
-  useEffect(() => {
-    const from = current.current
-    if (from === target) return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      current.current = target
-      setShown(target)
-      return
-    }
-    const started = performance.now()
-    let frame = 0
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - started) / COUNT_MS)
-      const next = blend(from, target, 1 - (1 - progress) ** 3)
-      current.current = next
-      setShown(next)
-      if (progress < 1) frame = requestAnimationFrame(step)
-    }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [target])
-  return shown
-}
-
-/** The session total in the top bar: lit in gold until the player reads the log it opens. */
-export function SessionEarnings(props: { session: Session; onOpen: Open }) {
-  const { session, onOpen } = props
-  const total = useCountUp(session.total)
-  const unseen = session.entries.some((entry) => !entry.seen)
-  const dna = Object.values(total.dna).reduce((sum, amount) => sum + amount, 0)
-  const rest = earningsParts(total).filter(({ key }) => key !== 'bits' && !key.startsWith('dna-'))
-  return (
-    <button
-      type="button"
-      className={`earnings ${unseen ? 'earnings-unseen' : ''}`}
-      aria-label={texts.ui.log.open}
-      onClick={() => onOpen('log')}
-    >
-      <ArtIcon name="log" size={36} />
-      <span className="earnings-text">
-        <span className="earnings-main numeric">
-          +{formatNumber(total.bits)} {texts.ui.resources.bits.toLowerCase()}
-          {dna > 0 ? ` · +${formatNumber(dna)} ${texts.ui.resources.dna}` : ''}
-        </span>
-        <span className="earnings-sub">
-          {rest.map(({ text }) => text).join(' · ')} {texts.ui.log.session}
-        </span>
-      </span>
-    </button>
-  )
-}
-
-/** The farm log's entries, newest first, each lit until the player closes the log. */
-export function FarmLogBody({ session, onSeen }: { session: Session; onSeen: () => void }) {
-  // Closing the log is what marks the entries seen, so they stay lit while it is open.
-  useEffect(() => onSeen, [onSeen])
-  return (
-    <div className="log-body" role="log">
-      <p className="log-total-line numeric">
-        {earningsParts(session.total).map((part) => (
-          <span key={part.key}>{part.text}</span>
-        ))}
-        {session.total.bossDefeats > 0 ? (
-          <span className="error">
-            {fill(
-              session.total.bossDefeats === 1
-                ? texts.ui.log.bossDefeatsTotal
-                : texts.ui.log.bossDefeatsTotalPlural,
-              { count: formatNumber(session.total.bossDefeats) },
-            )}
-          </span>
-        ) : null}
-        <span className="log-scope">{texts.ui.log.session}</span>
-      </p>
-      {session.entries.length ? (
-        <ul className="log-entries">
-          {session.entries.map((entry) => (
-            <li key={entry.id} className={entry.seen ? '' : 'log-new'}>
-              <span className="log-label">
-                {entry.away ? texts.ui.log.away : new Date(entry.at).toLocaleTimeString('pt-BR')}
-              </span>
-              <span className="log-earned">
-                {entry.defeated ? <span className="error">{texts.ui.log.defeated}. </span> : null}
-                {entry.bossDefeats > 0 ? (
-                  <span className="error">
-                    {entry.bossDefeats === 1
-                      ? texts.ui.log.bossDefeat
-                      : fill(texts.ui.log.bossDefeats, {
-                          count: formatNumber(entry.bossDefeats),
-                        })}
-                    .{' '}
-                  </span>
-                ) : null}
-                {entry.hatched.map((species) => (
-                  <span key={species} className="lit">
-                    {fill(texts.ui.log.hatched, { species: texts.species[species] ?? species })}.{' '}
-                  </span>
-                ))}
-                {entry.eggs.length ? (
-                  <span className="lit">
-                    {entry.eggs
-                      .map((egg) =>
-                        fill(texts.ui.log.egg, {
-                          grade: egg.grade,
-                          species: texts.species[egg.line] ?? egg.line,
-                        }),
-                      )
-                      .join('. ')}
-                    .{' '}
-                  </span>
-                ) : null}
-                {entry.victories > 0 || entry.bossVictories > 0
-                  ? earningsParts(entry)
-                      .map((part) => part.text)
-                      .join(' · ')
-                  : null}
-                {entry.offlineMs > 0 ? (
-                  <span className="muted">
-                    {' '}
-                    ({fill(texts.ui.log.offline, { time: formatDuration(entry.offlineMs) })})
-                  </span>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted">{texts.ui.log.empty}</p>
-      )}
     </div>
   )
 }
@@ -598,18 +399,6 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
 }
 
 /** How much online farm the map's boss still needs (HUNT5); opens the boss screen (INV17). */
-export function BossClock(props: { clockMs: number; onOpen: () => void }) {
-  const left = BOSS_CYCLE_MS - props.clockMs
-  return (
-    <button className="chip boss-clock numeric" type="button" onClick={props.onOpen}>
-      <ArtIcon name="boss" size={20} />
-      {left > 0
-        ? fill(texts.ui.bossScreen.clock, { time: formatDuration(left) })
-        : texts.ui.bossScreen.clockReady}
-    </button>
-  )
-}
-
 /** The one thing worth doing now, over the battle; nothing shows while the farm just runs. */
 export function NextCallout(props: { action: NextAction; onOpen: Open }) {
   const { action, onOpen } = props

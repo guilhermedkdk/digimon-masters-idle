@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { expect, test } from 'vitest'
 import { NOW, sampleState } from '../test/state'
-import { addVisit, EMPTY_SESSION, farmScene, huntScene, nextAction } from './scene'
+import { defeatAfter, farmScene, huntScene, nextAction } from './scene'
 
 test("the farm stages the map's boss once its time has come", () => {
   const state = sampleState()
@@ -32,35 +32,18 @@ test('an egg ready before the battle counts as the first hatch, as the server wi
   expect(enemies(waiting)).toEqual(enemies(hatched))
 })
 
-test('only the earnings found on opening the game count as time away', () => {
-  const opened = addVisit(EMPTY_SESSION, sampleState(), { away: true })
-  const later = addVisit(opened, { ...sampleState(), now: NOW + 5000 }, { away: false })
-
-  expect(later.entries.map(({ away }) => away)).toEqual([false, true])
-  expect(later.total.victories).toBe(6)
-})
-
-test('a quiet first response does not turn the next earnings into time away', () => {
+test('the defeat stamp follows the latest response with news, and a quiet one keeps it', () => {
+  const fell = sampleState()
+  fell.sinceLastVisit = { ...fell.sinceLastVisit, victories: 0, bits: 0, dna: {}, defeated: true }
   const quiet = sampleState()
   quiet.sinceLastVisit = { ...quiet.sinceLastVisit, victories: 0, bits: 0, dna: {} }
-  const opened = addVisit(EMPTY_SESSION, quiet, { away: true })
-  const later = addVisit(opened, sampleState(), { away: false })
+  const lostToBoss = sampleState()
+  lostToBoss.sinceLastVisit = { ...quiet.sinceLastVisit, bossDefeats: 1 }
 
-  expect(later.entries.map(({ away }) => away)).toEqual([false])
-})
-
-test('a boss that beat the team counts in the session, even with nothing else earned', () => {
-  // B7: the team stays on the map after losing to a boss, so the farm goes on.
-  const lost = sampleState()
-  lost.sinceLastVisit = { ...lost.sinceLastVisit, victories: 0, bits: 0, dna: {}, bossDefeats: 1 }
-  const once = addVisit(EMPTY_SESSION, lost, { away: false })
-  const twice = addVisit(once, { ...lost, now: NOW + 5000 }, { away: false })
-
-  expect(twice.entries.map(({ bossDefeats, defeated }) => ({ bossDefeats, defeated }))).toEqual([
-    { bossDefeats: 1, defeated: false },
-    { bossDefeats: 1, defeated: false },
-  ])
-  expect(twice.total.bossDefeats).toBe(2)
+  expect(defeatAfter(false, fell)).toBe(true)
+  expect(defeatAfter(true, quiet)).toBe(true)
+  expect(defeatAfter(true, sampleState())).toBe(false)
+  expect(defeatAfter(false, lostToBoss)).toBe(true)
 })
 
 test('a Hunt under way is staged like a boss fight against its pair, on the cave ground', () => {

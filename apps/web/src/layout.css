@@ -755,62 +755,6 @@
   height: 58px;
 }
 
-/* The session's earnings ride on the field's head and open the farm log. */
-.earnings {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 3px 12px 3px 4px;
-  border: 1px solid var(--rim);
-  border-radius: 999px;
-  background: rgb(10 16 24 / 0.6);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 120ms ease-out,
-    background 120ms ease-out;
-}
-
-.earnings:hover {
-  border-color: var(--rim-strong);
-  background: rgb(10 16 24 / 0.78);
-}
-
-.earnings-unseen {
-  border-color: rgb(242 194 48 / 0.6);
-}
-
-.earnings .art-icon {
-  width: 26px;
-  height: 26px;
-}
-
-.earnings-text {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
-.earnings-main {
-  color: var(--gold);
-  font-family: var(--head);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.earnings-sub {
-  overflow: hidden;
-  color: var(--ink-dim);
-  font-size: 12px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Left: who plays, the doors to everything else, the egg on the way. */
 
 .game-left {
@@ -1366,7 +1310,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 12px 16px;
   pointer-events: none;
 }
 
@@ -1380,6 +1324,243 @@
   line-height: 1;
   text-transform: uppercase;
   text-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+/* Over the field the map reads like a game's HUD: plain figures on the scene, split by thin
+   rules, with no pill behind them. Each opens a short look on hover or tap. */
+.peek {
+  position: relative;
+  padding-left: 16px;
+  border-left: 1px solid rgb(255 255 255 / 0.28);
+}
+
+.peek-trigger {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font-family: var(--head);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.7),
+    0 2px 10px rgb(0 0 0 / 0.45);
+  cursor: pointer;
+  transition: background 140ms ease-out;
+}
+
+.peek-trigger:hover,
+.peek-trigger[aria-expanded="true"] {
+  background: rgb(8 14 22 / 0.42);
+}
+
+.stage-figure {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.stage-figure .art-icon {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+}
+
+/* The boss line fills a hairline toward the next roll. */
+.boss-figure::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 30px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--gold) calc(var(--filled) * 100%),
+    rgb(255 255 255 / 0.22) 0
+  );
+}
+
+.boss-coming-ready .boss-figure {
+  color: var(--gold-hi);
+  animation: boss-near 1.6s ease-in-out infinite;
+}
+
+@keyframes boss-near {
+  50% {
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 0.7),
+      0 0 14px rgb(242 194 48 / 0.7);
+  }
+}
+
+.peek-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 6px;
+  z-index: 5;
+  display: grid;
+  gap: 12px;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 48px));
+  padding: 14px 16px 16px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 14px;
+  background: rgb(31 43 57 / 0.96);
+  box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
+  animation: peek-in 160ms var(--ease-out);
+}
+
+.peek-panel::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 22px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid rgb(255 255 255 / 0.16);
+  border-left: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(31 43 57);
+  rotate: 45deg;
+}
+
+@keyframes peek-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+.peek-head {
+  display: grid;
+  gap: 2px;
+}
+
+.peek-head strong {
+  font-family: var(--head);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.peek-head span,
+.peek-note {
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.peek-note {
+  max-width: 36ch;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.tallies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tally {
+  display: grid;
+  grid-template: "icon value" auto "icon label" auto / 30px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+}
+
+.tally .art-icon {
+  grid-area: icon;
+}
+
+.tally-value {
+  grid-area: value;
+  font-family: var(--head);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tally-label {
+  grid-area: label;
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.peek-dna {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.peek-dna h3 {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.peek-dna ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.peek-dna li {
+  display: grid;
+  grid-template-columns: 30px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.peek-dna .numeric {
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.peek-dna-name {
+  overflow: hidden;
+  color: var(--ink-dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peek-boss {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+}
+
+.peek-boss li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-family: var(--head);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .stage-view {
@@ -2261,7 +2442,6 @@
   justify-self: start;
 }
 
-.log-entries,
 .egg-list,
 .map-list,
 .skill-order {
@@ -3073,6 +3253,20 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px;
 }
 
+/* The rescue queue stays short: its eggs side by side, each just big enough to tell apart. */
+.boss-queue {
+  gap: 8px;
+}
+
+.boss-queue .egg-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.boss-queue li {
+  padding: 4px 12px 4px 6px;
+}
+
 .energy-chip {
   color: var(--ink);
 }
@@ -3428,6 +3622,11 @@ button.evolve[data-ready="true"]:hover {
   .tamers,
   .collection.screen-fit {
     grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  /* The boss eggs waiting for rescue take a row of their own above the hatchery. */
+  .eggs.screen-fit:has(> .boss-queue) {
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .collection-list {
@@ -4476,54 +4675,6 @@ button.evolve[data-ready="true"]:hover {
   }
 }
 
-.log-body {
-  display: grid;
-  gap: 12px;
-}
-
-.log-total-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  font-family: var(--head);
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.log-scope {
-  color: var(--ink-dim);
-  font-family: var(--text);
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.log-entries {
-  display: grid;
-  gap: 2px;
-}
-
-.log-entries li {
-  display: grid;
-  grid-template-columns: 9em 1fr;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: 8px;
-}
-
-.log-new {
-  box-shadow: inset 0 0 0 1px rgb(242 194 48 / 0.6);
-}
-
-.log-new .log-earned {
-  color: var(--gold-hi);
-}
-
-.log-label {
-  color: var(--ink-dim);
-  font-size: 13px;
-}
-
 .credits p {
   max-width: 62ch;
 }
@@ -4538,12 +4689,6 @@ button.evolve[data-ready="true"]:hover {
   }
 
   .game-chat {
-    display: none;
-  }
-}
-
-@media (max-width: 1399px) {
-  .earnings-sub {
     display: none;
   }
 }
@@ -4616,15 +4761,6 @@ button.evolve[data-ready="true"]:hover {
   .plate-options {
     top: 50%;
     translate: 0 -50%;
-  }
-
-  .earnings .art-icon {
-    width: 22px;
-    height: 22px;
-  }
-
-  .earnings-main {
-    font-size: 15px;
   }
 
   .game-left {
@@ -4789,8 +4925,68 @@ button.evolve[data-ready="true"]:hover {
     font-size: 20px;
   }
 
-  .stage-head .chip:not(.boss-clock) {
+  .peek {
+    position: static;
+    padding-left: 10px;
+  }
+
+  /* The boss line gets its own row, so no rule is left hanging at a wrap. */
+  .boss-coming {
+    flex-basis: 100%;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  /* The look spans the field's head instead of hanging off the figure. */
+  .peek-panel {
+    right: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
+  }
+
+  .peek-panel::before {
     display: none;
+  }
+
+  .peek-panel {
+    gap: 8px;
+    max-height: 250px;
+    padding: 10px 12px 12px;
+    overflow-y: auto;
+  }
+
+  .tallies {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+
+  .tally {
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 6px;
+  }
+
+  .tally .art-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tally-value {
+    font-size: 16px;
+  }
+
+  .tally-label {
+    font-size: 11px;
+  }
+
+  .peek-trigger {
+    gap: 10px;
+    font-size: 15px;
+  }
+
+  .stage-figure .art-icon {
+    width: 20px;
+    height: 20px;
   }
 
   .next-callout {
@@ -4946,11 +5142,6 @@ button.evolve[data-ready="true"]:hover {
   .stat-diamond {
     max-width: 300px;
     margin-inline: auto;
-  }
-
-  .log-entries li {
-    grid-template-columns: 1fr;
-    gap: 0;
   }
 }
 

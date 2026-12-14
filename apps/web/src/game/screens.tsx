@@ -18,7 +18,7 @@ import {
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, type ReactNode, useId, useState } from 'react'
 import type { Api } from '../api'
-import { isHunting, type Session } from '../battle/scene'
+import { isHunting } from '../battle/scene'
 import {
   ArtIcon,
   Bar,
@@ -38,7 +38,7 @@ import { AccountScreen } from './account'
 import { AdminScreen } from './admin'
 import type { Run } from './Game'
 import { HuntsScreen } from './hunts'
-import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
+import { DigimonFace, PotionsControl } from './panels'
 import {
   describeBasic,
   describeEffects,
@@ -57,10 +57,8 @@ export type ScreenId =
   | 'tamers'
   | 'maps'
   | 'hunts'
-  | 'boss'
   | 'credits'
   | 'account'
-  | 'log'
   | 'admin'
 
 /** Opens a screen; `focus` picks the Digimon a team screen starts on, or the Hunt report. */
@@ -87,10 +85,8 @@ const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   tamers: { title: texts.ui.tamersScreen.title, icon: 'tamers' },
   maps: { title: texts.ui.mapsScreen.title, icon: 'maps' },
   hunts: { title: texts.ui.huntsScreen.title, icon: 'hunts' },
-  boss: { title: texts.ui.bossScreen.title, icon: 'boss' },
   credits: { title: texts.ui.credits.title, icon: 'credits' },
   account: { title: texts.ui.account.title, icon: 'options' },
-  log: { title: texts.ui.log.title, icon: 'log' },
   admin: { title: texts.ui.admin.title, icon: 'edit' },
 }
 
@@ -99,8 +95,6 @@ export function Screens(
   props: ScreenProps & {
     screen: ScreenId
     focus?: string | undefined
-    session: Session
-    onSeen: () => void
     onClose: () => void
     onLogout: () => void
     onSignedOut: () => void
@@ -132,13 +126,9 @@ export function Screens(
         {props.screen === 'tamers' ? <TamersScreen {...props} /> : null}
         {props.screen === 'maps' ? <MapsScreen {...props} /> : null}
         {props.screen === 'hunts' ? <HuntsScreen {...props} /> : null}
-        {props.screen === 'boss' ? <BossScreen {...props} /> : null}
         {props.screen === 'credits' ? <CreditsScreen /> : null}
         {props.screen === 'account' ? <AccountScreen {...props} /> : null}
         {props.screen === 'admin' ? <AdminScreen {...props} /> : null}
-        {props.screen === 'log' ? (
-          <FarmLogBody session={props.session} onSeen={props.onSeen} />
-        ) : null}
       </div>
     </section>
   )
@@ -1379,6 +1369,7 @@ function EggsScreen({ state, api, act, run, now }: ScreenProps) {
   }
   return (
     <div className="screen-body screen-fit eggs">
+      {state.bossEggs.length ? <BossEggQueue state={state} act={act} api={api} /> : null}
       <section className="screen-block" aria-label={texts.ui.eggs.hatchery}>
         <div className="egg-room">
           <div className="egg-hatch">
@@ -1884,43 +1875,36 @@ function EggDetail(props: {
   )
 }
 
-function BossScreen({ state, act, api }: ScreenProps) {
+// The eggs farm bosses left wait here until the player rescues them (HUNT2, INV17).
+function BossEggQueue({ state, act, api }: Pick<ScreenProps, 'state' | 'act' | 'api'>) {
+  const words = texts.ui.boss
   return (
-    <div className="screen-body">
-      <p>{texts.ui.bossScreen.howItWorks}</p>
-      <p className="muted">{texts.ui.bossScreen.defeat}</p>
-      <section aria-label={texts.ui.bossScreen.queue}>
-        <h3 className="subhead">
-          {texts.ui.bossScreen.queue}{' '}
-          <span className="numeric muted">{formatNumber(state.bossEggs.length)}</span>
+    <section className="screen-block boss-queue" aria-label={words.queue}>
+      <div className="screen-block-head">
+        <h3 className="screen-block-title">
+          {words.queue} <span className="numeric muted">{formatNumber(state.bossEggs.length)}</span>
         </h3>
-        <p className="muted small">{fill(texts.ui.bossScreen.queueHint, { limit: EGG_LIMIT })}</p>
-        {state.bossEggs.length ? (
-          <ul className="egg-list">
-            {state.bossEggs.map((egg) => (
-              <li key={egg.id}>
-                <div className="egg-badge">
-                  <LineArt kind="eggs" line={egg.line} size={40} />
-                  <GradeGem grade={egg.grade} />
-                </div>
-                <span>{texts.species[egg.line] ?? egg.line}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">{texts.ui.bossScreen.empty}</p>
-        )}
-        {state.bossEggs.length ? (
-          <button
-            className="button button-primary"
-            type="button"
-            onClick={() => act(() => api.claimBossEggs())}
-          >
-            {texts.ui.bossScreen.rescue}
-          </button>
-        ) : null}
-      </section>
-    </div>
+        <button
+          className="button button-primary button-small"
+          type="button"
+          onClick={() => act(() => api.claimBossEggs())}
+        >
+          {words.rescue}
+        </button>
+      </div>
+      <p className="muted small">{fill(words.queueHint, { limit: EGG_LIMIT })}</p>
+      <ul className="egg-list">
+        {state.bossEggs.map((egg) => (
+          <li key={egg.id}>
+            <div className="egg-badge">
+              <LineArt kind="eggs" line={egg.line} size={40} />
+              <GradeGem grade={egg.grade} />
+            </div>
+            <span>{texts.species[egg.line] ?? egg.line}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
