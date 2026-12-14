@@ -41,7 +41,7 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 **provisório** e está nas Lacunas. Furo, ambiguidade ou valor que falta vira item em
 `docs/GAME-DESIGN-FEEDBACK.md`, que o game design responde numa revisão.
 
-**Revisão seguida:** GDD e fórmulas 0.53, conferidas na fase 11 (2026-12-09).
+**Revisão seguida:** GDD e fórmulas 1.3, conferidas na fase 12 (2026-12-14), passando pela 0.54.
 
 **Numeração do game design** (desde a 1.3): 0.x é o MVP do game design, congelado na 0.54, e 1.x é o
 Alpha/Beta. O Alfa 1 deste projeto segue o **Alpha** do GDD, a série 1.x, por decisão do responsável

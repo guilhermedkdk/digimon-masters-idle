@@ -1,5 +1,15 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — O Alfa 1 segue o Alpha do GDD, e a Hunt é zona de combate
+
+**Regra:** desde a 1.3, o game design numera 0.x como o seu MVP (congelado na 0.54) e 1.x como
+Alpha/Beta. O Alfa 1 deste projeto segue a série 1.x (decisão do responsável); o texto que a 1.x
+"preserva na baseline" vale só para as formas ainda sem ficha Alpha (DEV-44).
+**Armadilha:** entrar numa Hunt parava o farm com `leftAt` na entrada, e uma Hunt de mais de 10 min
+zerava os relógios de chefe pela HUNT6. A Hunt é combate: `leftAt` fica nulo durante ela e recebe o
+fim da sequência.
+**Onde:** `docs/SPEC.md` (Precedência), `apps/server/src/game/routes.ts`, `apps/server/src/game/state.ts`.
+
 ### 2026-12-14 — A Hunt pergunta mesmo com a aba escondida, e o relatório abre na passagem
 
 **Regra:** enquanto `hunt.status` é `hunting`, o `Game` chama `/api/me` a cada `HUNT_LINK_MS / 2`
