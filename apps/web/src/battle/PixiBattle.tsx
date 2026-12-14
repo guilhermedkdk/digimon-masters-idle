@@ -25,7 +25,15 @@ import {
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { type BattleScene, type BattleView, refKey } from './scene'
 import { createSpriteCache } from './sprites'
-import { type Float, frameAt, type Mark, type Pose, type Pulse, type Strike } from './staging'
+import {
+  type Float,
+  frameAt,
+  type Mark,
+  marchAt,
+  type Pose,
+  type Pulse,
+  type Strike,
+} from './staging'
 
 const MAX_FPS = 30
 const FLOATS = 12
@@ -44,6 +52,8 @@ const SPARK_MS = 220
 // After the fall plays, the deletion burst takes the body away.
 const DELETE_DELAY_MS = 150
 const DELETE_MS = 700
+// How much the next enemies' way in climbs for each pixel it runs left: the field's diagonal.
+const ENTER_RISE = 0.45
 // The cast shadow: how dark, how flat on the ground and how far it leans from the light.
 const SHADOW_ALPHA = 0.5
 const SHADOW_FLAT = 0.62
@@ -94,7 +104,7 @@ interface Actor {
   size: number
   species: string
   affinity: Affinity
-  strips: Partial<Record<Animation, LoadedStrip>>
+  strips: Partial<Record<Animation | 'walk', LoadedStrip>>
   root: Container
   contact: Sprite
   shadow: Sprite
@@ -297,11 +307,11 @@ interface Shown {
   texture: Texture
 }
 
-// The frame of `pose` at `atMs`. Idle loops on the battle clock; an action plays whole inside
-// its window, sped up or slowed to fit; the fall plays at its own pace.
+// The frame of `pose` at `atMs`. Idle and the walk loop on the clock; an action plays whole
+// inside its window, sped up or slowed to fit; the fall plays at its own pace.
 function frameOf(
   actor: Actor,
-  pose: Pose,
+  pose: Pose | 'walk',
   startedAt: number,
   endsAt: number | null,
   atMs: number,
@@ -315,7 +325,7 @@ function frameOf(
   // instead of a random point of the cycle.
   const step = !own
     ? Math.floor((atMs / 1000) * strip.fps) % strip.frames
-    : pose === 'idle'
+    : pose === 'idle' || pose === 'walk'
       ? Math.floor((elapsed / 1000) * strip.fps) % strip.frames
       : endsAt !== null && endsAt > startedAt
         ? Math.floor((elapsed / (endsAt - startedAt)) * strip.frames)
@@ -375,8 +385,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
     return
   }
 
-  const battleTime = Math.max(0, refs.callbacks.serverNow() - current.startsAt)
+  const now = refs.callbacks.serverNow()
+  const battleTime = Math.max(0, now - current.startsAt)
   const frame = frameAt({ log: current.log, atMs: battleTime })
+  // Between battles the team walks on in place and the next enemies come in from the right.
+  const march = marchAt(current, now)
   if (frame.over && refs.ended.current !== current.key) {
     refs.ended.current = current.key
     refs.callbacks.onEnd(current.key)
@@ -416,10 +429,18 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const artScale = unit * (actor.size / 100) * Math.min(1, MAX_ART_WIDE / artWide)
     // A wide body near the edge slides in so none of it leaves the stage.
     const half = (artWide * artScale) / 2
-    const x = half * 2 < width ? Math.min(Math.max(spot.x, half), width - half) : width / 2
-    actor.root.position.set(x, y)
+    const placed = half * 2 < width ? Math.min(Math.max(spot.x, half), width - half) : width / 2
+    // The next enemies come in from up-left, ahead of the team that walks toward them.
+    const coming = actor.side === 'enemy' ? 1 - march.enemiesIn : 0
+    const x = placed - coming * (placed + half)
+    const drawnY = y - coming * (placed + half) * ENTER_RISE
+    actor.root.position.set(x, drawnY)
     const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
-    const shown = frameOf(actor, staged.pose, staged.poseStartedAt, staged.poseEndsAt, battleTime)
+    const walking =
+      march.walking && actor.side === 'ally' && staged.pose === 'idle' && actor.strips.walk
+    const shown = walking
+      ? frameOf(actor, 'walk', 0, null, now)
+      : frameOf(actor, staged.pose, staged.poseStartedAt, staged.poseEndsAt, battleTime)
     if (shown) {
       show(actor.body, shown, artScale)
       show(actor.flash, shown, artScale)
@@ -464,18 +485,20 @@ function drawFrame(app: Application, refs: FrameRefs) {
 
     // Name and bar float above the idle height, so they hold still through the actions.
     const top = Math.max(-idleTall - 12, LABEL_MIN_PX - y)
-    chest.set(actor.key, { x, y: y - idleTall * 0.5, tall: idleTall, wide: idleWide })
+    chest.set(actor.key, { x, y: drawnY - idleTall * 0.5, tall: idleTall, wide: idleWide })
     const barWidth = 64
     const ratio = staged.maxHp > 0 ? staged.hp / staged.maxHp : 0
     const trail = staged.maxHp > 0 ? staged.trailHp / staged.maxHp : 0
-    actor.hp.visible = presence > 0
-    actor.label.visible = presence > 0
-    actor.hp.alpha = presence
-    actor.label.alpha = presence
-    actor.hp.position.set(x, y + top)
+    // An enemy on its way in shows its name and bar only as it arrives.
+    const shownTag = presence * (1 - coming) ** 3
+    actor.hp.visible = shownTag > 0
+    actor.label.visible = shownTag > 0
+    actor.hp.alpha = shownTag
+    actor.label.alpha = shownTag
+    actor.hp.position.set(x, drawnY + top)
     actor.hp.scale.set(labelScale)
     actor.label.scale.set(labelScale)
-    actor.label.position.set(x, y + top - 3 * labelScale)
+    actor.label.position.set(x, drawnY + top - 3 * labelScale)
     actor.hp.clear()
     actor.hp.roundRect(-barWidth / 2 - 1, -1, barWidth + 2, 9, 4).fill({ color: TRACK })
     if (trail > ratio) {
@@ -503,7 +526,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
         const pulse = 0.85 + 0.15 * Math.sin(elapsed / 90)
         glow.tint = 0xffe08a
         glow.blendMode = 'add'
-        glow.position.set(x, y - idleTall * 0.4)
+        glow.position.set(x, drawnY - idleTall * 0.4)
         glow.scale.set(((idleTall * 1.6) / 64) * pulse)
         glow.alpha = 0.55 * Math.min(1, elapsed / 200)
       }
@@ -839,9 +862,10 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
           const set = sprites.species[fighter.species]?.[direction]
           const species = world.species[fighter.species]
           if (!set || !species) return null
-          const strips: Partial<Record<Animation, LoadedStrip>> = {}
+          const strips: Actor['strips'] = {}
           try {
             for (const animation of animations) strips[animation] = await loadStrip(set[animation])
+            if (fighter.side === 'ally' && set.walk) strips.walk = await loadStrip(set.walk)
           } catch {
             // One strip failed: free the ones this fighter holds and stage the battle without it.
             for (const loaded of Object.values(strips)) freeStrip(loaded)

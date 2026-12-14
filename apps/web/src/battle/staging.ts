@@ -305,3 +305,25 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
 function slotOf(index: number): 1 | 2 | 3 {
   return index === 0 ? 1 : index === 1 ? 2 : 3
 }
+
+// The next enemies take this long to walk in; they reach their spots as the battle starts.
+const ENTER_MS = 1000
+// After a victory the team walks on once the last foe has fallen and begun to vanish.
+const WALK_AFTER_VICTORY_MS = 800
+
+/**
+ * Between battles: whether the team walks on toward the next one, and how far the next enemies
+ * have come in, from 0 (still off the field) to 1 (on their spots). `now` is server time.
+ */
+export function marchAt(
+  scene: { startsAt: number; log: BattleLog },
+  now: number,
+): { walking: boolean; enemiesIn: number } {
+  const ahead = scene.startsAt - now
+  if (ahead > 0) return { walking: true, enemiesIn: Math.max(0, 1 - ahead / ENTER_MS) }
+  const won = scene.log.outcome === 'victory'
+  return {
+    walking: won && now - scene.startsAt >= scene.log.endMs + WALK_AFTER_VICTORY_MS,
+    enemiesIn: 1,
+  }
+}

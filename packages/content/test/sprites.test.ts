@@ -72,3 +72,12 @@ test('a Digimon in a farm battle stays near 2 MB of decoded sprites', () => {
   expect(average).toBeLessThan(2 * MB)
   expect(Math.max(...farmBytes)).toBeLessThan(3 * MB)
 })
+
+test('every species walks on the allies side only, within its own small budget', () => {
+  for (const [id, { nw, se }] of Object.entries(sprites.species)) {
+    expect(nw.walk, id).toBeDefined()
+    expect(se.walk, id).toBeUndefined()
+    expect(nw.walk?.bytes ?? 0, id).toBeLessThanOrEqual(0.8 * MB)
+    expect(existsSync(`${PUBLIC}${nw.walk?.file}`), id).toBe(true)
+  }
+})

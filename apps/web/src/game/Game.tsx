@@ -324,10 +324,7 @@ export function Game(props: {
               </>
             )}
             {mapDef?.boss?.length ? (
-              <BossClock
-                clockMs={bossClockAt(state, scene, now)}
-                onOpen={() => onOpen('boss')}
-              />
+              <BossClock clockMs={bossClockAt(state, scene, now)} onOpen={() => onOpen('boss')} />
             ) : null}
             <NextCallout action={next} onOpen={onOpen} />
           </div>

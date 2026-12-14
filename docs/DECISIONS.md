@@ -1,5 +1,14 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — A caminhada entre batalhas tem teto de memória próprio
+
+**Regra:** os aliados caminham no lugar entre as batalhas, e os próximos inimigos entram pela
+diagonal de cima à esquerda, de frente para a equipe (`marchAt` em `staging.ts`).
+**Armadilha:** contar a tira de caminhada no teto de 2,4 MB do farm encolhia 24 espécies na batalha
+(o Devimon caía de 1 para 0,83). A caminhada só existe no lado aliado (`nw`) e tem teto próprio de
+0,8 MB, reduzindo só a si mesma; as tiras de batalha ficam idênticas.
+**Onde:** `tools/assets/src/main.ts`, `apps/web/src/battle/PixiBattle.tsx`.
+
 ### 2026-12-14 — Batalha curta não pode cair no buraco da nova tentativa
 
 **Armadilha:** o fim de cada batalha do farm pede o estado 800 ms depois e arma uma nova tentativa

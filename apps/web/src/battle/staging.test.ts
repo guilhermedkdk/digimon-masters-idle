@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
-import { frameAt } from './staging'
+import { frameAt, marchAt } from './staging'
 
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
@@ -334,4 +334,28 @@ test('a heal over time marks its target while it lasts, pulses as a heal and flo
   expect(at(1600).fighters.map((fighter) => fighter.marks)).toEqual([['hot'], ['debuff']])
   expect(at(1600).floats).toEqual([{ target: ally, amount: 8, kind: 'heal', age: 100 }])
   expect(at(3600).fighters[0]?.marks).toEqual([])
+})
+
+test('between battles the team walks on and the next enemies come in, arriving as the battle starts', () => {
+  const scene = { startsAt: 10_000, log: duel }
+  // Still waiting: the team walks, the enemies are on their way in.
+  expect(marchAt(scene, 8_000)).toEqual({ walking: true, enemiesIn: 0 })
+  expect(marchAt(scene, 9_500).enemiesIn).toBeCloseTo(0.5)
+  // The battle starts with everyone in place and standing.
+  expect(marchAt(scene, 10_000)).toEqual({ walking: false, enemiesIn: 1 })
+  // After a victory, once the last foe is gone, the team walks on toward the next battle.
+  const end = scene.startsAt + duel.endMs
+  expect(duel.outcome).toBe('victory')
+  expect(marchAt(scene, end + 100).walking).toBe(false)
+  expect(marchAt(scene, end + 1000).walking).toBe(true)
+})
+
+test('a team that lost does not walk on', () => {
+  const lost = simulateBattle({
+    mode: 'farm',
+    allies: [fighter('agumon', 10)],
+    enemies: [fighter('gabumon', 600)],
+  })
+  expect(lost.outcome).toBe('defeat')
+  expect(marchAt({ startsAt: 0, log: lost }, lost.endMs + 5000).walking).toBe(false)
 })

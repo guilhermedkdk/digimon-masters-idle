@@ -227,6 +227,19 @@
               "height": 97
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/agumon-nw-walk.webp",
+          "frameWidth": 98,
+          "frameHeight": 118,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 50,
+            "y": 116
+          },
+          "scale": 1,
+          "bytes": 370048
         }
       },
       "se": {
@@ -685,6 +698,19 @@
               "height": 114
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gabumon-nw-walk.webp",
+          "frameWidth": 89,
+          "frameHeight": 121,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 46,
+            "y": 119
+          },
+          "scale": 1,
+          "bytes": 344608
         }
       },
       "se": {
@@ -1143,6 +1169,19 @@
               "height": 89
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/veemon-nw-walk.webp",
+          "frameWidth": 86,
+          "frameHeight": 95,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 45,
+            "y": 93
+          },
+          "scale": 1,
+          "bytes": 261440
         }
       },
       "se": {
@@ -1601,6 +1640,19 @@
               "height": 85
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/wormmon-nw-walk.webp",
+          "frameWidth": 92,
+          "frameHeight": 121,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 44,
+            "y": 119
+          },
+          "scale": 1,
+          "bytes": 356224
         }
       },
       "se": {
@@ -2059,6 +2111,19 @@
               "height": 92
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/guilmon-nw-walk.webp",
+          "frameWidth": 105,
+          "frameHeight": 120,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 52,
+            "y": 118
+          },
+          "scale": 1,
+          "bytes": 403200
         }
       },
       "se": {
@@ -2517,6 +2582,19 @@
               "height": 93
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/terriermon-nw-walk.webp",
+          "frameWidth": 116,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 58,
+            "y": 111
+          },
+          "scale": 1,
+          "bytes": 419456
         }
       },
       "se": {
@@ -2975,6 +3053,19 @@
               "height": 63
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/patamon-nw-walk.webp",
+          "frameWidth": 106,
+          "frameHeight": 89,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 55,
+            "y": 87
+          },
+          "scale": 1,
+          "bytes": 301888
         }
       },
       "se": {
@@ -3433,6 +3524,19 @@
               "height": 101
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/salamon-nw-walk.webp",
+          "frameWidth": 73,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 34,
+            "y": 111
+          },
+          "scale": 1,
+          "bytes": 263968
         }
       },
       "se": {
@@ -3891,6 +3995,19 @@
               "height": 91
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/greymon-nw-walk.webp",
+          "frameWidth": 118,
+          "frameHeight": 134,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 56,
+            "y": 132
+          },
+          "scale": 1,
+          "bytes": 505984
         }
       },
       "se": {
@@ -4349,6 +4466,19 @@
               "height": 78
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/garurumon-nw-walk.webp",
+          "frameWidth": 153,
+          "frameHeight": 114,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 66,
+            "y": 112
+          },
+          "scale": 1,
+          "bytes": 558144
         }
       },
       "se": {
@@ -4807,6 +4937,19 @@
               "height": 100
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/exveemon-nw-walk.webp",
+          "frameWidth": 174,
+          "frameHeight": 147,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 86,
+            "y": 145
+          },
+          "scale": 0.96,
+          "bytes": 818496
         }
       },
       "se": {
@@ -5265,6 +5408,19 @@
               "height": 111
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/stingmon-nw-walk.webp",
+          "frameWidth": 136,
+          "frameHeight": 163,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 70,
+            "y": 161
+          },
+          "scale": 1,
+          "bytes": 709376
         }
       },
       "se": {
@@ -5723,6 +5879,19 @@
               "height": 77
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/growlmon-nw-walk.webp",
+          "frameWidth": 158,
+          "frameHeight": 164,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 73,
+            "y": 162
+          },
+          "scale": 0.78,
+          "bytes": 829184
         }
       },
       "se": {
@@ -6181,6 +6350,19 @@
               "height": 82
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gargomon-nw-walk.webp",
+          "frameWidth": 125,
+          "frameHeight": 116,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 61,
+            "y": 114
+          },
+          "scale": 1,
+          "bytes": 464000
         }
       },
       "se": {
@@ -6639,6 +6821,19 @@
               "height": 109
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/angemon-nw-walk.webp",
+          "frameWidth": 143,
+          "frameHeight": 164,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 70,
+            "y": 162
+          },
+          "scale": 0.99,
+          "bytes": 750464
         }
       },
       "se": {
@@ -7097,6 +7292,19 @@
               "height": 113
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gatomon-nw-walk.webp",
+          "frameWidth": 94,
+          "frameHeight": 97,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 43,
+            "y": 95
+          },
+          "scale": 1,
+          "bytes": 291776
         }
       },
       "se": {
@@ -7555,6 +7763,19 @@
               "height": 107
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/metalgreymon-nw-walk.webp",
+          "frameWidth": 170,
+          "frameHeight": 153,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 84,
+            "y": 151
+          },
+          "scale": 0.9299999999999999,
+          "bytes": 832320
         }
       },
       "se": {
@@ -8013,6 +8234,19 @@
               "height": 119
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/weregarurumon-nw-walk.webp",
+          "frameWidth": 107,
+          "frameHeight": 163,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 54,
+            "y": 161
+          },
+          "scale": 1,
+          "bytes": 558112
         }
       },
       "se": {
@@ -8471,6 +8705,19 @@
               "height": 113
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/paildramon-nw-walk.webp",
+          "frameWidth": 148,
+          "frameHeight": 153,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 73,
+            "y": 151
+          },
+          "scale": 1,
+          "bytes": 724608
         }
       },
       "se": {
@@ -8929,6 +9176,19 @@
               "height": 144
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/wargrowlmon-nw-walk.webp",
+          "frameWidth": 152,
+          "frameHeight": 168,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 71,
+            "y": 166
+          },
+          "scale": 0.72,
+          "bytes": 817152
         }
       },
       "se": {
@@ -9387,6 +9647,19 @@
               "height": 131
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/rapidmon-nw-walk.webp",
+          "frameWidth": 129,
+          "frameHeight": 182,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 68,
+            "y": 180
+          },
+          "scale": 1,
+          "bytes": 751296
         }
       },
       "se": {
@@ -9845,6 +10118,19 @@
               "height": 156
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/magnaangemon-nw-walk.webp",
+          "frameWidth": 143,
+          "frameHeight": 169,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 66,
+            "y": 167
+          },
+          "scale": 0.94,
+          "bytes": 773344
         }
       },
       "se": {
@@ -10303,6 +10589,19 @@
               "height": 128
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/angewomon-nw-walk.webp",
+          "frameWidth": 116,
+          "frameHeight": 154,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 58,
+            "y": 152
+          },
+          "scale": 1,
+          "bytes": 571648
         }
       },
       "se": {
@@ -10761,6 +11060,19 @@
               "height": 99
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/tentomon-nw-walk.webp",
+          "frameWidth": 96,
+          "frameHeight": 97,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 48,
+            "y": 95
+          },
+          "scale": 1,
+          "bytes": 297984
         }
       },
       "se": {
@@ -11219,6 +11531,19 @@
               "height": 79
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/palmon-nw-walk.webp",
+          "frameWidth": 96,
+          "frameHeight": 117,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 49,
+            "y": 115
+          },
+          "scale": 1,
+          "bytes": 359424
         }
       },
       "se": {
@@ -11677,6 +12002,19 @@
               "height": 71
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/betamon-nw-walk.webp",
+          "frameWidth": 94,
+          "frameHeight": 120,
+          "frames": 6,
+          "fps": 10,
+          "anchor": {
+            "x": 50,
+            "y": 118
+          },
+          "scale": 1,
+          "bytes": 270720
         }
       },
       "se": {
@@ -12135,6 +12473,19 @@
               "height": 85
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/impmon-nw-walk.webp",
+          "frameWidth": 102,
+          "frameHeight": 112,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 52,
+            "y": 110
+          },
+          "scale": 1,
+          "bytes": 365568
         }
       },
       "se": {
@@ -12593,6 +12944,19 @@
               "height": 100
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/goblimon-nw-walk.webp",
+          "frameWidth": 122,
+          "frameHeight": 171,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 69,
+            "y": 169
+          },
+          "scale": 1,
+          "bytes": 667584
         }
       },
       "se": {
@@ -13051,6 +13415,19 @@
               "height": 126
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/kabuterimon-nw-walk.webp",
+          "frameWidth": 161,
+          "frameHeight": 141,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 80,
+            "y": 139
+          },
+          "scale": 0.87,
+          "bytes": 726432
         }
       },
       "se": {
@@ -13509,6 +13886,19 @@
               "height": 81
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/togemon-nw-walk.webp",
+          "frameWidth": 108,
+          "frameHeight": 116,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 54,
+            "y": 114
+          },
+          "scale": 1,
+          "bytes": 400896
         }
       },
       "se": {
@@ -13967,6 +14357,19 @@
               "height": 140
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/seadramon-nw-walk.webp",
+          "frameWidth": 216,
+          "frameHeight": 118,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 93,
+            "y": 116
+          },
+          "scale": 0.8,
+          "bytes": 815616
         }
       },
       "se": {
@@ -14425,6 +14828,19 @@
               "height": 113
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/devimon-nw-walk.webp",
+          "frameWidth": 186,
+          "frameHeight": 140,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 96,
+            "y": 138
+          },
+          "scale": 0.66,
+          "bytes": 833280
         }
       },
       "se": {
@@ -14883,6 +15299,19 @@
               "height": 131
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/ogremon-nw-walk.webp",
+          "frameWidth": 156,
+          "frameHeight": 167,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 70,
+            "y": 165
+          },
+          "scale": 0.98,
+          "bytes": 833664
         }
       },
       "se": {
@@ -15341,6 +15770,19 @@
               "height": 103
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/megakabuterimon-nw-walk.webp",
+          "frameWidth": 132,
+          "frameHeight": 169,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 64,
+            "y": 167
+          },
+          "scale": 1,
+          "bytes": 713856
         }
       },
       "se": {
@@ -15799,6 +16241,19 @@
               "height": 109
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/lillymon-nw-walk.webp",
+          "frameWidth": 102,
+          "frameHeight": 141,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 55,
+            "y": 139
+          },
+          "scale": 1,
+          "bytes": 460224
         }
       },
       "se": {
@@ -16257,6 +16712,19 @@
               "height": 92
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/megaseadramon-nw-walk.webp",
+          "frameWidth": 182,
+          "frameHeight": 140,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 78,
+            "y": 138
+          },
+          "scale": 0.5599999999999999,
+          "bytes": 815360
         }
       },
       "se": {
@@ -16715,6 +17183,19 @@
               "height": 114
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/mephistomon-nw-walk.webp",
+          "frameWidth": 140,
+          "frameHeight": 186,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 76,
+            "y": 184
+          },
+          "scale": 0.86,
+          "bytes": 833280
         }
       },
       "se": {
@@ -17173,6 +17654,19 @@
               "height": 80
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/etemon-nw-walk.webp",
+          "frameWidth": 133,
+          "frameHeight": 154,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 65,
+            "y": 152
+          },
+          "scale": 1,
+          "bytes": 655424
         }
       },
       "se": {
@@ -17631,6 +18125,19 @@
               "height": 82
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gotsumon-nw-walk.webp",
+          "frameWidth": 86,
+          "frameHeight": 121,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 43,
+            "y": 119
+          },
+          "scale": 1,
+          "bytes": 332992
         }
       },
       "se": {
@@ -18089,6 +18596,19 @@
               "height": 85
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/hawkmon-nw-walk.webp",
+          "frameWidth": 99,
+          "frameHeight": 116,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 46,
+            "y": 114
+          },
+          "scale": 1,
+          "bytes": 367488
         }
       },
       "se": {
@@ -18547,6 +19067,19 @@
               "height": 97
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/monodramon-nw-walk.webp",
+          "frameWidth": 109,
+          "frameHeight": 118,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 53,
+            "y": 116
+          },
+          "scale": 1,
+          "bytes": 411584
         }
       },
       "se": {
@@ -19005,6 +19538,19 @@
               "height": 74
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/dracomon-nw-walk.webp",
+          "frameWidth": 127,
+          "frameHeight": 121,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 60,
+            "y": 119
+          },
+          "scale": 1,
+          "bytes": 491744
         }
       },
       "se": {
@@ -19463,6 +20009,19 @@
               "height": 119
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/golemon-nw-walk.webp",
+          "frameWidth": 156,
+          "frameHeight": 166,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 77,
+            "y": 164
+          },
+          "scale": 0.95,
+          "bytes": 828672
         }
       },
       "se": {
@@ -19921,6 +20480,19 @@
               "height": 88
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/aquilamon-nw-walk.webp",
+          "frameWidth": 183,
+          "frameHeight": 122,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 90,
+            "y": 120
+          },
+          "scale": 1,
+          "bytes": 714432
         }
       },
       "se": {
@@ -20379,6 +20951,19 @@
               "height": 120
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/strikedramon-nw-walk.webp",
+          "frameWidth": 139,
+          "frameHeight": 137,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 68,
+            "y": 135
+          },
+          "scale": 1,
+          "bytes": 609376
         }
       },
       "se": {
@@ -20837,6 +21422,19 @@
               "height": 141
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/coredramonblue-nw-walk.webp",
+          "frameWidth": 156,
+          "frameHeight": 164,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 76,
+            "y": 162
+          },
+          "scale": 0.87,
+          "bytes": 818688
         }
       },
       "se": {
@@ -21295,6 +21893,19 @@
               "height": 143
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/coredramongreen-nw-walk.webp",
+          "frameWidth": 156,
+          "frameHeight": 164,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 76,
+            "y": 162
+          },
+          "scale": 0.87,
+          "bytes": 818688
         }
       },
       "se": {
@@ -21753,6 +22364,19 @@
               "height": 128
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gogmamon-nw-walk.webp",
+          "frameWidth": 155,
+          "frameHeight": 169,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 73,
+            "y": 167
+          },
+          "scale": 0.78,
+          "bytes": 838240
         }
       },
       "se": {
@@ -22211,6 +22835,19 @@
               "height": 135
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/garudamon-nw-walk.webp",
+          "frameWidth": 138,
+          "frameHeight": 146,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 70,
+            "y": 144
+          },
+          "scale": 1,
+          "bytes": 644736
         }
       },
       "se": {
@@ -22669,6 +23306,19 @@
               "height": 130
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/cyberdramon-nw-walk.webp",
+          "frameWidth": 149,
+          "frameHeight": 173,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 72,
+            "y": 171
+          },
+          "scale": 1,
+          "bytes": 824864
         }
       },
       "se": {
@@ -23127,6 +23777,19 @@
               "height": 101
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/wingdramon-nw-walk.webp",
+          "frameWidth": 147,
+          "frameHeight": 177,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 77,
+            "y": 175
+          },
+          "scale": 0.56,
+          "bytes": 832608
         }
       },
       "se": {
@@ -23585,6 +24248,19 @@
               "height": 125
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/groundramon-nw-walk.webp",
+          "frameWidth": 185,
+          "frameHeight": 139,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 93,
+            "y": 137
+          },
+          "scale": 0.65,
+          "bytes": 822880
         }
       },
       "se": {
@@ -24043,6 +24719,19 @@
               "height": 124
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/silphymon-nw-walk.webp",
+          "frameWidth": 115,
+          "frameHeight": 148,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 61,
+            "y": 146
+          },
+          "scale": 1,
+          "bytes": 544640
         }
       },
       "se": {
@@ -24501,6 +25190,19 @@
               "height": 98
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gomamon-nw-walk.webp",
+          "frameWidth": 114,
+          "frameHeight": 108,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 56,
+            "y": 106
+          },
+          "scale": 1,
+          "bytes": 393984
         }
       },
       "se": {
@@ -24959,6 +25661,19 @@
               "height": 77
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gaomon-nw-walk.webp",
+          "frameWidth": 91,
+          "frameHeight": 117,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 43,
+            "y": 115
+          },
+          "scale": 1,
+          "bytes": 340704
         }
       },
       "se": {
@@ -25417,6 +26132,19 @@
               "height": 69
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gabumonblack-nw-walk.webp",
+          "frameWidth": 105,
+          "frameHeight": 113,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 52,
+            "y": 111
+          },
+          "scale": 1,
+          "bytes": 379680
         }
       },
       "se": {
@@ -25875,6 +26603,19 @@
               "height": 97
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/ikkakumon-nw-walk.webp",
+          "frameWidth": 118,
+          "frameHeight": 119,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 61,
+            "y": 117
+          },
+          "scale": 1,
+          "bytes": 449344
         }
       },
       "se": {
@@ -26333,6 +27074,19 @@
               "height": 124
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/gaogamon-nw-walk.webp",
+          "frameWidth": 190,
+          "frameHeight": 137,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 99,
+            "y": 135
+          },
+          "scale": 0.87,
+          "bytes": 832960
         }
       },
       "se": {
@@ -26791,6 +27545,19 @@
               "height": 70
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/garurumonblack-nw-walk.webp",
+          "frameWidth": 113,
+          "frameHeight": 115,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 54,
+            "y": 113
+          },
+          "scale": 1,
+          "bytes": 415840
         }
       },
       "se": {
@@ -27249,6 +28016,19 @@
               "height": 84
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/icemon-nw-walk.webp",
+          "frameWidth": 99,
+          "frameHeight": 124,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 48,
+            "y": 122
+          },
+          "scale": 1,
+          "bytes": 392832
         }
       },
       "se": {
@@ -27707,6 +28487,19 @@
               "height": 136
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/zudomon-nw-walk.webp",
+          "frameWidth": 126,
+          "frameHeight": 168,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 64,
+            "y": 166
+          },
+          "scale": 1,
+          "bytes": 677376
         }
       },
       "se": {
@@ -28165,6 +28958,19 @@
               "height": 166
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/machgaogamon-nw-walk.webp",
+          "frameWidth": 160,
+          "frameHeight": 162,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 72,
+            "y": 160
+          },
+          "scale": 0.8,
+          "bytes": 829440
         }
       },
       "se": {
@@ -28623,6 +29429,19 @@
               "height": 108
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/weregarurumonblack-nw-walk.webp",
+          "frameWidth": 128,
+          "frameHeight": 156,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 59,
+            "y": 154
+          },
+          "scale": 1,
+          "bytes": 638976
         }
       },
       "se": {
@@ -29081,6 +29900,19 @@
               "height": 82
             }
           ]
+        },
+        "walk": {
+          "file": "/sprites/digimon/meteormon-nw-walk.webp",
+          "frameWidth": 97,
+          "frameHeight": 122,
+          "frames": 8,
+          "fps": 10,
+          "anchor": {
+            "x": 47,
+            "y": 120
+          },
+          "scale": 1,
+          "bytes": 378688
         }
       },
       "se": {

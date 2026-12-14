@@ -329,6 +329,8 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 
 - A conta tem no máximo um farm: a equipe num mapa aberto, lutando sem parar, uma batalha por vez.
 - O HP continua de uma batalha para a outra, e o intervalo entre batalhas é de 2 s (Digi-C11).
+  No palco, a equipe vencedora caminha no lugar nesse intervalo e os próximos inimigos entram pela
+  diagonal da frente, chegando aos seus lugares quando a batalha começa.
   **Poção automática** (ECO9, ECO10): o jogador liga ou desliga e escolhe o limiar de HP, de 10 em 10
   pontos, com 100% de padrão; não escolhe a poção. No intervalo, na ordem dos slots, cada Digimon vivo
   bebe até atingir o limiar ou acabar o estoque, e só então passa o próximo. Vai sempre a maior poção
@@ -627,7 +629,9 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
 - Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original. Com o
   contorno, o preparo fica entre 0,6 e 1 MB nos rookies numa batalha de farm, com média de 1,5 MB nas
   64 formas e teto de 2,4 MB por espécie: 17 saem reduzidas, a menor escala é a do MegaSeadramon
-  (0,61); a skill só carrega na batalha de chefe. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três
+  (0,61); a skill só carrega na batalha de chefe. A caminhada entre batalhas carrega só nos aliados,
+  com teto próprio de 0,8 MB (média de 0,56 MB): quem passa dele perde nitidez só ao caminhar, e a
+  batalha fica como estava. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três
   Digimon de uma batalha de farm (uns 0,7 MB cada) e 2,3 MB na de chefe, com a skill; com a equipe no
   Hub, o cache fica vazio.
 - O ângulo de visão está em aberto no game design; o provisório é a diagonal.

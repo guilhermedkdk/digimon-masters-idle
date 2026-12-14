@@ -13,6 +13,7 @@ export {
   type Animation,
   type AttackLook,
   type Direction,
+  type DirectionStrips,
   type EffectStrip,
   type SpriteManifest,
   type SpriteStrip,

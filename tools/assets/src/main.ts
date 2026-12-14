@@ -36,7 +36,10 @@ const SCALE = 1
 // What one Digimon may hold in a farm battle (docs/SPEC.md, Arte e leveza). The few large
 // species above it are prepared again at the scale that fits.
 const FARM_BUDGET = 2.4 * 1024 * 1024
+// What the walk between battles adds to an ally.
+const WALK_BUDGET = 0.8 * 1024 * 1024
 const IDLE_FPS = 8
+const WALK_FPS = 10
 // Action sheets carry 12 to 48 frames; 8 keep the motion readable at the battle's low fps.
 const MAX_FRAMES = 8
 // A battle background covers the stage: 1280 × 800 map pixels, the stage's 16:10 at its widest.
@@ -172,6 +175,9 @@ async function prepareSpecies(manifest: SpriteManifest, data: Map<string, Specie
     const hitSheet = skills[String(acoes.hit)]
     if (!skillSheet || !hitSheet) throw new Error(`Missing skill sheets for ${id}`)
     const idleRows = pickFrames(source.quadrosParado, source.quadrosParado)
+    const walkRows = pickFrames(source.frames - source.quadrosParado, MAX_FRAMES).map(
+      (row) => row + source.quadrosParado,
+    )
 
     const strips = async (
       direction: Direction,
@@ -224,7 +230,35 @@ async function prepareSpecies(manifest: SpriteManifest, data: Map<string, Specie
       directions = await prepare(scale)
       heaviest = Math.max(farmBytes(directions.nw), farmBytes(directions.se))
     }
-    manifest.species[id] = directions
+    // Only the allies walk, between battles. The walk keeps a budget of its own, so a heavy
+    // species gives up sharpness only while it walks, never in the fight.
+    const walkStrip = async (walkScale: number) => {
+      const file = `sprites/digimon/${id}-nw-walk.webp`
+      const strip = await prepareStrip({
+        source: asset(`/img/digimon/${art}.png`),
+        columns: source.colunas,
+        rows: source.frames,
+        column: COLUMNS.nw.walk,
+        frames: walkRows,
+        fps: WALK_FPS,
+        footY: null,
+        scale: walkScale,
+        outline: true,
+        output: join(PUBLIC, file),
+      })
+      return toManifest(`/${file}`, strip)
+    }
+    let walkScale = scale
+    let walk = await walkStrip(walkScale)
+    while (walk.bytes > WALK_BUDGET) {
+      walkScale = Math.min(
+        walkScale - 0.01,
+        Math.floor(walkScale * Math.sqrt(WALK_BUDGET / walk.bytes) * 100) / 100,
+      )
+      if (walkScale <= 0) throw new Error(`${id} does not fit the walk budget at any scale`)
+      walk = await walkStrip(walkScale)
+    }
+    manifest.species[id] = { nw: { ...directions.nw, walk }, se: directions.se }
 
     const skillMove = source.golpes
       .map((move) => allMoves[move])
@@ -234,7 +268,10 @@ async function prepareSpecies(manifest: SpriteManifest, data: Map<string, Specie
       skill: look(skillMove?.vfx ?? source.investida.vfx, basicScale),
     }
     const megabytes = (farmBytes(directions.se) / 1024 / 1024).toFixed(2)
-    console.log(`${id.padEnd(14)} ${megabytes} MB in a farm battle at ${directions.se.idle.scale}`)
+    const walking = (walk.bytes / 1024 / 1024).toFixed(2)
+    console.log(
+      `${id.padEnd(14)} ${megabytes} MB in a farm battle at ${directions.se.idle.scale}, walk ${walking} MB at ${walkScale}`,
+    )
   }
 }
 
