@@ -45,7 +45,7 @@ export {
   settleFarm,
 } from './farm'
 export { openMaps, openMilestones } from './progression'
-export { eln, growth, maxHp, naturalStats } from './stats'
+export { eln, growth, linearIntensity, maxHp, naturalStats } from './stats'
 export { formConflicts, hasRepeatedForm } from './team'
 export type {
   Affinity,
@@ -68,6 +68,7 @@ export type {
   Fragmentation,
   FusionRecipe,
   Grade,
+  Linear,
   Magnitude,
   MapDef,
   Milestone,
@@ -88,5 +89,6 @@ export type {
   TamerDef,
   TamerState,
   Team,
+  Trait,
   World,
 } from './types'

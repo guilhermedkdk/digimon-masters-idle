@@ -9,6 +9,7 @@ import type {
   Stage,
   StarterGroup,
   TamerDef,
+  Trait,
   World,
 } from '@dmi/game'
 
@@ -34,6 +35,7 @@ function species(input: {
   // Energy in tenths of a point: the game design's 10 is 100 here.
   basic: { intervalMs: number; energy: number }
   skill: Skill
+  trait?: Trait
   bond?: SpeciesDef['bond']
   teamLimit?: number
   state: DesignState
@@ -48,6 +50,7 @@ function species(input: {
     ...(input.form === undefined ? {} : { form: input.form }),
     basic: { coefficient: 1, ...input.basic },
     skill: input.skill,
+    ...(input.trait === undefined ? {} : { trait: input.trait }),
     ...(input.bond === undefined ? {} : { bond: input.bond }),
     ...(input.teamLimit === undefined ? {} : { teamLimit: input.teamLimit }),
     state: input.state,
@@ -88,9 +91,10 @@ const points = (vit: number, atk: number, ski: number, def: number): Points => (
 })
 
 const speciesList = {
-  // Rookie, approved (GDD 12.41).
+  // Rookie, approved (GDD 12.41). The starters carry the Alpha passives of GDD 5.1.2 (PAS3);
+  // Gabumon, Wormmon and Guilmon run the candidate skills GC01 to GC03 (provisional, DEV-44).
 
-  // Pepper Breath: 250% SKI on the first enemy.
+  // Pepper Breath: 250% SKI on the first enemy. Fighting Spirit (AG-C, approved).
   agumon: species({
     line: 'agumon',
     stage: 'rookie',
@@ -98,9 +102,10 @@ const speciesList = {
     points: points(65, 65, 35, 35),
     basic: { intervalMs: 2000, energy: 100 },
     skill: skill(1500, 1000, { kind: 'damage', target: 'firstEnemy', coefficient: 2.5 }),
+    trait: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.1 },
     state: 'approved',
   }),
-  // Blue Blaster (D42): DEF −30% on the first enemy for 4 s at the reference SKI.
+  // Blue Blaster (GC01): DEF↓ on the first enemy for 4.5 s. Piercing Instinct (GA-C3, approved).
   gabumon: species({
     line: 'gabumon',
     stage: 'rookie',
@@ -111,11 +116,16 @@ const speciesList = {
       kind: 'debuff',
       target: 'firstEnemy',
       property: 'def',
-      magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 4000, k0: 65 } },
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18256, perSki: 0.00065028, cap: 0.6 },
+        durationMs: 4500,
+      },
     }),
+    trait: { kind: 'basicDebuff', chance: 0.4, property: 'def', intensity: 0.1, durationMs: 4000 },
     state: 'approved',
   }),
-  // Veemon Headbutt: 180% SKI on the first enemy.
+  // Veemon Headbutt: 180% SKI on the first enemy. First Impact (VE-E, approved).
   veemon: species({
     line: 'veemon',
     stage: 'rookie',
@@ -123,9 +133,10 @@ const speciesList = {
     points: points(55, 55, 50, 40),
     basic: { intervalMs: 1800, energy: 120 },
     skill: skill(1400, 900, { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 }),
+    trait: { kind: 'damageVsHealthy', share: 0.7, factor: 1.1 },
     state: 'approved',
   }),
-  // Sticky Net (D41): every enemy's basics 30% slower at the reference SKI, for 4 s.
+  // Sticky Net (GC02): every enemy's basics slower for 4 s. Entangling Threads (WO-B, approved).
   wormmon: species({
     line: 'wormmon',
     stage: 'rookie',
@@ -136,11 +147,16 @@ const speciesList = {
       kind: 'debuff',
       target: 'allEnemies',
       property: 'basicRate',
-      magnitude: { scales: 'intensity', intensity: { reference: 0.3, k0: 75 }, durationMs: 4000 },
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18698, perSki: 0.00062988, cap: 0.6 },
+        durationMs: 4000,
+      },
     }),
+    trait: { kind: 'slowedAttackerGuard', factor: 0.92 },
     state: 'approved',
   }),
-  // Digital Hazard (D25, D37): half of natural DEF into ATK for 6 s at the reference SKI.
+  // Digital Hazard (GC03, D21): part of natural DEF into ATK for 6 s. Bloodlust (GU-A, approved).
   guilmon: species({
     line: 'guilmon',
     stage: 'rookie',
@@ -149,26 +165,31 @@ const speciesList = {
     basic: { intervalMs: 2200, energy: 80 },
     skill: skill(1300, 900, {
       kind: 'conversion',
-      fraction: 0.5,
-      durationMs: { reference: 6000, k0: 30 },
+      fraction: { base: 0.29419, perSki: 0.00165759, cap: 0.85 },
+      durationMs: 6000,
     }),
+    trait: { kind: 'basicDamageWhileWounded', share: 0.5, factor: 1.15 },
     state: 'approved',
   }),
-  // Terrier Tornado (D43): stuns the first enemy for 1 s at the reference SKI.
+  // Terrier Tornado (TT-A, H14-A): stuns the first enemy for 1.2 s and heals the most wounded
+  // ally 3 × 15% SKI over 3 s. Gentle Breeze (TE-B, approved).
   terriermon: species({
     line: 'terriermon',
     stage: 'rookie',
     affinity: 'vaccine',
     points: points(55, 40, 55, 50),
     basic: { intervalMs: 1200, energy: 120 },
-    skill: skill(1200, 700, {
-      kind: 'control',
-      target: 'firstEnemy',
-      durationMs: { reference: 1000, k0: 55 },
-    }),
+    skill: skill(
+      1200,
+      700,
+      { kind: 'control', target: 'firstEnemy', durationMs: 1200 },
+      { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },
+    ),
+    trait: { kind: 'basicHeal', every: 3, share: 0.05 },
     state: 'approved',
   }),
-  // Hidden Power (GDD 12.28, D62): heals 90% SKI on the ally with the lowest share of HP.
+  // Hidden Power (GDD 12.28, D62): heals 90% SKI on the ally with the lowest share of HP. Call
+  // of Hope (PA-B, approved): 19 energy instead of 16.
   patamon: species({
     line: 'patamon',
     stage: 'rookie',
@@ -176,9 +197,11 @@ const speciesList = {
     points: points(50, 35, 80, 35),
     basic: { intervalMs: 1400, energy: 160 },
     skill: skill(1300, 900, { kind: 'heal', target: 'lowestHpAlly', coefficient: 0.9 }),
+    trait: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 190 },
     state: 'approved',
   }),
-  // Sacred Protection (GDD 12.28, D62): a shield of 105% SKI on the first ally for 5 s.
+  // Sacred Protection (GDD 12.28, D62): a shield of 105% SKI on the first ally for 5 s. Sacred
+  // Barrier (SA-C, approved).
   salamon: species({
     line: 'salamon',
     stage: 'rookie',
@@ -191,6 +214,7 @@ const speciesList = {
       coefficient: 1.05,
       durationMs: 5000,
     }),
+    trait: { kind: 'shieldedGuard', factor: 0.9 },
     state: 'approved',
   }),
 
