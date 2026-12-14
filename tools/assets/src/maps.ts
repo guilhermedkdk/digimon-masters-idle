@@ -126,3 +126,111 @@ async function clipped(
     .toBuffer()
   return [{ input, left: Math.max(0, left), top: Math.max(0, top) }]
 }
+
+/**
+ * A square of a biome's ground that joins itself on every side, for the endless walk between
+ * battles: the ground tiles of `<x, y, size>` with no objects, laid over the same square shifted
+ * half its size. The shifted copy's edges join and its own seams cross the middle, where the
+ * original shows; a soft square mask hands one to the other.
+ */
+export async function prepareGround(input: {
+  mapsDir: string
+  biome: string
+  x: number
+  y: number
+  size: number
+  brightness?: number
+  output: string
+}): Promise<void> {
+  const { size } = input
+  const folder = join(input.mapsDir, input.biome)
+  const map = mapData.parse(JSON.parse(await readFile(join(folder, 'mapa.json'), 'utf8')))
+  const window = { biome: input.biome, x: input.x, y: input.y, width: size, height: size }
+  const layers: OverlayOptions[] = []
+  for (let row = 0; row < map.rows; row++) {
+    for (let col = 0; col < map.cols; col++) {
+      const left = col * map.tile - window.x
+      const top = row * map.tile - window.y
+      if (left >= size || top >= size || left + map.tile <= 0 || top + map.tile <= 0) continue
+      const file = join(folder, 't', `${col}_${row}.webp`)
+      if (!existsSync(file)) continue
+      layers.push(...(await clipped(await readFile(file), left, top, window)))
+    }
+  }
+  const ground = await sharp({
+    create: { width: size, height: size, channels: 3, background: { r: 0, g: 0, b: 0 } },
+  })
+    .composite(layers)
+    .removeAlpha()
+    .raw()
+    .toBuffer()
+
+  const joined = Buffer.alloc(size * size * 3)
+  const half = size / 2
+  // The share of the half-size distance from the centre over which the original fades out.
+  const fade = 0.45
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const edge = Math.max(Math.abs(x - half), Math.abs(y - half)) / half
+      const t = Math.min(1, Math.max(0, (1 - edge) / fade))
+      const own = t * t * (3 - 2 * t)
+      const shifted = (((y + half) % size) * size + ((x + half) % size)) * 3
+      const at = (y * size + x) * 3
+      for (let channel = 0; channel < 3; channel++) {
+        joined[at + channel] = Math.round(
+          (ground[at + channel] ?? 0) * own + (ground[shifted + channel] ?? 0) * (1 - own),
+        )
+      }
+    }
+  }
+  await mkdir(dirname(input.output), { recursive: true })
+  await sharp(joined, { raw: { width: size, height: size, channels: 3 } })
+    .modulate({ brightness: input.brightness ?? 1 })
+    .webp({ quality: 82, effort: 5 })
+    .toFile(input.output)
+}
+
+/** One object of a biome, drawn at its size in the map, for the edges of the endless walk. */
+export interface Decor {
+  file: string
+  width: number
+  height: number
+}
+
+/**
+ * The named objects of a biome, each written at the size its map draws it (the first whole
+ * placement no larger than `maxSize`): the trees, rocks and crystals the walk passes by.
+ */
+export async function prepareDecor(input: {
+  mapsDir: string
+  biome: string
+  names: readonly string[]
+  maxSize: number
+  brightness?: number
+  outputDir: string
+  prefix: string
+}): Promise<Decor[]> {
+  const folder = join(input.mapsDir, input.biome)
+  const map = mapData.parse(JSON.parse(await readFile(join(folder, 'mapa.json'), 'utf8')))
+  await mkdir(input.outputDir, { recursive: true })
+  const decor: Decor[] = []
+  for (const name of input.names) {
+    const placed = map.objetos.find(
+      (object) =>
+        object[0] === name &&
+        object.length === 6 &&
+        object[3] <= input.maxSize &&
+        object[4] <= input.maxSize,
+    )
+    if (!placed) throw new Error(`${input.biome} has no whole ${name} up to ${input.maxSize} px`)
+    const [, , , width, height] = placed
+    const file = `${input.prefix}-${name}.webp`
+    await sharp(join(input.mapsDir, 'objetos', `${name}.webp`))
+      .resize(width, height, { fit: 'fill' })
+      .modulate({ brightness: input.brightness ?? 1 })
+      .webp({ quality: 85, effort: 5 })
+      .toFile(join(input.outputDir, file))
+    decor.push({ file, width, height })
+  }
+  return decor
+}

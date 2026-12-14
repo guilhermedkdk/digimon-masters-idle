@@ -31704,66 +31704,126 @@
     "glacier": "/maps/glacier.webp",
     "cave": "/maps/cave.webp"
   },
-  "groundPaths": {
+  "walks": {
     "forest": {
-      "file": "/maps/forest-path.webp",
-      "width": 1736,
-      "height": 980,
-      "bytes": 6805120,
-      "view": {
-        "width": 896,
-        "height": 560
+      "tile": {
+        "file": "/maps/forest-ground.webp",
+        "size": 1024,
+        "bytes": 4194304
       },
-      "step": {
-        "x": 168,
-        "y": 84
-      },
-      "stops": 4
+      "decor": [
+        {
+          "file": "/maps/forest-mx_pil_08.webp",
+          "width": 492,
+          "height": 399,
+          "bytes": 785232
+        },
+        {
+          "file": "/maps/forest-mx_wood_1.webp",
+          "width": 320,
+          "height": 320,
+          "bytes": 409600
+        },
+        {
+          "file": "/maps/forest-mx_wood_2.webp",
+          "width": 448,
+          "height": 384,
+          "bytes": 688128
+        },
+        {
+          "file": "/maps/forest-mx_wood3.webp",
+          "width": 256,
+          "height": 192,
+          "bytes": 196608
+        },
+        {
+          "file": "/maps/forest-mx_mm.webp",
+          "width": 192,
+          "height": 128,
+          "bytes": 98304
+        }
+      ]
     },
     "mountain": {
-      "file": "/maps/mountain-path.webp",
-      "width": 1736,
-      "height": 980,
-      "bytes": 6805120,
-      "view": {
-        "width": 896,
-        "height": 560
+      "tile": {
+        "file": "/maps/mountain-ground.webp",
+        "size": 512,
+        "bytes": 1048576
       },
-      "step": {
-        "x": 168,
-        "y": 84
-      },
-      "stops": 4
+      "decor": [
+        {
+          "file": "/maps/mountain-aco_mi_09.webp",
+          "width": 192,
+          "height": 256,
+          "bytes": 196608
+        },
+        {
+          "file": "/maps/mountain-aco_mi_08.webp",
+          "width": 256,
+          "height": 320,
+          "bytes": 327680
+        }
+      ]
     },
     "glacier": {
-      "file": "/maps/glacier-path.webp",
-      "width": 1736,
-      "height": 980,
-      "bytes": 6805120,
-      "view": {
-        "width": 896,
-        "height": 560
+      "tile": {
+        "file": "/maps/glacier-ground.webp",
+        "size": 1024,
+        "bytes": 4194304
       },
-      "step": {
-        "x": 168,
-        "y": 84
-      },
-      "stops": 4
+      "decor": [
+        {
+          "file": "/maps/glacier-0001049.webp",
+          "width": 192,
+          "height": 256,
+          "bytes": 196608
+        }
+      ]
     },
     "cave": {
-      "file": "/maps/cave-path.webp",
-      "width": 1736,
-      "height": 980,
-      "bytes": 6805120,
-      "view": {
-        "width": 896,
-        "height": 560
+      "tile": {
+        "file": "/maps/cave-ground.webp",
+        "size": 1024,
+        "bytes": 4194304
       },
-      "step": {
-        "x": 168,
-        "y": 84
-      },
-      "stops": 4
+      "decor": [
+        {
+          "file": "/maps/cave-0000104.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 1048576
+        },
+        {
+          "file": "/maps/cave-0000111.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 1048576
+        },
+        {
+          "file": "/maps/cave-0001243.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 1048576
+        },
+        {
+          "file": "/maps/cave-0001230.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 1048576
+        },
+        {
+          "file": "/maps/cave-0001229.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 1048576
+        },
+        {
+          "file": "/maps/cave-0000748.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 1048576
+        }
+      ]
     }
   }
 }

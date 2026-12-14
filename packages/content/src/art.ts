@@ -127,13 +127,45 @@ export interface MapArt {
   y: number
   /** Lifts a dark biome so the Digimon still read against it. */
   brightness?: number
+  /**
+   * The walk between battles: the top-left corner of a flat square of the biome's ground (1024 px
+   * unless `size` says less), made endless, and the biome's objects that line the way, by their
+   * name in assets/mapas/objetos.
+   */
+  walk: { x: number; y: number; size?: number; decor: readonly string[] }
 }
 
 /** The stretch of biome painted behind each map's battles; `pnpm assets` writes /maps/<id>.webp. */
 export const mapArt: Readonly<Record<string, MapArt>> = {
-  forest: { biome: 'plantBiome', x: 4400, y: 3600 },
-  mountain: { biome: 'steelBiome', x: 2400, y: 5150 },
-  glacier: { biome: 'iceBiome', x: 3865, y: 4990 },
+  forest: {
+    biome: 'plantBiome',
+    x: 4400,
+    y: 3600,
+    walk: { x: 3500, y: 3000, decor: ['mx_pil_08', 'mx_wood_1', 'mx_wood_2', 'mx_wood3', 'mx_mm'] },
+  },
+  mountain: {
+    biome: 'steelBiome',
+    x: 2400,
+    y: 5150,
+    // One plain stone tile: the wider squares all hold a wall, a pit or a stair.
+    walk: { x: 8192, y: 2048, size: 512, decor: ['aco_mi_09', 'aco_mi_08'] },
+  },
+  glacier: {
+    biome: 'iceBiome',
+    x: 3865,
+    y: 4990,
+    walk: { x: 6144, y: 6240, decor: ['0001049'] },
+  },
   // The old resource map's window, left for the Hunts' backdrop.
-  cave: { biome: 'caveBiome', x: 1700, y: 5600, brightness: 1.3 },
+  cave: {
+    biome: 'caveBiome',
+    x: 1700,
+    y: 5600,
+    brightness: 1.3,
+    walk: {
+      x: 1188,
+      y: 5088,
+      decor: ['0000104', '0000111', '0001243', '0001230', '0001229', '0000748'],
+    },
+  },
 }

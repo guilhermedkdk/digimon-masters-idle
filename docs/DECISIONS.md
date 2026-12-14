@@ -19,13 +19,17 @@ com o jogo fechado. A fila de ovos de chefe foi para a tela de Ovos. Decisões d
 
 ### 2026-12-14 — Entre batalhas o chão anda, não os inimigos
 
-**Regra:** a batalha `index` acontece na parada `index` de um caminho cortado do bioma real ao longo
-da diagonal da equipe (`groundPaths` no manifesto); no último segundo do descanso o chão anda até a
-parada seguinte e os inimigos ficam presos a ela. Inimigos deslizando com o mapa parado pareciam
+**Regra:** a batalha `index` acontece na parada `index` de um chão sem fim que corre na diagonal da
+equipe (`walks` no manifesto); no último segundo do descanso o chão anda até a parada seguinte e os
+inimigos ficam presos a ela. Inimigos deslizando com o mapa parado pareciam
 falsos (pedido do responsável). A batalha vencida já sabe quando começa a próxima (`REST_MS` depois
 do fim), então a caminhada começa antes de o estado novo chegar e continua sem salto.
-**Armadilha:** um caminho finito não dá volta: a faixa guarda uma vista antes da primeira parada e
-uma depois da última, e a volta funde as duas (`groundViews`).
+**Armadilha:** o primeiro desenho cortava uma faixa do mapa real e fundia o fim no começo; o
+responsável não quis fusão, e o mapa real punha parede e buraco preto sob os Digimon. Como os biomas
+não se repetem (cada peça de 512 px é única), o chão é um quadrado liso do bioma tornado sem emenda
+(`prepareGround`: ele sobre si mesmo deslocado meio lado) e rola para sempre numa `TilingSprite`.
+Objetos do bioma (`walk.decor` em `mapArt`) ladeiam o caminho, a mais de `WALK_LANE` da linha da
+equipe, sempre os mesmos por trecho (`walkDecor`). Na montanha só uma peça de 512 px é lisa o bastante.
 **Onde:** `apps/web/src/battle/staging.ts`, `PixiBattle.tsx`, `tools/assets/src/main.ts` (`--maps`
 refaz só os mapas).
 

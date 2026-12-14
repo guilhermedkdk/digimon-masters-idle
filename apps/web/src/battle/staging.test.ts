@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
-import { frameAt, groundViews, walkAt } from './staging'
+import { frameAt, WALK_LANE, walkAt, walkDecor } from './staging'
 
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
@@ -362,15 +362,17 @@ test('a team that lost does not walk on', () => {
   expect(walkAt({ index: 5, startsAt: 0, log: lost }, lost.endMs + 5000).stop).toBe(5)
 })
 
-test('the walk cycles through the path and cross-fades from its last stop back to the first', () => {
-  // A path of 4 stops holds views 0 to 5; battles stand on views 1 to 4.
-  expect(groundViews(0, 4)).toEqual([{ view: 1, alpha: 1 }])
-  expect(groundViews(2.5, 4)).toEqual([{ view: 3.5, alpha: 1 }])
-  expect(groundViews(3, 4)).toEqual([{ view: 4, alpha: 1 }])
-  expect(groundViews(3.25, 4)).toEqual([
-    { view: 4.25, alpha: 0.75 },
-    { view: 0.25, alpha: 0.25 },
-  ])
-  expect(groundViews(4, 4)).toEqual([{ view: 1, alpha: 1 }])
-  expect(groundViews(9, 4)).toEqual([{ view: 2, alpha: 1 }])
+test('the walk is lined with the same objects every time it passes a stretch, never on the way', () => {
+  const near = walkDecor(1000, 900, 3)
+  expect(walkDecor(1000, 900, 3)).toEqual(near)
+  expect(near.length).toBeGreaterThan(4)
+  for (const item of near) {
+    // Off to either side of the line the team walks along, up-left at 2:1.
+    const across = (item.x - 2 * item.y) / Math.sqrt(5)
+    expect(Math.abs(across)).toBeGreaterThanOrEqual(WALK_LANE)
+    expect(item.kind).toBeLessThan(3)
+  }
+  // Walking on brings new stretches and leaves the old ones behind.
+  const later = walkDecor(5000, 900, 3)
+  expect(later.some((item) => near.some((each) => each.x === item.x))).toBe(false)
 })

@@ -15,10 +15,10 @@ export {
   type Direction,
   type DirectionStrips,
   type EffectStrip,
-  type GroundPath,
   type SpriteManifest,
   type SpriteStrip,
   sprites,
+  type WalkGround,
 } from './sprites'
 export { fill, texts } from './texts'
 export { world } from './world'

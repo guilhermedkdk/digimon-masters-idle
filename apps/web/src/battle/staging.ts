@@ -337,18 +337,49 @@ export function walkAt(
   return { stop: scene.index + done, walking: done < 1 }
 }
 
+/** How far the walk's objects keep from the line the team walks along, in ground pixels. */
+export const WALK_LANE = 360
+// They stand up to this far out, past the stage's corners at the widest.
+const WALK_EDGE = 720
+// Each stretch of this length gets one object on either side.
+const WALK_STRETCH = 220
+
+// A number in [0, 1) that is always the same for the same stretch, side and draw.
+function scatter(stretch: number, side: number, draw: number): number {
+  let hash = Math.imul(stretch ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(side + 7, 0xc2b2ae35) ^ draw
+  hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d)
+  hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b)
+  return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296
+}
+
 /**
- * The views of a path of `stops` stops to draw at `stop`, with their opacity. Battles cycle
- * through views 1 to `stops`; the walk from the last back to the first moves on into the view
- * past the last while the view before the first fades in over it.
+ * The objects lining the walk within `reach` of the point `along` ground pixels up the way: which
+ * of the `kinds`, where its foot stands in ground pixels (the way runs up-left at 2:1 from the
+ * origin), and how it is drawn. Every pass over a stretch gets the same ones.
  */
-export function groundViews(stop: number, stops: number): { view: number; alpha: number }[] {
-  const base = Math.floor(stop)
-  const step = stop - base
-  const at = 1 + (((base % stops) + stops) % stops)
-  if (at < stops || step === 0) return [{ view: at + step, alpha: 1 }]
-  return [
-    { view: at + step, alpha: 1 - step },
-    { view: step, alpha: step },
-  ]
+export function walkDecor(
+  along: number,
+  reach: number,
+  kinds: number,
+): { kind: number; x: number; y: number; flip: boolean; scale: number }[] {
+  if (kinds <= 0) return []
+  const root = Math.sqrt(5)
+  const items: { kind: number; x: number; y: number; flip: boolean; scale: number }[] = []
+  const first = Math.floor((along - reach) / WALK_STRETCH)
+  const last = Math.floor((along + reach) / WALK_STRETCH)
+  for (let stretch = first; stretch <= last; stretch++) {
+    for (const side of [1, -1]) {
+      const at = (stretch + scatter(stretch, side, 1)) * WALK_STRETCH
+      const off = side * (WALK_LANE + scatter(stretch, side, 2) * (WALK_EDGE - WALK_LANE))
+      items.push({
+        kind: Math.floor(scatter(stretch, side, 3) * kinds),
+        // Up the way is (-2, -1) and across it (1, -2), both over the root of 5.
+        x: (-2 * at + off) / root,
+        y: (-at - 2 * off) / root,
+        flip: scatter(stretch, side, 4) < 0.5,
+        scale: 0.85 + scatter(stretch, side, 5) * 0.3,
+      })
+    }
+  }
+  return items
 }

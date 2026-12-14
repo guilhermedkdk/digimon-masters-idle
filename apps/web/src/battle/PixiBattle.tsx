@@ -5,10 +5,10 @@ import {
   type AttackLook,
   type Direction,
   type EffectStrip,
-  type GroundPath,
   type SpriteStrip,
   sprites,
   texts,
+  type WalkGround,
   world,
 } from '@dmi/content'
 import { type Affinity, affinity } from '@dmi/game'
@@ -22,6 +22,7 @@ import {
   Text,
   type TextStyleOptions,
   Texture,
+  TilingSprite,
 } from 'pixi.js'
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { type BattleScene, type BattleView, refKey } from './scene'
@@ -29,12 +30,12 @@ import { createSpriteCache } from './sprites'
 import {
   type Float,
   frameAt,
-  groundViews,
   type Mark,
   type Pose,
   type Pulse,
   type Strike,
   walkAt,
+  walkDecor,
 } from './staging'
 
 const MAX_FPS = 30
@@ -263,8 +264,9 @@ function freeActor(actor: Actor) {
 }
 
 interface Layers {
-  // The map's path under everything; two views overlap only while the walk loops back.
-  ground: Sprite[]
+  // The map's endless ground under everything, and the objects lining the walk on it.
+  ground: TilingSprite
+  decor: Sprite[]
   actors: Container
   effects: Sprite[]
   glows: Sprite[]
@@ -275,8 +277,9 @@ interface Layers {
 }
 
 interface LoadedGround {
-  path: GroundPath
-  texture: Texture
+  walk: WalkGround
+  tile: Texture
+  decor: Texture[]
 }
 
 interface FrameRefs {
@@ -315,36 +318,63 @@ interface Shown {
   texture: Texture
 }
 
-// Lays the path's views to cover the stage around `stop`, and returns one stop's length on screen.
+// Pooled sprites for the walk's objects; the stretches in reach never need more.
+const DECOR_SPRITES = 24
+
+// Frees every texture of a walk; the cache ignores one it never handed out.
+function releaseWalk(walk: WalkGround) {
+  cache.release(walk.tile.file)
+  for (const { file } of walk.decor) cache.release(file)
+}
+
+// The ground the battle's background shows, in its pixels: the stage covers this much of it.
+const VIEW = { width: 1280, height: 800 }
+// One battle's walk, in ground pixels: up-left along the art's 2:1 diagonal.
+const STEP = { x: 240, y: 120 }
+const STEP_LENGTH = Math.hypot(STEP.x, STEP.y)
+// Objects as far as this from the stage's centre are laid out, so none pops in at the edge.
+const DECOR_REACH = 1100
+
+// Rolls the endless ground to `stop` and stands the walk's objects on it; returns one stop's
+// length on screen, for the fighters that stand on a stop of their own.
 function drawGround(
-  layer: Sprite[],
+  layers: Pick<Layers, 'ground' | 'decor'>,
   ground: LoadedGround | null,
   stop: number,
   width: number,
   height: number,
 ): { x: number; y: number } {
+  const { ground: tiling, decor } = layers
   if (!ground) {
-    for (const sprite of layer) sprite.visible = false
+    tiling.visible = false
+    for (const sprite of decor) sprite.visible = false
     return { x: 0, y: 0 }
   }
-  const { view, step, stops } = ground.path
-  const scale = Math.max(width / view.width, height / view.height)
-  const views = groundViews(stop, stops)
-  layer.forEach((sprite, index) => {
-    const shown = views[index]
-    sprite.visible = shown !== undefined
-    if (!shown) return
-    // View v starts this many steps from the strip's far, up-left end.
-    const back = stops + 1 - shown.view
-    sprite.texture = ground.texture
-    sprite.scale.set(scale)
-    sprite.alpha = shown.alpha
-    sprite.position.set(
-      width / 2 - (back * step.x + view.width / 2) * scale,
-      height / 2 - (back * step.y + view.height / 2) * scale,
-    )
+  const scale = Math.max(width / VIEW.width, height / VIEW.height)
+  // The camera's point of the ground, which the stage's centre shows.
+  const cameraX = -stop * STEP.x
+  const cameraY = -stop * STEP.y
+  tiling.visible = true
+  tiling.texture = ground.tile
+  tiling.width = width
+  tiling.height = height
+  tiling.tileScale.set(scale)
+  tiling.tilePosition.set(width / 2 - cameraX * scale, height / 2 - cameraY * scale)
+
+  const items = walkDecor(stop * STEP_LENGTH, DECOR_REACH, ground.decor.length)
+  decor.forEach((sprite, index) => {
+    const item = items[index]
+    const texture = item ? ground.decor[item.kind] : undefined
+    sprite.visible = item !== undefined && texture !== undefined
+    if (!item || !texture) return
+    sprite.texture = texture
+    sprite.anchor.set(0.5, 0.92)
+    sprite.scale.set(scale * item.scale * (item.flip ? -1 : 1), scale * item.scale)
+    const y = height / 2 + (item.y - cameraY) * scale
+    sprite.position.set(width / 2 + (item.x - cameraX) * scale, y)
+    sprite.zIndex = Math.round(y)
   })
-  return { x: step.x * scale, y: step.y * scale }
+  return { x: STEP.x * scale, y: STEP.y * scale }
 }
 
 // The frame of `pose` at `atMs`. Idle and the walk loop on the clock; an action plays whole
@@ -422,7 +452,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const nextGlow = pool(ready.glows)
   if (!current) {
     ready.energy.clear()
-    drawGround(ready.ground, null, 0, width, height)
+    drawGround(ready, null, 0, width, height)
     return
   }
 
@@ -432,7 +462,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
   // Between battles the team walks along the map's path to the stop where the next enemies wait.
   const walk = walkAt(current, now)
   const ahead = walk.stop - current.index
-  const step = drawGround(ready.ground, refs.ground, walk.stop, width, height)
+  const step = drawGround(ready, refs.ground, walk.stop, width, height)
   if (frame.over && refs.ended.current !== current.key) {
     refs.ended.current = current.key
     refs.callbacks.onEnd(current.key)
@@ -788,12 +818,17 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       element.appendChild(app.canvas)
       app.ticker.maxFPS = MAX_FPS
       const groundLayer = new Container()
-      const ground = [0, 1].map(() => {
+      const ground = new TilingSprite({ texture: Texture.EMPTY })
+      ground.visible = false
+      const decorLayer = new Container()
+      decorLayer.sortableChildren = true
+      const decor = Array.from({ length: DECOR_SPRITES }, () => {
         const sprite = new Sprite(Texture.EMPTY)
         sprite.visible = false
-        groundLayer.addChild(sprite)
+        decorLayer.addChild(sprite)
         return sprite
       })
+      groundLayer.addChild(ground, decorLayer)
       const actors = new Container()
       actors.sortableChildren = true
       const glowLayer = new Container()
@@ -852,7 +887,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       })
       const energy = new Graphics()
       app.stage.addChild(groundLayer, actors, effectLayer, glowLayer, overlay, textLayer, energy)
-      layers.current = { ground, actors, effects, glows, overlay, floats, tags, energy }
+      layers.current = { ground, decor, actors, effects, glows, overlay, floats, tags, energy }
       appRef.current = app
       setReady(true)
       app.ticker.add(() =>
@@ -877,7 +912,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       actorsRef.current = []
       for (const effect of effectsRef.current.values()) freeEffect(effect)
       effectsRef.current = new Map()
-      if (groundRef.current) cache.release(groundRef.current.path.file)
+      if (groundRef.current) releaseWalk(groundRef.current.walk)
       groundRef.current = null
       if (appRef.current) appRef.current.destroy(true, { children: true })
       appRef.current = null
@@ -1020,36 +1055,40 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     }
   }, [sceneKey, ready])
 
-  // The map's path, while a battle of that map is staged; the next map's comes before this one goes.
+  // The map's walk, while a battle of that map is staged.
   const map = scene?.map
   useEffect(() => {
-    const path = map ? sprites.groundPaths[map] : undefined
-    if (!ready || !path) return
+    const walk = map ? sprites.walks[map] : undefined
+    if (!ready || !walk) return
     let cancelled = false
-    void cache.acquire({ url: path.file, bytes: path.bytes }).then(
-      (texture) => {
-        if (cancelled) {
-          cache.release(path.file)
+    const acquire = (file: string, bytes: number) => cache.acquire({ url: file, bytes })
+    void Promise.all([
+      acquire(walk.tile.file, walk.tile.bytes),
+      ...walk.decor.map(({ file, bytes }) => acquire(file, bytes)),
+    ]).then(
+      ([tile, ...decor]) => {
+        if (cancelled || !tile) {
+          releaseWalk(walk)
           return
         }
-        groundRef.current = { path, texture }
+        groundRef.current = { walk, tile, decor }
       },
       () => {
-        // Without its path the stage keeps the map's still ground.
+        // Without its walk the stage keeps the map's still ground.
+        releaseWalk(walk)
       },
     )
     return () => {
       cancelled = true
-      if (groundRef.current?.path === path) {
+      if (groundRef.current?.walk === walk) {
         groundRef.current = null
-        cache.release(path.file)
+        releaseWalk(walk)
       }
     }
   }, [map, ready])
 
-  // The still ground shows only for a map without a path.
-  const background =
-    scene && !sprites.groundPaths[scene.map] ? sprites.backgrounds[scene.map] : undefined
+  // The still ground shows only for a map without a walk.
+  const background = scene && !sprites.walks[scene.map] ? sprites.backgrounds[scene.map] : undefined
   const style = background
     ? ({ '--battle-ground': `url("${background}")` } as CSSProperties)
     : undefined
