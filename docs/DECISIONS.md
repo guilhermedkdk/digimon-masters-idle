@@ -1,5 +1,16 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — Batalha curta não pode cair no buraco da nova tentativa
+
+**Armadilha:** o fim de cada batalha do farm pede o estado 800 ms depois e arma uma nova tentativa
+em 4 s. O fim da batalha seguinte era ignorado enquanto essa tentativa esperava; uma batalha de menos
+de uns 2,8 s terminava sem ninguém pedir a próxima, e o palco ficava parado até a checagem de 30 s.
+Por isso o intervalo parecia variar. O fim de uma batalha nova cancela a tentativa pendente da
+anterior. O servidor não erra aqui: 150 pedidos simulados trouxeram a batalha seguinte todas as vezes.
+**Regra:** o servidor só soma a batalha e o descanso ao relógio do chefe quando a batalha fecha
+(HUNT5), então o cliente conta a parte da batalha em curso para o relógio andar de segundo em segundo.
+**Onde:** `onEnd` e `bossClockAt` em `apps/web/src/game/Game.tsx`.
+
 ### 2026-12-14 — A janela flutuante só fecha quando o jogador a fecha
 
 **Regra:** clicar fora não fecha mais a janela (pedido do responsável): só o X, a mesma porta do menu

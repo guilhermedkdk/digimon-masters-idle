@@ -171,7 +171,9 @@ export function Game(props: {
         const until = ended.startsAt + ended.log.endMs + BOSS_RESULT_MS
         setBossResult({ outcome: ended.log.outcome, until })
       }
-      if (farmTimer.current !== null) return
+      // A newer battle's end replaces the retry an older one left pending: a battle shorter than
+      // that retry would otherwise end unheard and freeze the stage until the slow heartbeat.
+      if (farmTimer.current !== null) window.clearTimeout(farmTimer.current)
       // Ask for the next battle until the farm moves past this one; a failed request or a
       // response from just before the battle's end would otherwise freeze the stage.
       const settle = (delay: number) => {
@@ -323,7 +325,7 @@ export function Game(props: {
             )}
             {mapDef?.boss?.length ? (
               <BossClock
-                clockMs={state.farm.bossClocks[mapDef.id] ?? 0}
+                clockMs={bossClockAt(state, scene, now)}
                 onOpen={() => onOpen('boss')}
               />
             ) : null}
@@ -387,6 +389,14 @@ export function Game(props: {
       </aside>
     </div>
   )
+}
+
+// The server adds a farm battle and its rest to the boss clock only once the battle is settled
+// (HUNT5), so the running battle's share is counted here, by the second.
+function bossClockAt(state: GameState, scene: BattleScene | null, now: number): number {
+  const settled = state.farm.bossClocks[state.farm.map] ?? 0
+  if (state.farm.status !== 'farming' || scene?.mode !== 'farm') return settled
+  return settled + Math.max(0, now - scene.startsAt)
 }
 
 // The stopped farm on its own map: the team standing healed in the Hub, stamped after a defeat,

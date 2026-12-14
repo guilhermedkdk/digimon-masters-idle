@@ -287,6 +287,53 @@ test('the boss result stays on the stage after the farm moves on to the next bat
   expect(screen.getByText(texts.ui.battle[outcome ?? 'victory'])).toBeDefined()
 })
 
+test('a battle that ends while the last retry still waits asks for the next one at once', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    // Each answer moves the farm one battle on, and every staged battle ends at once: the second
+    // ends while the retry the first one armed is still pending.
+    let index = 0
+    const me = vi.fn(() => {
+      const next = sampleState()
+      next.farm = { ...next.farm, battleIndex: index, nextBattleAt: NOW + index * 3000 }
+      index += 1
+      return Promise.resolve(next)
+    })
+    render(<App api={fakeApi({ me })} Battle={Instant} />)
+    await screen.findByTestId('battle')
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(me).toHaveBeenCalledTimes(2)
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(me).toHaveBeenCalledTimes(3)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('the boss clock runs down by the second during a farm battle, not only when it ends (HUNT5)', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const state = sampleState()
+    state.farm = { ...state.farm, nextBattleAt: NOW, bossClocks: { [state.farm.map]: 3 * 60_000 } }
+    render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+    // Seconds left on the clock; the suite's own pace moves the real clock a little too.
+    const left = () => {
+      const [, minutes, seconds] = /(\d+) min (\d+) s/.exec(
+        document.querySelector('.boss-clock')?.textContent ?? '',
+      ) ?? ['', '0', '0']
+      return Number(minutes) * 60 + Number(seconds)
+    }
+    await screen.findByTestId('battle')
+    const before = left()
+    expect(before).toBeGreaterThan(410)
+
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(before - left()).toBeGreaterThanOrEqual(5)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('buying potions sends the request and shows the state the server answers', async () => {
   const buyPotions = vi.fn((_: string, quantity: number) => {
     const next = sampleState()
@@ -623,10 +670,10 @@ test('the boss clock opens the boss screen, which rescues the queued eggs', asyn
   const claimBossEggs = vi.fn(() => Promise.reject(new ApiError(409, 'egg-limit')))
   render(<App api={fakeApi({ me: () => Promise.resolve(state), claimBossEggs })} Battle={Battle} />)
 
+  // The clock keeps running during the battle, so only its label is matched.
+  const clockLabel = fill(texts.ui.bossScreen.clock, { time: '' })
   fireEvent.click(
-    await screen.findByRole('button', {
-      name: fill(texts.ui.bossScreen.clock, { time: '7 min 00 s' }),
-    }),
+    await screen.findByRole('button', { name: (name) => name.startsWith(clockLabel) }),
   )
   const queue = screen.getByRole('region', { name: texts.ui.bossScreen.queue })
   expect(within(queue).getAllByRole('listitem')).toHaveLength(2)
