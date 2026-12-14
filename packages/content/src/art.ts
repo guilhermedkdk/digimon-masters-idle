@@ -33,6 +33,8 @@ export const iconArt = {
   maps: 'menu-mapa',
   hub: 'menu-casa',
   boss: 'menu-boss',
+  hunts: 'menu-desafios',
+  ticket: 'safari-ticket',
   collection: 'colecao',
   items: 'hud-mochila',
   tamers: 'hud-perfil',
@@ -132,5 +134,6 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
   forest: { biome: 'plantBiome', x: 4400, y: 3600 },
   mountain: { biome: 'steelBiome', x: 2400, y: 5150 },
   glacier: { biome: 'iceBiome', x: 3865, y: 4990 },
+  // The old resource map's window, left for the Hunts' backdrop.
   cave: { biome: 'caveBiome', x: 1700, y: 5600, brightness: 1.3 },
 }

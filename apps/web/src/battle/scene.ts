@@ -7,6 +7,7 @@ import {
   type FarmMember,
   type FighterRef,
   nextFarmBattle,
+  nextHuntBattle,
   type World,
 } from '@dmi/game'
 import type { GameState, SinceLastVisit } from '@dmi/protocol'
@@ -49,27 +50,39 @@ function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
   return [first, second, third]
 }
 
-/** The farm battle running now, rebuilt from the state exactly as the server will settle it. */
-export function farmScene(state: GameState, world: World): BattleScene | null {
-  // Slots count only the members found, as the server numbers them.
+/**
+ * The farm team as the server fields it: slots count only the members found, and the skill order
+ * is told in those slots.
+ */
+export function fieldTeam(state: GameState) {
   const present = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
   const members = present.map((digimon) => ({
     digimon: {
       species: digimon.species,
       level: digimon.level,
       xp: digimon.xp,
+      reserve: digimon.reserve,
       size: digimon.size,
       origin: digimon.origin,
     },
     hp: digimon.hp,
   }))
-  const team = toFarmTeam(members)
-  const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
-  if (!team || !tamer) return null
   const skillOrder = state.farm.skillOrder.flatMap((id) => {
     const slot = SLOTS[present.findIndex((each) => each.id === id)]
     return slot ? [slot] : []
   })
+  // Only living members fight, in slot order, as the log numbers them.
+  const allies = members
+    .filter(({ hp }) => hp > 0)
+    .map(({ digimon }) => ({ species: digimon.species, size: digimon.size }))
+  return { team: toFarmTeam(members), skillOrder, allies }
+}
+
+/** The farm battle running now, rebuilt from the state exactly as the server will settle it. */
+export function farmScene(state: GameState, world: World): BattleScene | null {
+  const { team, skillOrder, allies } = fieldTeam(state)
+  const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
+  if (!team || !tamer) return null
   const battle = nextFarmBattle({
     farm: {
       map: state.farm.map,
@@ -97,11 +110,6 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
     seed: state.farm.id,
   })
   if (!battle) return null
-  // Only living members fight, in slot order, as the log numbers them.
-  const allies = members
-    .filter(({ hp }) => hp > 0)
-    .map(({ digimon }) => ({ species: digimon.species, size: digimon.size }))
-  const enemies = battle.enemies.map(({ species, size }) => ({ species, size }))
   return {
     key: `farm-${state.farm.id}-${battle.index}`,
     mode: battle.mode,
@@ -109,7 +117,54 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
     log: battle.log,
     startsAt: battle.startsAt,
     allies,
-    enemies,
+    enemies: battle.enemies.map(({ species, size }) => ({ species, size })),
+  }
+}
+
+/** Whether the team is locked in a Hunt sequence (HUNT10). */
+export const isHunting = (state: GameState) => state.hunt?.status === 'hunting'
+
+// The old resource map's ground, kept as the backdrop of every Hunt.
+const HUNT_GROUND = 'cave'
+
+/**
+ * The Hunt battle running now, staged like a boss fight with both energy bars, from the Hunt's seed
+ * and index as the server settles it.
+ */
+export function huntScene(state: GameState, world: World): BattleScene | null {
+  const hunt = state.hunt
+  if (hunt?.status !== 'hunting') return null
+  const { team, skillOrder, allies } = fieldTeam(state)
+  if (!team) return null
+  const battle = nextHuntBattle({
+    hunt: {
+      hunt: hunt.hunt,
+      team,
+      skillOrder,
+      tamer: state.account.activeTamer,
+      potions: state.inventory.potions,
+      autoPotion: state.account.autoPotion,
+      potionThreshold: state.account.potionThreshold / 100,
+      tickets: state.inventory.tickets,
+      target: hunt.target,
+      victories: hunt.victories,
+      nextBattleAt: hunt.nextBattleAt,
+      battleIndex: hunt.battleIndex,
+      // The player watching is connected; only the battle itself matters here.
+      lastSeenAt: Number.POSITIVE_INFINITY,
+    },
+    world,
+    seed: hunt.id,
+  })
+  if (!battle) return null
+  return {
+    key: `hunt-${hunt.id}-${battle.index}`,
+    mode: 'boss',
+    map: HUNT_GROUND,
+    log: battle.log,
+    startsAt: battle.startsAt,
+    allies,
+    enemies: battle.enemies.map(({ species, size }) => ({ species, size })),
   }
 }
 
@@ -121,7 +176,8 @@ export type NextAction =
   | { kind: 'nothing' }
 
 export function nextAction(state: GameState): NextAction {
-  if (state.farm.status === 'stopped') return { kind: 'resume' }
+  // A Hunt stops the farm on purpose; the team comes back to the Hub when it ends.
+  if (state.farm.status === 'stopped' && !isHunting(state)) return { kind: 'resume' }
   const line = Object.entries(state.dna).find(([, amount]) => amount >= DNA_PER_EGG)?.[0]
   if (line && state.account.bits >= BITS_PER_EGG && state.eggs.length < EGG_LIMIT) {
     return { kind: 'convert', line }

@@ -78,6 +78,103 @@ test('the schema rejects a rookie skill with more than one effect', () => {
   expect(issues.map((issue) => issue.message)).toContain('a rookie skill has one effect')
 })
 
+test("the schema takes Terrier Tornado's two effects as the one exception of H14-A", () => {
+  const { terriermon, agumon } = world.species
+  if (!terriermon || !agumon) throw new Error('no starters')
+  const tornado = terriermon.skill
+  const broken: World = {
+    ...world,
+    species: { ...world.species, agumon: { ...agumon, skill: tornado } },
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+
+  expect(tornado.effects).toHaveLength(2)
+  expect(issues.map((issue) => issue.message)).toEqual(['a rookie skill has one effect'])
+})
+
+test('the schema checks a passive: shares, chances and factors in range', () => {
+  const { agumon } = world.species
+  if (!agumon) throw new Error('no agumon')
+  const broken: World = {
+    ...world,
+    species: {
+      ...world.species,
+      agumon: {
+        ...agumon,
+        trait: {
+          kind: 'basicDebuff',
+          chance: 1.4,
+          property: 'def',
+          intensity: 0.1,
+          durationMs: 4000,
+        },
+      },
+    },
+  }
+
+  expect(worldSchema.safeParse(broken).success).toBe(false)
+})
+
+test('the eight starter Rookies have the passives of GDD 1.3 and their Alpha skills', () => {
+  // GDD 5.1.2: PAS3, one passive per form; formulas 4.1 for the numbers.
+  const traits = Object.fromEntries(
+    Object.entries(world.species).flatMap(([id, each]) => (each.trait ? [[id, each.trait]] : [])),
+  )
+  expect(traits).toEqual({
+    agumon: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.1 },
+    gabumon: {
+      kind: 'basicDebuff',
+      chance: 0.4,
+      property: 'def',
+      intensity: 0.1,
+      durationMs: 4000,
+    },
+    veemon: { kind: 'damageVsHealthy', share: 0.7, factor: 1.1 },
+    wormmon: { kind: 'slowedAttackerGuard', factor: 0.92 },
+    guilmon: { kind: 'basicDamageWhileWounded', share: 0.5, factor: 1.15 },
+    terriermon: { kind: 'basicHeal', every: 3, share: 0.05 },
+    patamon: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 190 },
+    salamon: { kind: 'shieldedGuard', factor: 0.9 },
+  })
+
+  // TT-A (H14-A), and the candidates GC01 to GC03 (GDD 5.1.3, DEV-44).
+  expect(world.species.terriermon?.skill.effects).toEqual([
+    { kind: 'control', target: 'firstEnemy', durationMs: 1200 },
+    { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },
+  ])
+  expect(world.species.gabumon?.skill.effects).toEqual([
+    {
+      kind: 'debuff',
+      target: 'firstEnemy',
+      property: 'def',
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18256, perSki: 0.00065028, cap: 0.6 },
+        durationMs: 4500,
+      },
+    },
+  ])
+  expect(world.species.wormmon?.skill.effects).toEqual([
+    {
+      kind: 'debuff',
+      target: 'allEnemies',
+      property: 'basicRate',
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18698, perSki: 0.00062988, cap: 0.6 },
+        durationMs: 4000,
+      },
+    },
+  ])
+  expect(world.species.guilmon?.skill.effects).toEqual([
+    {
+      kind: 'conversion',
+      fraction: { base: 0.29419, perSki: 0.00165759, cap: 0.85 },
+      durationMs: 6000,
+    },
+  ])
+})
+
 test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team limit', () => {
   const { agumon, gabumon, greymon } = world.species
   if (!agumon || !gabumon || !greymon) throw new Error('no starters')
@@ -489,9 +586,19 @@ test('every Champion and Ultimate comes from an evolution or a Jogress', () => {
   const from = (id: string) => world.evolutions.filter((edge) => edge.from === id)
   expect(from('gotsumon').map((edge) => edge.to)).toEqual(['golemon', 'icemon'])
   expect(from('icemon')).toEqual([
-    { from: 'icemon', to: 'meteormon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'icemon', to: 'meteormon', level: 45, chip: 'evolution', chipCost: 90 },
   ])
   expect(from('dracomon').map((edge) => edge.to)).toEqual(['coredramonblue', 'coredramongreen'])
+})
+
+test('Champion opens at level 20 and Ultimate at 45, the Jogress still at 75', () => {
+  // Alpha E11 and ECO22; J7 keeps the Jogress at 75 ("não reduzir automaticamente a 45").
+  const stageOf = (id: string) => world.species[id]?.stage
+  for (const edge of world.evolutions) {
+    const expected = stageOf(edge.to) === 'ultimate' ? [45, 90] : [20, 20]
+    expect([edge.level, edge.chipCost], `${edge.from} → ${edge.to}`).toEqual(expected)
+  }
+  expect(world.recipes.map((recipe) => recipe.level)).toEqual([75, 75])
 })
 
 test('only Dracomon goes twice in a team, and the Draconic Bond joins two pairs', () => {
@@ -511,15 +618,16 @@ test('only Dracomon goes twice in a team, and the Draconic Bond joins two pairs'
   })
 })
 
-test('each map opens at an account level, the cave at 5', () => {
-  // PVE20: account levels 1, 10 and 20; the cave's 5 is provisional (DEV-38).
-  const unlocks = Object.fromEntries(world.maps.map((map) => [map.id, map.unlock]))
+test('each map opens at an account level, and its boss gives a ticket at its own chance', () => {
+  // PVE20: account levels 1, 10 and 20. HUNT8: tickets at 15, 25 and 35%. There is no resource map.
+  const maps = Object.fromEntries(
+    world.maps.map((map) => [map.id, [map.unlock.accountLevel, map.ticketChance]]),
+  )
 
-  expect(unlocks).toEqual({
-    forest: { accountLevel: 1 },
-    mountain: { accountLevel: 10 },
-    glacier: { accountLevel: 20 },
-    cave: { accountLevel: 5 },
+  expect(maps).toEqual({
+    forest: [1, 15_000],
+    mountain: [10, 25_000],
+    glacier: [20, 35_000],
   })
 })
 
@@ -550,9 +658,38 @@ test('Maps 2 and 3 meet two or three of their lines in their level ranges, under
   })
 })
 
-test('the cave farms without a boss', () => {
-  // HUNT5 keeps the clock on Farm maps; the cave stays without its old pair (DEV-37).
-  expect(world.maps.find((each) => each.id === 'cave')?.boss).toBeNull()
+test('six Hunts by ticket, each a fixed pair at 120% with its skill order', () => {
+  // HUNT7 and HR1 to HC3: levels 20 and 75 (baseline MVP), access at 15 and 60 (HUNT9; DEV-46).
+  const pairs = world.hunts.map(({ id, stage, affinity, boss, skillOrder, unlock }) => [
+    id,
+    stage,
+    affinity,
+    boss.map(({ species, level, size }) => `${species} ${level} ${size}`),
+    skillOrder,
+    unlock.accountLevel,
+  ])
+
+  expect(pairs).toEqual([
+    ['hr1', 'rookie', 'vaccine', ['tentomon 20 120', 'terriermon 20 120'], [2, 1], 15],
+    ['hr2', 'rookie', 'data', ['gotsumon 20 120', 'gaomon 20 120'], [1, 2], 15],
+    ['hr3', 'rookie', 'virus', ['guilmon 20 120', 'betamon 20 120'], [1, 2], 15],
+    ['hc1', 'champion', 'vaccine', ['greymon 75 120', 'angemon 75 120'], [1, 2], 60],
+    ['hc2', 'champion', 'data', ['golemon 75 120', 'seadramon 75 120'], [1, 2], 60],
+    ['hc3', 'champion', 'virus', ['coredramongreen 75 120', 'garurumonblack 75 120'], [2, 1], 60],
+  ])
+  for (const hunt of world.hunts) {
+    for (const { species } of hunt.boss) expect(world.species[species]?.stage).toBe(hunt.stage)
+  }
+})
+
+test('the schema refuses a Hunt with an unknown species or a broken skill order', () => {
+  const [first] = world.hunts
+  if (!first) throw new Error('expected a Hunt')
+  const valid = (hunt: typeof first) => worldSchema.safeParse({ ...world, hunts: [hunt] }).success
+
+  expect(valid(first)).toBe(true)
+  expect(valid({ ...first, boss: [{ species: 'nobody', level: 20, size: 120 }] })).toBe(false)
+  expect(valid({ ...first, skillOrder: [1, 1] })).toBe(false)
 })
 
 // A combatant of a real sheet, at size 100.
@@ -708,7 +845,8 @@ test('the first boss falls to every starter group in some of its eight setups, a
   // design reports wins in 8, 8, 6 and 4 of the eight setups (two Tamers, two formations, two skill
   // orders) and asks for no forced defeat. The engine gave 8, 7, 6 and 4 until GDD 0.53: Patamon
   // turned Vaccine (D30–D32) and the combat of D13, C14 and H10 changed, so the light and the
-  // adventure02 groups now win all eight.
+  // adventure02 groups now win all eight. The passives and Alpha skills of GDD 1.3 (5.1.2, 5.1.3)
+  // bring the tamers group to eight as well.
   const map = world.maps[0]
   const setup = map?.bossSetup
   if (!map?.boss || !setup) throw new Error('the first map needs a boss with its setup')
@@ -754,13 +892,17 @@ test('the first boss falls to every starter group in some of its eight setups, a
     return [group.id, count] as const
   })
 
-  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 8, tamers: 6, light: 8 })
+  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 8, tamers: 8, light: 8 })
 })
 
-test('every species, map, Tamer, group and chip has a name', () => {
+test('every species, map, Hunt, Tamer, group, chip and passive has a name', () => {
   for (const id of Object.keys(world.species)) expect(texts.species[id], id).toBeTruthy()
   for (const { id } of world.maps) expect(texts.maps[id], id).toBeTruthy()
+  for (const { id } of world.hunts) expect(texts.hunts[id], id).toBeTruthy()
   for (const id of Object.keys(world.tamers)) expect(texts.tamers[id], id).toBeTruthy()
   for (const { id } of world.starterGroups) expect(texts.starterGroups[id], id).toBeTruthy()
   for (const id of world.chips) expect(texts.chips[id], id).toBeTruthy()
+  for (const [id, each] of Object.entries(world.species)) {
+    if (each.trait) expect(texts.traits[id], id).toBeTruthy()
+  }
 })

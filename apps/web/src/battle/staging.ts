@@ -4,13 +4,14 @@ import type { BattleEvent, BattleLog, FighterRef, Modifiable } from '@dmi/game'
 export type Pose = 'idle' | 'hit' | 'skill' | 'fall'
 
 /**
- * An effect still running on a fighter; `conversion` is Digital Hazard's Berserk and `taunt` marks
- * an enemy whose basics a taunt draws.
+ * An effect still running on a fighter; `hot` is a heal over time, `conversion` is Digital
+ * Hazard's Berserk and `taunt` marks an enemy whose basics a taunt draws.
  */
 export type Mark =
   | 'buff'
   | 'debuff'
   | 'shield'
+  | 'hot'
   | 'immunity'
   | 'control'
   | 'dot'
@@ -22,6 +23,7 @@ const MARKS: readonly Mark[] = [
   'buff',
   'debuff',
   'shield',
+  'hot',
   'immunity',
   'control',
   'dot',
@@ -185,6 +187,7 @@ function marksOf(past: BattleEvent[], ref: FighterRef, atMs: number): Mark[] {
         break
       case 'control':
       case 'dot':
+      case 'hot':
       case 'bleed':
       case 'conversion':
       case 'immunity':
@@ -287,6 +290,8 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
     if (event.kind === 'heal' || event.kind === 'shield') {
       return [{ target: event.target, kind: event.kind, age }]
     }
+    // A heal over time starts with the flourish of a heal; its ticks bring their own.
+    if (event.kind === 'hot') return [{ target: event.target, kind: 'heal', age }]
     if (event.kind === 'modifier') return [{ target: event.target, kind: event.direction, age }]
     if (event.kind === 'control' || event.kind === 'dot' || event.kind === 'conversion') {
       return [{ target: event.target, kind: event.kind, age }]

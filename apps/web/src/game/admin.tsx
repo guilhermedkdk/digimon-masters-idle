@@ -1,5 +1,5 @@
 import { fill, texts, world } from '@dmi/content'
-import { type Grade, POTIONS, SIZE_RANGES } from '@dmi/game'
+import { type Grade, MAX_DIGIMON_LEVEL, POTIONS, SIZE_RANGES } from '@dmi/game'
 import type { AdminCommand, GameState } from '@dmi/protocol'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import type { Api } from '../api'
@@ -25,12 +25,14 @@ const ITEMS: { id: string; name: string }[] = [
   })),
   { id: 'protection', name: texts.ui.resources.protections },
   { id: 'energy', name: texts.ui.resources.energy },
+  { id: 'ticket', name: texts.ui.resources.tickets },
   ...world.chips.map((chip) => ({ id: `chip:${chip}`, name: texts.chips[chip] ?? chip })),
 ]
 
 function held(state: GameState, item: string): number {
   if (item === 'protection') return state.inventory.protections
   if (item === 'energy') return state.inventory.energy
+  if (item === 'ticket') return state.inventory.tickets
   if (item.startsWith('chip:')) return state.inventory.chips[item.slice(5)] ?? 0
   const kind = item.slice('potion:'.length) as keyof GameState['inventory']['potions']
   return state.inventory.potions[kind] ?? 0
@@ -299,7 +301,13 @@ function DigimonSection({ state, send }: { state: GameState; send: Send }) {
           onChange={setSpecies}
           options={named(SPECIES, texts.species)}
         />
-        <NumberInput label={words.level} value={level} onChange={setLevel} min={1} max={200} />
+        <NumberInput
+          label={words.level}
+          value={level}
+          onChange={setLevel}
+          min={1}
+          max={MAX_DIGIMON_LEVEL}
+        />
         <NumberInput
           label={words.size}
           value={size}
@@ -333,7 +341,7 @@ function DigimonSection({ state, send }: { state: GameState; send: Send }) {
               value={editLevel}
               onChange={setEditLevel}
               min={1}
-              max={200}
+              max={MAX_DIGIMON_LEVEL}
             />
             <NumberInput
               label={words.size}

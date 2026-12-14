@@ -1,4 +1,4 @@
-import type { Grade, PotionKind } from '@dmi/game'
+import type { Grade, HuntResult, PotionKind } from '@dmi/game'
 import { z } from 'zod'
 
 const id = z.string().min(1)
@@ -61,6 +61,15 @@ export const tamerRequest = z.object({ tamer: id })
 export const farmRequest = z.object({ map: id })
 
 /**
+ * Enters a Hunt with the farm team, skill order and Tamer, locked until it ends: a number of
+ * victories, or every ticket the account holds (HUNT10).
+ */
+export const huntRequest = z.object({
+  hunt: id,
+  target: z.union([z.number().int().min(1).max(10_000), z.literal('all')]),
+})
+
+/**
  * The automatic potion: the percent of HP it drinks up to, in steps of ten, and whether at all
  * (ECO9). The team always drinks the largest potion it holds (ECO10).
  */
@@ -106,6 +115,8 @@ export const presetRequest = z.object({ name: z.string().trim().min(1).max(20) }
 
 const grade = z.enum(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'])
 const level = z.number().int().min(1).max(200)
+// XP3: a Digimon stops at level 100; the account and the Tamer have no cap.
+const digimonLevel = z.number().int().min(1).max(100)
 const size = z.number().min(50).max(200)
 const quantity = z.number().int().min(0).max(1_000_000_000)
 
@@ -117,13 +128,13 @@ export const adminCommand = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('bits'), bits: quantity }),
   z.object({ kind: z.literal('accountLevel'), level }),
   z.object({ kind: z.literal('tamerLevel'), tamer: id, level }),
-  // `potion:<kind>`, `protection`, `energy` or `chip:<id>`, as the inventory keeps them.
+  // `potion:<kind>`, `protection`, `energy`, `ticket` or `chip:<id>`, as the inventory keeps them.
   z.object({ kind: z.literal('item'), item: id, quantity }),
   z.object({ kind: z.literal('dna'), line: id, amount: quantity }),
   z.object({
     kind: z.literal('addDigimon'),
     species: id,
-    level,
+    level: digimonLevel,
     size,
     grade,
     upgrade: z.number().int().min(0).max(10),
@@ -131,7 +142,7 @@ export const adminCommand = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('editDigimon'),
     digimon: z.uuid(),
-    level: level.optional(),
+    level: digimonLevel.optional(),
     size: size.optional(),
   }),
   z.object({
@@ -161,7 +172,7 @@ export type AdminCommand = z.infer<typeof adminCommand>
 /** A throwaway account for manual tests, signed in at once. */
 export const testAccountRequest = z.object({ starterGroup: id, tamer: id })
 
-/** What the farm earned since the previous request of the account. */
+/** What the farm and the Hunt earned since the previous request of the account. */
 export interface SinceLastVisit {
   victories: number
   bossVictories: number
@@ -171,6 +182,9 @@ export interface SinceLastVisit {
   defeated: boolean
   bits: number
   dna: Record<string, number>
+  /** Hunt tickets the farm bosses gave (HUNT8). */
+  tickets: number
+  /** Chips and protections of Hunt victories (HUNT11). */
   chips: Record<string, number>
   protections: number
   potionsUsed: number
@@ -188,6 +202,8 @@ export interface DigimonView {
   species: string
   level: number
   xp: number
+  /** Experience past level 100 (XP5), without effect on power. */
+  reserve: number
   size: number
   hp: number
   maxHp: number
@@ -206,6 +222,29 @@ export interface PresetView {
   autoPotion: boolean
   /** Whether it can be applied: a preset that lost a Digimon or repeats a form is blocked (INV14). */
   valid: boolean
+}
+
+/**
+ * The account's Hunt: the sequence under way, or the last one until the next entry. Its team,
+ * skill order and Tamer are the farm's, and `nextHuntBattle` replays the battle in progress from
+ * `id`, `battleIndex` and `nextBattleAt` (HUNT10).
+ */
+export interface HuntView {
+  /** Seeds the Hunt's battles. */
+  id: string
+  hunt: string
+  status: 'hunting' | 'ended'
+  /** Victories wanted; null repeats until the tickets run out. */
+  target: number | null
+  /** Victories so far, each one a ticket spent. */
+  victories: number
+  startedAt: number
+  nextBattleAt: number
+  battleIndex: number
+  /** What the victories gave so far (HUNT11). */
+  rewards: { chips: number; protections: number }
+  /** Set once the sequence ended, for the closing report (HUNT12). */
+  report: { result: HuntResult; endedAt: number; durationMs: number; ticketsLeft: number } | null
 }
 
 /** Everything the client shows, after the settlement of the request. */
@@ -239,6 +278,8 @@ export interface GameState {
     protections: number
     chips: Record<string, number>
     energy: number
+    /** Hunt tickets, with no cap nor expiry (HUNT8). */
+    tickets: number
   }
   dna: Record<string, number>
   farm: {
@@ -260,6 +301,9 @@ export interface GameState {
   offline: { usedMs: number; quotaMs: number }
   /** Maps the account can farm. */
   maps: string[]
+  /** Hunts the account level opens (HUNT9). */
+  hunts: string[]
+  hunt: HuntView | null
   /** When each beaten boss last fell, by map. */
   bosses: Record<string, number>
   /** Claimed milestone levels: the account's, and each Tamer's by id. */

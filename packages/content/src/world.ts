@@ -2,6 +2,7 @@ import type {
   Affinity,
   DesignState,
   Effect,
+  HuntDef,
   MapDef,
   Milestone,
   Skill,
@@ -9,6 +10,7 @@ import type {
   Stage,
   StarterGroup,
   TamerDef,
+  Trait,
   World,
 } from '@dmi/game'
 
@@ -34,6 +36,7 @@ function species(input: {
   // Energy in tenths of a point: the game design's 10 is 100 here.
   basic: { intervalMs: number; energy: number }
   skill: Skill
+  trait?: Trait
   bond?: SpeciesDef['bond']
   teamLimit?: number
   state: DesignState
@@ -48,6 +51,7 @@ function species(input: {
     ...(input.form === undefined ? {} : { form: input.form }),
     basic: { coefficient: 1, ...input.basic },
     skill: input.skill,
+    ...(input.trait === undefined ? {} : { trait: input.trait }),
     ...(input.bond === undefined ? {} : { bond: input.bond }),
     ...(input.teamLimit === undefined ? {} : { teamLimit: input.teamLimit }),
     state: input.state,
@@ -88,9 +92,10 @@ const points = (vit: number, atk: number, ski: number, def: number): Points => (
 })
 
 const speciesList = {
-  // Rookie, approved (GDD 12.41).
+  // Rookie, approved (GDD 12.41). The starters carry the Alpha passives of GDD 5.1.2 (PAS3);
+  // Gabumon, Wormmon and Guilmon run the candidate skills GC01 to GC03 (provisional, DEV-44).
 
-  // Pepper Breath: 250% SKI on the first enemy.
+  // Pepper Breath: 250% SKI on the first enemy. Fighting Spirit (AG-C, approved).
   agumon: species({
     line: 'agumon',
     stage: 'rookie',
@@ -98,9 +103,10 @@ const speciesList = {
     points: points(65, 65, 35, 35),
     basic: { intervalMs: 2000, energy: 100 },
     skill: skill(1500, 1000, { kind: 'damage', target: 'firstEnemy', coefficient: 2.5 }),
+    trait: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.1 },
     state: 'approved',
   }),
-  // Blue Blaster (D42): DEF −30% on the first enemy for 4 s at the reference SKI.
+  // Blue Blaster (GC01): DEF↓ on the first enemy for 4.5 s. Piercing Instinct (GA-C3, approved).
   gabumon: species({
     line: 'gabumon',
     stage: 'rookie',
@@ -111,11 +117,16 @@ const speciesList = {
       kind: 'debuff',
       target: 'firstEnemy',
       property: 'def',
-      magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 4000, k0: 65 } },
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18256, perSki: 0.00065028, cap: 0.6 },
+        durationMs: 4500,
+      },
     }),
+    trait: { kind: 'basicDebuff', chance: 0.4, property: 'def', intensity: 0.1, durationMs: 4000 },
     state: 'approved',
   }),
-  // Veemon Headbutt: 180% SKI on the first enemy.
+  // Veemon Headbutt: 180% SKI on the first enemy. First Impact (VE-E, approved).
   veemon: species({
     line: 'veemon',
     stage: 'rookie',
@@ -123,9 +134,10 @@ const speciesList = {
     points: points(55, 55, 50, 40),
     basic: { intervalMs: 1800, energy: 120 },
     skill: skill(1400, 900, { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 }),
+    trait: { kind: 'damageVsHealthy', share: 0.7, factor: 1.1 },
     state: 'approved',
   }),
-  // Sticky Net (D41): every enemy's basics 30% slower at the reference SKI, for 4 s.
+  // Sticky Net (GC02): every enemy's basics slower for 4 s. Entangling Threads (WO-B, approved).
   wormmon: species({
     line: 'wormmon',
     stage: 'rookie',
@@ -136,11 +148,16 @@ const speciesList = {
       kind: 'debuff',
       target: 'allEnemies',
       property: 'basicRate',
-      magnitude: { scales: 'intensity', intensity: { reference: 0.3, k0: 75 }, durationMs: 4000 },
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18698, perSki: 0.00062988, cap: 0.6 },
+        durationMs: 4000,
+      },
     }),
+    trait: { kind: 'slowedAttackerGuard', factor: 0.92 },
     state: 'approved',
   }),
-  // Digital Hazard (D25, D37): half of natural DEF into ATK for 6 s at the reference SKI.
+  // Digital Hazard (GC03, D21): part of natural DEF into ATK for 6 s. Bloodlust (GU-A, approved).
   guilmon: species({
     line: 'guilmon',
     stage: 'rookie',
@@ -149,26 +166,31 @@ const speciesList = {
     basic: { intervalMs: 2200, energy: 80 },
     skill: skill(1300, 900, {
       kind: 'conversion',
-      fraction: 0.5,
-      durationMs: { reference: 6000, k0: 30 },
+      fraction: { base: 0.29419, perSki: 0.00165759, cap: 0.85 },
+      durationMs: 6000,
     }),
+    trait: { kind: 'basicDamageWhileWounded', share: 0.5, factor: 1.15 },
     state: 'approved',
   }),
-  // Terrier Tornado (D43): stuns the first enemy for 1 s at the reference SKI.
+  // Terrier Tornado (TT-A, H14-A): stuns the first enemy for 1.2 s and heals the most wounded
+  // ally 3 × 15% SKI over 3 s. Gentle Breeze (TE-B, approved).
   terriermon: species({
     line: 'terriermon',
     stage: 'rookie',
     affinity: 'vaccine',
     points: points(55, 40, 55, 50),
     basic: { intervalMs: 1200, energy: 120 },
-    skill: skill(1200, 700, {
-      kind: 'control',
-      target: 'firstEnemy',
-      durationMs: { reference: 1000, k0: 55 },
-    }),
+    skill: skill(
+      1200,
+      700,
+      { kind: 'control', target: 'firstEnemy', durationMs: 1200 },
+      { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },
+    ),
+    trait: { kind: 'basicHeal', every: 3, share: 0.05 },
     state: 'approved',
   }),
-  // Hidden Power (GDD 12.28, D62): heals 90% SKI on the ally with the lowest share of HP.
+  // Hidden Power (GDD 12.28, D62): heals 90% SKI on the ally with the lowest share of HP. Call
+  // of Hope (PA-B, approved): 19 energy instead of 16.
   patamon: species({
     line: 'patamon',
     stage: 'rookie',
@@ -176,9 +198,11 @@ const speciesList = {
     points: points(50, 35, 80, 35),
     basic: { intervalMs: 1400, energy: 160 },
     skill: skill(1300, 900, { kind: 'heal', target: 'lowestHpAlly', coefficient: 0.9 }),
+    trait: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 190 },
     state: 'approved',
   }),
-  // Sacred Protection (GDD 12.28, D62): a shield of 105% SKI on the first ally for 5 s.
+  // Sacred Protection (GDD 12.28, D62): a shield of 105% SKI on the first ally for 5 s. Sacred
+  // Barrier (SA-C, approved).
   salamon: species({
     line: 'salamon',
     stage: 'rookie',
@@ -191,6 +215,7 @@ const speciesList = {
       coefficient: 1.05,
       durationMs: 5000,
     }),
+    trait: { kind: 'shieldedGuard', factor: 0.9 },
     state: 'approved',
   }),
 
@@ -1226,22 +1251,19 @@ const maps: MapDef[] = [
     id: 'forest',
     enemies: ['tentomon', 'palmon', 'betamon'],
     levels: { min: 1, max: 5 },
-    reward: 'dna',
-    stage: 'rookie',
     encounters: { beforeHatch: [80, 20, 0], afterHatch: [35, 50, 15] },
     boss: [
       { species: 'goblimon', level: 5, size: 100 },
       { species: 'impmon', level: 5, size: 100 },
     ],
     bossSetup: { skillOrder: [2, 1] },
+    ticketChance: 15_000, // approved (HUNT8)
     unlock: { accountLevel: 1 },
   },
   {
     id: 'mountain',
     enemies: ['gotsumon', 'hawkmon', 'monodramon'],
     levels: { min: 10, max: 15 },
-    reward: 'dna',
-    stage: 'rookie',
     encounters: twoOrThree,
     // PVE18: formation and skill order make no difference.
     boss: [
@@ -1249,14 +1271,13 @@ const maps: MapDef[] = [
       { species: 'dracomon', level: 15, size: 100 },
     ],
     bossSetup: { skillOrder: [1, 2] },
+    ticketChance: 25_000, // approved (HUNT8)
     unlock: { accountLevel: 10 },
   },
   {
     id: 'glacier',
     enemies: ['gomamon', 'gaomon', 'gabumonblack'],
     levels: { min: 20, max: 25 },
-    reward: 'dna',
-    stage: 'rookie',
     encounters: twoOrThree,
     // PVE22.1 and PVE22.2: Icemon in front, the conventional Garurumon behind, Fox Fire first.
     boss: [
@@ -1264,19 +1285,40 @@ const maps: MapDef[] = [
       { species: 'garurumon', level: 25, size: 120 },
     ],
     bossSetup: { skillOrder: [2, 1] },
+    ticketChance: 35_000, // approved (HUNT8)
     unlock: { accountLevel: 20 },
   },
+]
+
+// The six Hunts by ticket of HUNT7 (HR1 to HC3): a fixed pair at 120%, levels 20 and 75 of the MVP
+// baseline and access at account levels 15 and 60 (HUNT9), kept in the Alpha (provisional, DEV-46).
+const huntPair = (
+  stage: 'rookie' | 'champion',
+  [first, second]: readonly [string, string],
+  skillOrder: readonly (1 | 2)[],
+) => {
+  const level = stage === 'rookie' ? 20 : 75
+  return {
+    stage,
+    boss: [
+      { species: first, level, size: 120 },
+      { species: second, level, size: 120 },
+    ],
+    skillOrder,
+    unlock: { accountLevel: stage === 'rookie' ? 15 : 60 },
+  }
+}
+
+const hunts: HuntDef[] = [
+  { id: 'hr1', affinity: 'vaccine', ...huntPair('rookie', ['tentomon', 'terriermon'], [2, 1]) },
+  { id: 'hr2', affinity: 'data', ...huntPair('rookie', ['gotsumon', 'gaomon'], [1, 2]) },
+  { id: 'hr3', affinity: 'virus', ...huntPair('rookie', ['guilmon', 'betamon'], [1, 2]) },
+  { id: 'hc1', affinity: 'vaccine', ...huntPair('champion', ['greymon', 'angemon'], [1, 2]) },
+  { id: 'hc2', affinity: 'data', ...huntPair('champion', ['golemon', 'seadramon'], [1, 2]) },
   {
-    id: 'cave',
-    // Provisional: the Hunt's enemies wait for the game design's PvE front.
-    enemies: ['palmon', 'hawkmon', 'tentomon'],
-    levels: { min: 10, max: 20 },
-    reward: 'items',
-    stage: 'rookie',
-    // HUNT5 keeps the boss clock on Farm maps, and the Hunts by ticket (HUNT7) wait for DEV-37.
-    boss: null,
-    // Provisional (DEV-38): the account level of the old Tamer requirement.
-    unlock: { accountLevel: 5 },
+    id: 'hc3',
+    affinity: 'virus',
+    ...huntPair('champion', ['coredramongreen', 'garurumonblack'], [2, 1]),
   },
 ]
 
@@ -1310,61 +1352,62 @@ const starterGroups: StarterGroup[] = [
 /** The Ilha File: the MVP world the rules read. */
 export const world: World = {
   species: speciesList,
-  // Levels 20 and 75 for 20 and 90 chips (E11, ECO21, ECO22). ExVeemon and Stingmon reach Ultimate
-  // only through Paildramon (GDD 12.44; docs/DECISIONS.md), and Dracomon picks Blue or Green for
-  // good at Champion (PVE19).
+  // Levels 20 and 45 for 20 and 90 chips (Alpha E11, ECO21, ECO22). ExVeemon and Stingmon reach
+  // Ultimate only through Paildramon (GDD 12.44; docs/DECISIONS.md), and Dracomon picks Blue or
+  // Green for good at Champion (PVE19).
   evolutions: [
     { from: 'agumon', to: 'greymon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'greymon', to: 'metalgreymon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'greymon', to: 'metalgreymon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'gabumon', to: 'garurumon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'garurumon', to: 'weregarurumon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'garurumon', to: 'weregarurumon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'veemon', to: 'exveemon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'wormmon', to: 'stingmon', level: 20, chip: 'evolution', chipCost: 20 },
     { from: 'guilmon', to: 'growlmon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'growlmon', to: 'wargrowlmon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'growlmon', to: 'wargrowlmon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'terriermon', to: 'gargomon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'gargomon', to: 'rapidmon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'gargomon', to: 'rapidmon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'patamon', to: 'angemon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'angemon', to: 'magnaangemon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'angemon', to: 'magnaangemon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'salamon', to: 'gatomon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'gatomon', to: 'angewomon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'gatomon', to: 'angewomon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'tentomon', to: 'kabuterimon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'kabuterimon', to: 'megakabuterimon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'kabuterimon', to: 'megakabuterimon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'palmon', to: 'togemon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'togemon', to: 'lillymon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'togemon', to: 'lillymon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'betamon', to: 'seadramon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'seadramon', to: 'megaseadramon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'seadramon', to: 'megaseadramon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'impmon', to: 'devimon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'devimon', to: 'mephistomon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'devimon', to: 'mephistomon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'goblimon', to: 'ogremon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'ogremon', to: 'etemon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'ogremon', to: 'etemon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'gotsumon', to: 'golemon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'golemon', to: 'gogmamon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'golemon', to: 'gogmamon', level: 45, chip: 'evolution', chipCost: 90 },
     // Gotsumon's second branch costs as any evolution (E10).
     { from: 'gotsumon', to: 'icemon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'icemon', to: 'meteormon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'icemon', to: 'meteormon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'hawkmon', to: 'aquilamon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'aquilamon', to: 'garudamon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'aquilamon', to: 'garudamon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'monodramon', to: 'strikedramon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'strikedramon', to: 'cyberdramon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'strikedramon', to: 'cyberdramon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'dracomon', to: 'coredramonblue', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'coredramonblue', to: 'wingdramon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'coredramonblue', to: 'wingdramon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'dracomon', to: 'coredramongreen', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'coredramongreen', to: 'groundramon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'coredramongreen', to: 'groundramon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'gomamon', to: 'ikkakumon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'ikkakumon', to: 'zudomon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'ikkakumon', to: 'zudomon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'gaomon', to: 'gaogamon', level: 20, chip: 'evolution', chipCost: 20 },
-    { from: 'gaogamon', to: 'machgaogamon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'gaogamon', to: 'machgaogamon', level: 45, chip: 'evolution', chipCost: 90 },
     { from: 'gabumonblack', to: 'garurumonblack', level: 20, chip: 'evolution', chipCost: 20 },
     {
       from: 'garurumonblack',
       to: 'weregarurumonblack',
-      level: 75,
+      level: 45,
       chip: 'evolution',
       chipCost: 90,
     },
   ],
-  // J7 and J8: both Champions at level 75, and twice the 90 chips of an Ultimate evolution.
+  // J7 and J8: both Champions at level 75, kept in the Alpha ("não reduzir automaticamente a 45"),
+  // and twice the 90 chips of an Ultimate evolution.
   recipes: [
     {
       parents: ['exveemon', 'stingmon'],
@@ -1383,6 +1426,7 @@ export const world: World = {
     },
   ],
   maps,
+  hunts,
   tamers,
   starterGroups,
   // One generic evolution chip (ECO20); a chip per element stays future support (E9).

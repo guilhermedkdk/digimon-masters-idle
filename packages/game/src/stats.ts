@@ -8,7 +8,7 @@ import {
   HP_PER_VIT,
   STAGE_MULTIPLIER,
 } from './balance'
-import type { Scaled, Sheet, Stage, Stats } from './types'
+import type { Linear, Scaled, Sheet, Stage, Stats } from './types'
 
 /** The level curve G(N) that scales every natural stat (GDD 11). */
 export function growth(level: number): number {
@@ -53,4 +53,9 @@ export function eln(scaled: Scaled, executor: { ski: number; level: number }): n
   const f =
     r <= ELN_LINEAR_LIMIT ? r : 2 - ELN_SOFT_WIDTH / (1 + (r - ELN_LINEAR_LIMIT) / ELN_SOFT_WIDTH)
   return Math.max(scaled.minimum ?? 0, scaled.reference * f)
+}
+
+/** An Alpha intensity at the executor's effective SKI (ALN3): `min(cap, base + perSki × SKI)`. */
+export function linearIntensity(value: Linear, ski: number): number {
+  return Math.min(value.cap, value.base + value.perSki * Math.max(0, ski))
 }

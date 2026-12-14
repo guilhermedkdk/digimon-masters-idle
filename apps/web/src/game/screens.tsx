@@ -7,6 +7,7 @@ import {
   experienceToNext,
   fuse,
   hasRepeatedForm,
+  MAX_DIGIMON_LEVEL,
   type Milestone,
   naturalStats,
   recycleEnergy,
@@ -17,7 +18,7 @@ import {
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, type ReactNode, useId, useState } from 'react'
 import type { Api } from '../api'
-import type { Session } from '../battle/scene'
+import { isHunting, type Session } from '../battle/scene'
 import {
   ArtIcon,
   Bar,
@@ -36,8 +37,15 @@ import {
 import { AccountScreen } from './account'
 import { AdminScreen } from './admin'
 import type { Run } from './Game'
+import { HuntsScreen } from './hunts'
 import { DigimonFace, FarmLogBody, PotionsControl } from './panels'
-import { describeBasic, describeEffects, describeTiming, describeTraits } from './skill'
+import {
+  describeBasic,
+  describeEffects,
+  describeTiming,
+  describeTrait,
+  describeTraits,
+} from './skill'
 
 export type ScreenId =
   | 'team'
@@ -48,13 +56,14 @@ export type ScreenId =
   | 'items'
   | 'tamers'
   | 'maps'
+  | 'hunts'
   | 'boss'
   | 'credits'
   | 'account'
   | 'log'
   | 'admin'
 
-/** Opens a screen; `focus` picks the Digimon a team screen starts on. */
+/** Opens a screen; `focus` picks the Digimon a team screen starts on, or the Hunt report. */
 export type Open = (screen: ScreenId, focus?: string) => void
 
 type Act = (request: () => Promise<GameState>) => Promise<void>
@@ -77,6 +86,7 @@ const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   items: { title: texts.ui.resources.items, icon: 'items' },
   tamers: { title: texts.ui.tamersScreen.title, icon: 'tamers' },
   maps: { title: texts.ui.mapsScreen.title, icon: 'maps' },
+  hunts: { title: texts.ui.huntsScreen.title, icon: 'hunts' },
   boss: { title: texts.ui.bossScreen.title, icon: 'boss' },
   credits: { title: texts.ui.credits.title, icon: 'credits' },
   account: { title: texts.ui.account.title, icon: 'options' },
@@ -121,6 +131,7 @@ export function Screens(
         {props.screen === 'items' ? <ItemsScreen {...props} /> : null}
         {props.screen === 'tamers' ? <TamersScreen {...props} /> : null}
         {props.screen === 'maps' ? <MapsScreen {...props} /> : null}
+        {props.screen === 'hunts' ? <HuntsScreen {...props} /> : null}
         {props.screen === 'boss' ? <BossScreen {...props} /> : null}
         {props.screen === 'credits' ? <CreditsScreen /> : null}
         {props.screen === 'account' ? <AccountScreen {...props} /> : null}
@@ -148,6 +159,7 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
     return id ? state.digimon.find((each) => each.id === id) : undefined
   })
   const team = teamOf(state)
+  const locked = isHunting(state)
   const [selected, setSelected] = useState(props.focus ?? team[0]?.id)
   const digimon = team.find(({ id }) => id === selected) ?? team[0]
   return (
@@ -176,6 +188,7 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
               type="button"
               className="member member-vacant team-card"
               aria-label={texts.ui.dock.vacant}
+              disabled={locked}
               onClick={() => onOpen('swap')}
             >
               <span>{texts.ui.team.empty}</span>
@@ -183,15 +196,26 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
           ))}
         </div>
         <div className="team-pick-actions">
-          <button type="button" className="button dock-action" onClick={() => onOpen('order')}>
+          <button
+            type="button"
+            className="button dock-action"
+            disabled={locked}
+            onClick={() => onOpen('order')}
+          >
             <ArtIcon name="edit" size={32} />
             {texts.ui.dock.edit}
           </button>
-          <button type="button" className="button dock-action" onClick={() => onOpen('swap')}>
+          <button
+            type="button"
+            className="button dock-action"
+            disabled={locked}
+            onClick={() => onOpen('swap')}
+          >
             <ArtIcon name="swap" size={32} />
             {texts.ui.dock.swap}
           </button>
         </div>
+        {locked ? <p className="muted small">{texts.ui.huntsScreen.lockedNote}</p> : null}
       </section>
       {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
     </div>
@@ -402,7 +426,7 @@ function Presets({ state, api, act }: Pick<ScreenProps, 'state' | 'api' | 'act'>
               <button
                 className="button button-small"
                 type="button"
-                disabled={!preset.valid}
+                disabled={!preset.valid || isHunting(state)}
                 onClick={() => act(() => api.applyPreset(preset.id))}
               >
                 {texts.ui.teamScreen.presetApply}
@@ -762,10 +786,12 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
   const species = world.species[digimon.species]
   if (!species) return null
   const stats = naturalStats({ ...species, level: digimon.level, size: digimon.size })
+  const trait = describeTrait(species)
   const inTeam = state.farm.team.includes(digimon.id)
   const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
   const name = texts.species[digimon.species] ?? digimon.species
   const toNext = experienceToNext(digimon.level)
+  const capped = digimon.level >= MAX_DIGIMON_LEVEL
   return (
     <div className="sheet" data-affinity={species.affinity}>
       <div className="sheet-hero">
@@ -788,15 +814,22 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
             <span className="sheet-meter">
               <span className="sheet-meter-label">{texts.ui.tamer.xp}</span>
               <Bar
-                value={digimon.xp}
+                value={capped ? toNext : digimon.xp}
                 max={toNext}
                 tone="xp"
                 label={fill(texts.ui.team.xp, { species: name })}
               />
               <span className="numeric">
-                {formatNumber(digimon.xp)} / {formatNumber(toNext)}
+                {capped
+                  ? texts.ui.sheet.maxLevel
+                  : `${formatNumber(digimon.xp)} / ${formatNumber(toNext)}`}
               </span>
             </span>
+            {digimon.reserve > 0 ? (
+              <span className="sheet-reserve muted small">
+                {fill(texts.ui.sheet.reserve, { xp: formatNumber(digimon.reserve) })}
+              </span>
+            ) : null}
           </div>
           <SizeGauge digimon={digimon} />
           <div className="sheet-tools">
@@ -877,6 +910,15 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
           ))}
           <p className="muted small">{describeTiming(species)}.</p>
         </section>
+        {trait ? (
+          <section className="sheet-move" aria-label={texts.ui.sheet.trait}>
+            <h4 className="subhead" title={texts.ui.sheet.traitHint}>
+              {texts.ui.sheet.trait}
+              <span className="sheet-skill-name">{texts.traits[digimon.species]}</span>
+            </h4>
+            <p>{trait}</p>
+          </section>
+        ) : null}
       </div>
       {evolutions.length ? (
         <div className="sheet-evolve">
@@ -1892,7 +1934,8 @@ function ItemsScreen({ state, act, api }: ScreenProps) {
   )
 }
 
-// Everything the account holds besides potions, in compact tiles: chips, energy, protections, DNA.
+// Everything the account holds besides potions, in compact tiles: chips, energy, tickets,
+// protections, DNA.
 function Bag({ state }: { state: GameState }) {
   const [sort, setSort] = useState<SortBy>('amount')
   const entries = [
@@ -1908,6 +1951,13 @@ function Bag({ state }: { state: GameState }) {
       art: <ArtIcon name="data" size={36} />,
       name: texts.ui.resources.energy,
       count: state.inventory.energy,
+      ready: false,
+    },
+    {
+      key: 'tickets',
+      art: <ArtIcon name="ticket" size={36} />,
+      name: texts.ui.resources.tickets,
+      count: state.inventory.tickets,
       ready: false,
     },
     {
@@ -2100,6 +2150,7 @@ function TamersScreen({ state, api, act }: ScreenProps) {
           tamer={shown}
           ground={ground}
           active={shown.id === state.account.activeTamer}
+          locked={isHunting(state)}
           claimed={state.milestones.tamers[shown.id] ?? []}
           act={act}
           api={api}
@@ -2157,6 +2208,7 @@ function TamerHero(props: {
   tamer: GameState['tamers'][number]
   ground: string | undefined
   active: boolean
+  locked: boolean
   claimed: readonly number[]
   act: Act
   api: Api
@@ -2209,6 +2261,8 @@ function TamerHero(props: {
           <button
             className="button button-primary tamer-sheet-go"
             type="button"
+            disabled={props.locked}
+            title={props.locked ? texts.ui.huntsScreen.lockedNote : undefined}
             onClick={() => act(() => api.setTamer(tamer.id))}
           >
             {fill(texts.ui.tamersScreen.choose, { tamer: name })}
@@ -2264,9 +2318,11 @@ function linesOf(enemies: readonly string[]): string[] {
 }
 
 function MapsScreen({ state, api, act }: ScreenProps) {
-  const inHub = state.farm.status === 'stopped'
+  const hunting = isHunting(state)
+  const inHub = state.farm.status === 'stopped' && !hunting
   return (
     <div className="screen-body screen-fit maps">
+      {hunting ? <p className="hunt-lock-note">{texts.ui.huntsScreen.lockedNote}</p> : null}
       <div className="map-hub">
         <ArtIcon name="hub" size={36} />
         <div className="map-hub-text">
@@ -2276,7 +2332,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
         <button
           className="button button-small"
           type="button"
-          disabled={inHub}
+          disabled={inHub || hunting}
           onClick={() => act(() => api.hub())}
         >
           {inHub ? texts.ui.mapsScreen.inHub : texts.ui.mapsScreen.goHub}
@@ -2305,21 +2361,10 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                 <span className="map-levels numeric">{formatLevels(map.levels)}</span>
               </div>
               <span className="map-drops">
-                {map.reward === 'dna' ? (
-                  linesOf(map.enemies).map((line) => (
-                    <LineArt key={line} kind="dna" line={line} size={40} />
-                  ))
-                ) : (
-                  <>
-                    <ArtIcon name="items" size={40} />
-                    <ArtIcon name="protection" size={40} />
-                  </>
-                )}
-                <span className="visually-hidden">
-                  {map.reward === 'dna'
-                    ? texts.ui.mapsScreen.rewardDna
-                    : texts.ui.mapsScreen.rewardItems}
-                </span>
+                {linesOf(map.enemies).map((line) => (
+                  <LineArt key={line} kind="dna" line={line} size={40} />
+                ))}
+                <span className="visually-hidden">{texts.ui.mapsScreen.rewardDna}</span>
               </span>
               <div className="map-enemies">
                 {map.enemies.map((species) => (
@@ -2357,10 +2402,12 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                     <span>{texts.ui.mapsScreen.here}</span>
                   </>
                 ) : open ? (
-                  <>
-                    <span>{texts.ui.mapsScreen.travelHint}</span>
-                    <span className="map-go">{texts.ui.mapsScreen.travel}</span>
-                  </>
+                  hunting ? null : (
+                    <>
+                      <span>{texts.ui.mapsScreen.travelHint}</span>
+                      <span className="map-go">{texts.ui.mapsScreen.travel}</span>
+                    </>
+                  )
                 ) : (
                   <>
                     <ArtIcon name="lock" size={22} />
@@ -2375,7 +2422,7 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                   </>
                 )}
               </p>
-              {open && !here ? (
+              {open && !here && !hunting ? (
                 <button
                   className="map-hit"
                   type="button"

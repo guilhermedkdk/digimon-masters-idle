@@ -8,9 +8,11 @@ import {
   hasRepeatedForm,
   hatchDurationMs,
   isBossBattle,
+  openHunts,
   openMaps,
   openMilestones,
   POTIONS,
+  prepareHunt,
   recycleEnergy,
   upgradeEgg,
   type World,
@@ -25,6 +27,7 @@ import {
   fuseRequest,
   type GameState,
   type HatchResponse,
+  huntRequest,
   incubateRequest,
   milestoneRequest,
   potionsRequest,
@@ -49,6 +52,7 @@ import {
   dna,
   eggs,
   farms,
+  hunts,
   incubations,
   milestoneClaims,
   presets,
@@ -62,8 +66,12 @@ import {
   eggCount,
   itemCount,
   potionItem,
+  potionStock,
   readState,
   settleAccount,
+  storeHp,
+  storePotions,
+  teamOf,
   toDigimon,
 } from './state'
 
@@ -101,6 +109,18 @@ async function clocksOnDrop(tx: Database, accountId: string, now: number, world:
     farm.nextBattleAt <= now &&
     isBossBattle({ map, bossClockMs: clock, battleIndex: farm.battleIndex, seed: farm.id })
   return fighting ? others : farm.bossClocks
+}
+
+// The team, the skill order and the Tamer stay as they entered until the Hunt ends (HUNT10).
+async function refuseWhileHunting(tx: Database, accountId: string, digimonIds?: readonly string[]) {
+  const [hunt] = await tx
+    .select({ status: hunts.status })
+    .from(hunts)
+    .where(eq(hunts.accountId, accountId))
+  if (hunt?.status !== 'hunting') return
+  if (digimonIds && !(await farmOf(tx, accountId)).team.some((id) => digimonIds.includes(id)))
+    return
+  throw new HttpError(409, 'hunting')
 }
 
 async function ownedDigimon(tx: Database, accountId: string, id: string) {
@@ -188,6 +208,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.put('/api/team', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { digimon: ids, skillOrder = ids } = teamRequest.parse(request.body)
+      await refuseWhileHunting(tx, accountId)
       if (new Set(ids).size !== ids.length) throw new HttpError(409, 'duplicate-digimon')
       if (hasRepeatedForm(await speciesOfTeam(tx, accountId, ids), world.species)) {
         throw new HttpError(409, 'repeated-form')
@@ -204,6 +225,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.put('/api/tamer', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { tamer } = tamerRequest.parse(request.body)
+      await refuseWhileHunting(tx, accountId)
       const [owned] = await tx
         .select()
         .from(tamers)
@@ -221,6 +243,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.put('/api/farm', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { map } = farmRequest.parse(request.body)
+      await refuseWhileHunting(tx, accountId)
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
       const bossClocks = await clocksOnDrop(tx, accountId, now, world)
       await tx
@@ -234,12 +257,86 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   // The Hub has no combat: going there stops the farm and heals every Digimon.
   app.post('/api/hub', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
+      await refuseWhileHunting(tx, accountId)
       const bossClocks = await clocksOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
         .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})`, bossClocks })
         .where(eq(farms.accountId, accountId))
       await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
+    }),
+  )
+
+  // A Hunt takes the farm team out of the map, as the Hub does, and spends a ticket per victory
+  // only (HUNT8 to HUNT10).
+  app.post('/api/hunt', GAME_LIMIT, (request) =>
+    stateOnly(request, async ({ tx, accountId, now, world }) => {
+      const { hunt, target } = huntRequest.parse(request.body)
+      await refuseWhileHunting(tx, accountId)
+      const owner = await account(tx, accountId)
+      if (!openHunts({ hunts: world.hunts, accountLevel: owner.level }).includes(hunt)) {
+        throw new HttpError(409, 'hunt-locked')
+      }
+      if ((await itemCount(tx, accountId, 'ticket')) < 1) throw new HttpError(409, 'no-tickets')
+      const farm = await farmOf(tx, accountId)
+      const rows = farm.team.length
+        ? await tx
+            .select()
+            .from(digimon)
+            .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, farm.team)))
+        : []
+      const fighting = teamOf(rows, farm, world)
+      if (!fighting) throw new HttpError(409, 'empty-team')
+      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      // A Hunt is a combat zone, so its time does not count toward HUNT6's ten minutes out of
+      // combat; the count starts when the team is back at the Hub.
+      await tx
+        .update(farms)
+        .set({ status: 'stopped', leftAt: null, bossClocks })
+        .where(eq(farms.accountId, accountId))
+      const potions = await potionStock(tx, accountId)
+      const prepared = prepareHunt({ team: fighting.team, potions, world })
+      await storeHp(tx, world, fighting.members, prepared.team)
+      await storePotions(tx, accountId, potions, prepared.potions)
+      const entry = {
+        id: randomUUID(),
+        hunt,
+        target: target === 'all' ? null : target,
+        status: 'hunting' as const,
+        startedAt: now,
+        nextBattleAt: now,
+        battleIndex: 0,
+        victories: 0,
+        chips: 0,
+        protections: 0,
+        endedAt: null,
+        result: null,
+      }
+      await tx
+        .insert(hunts)
+        .values({ accountId, ...entry })
+        .onConflictDoUpdate({ target: hunts.accountId, set: entry })
+    }),
+  )
+
+  // Giving up ends the sequence in the Hub: the battle under way gives nothing and spends no ticket
+  // (HUNT8, HUNT10).
+  app.post('/api/hunt/give-up', GAME_LIMIT, (request) =>
+    stateOnly(request, async ({ tx, accountId, now }) => {
+      const ended = await tx
+        .update(hunts)
+        .set({ status: 'ended', endedAt: now, result: 'gaveUp' })
+        .where(and(eq(hunts.accountId, accountId), eq(hunts.status, 'hunting')))
+        .returning({ id: hunts.id })
+      if (!ended.length) throw new HttpError(409, 'not-hunting')
+      await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
+      const farm = await farmOf(tx, accountId)
+      if (farm.team.length) {
+        await tx
+          .update(digimon)
+          .set({ hp: null })
+          .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, farm.team)))
+      }
     }),
   )
 
@@ -368,6 +465,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     const { id } = idParams.parse(request.params)
     const { to } = evolveRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId, world }) => {
+      await refuseWhileHunting(tx, accountId, [id])
       const row = await ownedDigimon(tx, accountId, id)
       const edge = world.evolutions.find(
         ({ from, to: target }) => from === row.species && target === to,
@@ -398,6 +496,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     const { first, second } = fuseRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId, now, world }) => {
       if (first === second) throw new HttpError(409, 'same-digimon')
+      await refuseWhileHunting(tx, accountId, [first, second])
       const [a, b] = [
         await ownedDigimon(tx, accountId, first),
         await ownedDigimon(tx, accountId, second),
@@ -442,6 +541,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           species: fused.digimon.species,
           level: fused.digimon.level,
           xp: fused.digimon.xp,
+          reserve: fused.digimon.reserve,
           size: fused.digimon.size,
           originGrade: fused.digimon.origin?.grade ?? null,
           originUpgrade: fused.digimon.origin?.upgrade ?? null,
@@ -563,6 +663,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/api/presets/:id/apply', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { id } = idParams.parse(request.params)
+      await refuseWhileHunting(tx, accountId)
       const [preset] = await tx
         .select()
         .from(presets)

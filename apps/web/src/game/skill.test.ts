@@ -1,6 +1,12 @@
 import { world } from '@dmi/content'
 import { expect, test } from 'vitest'
-import { describeBasic, describeEffects, describeTiming, describeTraits } from './skill'
+import {
+  describeBasic,
+  describeEffects,
+  describeTiming,
+  describeTrait,
+  describeTraits,
+} from './skill'
 
 const sheet = (id: string) => {
   const species = world.species[id]
@@ -18,14 +24,45 @@ test('each effect reads with the numbers this Digimon reaches', () => {
   expect(describeEffects(sheet('agumon'), { ski: 50, level: 1 })).toEqual([
     'Dano de 250% do SKI no primeiro inimigo vivo',
   ])
-  // Blue Blaster lasts 4 s at the reference SKI and longer above it (D42).
+  // Blue Blaster cuts 18.256 + 0.065028 × SKI points for 4.5 s (GC01).
   const gabumon = sheet('gabumon')
-  const reference = describeEffects(gabumon, { ski: 65, level: 1 })
-  expect(reference).toEqual(['DEF −30% no primeiro inimigo vivo por 4 s'])
-  expect(describeEffects(gabumon, { ski: 100, level: 1 })).not.toEqual(reference)
+  expect(describeEffects(gabumon, { ski: 65, level: 1 })).toEqual([
+    'DEF −22,5% no primeiro inimigo vivo por 4,5 s',
+  ])
+  expect(describeEffects(gabumon, { ski: 100, level: 1 })).toEqual([
+    'DEF −24,8% no primeiro inimigo vivo por 4,5 s',
+  ])
+  expect(describeEffects(sheet('guilmon'), { ski: 30, level: 1 })).toEqual([
+    'Converte 34,4% da DEF natural em ATK por 6 s',
+  ])
+  // TT-A: a fixed stun and a heal over time (H14-A).
+  expect(describeEffects(sheet('terriermon'), { ski: 55, level: 1 })).toEqual([
+    'Atordoamento no primeiro inimigo vivo por 1,2 s',
+    'Cura contínua no aliado com menos HP: 15% do SKI a cada 1 s, 3 vezes',
+  ])
   expect(describeEffects(sheet('paildramon'), { ski: 100, level: 1 })).toEqual([
     'Dano de 180% do SKI no inimigo com menos vida efetiva; se derrubar, repete no próximo com 80% do dano',
   ])
+})
+
+test("each starter Rookie's passive reads with its numbers", () => {
+  expect(describeTrait(sheet('agumon'))).toBe(
+    '+10% de dano dos básicos com o próprio HP em 70% ou mais',
+  )
+  expect(describeTrait(sheet('gabumon'))).toBe(
+    'Cada básico que acerta tem 40% de chance de aplicar DEF −10% no alvo por 4 s',
+  )
+  expect(describeTrait(sheet('terriermon'))).toBe(
+    'A cada 3 básicos, cura 5% do HP máximo do aliado com menos HP',
+  )
+  expect(describeTrait(sheet('patamon'))).toBe(
+    'Cada básico dá 19 de energia enquanto outro aliado vivo estiver com 50% do HP ou menos',
+  )
+  expect(describeTrait(sheet('wormmon'))).toMatch(/^Enquanto este Digimon vive, .* 8% menos/)
+  expect(describeTrait(sheet('salamon'))).toMatch(/aliados com escudo levam 10% menos dano direto$/)
+  expect(describeTrait(sheet('veemon'))).toMatch(/^\+10% de dano direto/)
+  expect(describeTrait(sheet('guilmon'))).toMatch(/^\+15% .* 50% ou menos$/)
+  expect(describeTrait(sheet('greymon'))).toBeNull()
 })
 
 test('the timing says how long the skill holds the sequence and when it lands', () => {

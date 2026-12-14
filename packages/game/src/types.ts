@@ -21,8 +21,10 @@ export interface Egg {
 export interface Digimon {
   species: string
   level: number
-  /** Experience gathered toward the next level. */
+  /** Experience gathered toward the next level; 0 at level 100. */
   xp: number
+  /** Experience past level 100 (XP5): kept whole, without effect on power. */
+  reserve: number
   /** In percent, from 80 to 180 with two decimals, fixed after hatching (BAL3). */
   size: number
   origin: Pick<Egg, 'grade' | 'upgrade'> | null
@@ -104,6 +106,16 @@ export interface Scaled {
 }
 
 /**
+ * A percentage that grows with the executor's effective SKI up to a cap, as fractions:
+ * `min(cap, base + perSki × SKI)` (ALN3).
+ */
+export interface Linear {
+  base: number
+  perSki: number
+  cap: number
+}
+
+/**
  * What a buff raises or a debuff lowers. `basicRate` is how often basics come, `energyGain` the
  * energy a fighter's basics add to its side's bar (H16), `healReceived` the healing skills give
  * it (H17) and `directResistance` the share of basic and skill damage it shrugs off, after DEF
@@ -119,12 +131,14 @@ export type Modifiable =
   | 'directResistance'
 
 /**
- * SKI scales either the intensity or the duration of an effect, never both (GDD H7). A fixed
- * intensity may grow by `step` with each application of the skill in the battle, up to `cap`
- * (H21).
+ * SKI scales either the intensity or the duration of an effect, never both (GDD H7): by the ELN
+ * of the inherited sheets, or linearly with a fixed duration in the Alpha ones (ALN3, ALN4). A
+ * fixed intensity may grow by `step` with each application of the skill in the battle, up to
+ * `cap` (H21).
  */
 export type Magnitude =
   | { scales: 'intensity'; intensity: Scaled; durationMs: number }
+  | { scales: 'linear'; intensity: Linear; durationMs: number }
   | {
       scales: 'duration'
       intensity: number
@@ -211,8 +225,13 @@ export type Effect =
        */
       appropriation?: number
     }
-  /** Stops basics and the start of skills; fixed intensity, duration by SKI. */
-  | { kind: 'control'; target: EnemyTarget; durationMs: Scaled }
+  /** Stops basics and the start of skills; the duration scales with SKI unless fixed (H14-A). */
+  | { kind: 'control'; target: EnemyTarget; durationMs: Scaled | number }
+  /**
+   * Heals `coefficient` times the applicator's SKI every `tickMs`, `ticks` times, the first one
+   * tick after the application, on the ally chosen then (H14-A).
+   */
+  | { kind: 'hot'; target: AllyTarget; coefficient: number; tickMs: number; ticks: number }
   /** Each tick deals a fraction of the target's max HP, through DEF and affinity (GDD H9). */
   | {
       kind: 'dot'
@@ -227,7 +246,7 @@ export type Effect =
    * A buff on the executor that moves `fraction` of its natural DEF into ATK; renewing it never
    * converts twice (GDD 12.28, Digital Hazard).
    */
-  | { kind: 'conversion'; fraction: number; durationMs: Scaled }
+  | { kind: 'conversion'; fraction: Linear; durationMs: number }
   /** Enemy basics go to the executor for a fixed time; skills are not affected (H20). */
   | { kind: 'taunt'; target: EnemyTarget; durationMs: number }
   /**
@@ -285,6 +304,31 @@ export type Passive = {
 }
 
 /**
+ * A form's passive, apart from its skill and always on, for enemies too (PAS3, PAS17). An HP
+ * share is HP over the max HP Fragmentation leaves (H23, H28). Own basics, or own basics and
+ * skills against a target, deal `factor` times while the share holds (AG-C, GU-A, VE-E); a basic
+ * that hits may debuff a surviving target (GA-C3); every `every` basics heal the ally with the
+ * lowest share (TE-B); basics give `energy` while another ally is wounded (PA-B); and, while the
+ * holder lives, its side takes `factor` times the basics of an attacker its side slowed (WO-B) or
+ * the direct damage on a shielded ally (SA-C).
+ */
+export type Trait =
+  | { kind: 'basicDamageWhileHealthy'; share: number; factor: number }
+  | { kind: 'basicDamageWhileWounded'; share: number; factor: number }
+  | { kind: 'damageVsHealthy'; share: number; factor: number }
+  | {
+      kind: 'basicDebuff'
+      chance: number
+      property: Modifiable
+      intensity: number
+      durationMs: number
+    }
+  | { kind: 'basicHeal'; every: number; share: number }
+  | { kind: 'energyWhileAllyWounded'; share: number; energy: number }
+  | { kind: 'slowedAttackerGuard'; factor: number }
+  | { kind: 'shieldedGuard'; factor: number }
+
+/**
  * A species' special action, used only in boss battles in the MVP. Its effects land together, in
  * order; a Rookie has one, and from Champion on a skill may have more (GDD H14).
  */
@@ -305,6 +349,8 @@ export interface Sheet {
   form?: number
   basic: Basic
   skill: Skill
+  /** The form's passive; none for the forms the game design has not migrated yet (PAS4). */
+  trait?: Trait
   /**
    * While the partner species stands in the same team, enemy basics deal this one
    * `basicDamageTaken` times their damage (H27).
@@ -387,6 +433,8 @@ export type BattleEvent =
     }
   | { kind: 'control'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'dot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
+  /** A heal over time began on the target; each tick is a `heal` (H14-A). */
+  | { kind: 'hot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'bleed'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'conversion'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'taunt'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
@@ -462,12 +510,10 @@ export interface MapDef {
   id: string
   enemies: readonly string[]
   levels: { min: number; max: number }
-  /** Farm maps give DNA of the defeated line; the resource map gives chips and protections (TERM1). */
-  reward: 'dna' | 'items'
-  /** The stage of the map's content, which sets the drops of the resource map (ECO35, ECO36). */
-  stage: Exclude<Stage, 'ultimate'>
   /** The boss of a Farm map, which interrupts the farm now and then: one to three enemies. */
   boss: readonly BossMember[] | null
+  /** Chance out of 100,000 that a boss victory gives a Hunt ticket, one roll per victory (HUNT8). */
+  ticketChance: number
   /** The boss slots in the order their skills run, when the design sets it (PVE13). */
   bossSetup?: { skillOrder: readonly (1 | 2 | 3)[] }
   /**
@@ -476,6 +522,22 @@ export interface MapDef {
    */
   encounters?: { beforeHatch: readonly number[]; afterHatch: readonly number[] }
   /** The account level that opens the map (PVE20). */
+  unlock: { accountLevel: number }
+}
+
+/**
+ * A Hunt by ticket: one advanced battle against a fixed pair, entered from the Hub (HUNT7, HR1 to
+ * HC3).
+ */
+export interface HuntDef {
+  id: string
+  stage: Exclude<Stage, 'ultimate'>
+  affinity: Exclude<Affinity, 'free'>
+  /** The pair in slot order, each at its level and size. */
+  boss: readonly BossMember[]
+  /** The boss slots in the order their skills run. */
+  skillOrder: readonly (1 | 2 | 3)[]
+  /** The account level that opens the Hunt (HUNT9). */
   unlock: { accountLevel: number }
 }
 
@@ -515,6 +577,7 @@ export interface World {
   evolutions: readonly Evolution[]
   recipes: readonly FusionRecipe[]
   maps: readonly MapDef[]
+  hunts: readonly HuntDef[]
   tamers: Readonly<Record<string, TamerDef>>
   starterGroups: readonly StarterGroup[]
   chips: readonly string[]
@@ -592,11 +655,51 @@ export interface Settlement {
   defeated: boolean
   bits: number
   dna: Record<string, number>
-  chips: Record<string, number>
-  protections: number
+  /** Hunt tickets the farm bosses gave (HUNT8). */
+  tickets: number
   potionsUsed: number
   /** Farm time spent offline, which paid half (PROG13). */
   offlineMs: number
   /** Eggs a farm boss dropped, at +0 (HUNT2). */
   eggs: { line: string; grade: Grade }[]
+}
+
+/** Why a Hunt sequence ended (HUNT10); an impasse ends it as a defeat would (provisional, DEV-46). */
+export type HuntResult = 'target' | 'tickets' | 'defeat' | 'impasse' | 'gaveUp' | 'disconnected'
+
+/**
+ * A Hunt sequence under way: the team, locked at the entry, fighting one battle after another until
+ * the target, a defeat or the last ticket (HUNT10).
+ */
+export interface Hunt {
+  hunt: string
+  /** The members in slot order; a fallen one has 0 HP and stays out until the Hub. */
+  team: Farm['team']
+  /** The team slots in the order their skills run (C16). */
+  skillOrder: readonly (1 | 2 | 3)[]
+  /** The active Tamer, whose passive applies; a Hunt gives no experience (XP1). */
+  tamer: string
+  potions: Record<PotionKind, number>
+  autoPotion: boolean
+  potionThreshold: number
+  tickets: number
+  /** Victories wanted; null repeats until the tickets run out. */
+  target: number | null
+  victories: number
+  nextBattleAt: number
+  battleIndex: number
+  /** The player's last request before this settlement; a disconnection ends the Hunt (HUNT10). */
+  lastSeenAt: number
+}
+
+/** What a Hunt settlement computed: the updated sequence and what its victories gave. */
+export interface HuntSettlement {
+  hunt: Hunt
+  /** Victories of this settlement, each one a ticket spent (HUNT8). */
+  victories: number
+  chips: number
+  protections: number
+  potionsUsed: number
+  /** Set when the sequence ended: why and when. The team is back at full HP (HUNT10). */
+  ended: { result: HuntResult; at: number } | null
 }

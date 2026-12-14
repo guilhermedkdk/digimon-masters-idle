@@ -152,24 +152,6 @@ Cada item segue este formato:
   propriedade, e mantém a anticura e a supressão, que reduzem. Segue a pergunta: o bônus vale para o
   dano do DoT?
 
-### DEV-13 · DNA de inimigo que não é Rookie
-
-- **Origem:** conferência da 0.43 (PR #14), 2026-12-03.
-- **O que acontece:** os selvagens dão DNA "da própria espécie" e 100 DNA viram um ovo "dessa espécie"
-  (AQ-O1), mas ovo sempre choca um Rookie (AQ-O6). O boss intermitente é um Champion (Greymon,
-  Angemon, Growlmon), e a Hunt de desafio tem dois Champion.
-- **O que o GDD diz:** nada sobre DNA de Champion ou Ultimate.
-- **O que o jogo faz hoje (provisório):** inimigo e boss dão DNA da linha, isto é, do Rookie de onde
-  vem a espécie (o Greymon dá DNA de Agumon). Na fase 9, o boss de Farm dá 5 por integrante (HUNT2),
-  e os de Champion dos Mapas 2 e 3 continuam dando DNA da linha.
-- **Pergunta:** Champion e Ultimate dão DNA de quê? Existe ovo de Champion?
-- **Na 0.51 (fase 10):** a PVE23 responde para o boss de Farm: o integrante evoluído dá DNA e ovo do
-  Rookie de origem, sem ovo de Champion, como o jogo já fazia. Seguem em aberto o aumento da taxa
-  (DEV-33) e o DNA de boss de Hunt.
-- **Na 0.53 (PR #28):** a HUNT4 diz que os chefes de Hunt não seguem as recompensas dos de Farm, e a
-  fase 11 tira o chefe da caverna (decisão do responsável, DEV-37). O DNA de chefe de Hunt fica com o
-  DEV-37.
-
 ### DEV-18 · Registro do inicial
 
 - **Origem:** conferência da 0.45 (PR #16), 2026-12-03.
@@ -296,16 +278,6 @@ Cada item segue este formato:
 - **Na 0.53 (PR #28):** a H4 troca o empate pelo menor slot por sete critérios, e a frequência efetiva
   fica; a fase 11 aplica. Falta a fixação do alvo no efeito "se o alvo sobreviver".
 
-### DEV-37 · Entrada e recompensas das Hunts por ticket
-
-- **Origem:** parcela em aberto do DEV-03, após a revisão 0.53 (PR #28).
-- **O que o GDD diz:** HUNT7 e HR1–HR3/HC1–HC3 definem a estrutura básica de entrada por ticket
-  e seis duplas. HUNT5 limita o relógio de 10 minutos ao Farm.
-- **Pergunta:** como obter, consumir ou reembolsar o ticket, quais são os limites de acesso e quais
-  recompensas a Hunt concede na conclusão? O formato completo da dungeon segue em definição.
-- **O que o jogo faz na fase 11 (decisão do responsável, 2026-12-09):** a caverna segue farmável, com
-  as chances de chip e de proteção por abate da ECO35 e da ECO36, sem relógio nem chefe.
-
 ### DEV-38 · Desbloqueio de mapas após vitória sobre boss de Farm
 
 - **Origem:** parcela em aberto do DEV-03, após a revisão 0.53 (PR #28).
@@ -373,8 +345,88 @@ Cada item segue este formato:
 - **Pergunta:** qual família cada linha tem? Ela pode virar regra mais tarde (bônus ou ovo misterioso
   por família); por ora só muda a arte.
 
+### DEV-44 · Fichas ALN para o elenco inteiro
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14. O Alfa 1 segue o Alpha do GDD, por decisão
+  do responsável.
+- **O que acontece:** a 1.2 troca a ELN pela ALN (H13 substituída) e pede para não misturar as duas
+  em produção, mas só os oito Rookie iniciais têm configuração Alpha. Três skills deles (GC01 a GC03)
+  ainda são candidatas, e as outras 56 formas continuam como referência herdada, com a ELN.
+- **O que o GDD diz:** ALN1 a ALN7, H13, §5.1.2 e §5.1.3, e a convenção de leitura das Fórmulas §4.
+- **O que o jogo faz hoje (provisório):** Blue Blaster, Sticky Net e Digital Hazard usam os
+  candidatos GC01 a GC03, a Terrier Tornado segue a TT-A, e as skills preservadas (250%, 180%, 90% e
+  105% de SKI) já são ALN. As demais 56 formas seguem com a ELN até ter ficha.
+- **Pergunta:** quais são os parâmetros ALN de cada forma, e a mistura vale como transição até
+  lá? Os coeficientes de GC01 a GC03 podem ser ratificados?
+
+### DEV-45 · LC5 a LC13 sem definição
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14.
+- **O que acontece:** o cabeçalho dos dois documentos diz que "ALN1–ALN7, LC5–LC13 e a direção
+  PAS1–PAS4 permanecem vigentes", mas nenhum dos dois define LC5 a LC13. Os ids só aparecem no
+  histórico da 1.1.
+- **O que o GDD diz:** só o rótulo, no cabeçalho e no §14.
+- **O que o jogo faz hoje:** segue as regras da 1.1 com id próprio (XP3, XP5, XP10, E11 e as
+  demais) e ignora os rótulos LC.
+- **Pergunta:** LC5 a LC13 são outro nome desses ids ou regras que ficaram fora do documento?
+
+### DEV-46 · Hunt no Alpha: níveis, acesso e sequência
+
+- **Origem:** conformidade com a 0.54 e a 1.3 (fase 12), 2026-12-14.
+- **O que acontece:** a HUNT7 fixa os chefes de Hunt nos níveis 20 e 75 e a HUNT9 abre as Hunts
+  com conta 15 e 60, "baseline MVP; a revisar no Alpha". No Alpha o Ultimate chega no nível 45 (E11).
+  A HUNT10 deixa a homologar a restituição de poções por falha técnica e se o Digimon desmaiado
+  fica fora das repetições da sequência ("convenção do simulador"). No farm, o jogo revive quem
+  caiu (decisão do responsável, DEV-28).
+- **O que o GDD diz:** HUNT7, HUNT9, HUNT10, B5 e B7.
+- **O que o jogo faz hoje (provisório):** níveis 20 e 75, acesso 15 e 60, desmaiado fora até o fim
+  da sequência, como na convenção do simulador, e nenhuma restituição de poções. O servidor só vê a
+  desconexão pela falta de requisições: conta a batalha que acaba até 20 s depois da última, e o
+  cliente pergunta a cada 10 s. A batalha sem vencedor em 120 s (DEV-05) encerra a sequência como a
+  derrota.
+- **Pergunta:** os níveis e o acesso das Hunts mudam no Alpha? E o desmaiado na sequência fica fora
+  ou volta como no farm?
+
+### DEV-47 · XP de conta e de Tamer, e a Jogress no Alpha
+
+- **Origem:** conformidade com a 1.1 (fase 12), 2026-12-14.
+- **O que acontece:** a XP-Alpha vale para Digimon. Conta e Tamer "não foram recalibrados" (XP9,
+  T12, BAL2). A J4 deixa em aberto o destino da reserva de XP na fusão, e a J7 mantém os
+  componentes de Jogress no nível 75 ("não reduzir automaticamente a 45"), mesmo com o Ultimate
+  convencional no 45 (E11, ECO22).
+- **O que o GDD diz:** XP9, XP10, T12, BAL2, J4 e J7.
+- **O que o jogo faz hoje (provisório):** conta e Tamer recebem a XP-B por abate e os Digimon, a
+  XP-Alpha. A reserva dos componentes de uma Jogress é somada na reserva do resultado, sem virar
+  XP de progressão. A Jogress pede componentes no nível 75.
+- **Pergunta:** a conta e o Tamer passam à XP-Alpha? O que acontece com a reserva na Jogress? O
+  requisito da Jogress muda no Alpha?
+
+### DEV-48 · HoT da TT-A e ordem das passivas
+
+- **Origem:** conformidade com a 1.3 (fase 12), 2026-12-14.
+- **O que acontece:** a TT-A deixa a homologar a reaplicação do HoT, a SKI do aplicador entre os
+  ticks e depois da derrota, e as interações simultâneas. A PAS20 e a C14 deixam pendente a
+  prioridade entre reações passivas no mesmo instante, e o §4.1 das Fórmulas, o empilhamento de
+  auras entre estágios. Também não dizem se a reação a um básico sai quando esse básico encerra a
+  batalha ou quando o dono da passiva cai no mesmo instante, nem se a apropriação da Lillymon (D64)
+  vale para a cura contínua e a cura de passiva.
+- **O que o GDD diz:** TT-A, H14-A, PAS20, C14 e §4.1 das Fórmulas.
+- **O que o jogo faz hoje (provisório):** os valores ficam nas Lacunas da SPEC.
+- **Pergunta:** que regras valem para o HoT e para a ordem das reações passivas?
+
+### DEV-49 · D74: 20/40 ou 25/50
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14.
+- **O que acontece:** o §12 da 1.3 diz que a D74 tem "divergência herdada [20/40 vs 25/50] a
+  conferir com responsável". A 0.53 tinha confirmado 20% e 40% (DEV-35).
+- **O que o GDD diz:** D74 e §12.
+- **O que o jogo faz hoje:** 20% de referência e 40% de teto.
+- **Pergunta:** qual par vale?
+
 ## Encerrados
 
+- **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.
+- **DEV-13 · DNA de inimigo que não é Rookie:** respondido na 0.54 (HUNT11: a Hunt não rende DNA nem ovo) e na 0.51 (PVE23, para o chefe de Farm), aplicado na fase 12.
 - **DEV-34 · Nível dos inimigos: referência ou nível fixo:** respondido na 0.53 (PVE20: faixa por mapa, um nível por encontro), aplicado na fase 11 (PR #30).
 - **DEV-33 · Quanto sobe a recompensa do chefe evoluído:** respondido na 0.53 (PVE23: as mesmas chances, sem aumento), aplicado na fase 11 (PR #30).
 - **DEV-32 · Receita da Silphymon e ramificação do Gotsumon:** respondido na 0.53 (E7, J7, J8: Silphymon com os requisitos e o custo da Paildramon); o jogo já seguia (PR #30).

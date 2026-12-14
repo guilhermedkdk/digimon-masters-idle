@@ -1,10 +1,12 @@
 # Digital Masters Idle — Game Design Consolidado
 
-**Revisão 0.53 | 08/12/2026 | Consolidação de decisões do MVP**
+**Revisão 1.3 | 13/12/2026 | Alpha/Beta — passivas dos Rookie iniciais e regras universais**
 
-Base: [GDD 0.52](archive/Digimon_Game_Design_rev_0.52.md) e [Fórmulas 0.52](archive/Digimon_Formulas_Universais_rev_0.52.md), versões corrigidas fornecidas pelo responsável. Revisões substituídas são preservadas em `archive/` na publicação. Documento complementar: [Fórmulas Universais 0.53](Digimon_Formulas_Universais_Transicao.md).
+Base: [GDD 1.2](archive/Digimon_Game_Design_rev_1.2.md) e [Fórmulas 1.2](archive/Digimon_Formulas_Universais_rev_1.2.md). Revisões substituídas são preservadas em `archive/` na publicação. Documento complementar: [Fórmulas Universais 1.3](Digimon_Formulas_Universais_Transicao.md).
 
 ## 1. Convenções e autoridade
+
+**Versionamento e escopo:** 0.x = MVP (baseline congelada 0.54); 1.x = Alpha/Beta. Rev. 1.3 consolida PAS10–PAS20 (inclui PAS18.1), H14-A e as oito passivas Rookie iniciais ratificadas, além da skill TT-A de Terriermon. ALN1–ALN7, LC5–LC13 e a direção PAS1–PAS4 permanecem vigentes. H13/ELN substituído como arquitetura-alvo do Alpha, preservado na baseline MVP. §5.1 do GDD distingue fichas de controle herdadas dos efeitos Alpha aprovados e candidatos: três skills iniciais ainda aguardam ratificação de parâmetros ALN. As demais 56 formas permanecem referências herdadas para migração; não implementar mistura de ELN e ALN como solução de produção. Conta/Tamer, economia, mapas, Hunts, Jogress específicas e Mega não foram recalibrados. Farm offline segue hipótese de calibragem. TK1 (ampliação de T.K.) e propostas Champion ainda em discussão.
 
 Aprovado = decisão explícita vigente, inclusive parâmetros iniciais revisáveis; Candidato = solução em avaliação; Proposta = recomendação não ratificada; Em aberto = decisão pendente; Substituído = não implementar, consultar histórico somente se necessário; Adiado = fora do MVP, referência para etapa futura, sem implementação vigente. Em entradas aprovadas, condições marcadas como pendentes ou propostas não são aprovação. Os prefixos históricos Digi- são mantidos nos IDs das rodadas iniciais (C1 etc. são abreviações do mesmo ID). IDs de aquisição AQ-O1–AQ-O7 distinguem-se dos O1–O3 de orçamento. Referências às seções 12.xx e 3.xx da 0.51 são referências de origem, não numeração vigente. A regra explícita mais recente prevalece, não a proposta mais recente. Fichas de referência não equivalem a homologação do motor.
 
@@ -51,9 +53,9 @@ Aprovado = decisão explícita vigente, inclusive parâmetros iniciais revisáve
 
 **Digi-C6** — **Aprovado.** Sobreviventes continuam; derrotado não gera energia nem executa skill; ignorar slots derrotados.
 
-**Digi-C7** — **Aprovado.** Farm convencional apenas básicos, sem energia/skills; bosses intermitentes usam avançado. Skills reduzidas no farm não aprovadas.
+**Digi-C7** — **Aprovado.** Farm convencional apenas básicos, sem energia/skills; no Alpha, passivas cujas condições forem atendidas também operam (PAS12/PAS17). Bosses intermitentes usam avançado. Skills reduzidas no farm não aprovadas.
 
-**Digi-C9** — **Aprovado.** Energia por ação concluída, não por hit/alvo; passivas futuras podem alterar.
+**Digi-C9** — **Aprovado.** Energia por ação concluída, não por hit/alvo; passivas podem alterar a contribuição individual (PA-B no Alpha), respeitando D13/H16.
 
 **Digi-C10.1** — **Aprovado.** ATK para básicos, SKI para skills, DEF única; ver M1/M2/H7/H14 nas Fórmulas.
 
@@ -61,7 +63,7 @@ Aprovado = decisão explícita vigente, inclusive parâmetros iniciais revisáve
 
 **Digi-C11** — **Aprovado.** Intervalo entre encontros de no mínimo 2 s (2 s em condições normais; atrasos técnicos possíveis). Processamento instantâneo de poções, sem tempo adicional por unidade (ECO9/ECO10). HP atual preservado nas transições normais, inclusive Farm↔boss; efeitos temporários descartados ao fim da batalha. Saída voluntária para Hub com cura completa; derrota/desistência de boss conforme B7/B7.1.
 
-**Digi-C12** — **Aprovado.** Farm convencional só básicos, sem energia. Todo combate com energia começa bilateralmente em 60/100, salvo determinação explícita em contrário (B6).
+**Digi-C12** — **Aprovado.** Farm convencional só básicos e, no Alpha, passivas aplicáveis, sem energia. Todo combate com energia começa bilateralmente em 60/100, salvo determinação explícita em contrário (B6).
 
 **Digi-A1** — **Aprovado.** Quatro atributos VIT/ATK/SKI/DEF após VIT1; HP derivado.
 
@@ -81,7 +83,7 @@ Aprovado = decisão explícita vigente, inclusive parâmetros iniciais revisáve
 
 **Digi-H2** — **Aprovado.** Dano direto, cura, escudo, buff, debuff, controle, dano contínuo; Bleed reativo separado do DoT por H33; categorias adicionais H18–H36.
 
-**Digi-H3** — **Aprovado.** Preferência eixo único por efeito, intensidade OU duração; ELN H13 revê dependência exclusiva de SKI para efeitos limitados; H14 permite efeitos múltiplos.
+**Digi-H3** — **Aprovado.** No Alpha, intensidade escala diretamente com SKI e duração é fixa (ALN1–ALN7, Fórmulas §4). H14 regula efeitos múltiplos; H14-A autoriza especificamente Terrier Tornado (TT-A) no Alpha.
 
 **Digi-H4** — **Aprovado.** Seletores próprios por efeito; exceções declaradas por skill. Em empate após aplicar o seletor específico, comparar lexicograficamente: maior nível, maior tamanho, maior grade original do ovo, vantagem ofensiva de afinidade do executor contra alvo inimigo, maior HP percentual, maior HP absoluto; empate total por ordem de campo. Desconsiderar afinidade quando não houver relação ofensiva pertinente. Seletor/desempate explícito de ficha prevalece; não substituir INV13 nem sorteios uniformes. Para entidades sem grade de origem definida, convenção de representação a homologar.
 
@@ -95,13 +97,13 @@ Aprovado = decisão explícita vigente, inclusive parâmetros iniciais revisáve
 
 **Digi-H12** — **Aprovado.** Nome/ID da categoria mecânica do efeito (não nome da skill) determina sua classe. Categorias distintas não se sobrescrevem mesmo quando desempenham função idêntica; impedimento permanece enquanto ao menos uma categoria impeditiva estiver ativa. Na mesma categoria, controle não soma duração: intensidade primeiro, duração restante versus nova no desempate; empate exato mantém vigente conforme H10. Hierarquia entre controles distintos, proteção contra permalock e implementação a homologar.
 
-**H14** — **Aprovado.** Uma skill por forma; a partir de Champion, múltiplos efeitos permitidos. Rookie de efeito único por execução, inclusive bifurcação D85. Cada efeito tem seletor, escalonamento, instante e empilhamento próprios; intensidade OU duração por efeito (H7). Cancelamento por interrupção/derrota permanece. O fim da batalha interrompe toda ativação, inclusive efeitos subsequentes, hits ou cadeia pendentes; não reverter efeitos resolvidos. Cura e escudo simultâneos ao dano têm prioridade (C14); respeitar ordem/condições explícitas de efeitos sequenciais da ficha.
+**H14** — **Aprovado.** Uma skill por forma; a partir de Champion, múltiplos efeitos permitidos. Rookie de efeito único por execução, inclusive bifurcação D85. Cada efeito tem seletor, escalonamento, instante e empilhamento próprios; no Alpha, ALN1–ALN7 substituem o escalonamento de duração. Regra de efeito único Rookie preservada, exceto H14-A no Alpha; GC04 dano+Stun não foi escolhido. Cancelamento por interrupção/derrota permanece. O fim da batalha interrompe toda ativação, inclusive efeitos subsequentes, hits ou cadeia pendentes; não reverter efeitos resolvidos. Cura e escudo simultâneos ao dano têm prioridade (C14); respeitar ordem/condições explícitas de efeitos sequenciais da ficha.
 
-**H15** — **Aprovado.** DoT temporizado: aplicações independentes; primeiro tick após intervalo configurado, último inclusive quando coincide com expiração, sem tick parcial. Recalcular mitigação e modificadores a cada tick, inclusive atributos do aplicador enquanto vivo; após sua derrota, usar atributos naturais do aplicador escalados por nível, tamanho, estágio e fator de forma, sem buffs/debuffs temporários. Efeito permanece após derrota do aplicador, termina com a batalha. Inicialmente sem limite artificial de aplicações, sujeito a homologação. HP máximo original H23/H28, H9/H13; escudo normalmente salvo exceção. Não criar snapshot de SKI.
+**H15** — **Aprovado.** DoT temporizado: aplicações independentes; primeiro tick após intervalo configurado, último inclusive quando coincide com expiração, sem tick parcial. Recalcular mitigação e modificadores a cada tick, inclusive atributos do aplicador enquanto vivo; após sua derrota, usar atributos naturais do aplicador escalados por nível, tamanho, estágio e fator de forma, sem buffs/debuffs temporários. Efeito permanece após derrota do aplicador, termina com a batalha. Inicialmente sem limite artificial de aplicações, sujeito a homologação. HP máximo original H23/H28, H9/ALN2; H13 somente referência MVP; escudo normalmente salvo exceção. Não criar snapshot de SKI.
 
 **H16** — **Aprovado.** Supressão reduz contribuição individual para barra coletiva: $e_{gerada}=e_{vigente}(1-r_{supressao})$ (D57/D63: r=0,50). Preservar frações; não remover energia acumulada nem mudar frequência ou cancelar sequência. Maior intensidade, sem soma ou efeitos latentes (H10). D93.1 define contribuição vigente de Meteormon.
 
-**H17** — **Aprovado.** anticura: $H_{efetiva}=\min(HP_{faltante}, H_{apos\ modificadores\ do\ aplicador}(1-r_{anticura}))$. Atua sobre cura recebida por habilidade em combate, não poções entre lutas nem escudos. Efeitos simultâneos não somam intensidades, prevalece o mais forte (H10); empate entre fontes elegíveis à apropriação por D64 usa H4; não altera curas passadas. Togemon vincula anticura de 50% ao veneno aplicado; aplicações independentes de DoT não implicam acumular anticura. Ver D64 para apropriação de Lillymon.
+**H17** — **Aprovado.** anticura: $H_{efetiva}=\min(HP_{faltante}, H_{apos\ modificadores\ do\ aplicador}(1-r_{anticura}))$. No MVP atua sobre cura recebida por habilidade em combate; no Alpha inclui curas de passivas em combate (PAS16). Não atua em poções, escudos ou recuperação entre batalhas. Efeitos simultâneos não somam intensidades, prevalece o mais forte (H10); empate entre fontes elegíveis à apropriação por D64 usa H4; não altera curas passadas. Togemon vincula anticura de 50% ao veneno aplicado; aplicações independentes de DoT não implicam acumular anticura. Ver D64 para apropriação de Lillymon.
 
 **H18** — **Aprovado.** Penetração de DEF: aplicar somente ao cálculo de dano do efeito que possui penetração, sobre a DEF efetiva após modificadores de DEF, antes da mitigação universal M2. Não é debuff, não altera a DEF persistente nem beneficia outros atacantes. Ex.: Thunder Javelin considera 90% da DEF efetiva; sua penetração não se aplica aos básicos de MegaSeadramon.
 
@@ -115,13 +117,13 @@ Aprovado = decisão explícita vigente, inclusive parâmetros iniciais revisáve
 
 **H23** — **Aprovado.** Fragmentação reduz HP máximo disponível, não VIT. Limita HP atual ao novo máximo; cura respeita limite; não altera escudo. Aplicações convencionais não somam, prevalece maior intensidade; fim do combate restaura máximo original sem cura automática. DoT usa HP máximo anterior à Fragmentação. Perda por clamp não é dano direto nem absorvida pelo escudo.
 
-**H24** — **Aprovado.** Exceções de duplicidade e sinergia declaradas na descrição da skill, sem campo separado de passiva. Dracomon até dois, bônus de Baby Breath condicionado ao outro vivo.
+**H24** — **Aprovado.** Dracomon até dois, bônus de Baby Breath condicionado ao outro vivo. No MVP, sinergia declarada na skill; no Alpha, direção de separação em passiva (PAS3/PAS4), migração da ficha a ratificar, sem duplicar benefício.
 
 **H25** — **Aprovado.** Aceleração multiplica frequência natural, preservando progresso do básico; não altera energia por ataque. Buffs de frequência prevalecem pelo mais forte; Takato e lentidão são fatores multiplicativos distintos.
 
 **H26** — **Aprovado.** Multiplicador de dano por HP atual/faltante avaliado na aplicação; usar máximo efetivamente disponível inclusive após Fragmentação.
 
-**H27** — **Aprovado.** Efeito condicional contínuo incorporado à descrição da skill, não depende da execução; condição reavaliada conforme combate. SIN3 conforme fichas D75/D76 e D80/D81; não duplicar efeito. Aprovado com ressalva de possível mudança futura.
+**H27** — **Aprovado.** Efeito condicional contínuo não depende da execução; condição reavaliada conforme combate. SIN3 conforme fichas D75/D76 e D80/D81; não duplicar efeito. No MVP incorporado à descrição da skill; no Alpha direção de campo separado de passiva (PAS3/PAS4), migração específica ainda pendente.
 
 **H28** — **Aprovado.** estado convencional F_c=max(aplicações convencionais) e cumulativo F_a'=min(0,75,F_a+f), por alvo e combate; F_ef=max(F_c,F_a), HP disponível=HP original×(1−F_ef), HP atual limitado ao disponível; sem alteração de VIT/escudo, DoT sobre HP original; cura limitada ao disponível; fim do combate restaura máximo sem cura automática. Piso 25% do HP original para Cyberdramon (cap 75% fragmentado) aprovado. Não soma com convencional.
 
@@ -151,11 +153,53 @@ As equações de atributos, VIT1, mitigação, afinidades, energia e ELN estão 
 
 **Digi-E5** — **Aprovado.** Evolução pode reduzir atributos individuais desde que aumente orçamento total.
 
-## 5. Elenco e fichas vigentes
+**ALN6** — **Aprovado (Alpha).** Efeitos binários/comportamentais podem permanecer fixos (Stun, Cleanse, imunidade, Provocar, seletores). A skill como um todo deve possuir pelo menos um componente relevante dependente de SKI; não obrigar todo componente a escalar. Conciliação com H14 em cada ficha; sem aprovação automática de efeitos adicionais.
 
-Referência N1, 100% de tamanho. VIT/ATK/SKI/DEF naturais, HP=2×VIT efetiva (VIT1). F=1 e um slot para formas convencionais; Paildramon e Silphymon F=1,5, um slot cada (J1/J13); orçamento 200/300/450 ou 675. Básico de referência 100% ATK; os tempos são execução/aplicação em segundos. Parâmetros de prototipagem são mantidos como referência, não promovidos a homologação; onde a origem distingue candidato de aprovação, anotado abaixo. SKI em efeitos absolutos = SKI efetiva; ELN em efeitos limitados conforme H13; tetos assintóticos, salvo cap explícito. Seletores e condições são parte da ficha.
+**ALN7** — **Aprovado (Alpha).** Calibrar cada habilidade considerando estágio, nível, tamanho, SKI, frequência, duração e abrangência; testar sinergias, limites e casos extremos. A validação preliminar GC01–GC10 sustenta a arquitetura, não ratifica fichas. ALN1–ALN5 nas Fórmulas §4.
+
+**PAS1** — **Aprovado (direção experimental).** MachGaogamon: manter seletor da skill Winning Knuckle; passiva candidata de priorização de alvos com Bleed apenas para básicos (P-B). Ordem perante Provocar/marcas e desempates ainda a ratificar (H20).
+
+**PAS2** — **Aprovado (direção experimental).** A passiva de perseguição reconhece Bleed de qualquer fonte; ficha e interações finais pendentes.
+
+**PAS3** — **Aprovado (direção experimental).** Uma passiva por forma em todos os estágios (Modelo C), campo próprio separado da skill ativa. Desmembrar sinergias existentes sem duplicar efeitos. Funcionamento em farm comum e interações entre passivas definidos por ficha, respeitando PAS10–PAS20 e PVE1.
+
+**PAS4** — **Aprovado (direção experimental).** Orçamento híbrido: preservar, adicionar ou redistribuir poder conforme testes, sem aumento automático de atributos naturais. Revisar skill e passiva em conjunto; sequência de trabalho: iniciais, Mapa 1, Mapa 2, Mapa 3 (Icemon/Meteormon no último grupo). Oito passivas Rookie iniciais ratificadas na §5.1; demais fichas pendentes de migração.
+
+### 4.1. Passivas — princípios Alpha ratificados
+
+**PAS10** — **Aprovado (Alpha).** Cada passiva deve possuir identidade mecânica própria, evitando ser apenas extensão desnecessária do texto da skill. O teste de independência é diretriz de design, não exige que toda condição seja satisfeita sem a própria skill.
+
+**PAS11** — **Aprovado (Alpha).** Passivas de Digimon podem atuar em combate, transições entre encontros, produtividade e outros sistemas de gameplay. Não ratifica automaticamente bônus econômicos nem altera as regras dos Tamers.
+
+**PAS12** — **Aprovado (Alpha).** Passivas podem ser especializadas por conteúdo; não é obrigatório funcionar em todos os conteúdos.
+
+**PAS13** — **Aprovado (Alpha).** Monitorar desempenho por conteúdo para evitar superioridade universal ou irrelevância sistemática. Avaliar abates/h, Bits líquidos/h, autonomia, utilidade em combate avançado e diversidade de composição; esses indicadores são instrumentos de validação, não metas numéricas novas.
+
+**PAS14** — **Aprovado (Alpha).** Quando fizer sentido, condições associadas a efeitos reconhecem fontes externas à própria skill, favorecendo composições; a ficha define as fontes elegíveis.
+
+**PAS15** — **Aprovado (Alpha).** Avaliar separadamente benefícios econômicos, produtividade, consumo de recursos e exploração/abuso; não aprovar bônus de drops, XP ou Bits por analogia.
+
+**PAS16** — **Aprovado (Alpha).** Anticura afeta curas realizadas durante o combate, incluindo passivas (H17); não afeta poções ou recuperação pós-batalha. T.K. continua restrito à cura de skills (T26); TK1 é proposta em aberto.
+
+**PAS17** — **Aprovado (Alpha).** Inimigos também possuem as passivas das suas formas quando as condições são satisfeitas, respeitando PVE1. Passivas econômicas/de gameplay só operam quando a entidade e o contexto forem elegíveis; não presumir concessão de recompensas aos inimigos. Reavaliar encontros após migração.
+
+**PAS18** — **Aprovado (Alpha).** Curas de passivas escalam em percentual do HP máximo do alvo, não em SKI do aplicador. Curas ativas permanecem conforme suas fichas e ALN. Não converte automaticamente efeitos de apropriação derivados de skills (D64).
+
+**PAS18.1** — **Aprovado (Alpha).** A referência das curas passivas é o HP máximo disponível após Fragmentação (H23/H28). Limitar cura ao HP faltante, sem reviver; aplicar H17/PAS16 em combate.
+
+**PAS19** — **Aprovado (Alpha).** Debuffs oriundos de passivas usam as mesmas categorias, sobreposição, Cleanse e imunidade dos debuffs oriundos de skills; H10/H12/H34/H36. Não criar uma categoria separada para acumular passiva com skill de mesma propriedade/direção. Ex.: Piercing Instinct e Blue Blaster são DEF↓.
+
+**PAS20** — **Aprovado (Alpha).** Efeito disparado por básico não modifica retroativamente o dano do próprio ataque disparador. Preservar C14 quanto a eventos de mesmo instante. Prioridades entre reações passivas simultâneas e fim de batalha ainda a homologar.
+
+**H14-A** — **Aprovado (Alpha).** Exceção específica a H14: Terrier Tornado (TT-A) aplica Stun e HoT na mesma execução. Não libera genericamente skills Rookie com dois efeitos; nenhum dano direto é adicionado.
+
+## 5. Elenco e fichas — migração Alpha por grupos
+
+Referência N1, 100% de tamanho. VIT/ATK/SKI/DEF naturais, HP=2×VIT efetiva (VIT1). F=1 e um slot para formas convencionais; Paildramon e Silphymon F=1,5, um slot cada (J1/J13); orçamento 200/300/450 ou 675. Básico de referência 100% ATK; os tempos são execução/aplicação em segundos. Parâmetros de prototipagem são mantidos como referência, não promovidos a homologação; onde a origem distingue candidato de aprovação, anotado abaixo. SKI em efeitos absolutos = SKI efetiva. **Nesta seção, todas as menções a ELN, K0, referências e tetos assintóticos descrevem a baseline herdada (0.54/1.1), não o sistema-alvo Alpha.** As fichas de controle mantidas servem de referência, sem conversão automática para ALN. Em §5.1, a configuração Alpha explícita abaixo do controle prevalece apenas para os itens aprovados; nos três casos de skill candidata, o valor final ainda depende de ratificação. ALN1–ALN7 prevalecem como arquitetura-alvo. Seletores e condições são parte da ficha.
 
 ### 5.1 Rookie — iniciais
+
+#### 5.1.1. Controle herdado (MVP; não implementar ELN no Alpha)
 
 **D11/D12** — **Aprovado.** Agumon — Vaccine / DPS bruiser. 65/65/35/35; HP 130; intervalo 2 s, energia 10. Pepper Breath: 250% SKI ao primeiro inimigo vivo, execução/aplicação 1,5/1 s. D8–D10 e D40; coeficiente/tempos de prototipagem.
 
@@ -200,6 +244,45 @@ Salamon — Vaccine / tanque escudo: 65/40/50/45; HP 130; intervalo 1,8 s, energ
 **D42** — **Aprovado.** Blue Blaster DEF−30% fixa; duração ELN ref.4 s/teto8 s, K0=65.
 
 **D43** — **Aprovado.** Manter Digital Hazard, Terrier Tornado e distribuições originais de Esperança e Luz; D62 atualiza sustentação.
+
+#### 5.1.2. Configuração Alpha — oito passivas ratificadas
+
+Os atributos naturais, afinidades, intervalos, energia e tempos de execução/aplicação dos oito Rookie permanecem os de §5.1.1. Abaixo, a skill Alpha é indicada como preservada, ratificada ou candidata. Os códigos de variantes são identificadores de seleção, não novos IDs universais. As passivas aprovadas são campos próprios; não duplicar seus efeitos no texto da skill. As condições de HP percentual usam HP máximo disponível (H23/H28); desempates de alvo pela regra H4 quando não houver seletor específico.
+
+| Forma | Skill ativa Alpha | Passiva aprovada | Farm comum |
+| --- | --- | --- | --- |
+| Agumon | Pepper Breath: 250% SKI, primeiro inimigo vivo; preservada | AG-C — Fighting Spirit: +10% dano de básicos enquanto o próprio HP for ≥70% | Sim |
+| Gabumon | Blue Blaster: DEF↓, primeiro inimigo vivo; ALN GC01 candidato | GA-C3 ajustada — Piercing Instinct: 40% de chance por básico de aplicar DEF↓ de 10% por 4 s ao alvo atingido | Sim |
+| V-mon | Veemon Headbutt: 180% SKI, primeiro inimigo vivo; preservada | VE-E — First Impact: +10% dano direto próprio de básicos e skills contra alvos com HP ≥70% | Sim |
+| Wormmon | Sticky Net: Slow em todos inimigos vivos; ALN GC02 candidato | WO-B — Entangling Threads: enquanto vivo, equipe (inclui executor) recebe 8% menos dano básico de inimigos afetados por Slow de qualquer fonte aliada | Condicional a fonte externa de Slow |
+| Guilmon | Digital Hazard: conversão temporária de DEF natural em ATK; ALN GC03 candidato | GU-A — Bloodlust: +15% dano de básicos enquanto o próprio HP for ≤50% | Sim |
+| Terriermon | TT-A — Terrier Tornado: Stun de 1,2 s e HoT 3×15% SKI; aprovado | TE-B revisada — Gentle Breeze: a cada 3 básicos concluídos, cura 5% do HP máximo disponível do aliado vivo com menor HP percentual, inclui executor | Sim |
+| Patamon | Hidden Power: 90% SKI de cura instantânea ao aliado vivo de menor HP percentual, inclui executor; preservada | PA-B — Call of Hope: +3 energia por básico enquanto pelo menos outro aliado vivo tiver HP ≤50% | Não (sem energia) |
+| Salamon | Sacred Protection: escudo de 105% SKI ao primeiro aliado vivo, inclui executor, 5 s; preservada | SA-C — Sacred Barrier: enquanto viva, aliados com qualquer escudo ativo recebem 10% menos dano direto, independentemente da fonte do escudo | Condicional a fonte externa de escudo |
+
+As oito passivas são aplicáveis em bosses de Farm e Hunts quando suas condições são atendidas. Aquelas condicionadas a fonte externa não têm essa fonte garantida no Farm atual. O escudo ativo de qualquer origem é condição de SA-C (inclusive se proteger a própria Salamon); a resistência termina quando não houver escudo ou Salamon deixar de estar viva. Não altera a capacidade nominal de absorção; H32 aplica o multiplicador antes do escudo. Não assumir empilhamento de auras entre estágios; homologar quando as demais fichas forem aprovadas.
+
+**GA-C3 ajustada — Aprovada.** Um sorteio por básico válido que atinge o alvo; redução aplica-se ao alvo sobrevivente, não retroage ao golpe. H10/PAS19: quebra mais forte substitui mais fraca; fraca não renova forte; intensidades iguais seguem duração restante. Imunidade/Cleanse de DEF↓ afetam ambas as fontes. Parâmetros anteriores 15%/3 s substituídos por 10%/4 s, chance permanece 40%. A intenção é ampliar o gap para Blue Blaster e permitir mais básicos durante a janela de vulnerabilidade. Matt (T24) reconhece DEF↓ de passiva segundo a condição de debuff de propriedade; avaliar efeito integrado no Farm.
+
+**TT-A / H14-A — Aprovada.** Terriermon assume função de suporte controlador/protetor. Terrier Tornado aplica Stun de 1,2 s ao primeiro inimigo vivo e HoT ao aliado vivo com menor HP percentual (inclui executor). Selecionar o aliado na aplicação, manter o mesmo alvo durante a duração; três ticks a cada 1 s, primeiro após 1 s e último aos 3 s; sem cura imediata, sem dano direto. Cada tick cura 15% SKI, total nominal 45% SKI, limitado ao HP faltante; sem reviver. Execução/aplicação 1,2/0,7 s preservadas. T.K. vigente amplifica o HoT de skill; anticura aplica-se. C14/H14 preservados; regras gerais de reaplicação/concorrência do HoT e tratamento da SKI do aplicador entre ticks ou após derrota permanecem pendentes de homologação.
+
+**TE-B — Aprovada, revisada.** Cada terceiro básico concluído de Terriermon cura o aliado elegível de menor HP percentual, incluindo o próprio executor, em 5% do HP máximo disponível. Contador reinicia por batalha; sem cura de derrotados ou energia adicional pela cura. Não se baseia em SKI, não recebe bônus de T.K. vigente, sujeita a anticura. PAS18/PAS18.1. Versão anterior de 15% SKI substituída. Monitorar escalonamento do HP do alvo em estágios mistos, economia de poções e coexistência com Bloodlust.
+
+**PA-B — Aprovada.** Enquanto outro aliado vivo estiver com HP ≤50%, contribuição nominal de Patamon é 19 em vez de 16 por básico válido, independentemente de quantos aliados satisfaçam a condição. H16 aplica supressão à contribuição vigente; não cria energia no Farm comum. Sem ganho adicional por executar Hidden Power. PA-C (cura pós-vitória) não selecionada; ideia preservada como alternativa futura, sem implementação.
+
+**Filosofia aprovada.** Agumon/Gabumon: dupla vanilla/mid-range, favorecendo respectivamente manutenção de HP e exploração coletiva de vulnerabilidade. V-mon: pressão de abertura; Wormmon: proteção via controle; Guilmon: poder sob risco e escolhas de sustentação; Terriermon: sustentação gradual e interrupção; Patamon: reação energética a aliados críticos; Salamon: proteção consistente via escudos de fontes diversas. Preservar diferenças de utilidade por conteúdo sem tornar uma forma universalmente obrigatória.
+
+#### 5.1.3. Três skills ALN ainda candidatas — não ratificadas
+
+Os valores GC01–GC03/ALN-V2 abaixo são as referências utilizadas nos ensaios das passivas e na última discussão de fechamento Rookie. Não houve ratificação explícita dos coeficientes, limites ou (quando alterada) duração destas três skills. Não retomar ELN como alternativa de implementação Alpha; obter decisão sobre os parâmetros antes de homologar as fichas completas.
+
+| Forma/skill | Intensidade candidata em pp (SKI efetiva) | Duração | Seletor/efeito preservado |
+| --- | --- | --- | --- |
+| Gabumon — Blue Blaster (GC01) | min(60; 18,256 + 0,065028 × SKI) | 4,5 s | DEF↓ no primeiro inimigo vivo |
+| Wormmon — Sticky Net (GC02) | min(60; 18,698 + 0,062988 × SKI) | 4 s | Slow em todos os inimigos vivos |
+| Guilmon — Digital Hazard (GC03) | min(85; 29,419 + 0,165759 × SKI) | 6 s | Conversão de DEF natural em ATK próprio, sem dano direto |
+
+Para Digital Hazard, converter uma parcela da DEF natural, não da DEF já reduzida; demais modificadores conforme D21 e regras universais a homologar. TT-A foi escolhida em vez de GC04 (Stun + dano) e TT-B (HoT sem Stun). GC05–GC10 permanecem candidatos. Oito passivas ratificadas não significam homologação de oito fichas completas: três skills Alpha ainda aguardam parâmetros finais.
 
 ### 5.2 Rookie — Mapas de Farm
 
@@ -383,7 +466,7 @@ Vínculo Dracônico D80/D81: descrição de ambas skills inclui Vínculo Dracôn
 
 **T11** — **Aprovado.** Troca somente fora de combate.
 
-**T12** — **Aprovado.** Fontes de XP iguais às dos Digimon; crédito agregado XP9/BAL2.
+**T12** — **Aprovado.** Fontes de XP iguais às dos Digimon na baseline MVP; crédito único XP9/BAL2, não agregado. Impacto de XP-Alpha em Tamer não avaliado nesta rodada.
 
 **T13** — **Aprovado.** Marcos únicos por Tamer/conta, resgate manual sem expiração, PROG3/5/6.
 
@@ -399,11 +482,13 @@ Vínculo Dracônico D80/D81: descrição de ambas skills inclui Vínculo Dracôn
 
 **T25** — **Aprovado.** Ken −20% execução e instante relativo de aplicação de skills; duração do efeito não alterada.
 
-**T26** — **Aprovado.** T.K. +20% cura exclusivamente de skills, não poções.
+**T26** — **Aprovado.** T.K. +20% cura exclusivamente de skills, não poções. No Alpha, inclui HoT de skill (TT-A), não Gentle Breeze ou outras curas passivas (PAS16). TK1 segue em discussão; ver abaixo.
 
 **T27** — **Aprovado.** Kari +20% capacidade inicial de absorção dos escudos aplicados.
 
 **T28** — **Aprovado.** Davis +5% dano geral; Henry mantém redução de básicos. Valores fixos.
+
+**TK1** — **Em aberto (Alpha).** Estudo da ampliação de T.K. para curas passivas. Modelo A mantém T26/PAS16; modelo B amplia +20% a toda cura de skills e passivas durante combate, excluindo poções, Hub e recuperação entre batalhas; modelo C inclui também curas passivas entre batalhas. Modelo B é recomendação, não decisão. Se aprovado B, Gentle Breeze de 5% passaria a 6% do HP máximo disponível antes de anticura e limite de HP faltante. Alteração exigirá revisão explícita de T26/PAS16 e Fórmulas; não alterar Kari/T27 automaticamente.
 
 ## 7. Evolução, qualidade, aquisição e Jogress
 
@@ -419,7 +504,7 @@ Vínculo Dracônico D80/D81: descrição de ambas skills inclui Vínculo Dracôn
 
 **E10** — **Aprovado.** Arquitetura admite requisitos adicionais materiais ou não materiais por linha, não presumir implementação. Gotsumon possui dois caminhos evolutivos distintos e permanentes, escolhidos na evolução Champion (Digi-E1).
 
-**E11** — **Aprovado.** Rookie 1; starter 5; Champion 20; Ultimate 75; Mega 200 provisório, fora do MVP.
+**E11** — **Aprovado (Alpha/Beta).** Rookie 1; starter 5; Champion 20; Ultimate 45; Mega 70. Cap de Digimon 100 (Digi-P1/XP3). Requisitos de material continuam E8/ECO21–22; Mega: nível aprovado, fichas, materiais e implementação em aberto. MVP 0.54 permanece 20/75/200 provisório.
 
 Linhas Rookie → Champion → Ultimate: Agumon → Greymon → MetalGreymon; Gabumon → Garurumon → WereGarurumon; V-mon → ExVeemon, Wormmon → Stingmon, ExVeemon + Stingmon → Paildramon; Guilmon → Growlmon → WarGrowlmon; Terriermon → Gargomon → Rapidmon; Patamon → Angemon → MagnaAngemon; Salamon → Gatomon → Angewomon; Gomamon→Ikkakumon→Zudomon; Gaomon→Gaogamon→MachGaogamon; Gabumon (Black)→Garurumon (Black)→WereGarurumon (Black); Gotsumon→Icemon→Meteormon (Insekimon), em paralelo a Golemon→Gogmamon.
 
@@ -492,7 +577,7 @@ Linhas Mapa 1: Tentomon→Kabuterimon→MegaKabuterimon; Palmon→Togemon→Lill
 
 **BAL1** — **Aprovado.** Eclodidos Nv1 com HP cheio; starters Nv5 com HP cheio. Jogress segue J4 e nasce com HP cheio. Level up conserva percentual de HP atual; evolução recupera integralmente o HP (VIT1).
 
-**BAL2** — **Aprovado.** Em vitória, cada integrante vivo ao início recebe integralmente XP base x, inclusive se derrotado durante a luta; desmaiados antes do início não recebem XP. Conta e Tamer ativo recebem x cada, independentemente de quantidade de integrantes elegíveis (XP9). KO mútuo integral PvE é derrota, sem recompensa de vitória.
+**BAL2** — **Aprovado.** Em vitória, cada integrante vivo ao início recebe integralmente a XP base aplicável, inclusive se derrotado durante a luta; desmaiados antes do início não recebem XP. Conta e Tamer ativo recebem uma vez cada, independentemente da quantidade de integrantes elegíveis (XP9). No MVP o valor x é idêntico entre progressões; a integração da nova XP de Digimon com conta/Tamer no Alpha permanece em aberto (XP10). KO mútuo integral PvE é derrota, sem recompensa de vitória.
 
 **BAL3** — **Aprovado.** Tamanho individual persistido com duas casas decimais, arredondando sempre para cima qualquer fração além da segunda casa (teto decimal). Aplicar no resultado persistido da operação, não em etapas intermediárias. Mesma política para média de tamanho J5, XP média J4 e cura fracionária ECO37. Utilizar tamanho persistido nos atributos e INV13.
 
@@ -504,13 +589,13 @@ Linhas Mapa 1: Tentomon→Kabuterimon→MegaKabuterimon; Palmon→Togemon→Lill
 
 **J3** — **Aprovado.** Paildramon ocupa uma única posição de combate. Ocupação configurável por forma para futuras Jogress, não generalizar uma posição para todas.
 
-**J4** — **Aprovado.** XP acumulada individual do resultado = média aritmética das XP acumuladas dos componentes, incluindo progresso parcial. Determinar nível pela curva universal e conservar o resto de XP parcial; persistir a média com duas casas decimais, teto decimal BAL3. Não somar níveis. XP da conta e dos Tamers não diminui nem recebe novo crédito pela operação.
+**J4** — **Aprovado.** XP acumulada individual do resultado = média aritmética das XP acumuladas dos componentes, incluindo progresso parcial. Determinar nível pela curva universal e conservar o resto de XP parcial; no Alpha aplicar cap XP3/XP5; destino da reserva excedente dos componentes em aberto; persistir a média com duas casas decimais, teto decimal BAL3. Não somar níveis. XP da conta e dos Tamers não diminui nem recebe novo crédito pela operação.
 
 **J5** — **Aprovado.** tamanho resultante = média aritmética dos tamanhos individuais, arredondada a duas casas decimais para cima (BAL3); não há bônus de tamanho além da fórmula natural. Ex.: 100% + 160% → 130%.
 
 **J6** — **Aprovado.** grade resultante = menor grade cujo intervalo natural inclusivo contém o tamanho resultante. Não herdar automaticamente o menor grade dos componentes. Guardar grades dos componentes como proveniência; grade do resultado usado em INV13. D 80–110%, C 110,01–122%, B 122,01–135%, A 135,01–148%, S 148,01–160% (faixas de classificação de Jogress, NÃO novas faixas de eclosão). SS 160,01–170% e SSS 170,01–180% somente quando disponíveis futuramente. Ex.: SSS 180% + D 110% → 145%, A, exemplo futuro. Grade não é multiplicador de poder.
 
-**J7** — **Aprovado.** Paildramon: ExVeemon + Stingmon; Silphymon: Aquilamon + Gatomon. Ambos componentes Champion nível ≥75, fora de combate, sem boss específico ou materiais exclusivos no MVP.
+**J7** — **Aprovado.** Paildramon: ExVeemon + Stingmon; Silphymon: Aquilamon + Gatomon. Ambos componentes Champion nível ≥75 na baseline MVP, fora de combate, sem boss específico ou materiais exclusivos no MVP. Requisito específico de Jogress para Alpha em aberto; não reduzir automaticamente a 45.
 
 **J8** — **Aprovado.** custo mínimo universal em chips = custo convencional de evolução para o estágio de destino × número de componentes (pode haver requisitos adicionais em futuras fusões). Paildramon e Silphymon custam exatamente 180 chips (2 × 90), sem Bits nem outros materiais. Os 40 chips das duas evoluções anteriores são independentes; total de 220 chips desde os dois Rookie. Não generalizar a disponibilidade de fusões com mais de dois componentes.
 
@@ -528,23 +613,23 @@ Fusão atômica: verificar requisitos, consumir componentes/chips e entregar uma
 
 ## 8. Progressão e jornada
 
-**XP1** — **Aprovado.** Fontes de XP no MVP: Farm e Hunt; recompensas de Hunt ainda a definir. PvP sem XP no MVP. Bosses intermitentes pertencem ao Farm.
+**XP1** — **Aprovado.** XP no MVP: Farm convencional e bosses intermitentes de Farm. Hunts por tickets não concedem XP (HUNT11). PvP sem XP no MVP.
 
-**XP3** — **Aprovado.** Nível ilimitado, level up automático.
+**XP3** — **Aprovado (Alpha/Beta).** Digimon: nível inteiro 1–100, level up automático; XP excedente armazenada conforme XP5. Conta e Tamer fora desta revisão, sem novo cap.
 
 **XP4** — **Aprovado.** Curva universal quadrática nas Fórmulas, ID XP4; mesmos custos para conta, Tamer e Digimon. Conta e cada Tamer começam Nv1; starters Nv5, eclodidos Nv1 (BAL1). XP acumulada inicial correspondente ao nível, sem parcial (XP5).
 
-**XP8** — **Aprovado (meta).** Quatro níveis/h em média solo, sem bônus/modificadores, em conteúdo apropriado e otimizado. Referência de calibragem, não garantia universal; MVP limitado ao conteúdo disponível, sem objetivo de alcançar níveis centenários. Desaceleração quando nível inimigo fica abaixo do jogador é aceitável nesta etapa.
+**XP8** — **Aprovado (meta Alpha/Beta).** Starter Nv5 → Nv20 em 1–2 dias e Nv5 → Nv100 em 14–21 dias. Perfil de referência: 6 h online/dia, 6 h offline/dia a 50% (hipótese, PROG12–14), 300 abates por hora equivalente, conteúdo apropriado. Meta de quatro níveis/h permanece exclusiva da baseline MVP; não é meta vigente para Digimon no Alpha. Tempos por nível não incluem materiais ou interrupções; validar com conteúdo real.
 
-**XP9** — **Aprovado.** XP base x integral a cada Digimon elegível, sem divisão por contribuição ou número de integrantes; conta e Tamer ativo recebem separadamente o mesmo x, não nx. BAL2 para elegibilidade.
+**XP9** — **Aprovado.** XP base integral a cada Digimon elegível, sem divisão por contribuição ou número de integrantes; conta e Tamer ativo recebem uma vez cada, não nx (BAL2). Alpha permite power leveling pelas regras normais, sem penalidade por diferença de nível. Valores de crédito de conta/Tamer não recalibrados nesta rodada (XP10).
 
-**XP10** — **Aprovado.** Recompensa base por abate convencional definida pelo nível do inimigo, não pelo nível do jogador. Fórmula XP-B nas Fórmulas Universais §5, calibrada para quatro níveis a 300 abates/h de inimigos de nível equivalente; precisão de duas casas decimais. Boss de Farm multiplicador HUNT3; recompensas de Hunt pendentes. Não adicionar multiplicador de estágio por analogia.
+**XP10** — **Aprovado (Alpha/Beta).** XP de Digimon por abate convencional depende exclusivamente do nível inimigo M: XP-Alpha (XP-B dividido por 2,7 + 8,9 × max(0,(M−5)/95)), conforme Fórmulas §5. Normalizador 95 fixo até revisão deliberada; precisão de duas casas decimais, ponto de arredondamento a homologar. Boss de Farm 3× por integrante (HUNT3); Hunt sem XP (HUNT11). Conta/Tamer: impacto e política de crédito na transição a avaliar separadamente; preservar regra de distribuição XP9/BAL2 e baseline XP-B para essas progressões até revisão explícita.
 
-**XP5** — **Aprovado.** Preservar todo excedente após level up e permitir múltiplos níveis por crédito. Inicializar XP acumulada sem progresso parcial: conta/Tamer Nv1=0, starter Nv5=5.340, eclodido Nv1=0; Jogress J4. Precisão XP-B e detalhes de persistência a homologar.
+**XP5** — **Aprovado.** Preservar todo excedente após level up; múltiplos níveis por crédito até o cap. Inicialização sem parcial: conta/Tamer Nv1=0, starter Nv5=5.340, eclodido Nv1=0. Alpha: XP de progressão do Digimon limitada a C(100), todo excesso (inclusive último crédito) persistido integralmente em reserva ilimitada e sem expiração, sem efeito de poder; XP histórica total = progressão + reserva. Uso futuro da reserva (prestígio/aumento de cap) não aprovado; não converter automaticamente. J4/J10: regra de média preservada para XP de progressão; tratamento da reserva na fusão em aberto, não descartar nem converter por inferência. Precisão de crédito e persistência a homologar.
 
 **XP7** — **Aprovado.** Elegibilidade resolvida por BAL2; XP de derrota não inferida.
 
-Conta, cada Tamer e cada Digimon têm progressões distintas. Conta e Tamer ativo recebem x cada por vitória, independentemente de n elegíveis; cada elegível recebe x. Ausência de Tamer ativo não gera crédito de Tamer. Jogress J4/J10 não ajusta retroativamente XP de conta/Tamers.
+Conta, cada Tamer e cada Digimon têm progressões distintas. Regra de crédito único preservada (XP9/BAL2); integração dos valores de XP-Alpha nas progressões de conta/Tamer em aberto. Ausência de Tamer ativo não gera crédito de Tamer. Jogress J4/J10 não ajusta retroativamente XP de conta/Tamers.
 
 **PROG1** — **Aprovado.** Início hands-on, exploração, reorganização e otimização; sem cliques repetitivos ou penalizar idle; autonomia crescente.
 
@@ -617,15 +702,15 @@ Totais da conta até 100: 17.000 Bits, 60 chips, 60 poções (20 de cada Small/M
 
 **PROG20** — **Adiado (pós-MVP).** Referência provisória Alpha: entrega automática ao reconectar, com relatório.
 
-No MVP só há farm enquanto o jogo está aberto e conectado; desconexão não produz recompensas nem progresso de combate. Incubação continua em tempo real (INV12). HUNT6 rege desconexões e relógios. Regras offline provisórias não são requisitos de implementação do MVP.
+No MVP só há farm enquanto o jogo está aberto e conectado; desconexão não produz recompensas nem progresso de combate. Incubação continua em tempo real (INV12). HUNT6 rege desconexões e relógios de Farm; HUNT10 rege desconexão na Hunt. Regras offline provisórias não são requisitos de implementação do MVP.
 
 ## 9. Economia e recursos
 
 **ECO1** — **Aprovado.** Bits é a moeda convencional.
 
-**ECO2** — **Aprovado.** Fontes de Bits: farm e Hunt.
+**ECO2** — **Aprovado.** Bits no MVP: Farm convencional e bosses de Farm, além dos marcos de progressão aprovados. Hunts por tickets não concedem Bits (HUNT11).
 
-**ECO3** — **Aprovado.** Consumo de Bits no MVP: compra de poções e conversão de DNA em ovos. Não incluir outros consumíveis de loja neste escopo inicial; forma de obtenção do ticket de Hunt ainda em aberto (HUNT7).
+**ECO3** — **Aprovado.** Consumo de Bits no MVP: compra de poções e conversão de DNA em ovos. Não incluir outros consumíveis de loja neste escopo inicial; tickets exclusivamente por bosses de Farm (HUNT8).
 
 **ECO4** — **Aprovado.** Poções de cura absoluta e uma poção percentual final de 50% do HP máximo.
 
@@ -651,35 +736,35 @@ No MVP só há farm enquanto o jogo está aberto e conectado; desconexão não p
 
 **ECO15** — **Aprovado.** Meta de custo operacional de poções de 10–25% da receita bruta em farm apropriado, principalmente early game. Não é regra de cobrança, limite, imposto, nem obrigação. Equipes eficientes podem gastar menos, conteúdo difícil mais; custos tendem a ficar triviais em níveis altos. Sem indexação automática de preço por nível.
 
-**ECO17** — **Aprovado.** Metas iniciais de obtenção de chips para uma evolução: Champion 30–60 min; Ultimate 2–4 h. Referências, não garantia; quantidades ECO21/22; recompensas por conclusão de Hunt pendentes.
+**ECO17** — **Substituído.** Metas temporais anteriores de chips por evolução (0.53) não são vigentes. Referências analíticas da nova produtividade nas Fórmulas §7; custos ECO21/22 e J8 preservados. Recalibrar no Alpha.
 
 **ECO18** — **Aprovado.** DNA da espécie desejada: 150 unidades/h como referência central de aquisição inicial (100 em 40 min); faixa desejada 100–200/h, correspondente a 60–30 min, não garantia.
 
 **ECO19** — **Aprovado.** DNA com drops frequentes e baixa variabilidade, evitando frustração antes da conversão de ovos. Probabilidade e quantidade por abate ECO34; produtividade efetiva a validar.
 
-**ECO20** — **Aprovado.** Chips genéricos: meta de 30/h no desafio Rookie e 45/h no desafio Champion (+50%).
+**ECO20** — **Substituído.** Metas anteriores de chips/h não vigentes; produtividade por ciclo completo de Farm e Hunt conforme HUNT8/HUNT11/HUNT13 e Fórmulas §7. Chips continuam genéricos.
 
 **ECO21** — **Aprovado.** Evolução convencional para Champion: 20 chips, além do nível mínimo 20.
 
-**ECO22** — **Aprovado.** Evolução convencional para Ultimate: 90 chips, além do nível mínimo 75. Requisitos particulares e Jogress permanecem separados.
+**ECO22** — **Aprovado.** Evolução convencional para Ultimate: 90 chips; nível mínimo segue E11 (45 Alpha, 75 na baseline MVP). Requisitos particulares e Jogress permanecem separados. Recalibração dos custos no Alpha pendente.
 
-**ECO23** — **Aprovado.** Proteção: média de uma a cada 2 h no desafio Rookie (0,5/h); uma a cada 1 h 30 min no desafio Champion (2/3 por hora). Substitui propostas anteriores de 30/60/48 min.
+**ECO23** — **Substituído.** Metas anteriores de proteções/h não vigentes; produtividade deriva de tickets e rolagem de proteção HUNT11. Recalibrar no Alpha.
 
 **ECO24** — **Aprovado.** Consumir uma proteção somente quando uma rolagem de quebra é efetivamente impedida; ovo preservado e aprimoramento atual −1 (piso zero). Sucesso/falha simples não consomem proteção. Energia gasta em toda tentativa, sem mudança de chances.
 
 **ECO25** — **Aprovado.** Chips e proteções obtidos na mesma atividade de desafio evolutivo, sem necessidade de escolher um recurso em detrimento do outro.
 
-**ECO26** — **Aprovado.** Desafios de dificuldade superior devem recompensar com produtividade superior de recursos; calibrar cada recurso separadamente. Não fixar multiplicador universal para demais drops.
+**ECO26** — **Adiado.** Diferenciação econômica por dificuldade/atributo da Hunt somente no Alpha. No MVP as seis Hunts têm recompensas idênticas; aceitar ausência de vantagem econômica direta na dificuldade superior (HUNT11).
 
 **ECO27** — **Aprovado.** A conta inicia com 1.000 Bits.
 
 **ECO28** — **Aprovado.** A conta inicia com 20 Small HP Potions.
 
-**ECO29** — **Aprovado.** Demais poções, DNA de todas as espécies, energia genérica, chips evolutivos e proteções de ovos começam zerados.
+**ECO29** — **Aprovado.** Demais poções, DNA de todas as espécies, energia genérica, chips evolutivos, proteções de ovos e tickets de Hunt começam zerados.
 
 **ECO30** — **Aprovado.** Bits e recursos econômicos são compartilhados pela conta, independentemente do Digimon ou Tamer equipado; não há saldos individuais desses recursos. A progressão individual de XP permanece inalterada.
 
-**ECO31** — **Aprovado.** Sem limite de armazenamento definido pelo game design para Bits, DNA, energia genérica, chips evolutivos, proteções de ovos e poções.
+**ECO31** — **Aprovado.** Sem limite de armazenamento definido pelo game design para Bits, DNA, energia genérica, chips evolutivos, proteções de ovos, poções e tickets de Hunt (HUNT8).
 
 **ECO32** — **Aprovado (referência de validação).** 300 abates creditáveis/h em Farm convencional (12 s/abate equivalente), sujeito a homologação. A referência anterior de 180 abates/h em farm de desafio está substituída para a Hunt por tickets; produtividade será medida por entradas, vitórias e recompensas.
 
@@ -687,9 +772,9 @@ No MVP só há farm enquanto o jogo está aberto e conectado; desconexão não p
 
 **ECO34** — **Aprovado.** Inimigo convencional de Farm concede DNA próprio: rolagem única 60% de 1, 30% de 2, 10% de 3; sem zero. Pesos iguais PVE2/PVE5; produtividade efetiva a validar.
 
-**ECO35** — **Substituído (aplicabilidade à Hunt).** Taxas por abate da antiga Hunt de farm não são regras de drop da dungeon por tickets. Recompensas de chips por conclusão em aberto; metas ECO20/ECO21/ECO22 preservadas. Consultar revisão 0.52 para referência histórica.
+**ECO35** — **Substituído (aplicabilidade à Hunt).** Taxas por abate da antiga Hunt não são vigentes; ver HUNT11 para recompensas por vitória, ECO21/22 para custos. Histórico na 0.52.
 
-**ECO36** — **Substituído (aplicabilidade à Hunt).** Taxas por abate da antiga Hunt de farm não são regras de drop da dungeon por tickets. Recompensas de proteção por conclusão em aberto; meta ECO23 preservada. Consultar revisão 0.52 para referência histórica.
+**ECO36** — **Substituído (aplicabilidade à Hunt).** Taxas por abate da antiga Hunt não são vigentes; ver HUNT11 para proteção por vitória. Histórico na 0.52.
 
 **ECO37** — **Aprovado.** Valores de cura e preços vigentes abaixo. Cura fracionária persistida com duas casas decimais, arredondando para cima conforme BAL3, limitada ao HP faltante. Ultimate cura 50% do HP máximo derivado.
 
@@ -763,11 +848,11 @@ Presets referenciam ID do indivíduo, não espécie; validar INV14 na edição e
 
 **B4** — **Aprovado.** Vitória de boss intermitente retorna automaticamente ao farm anterior.
 
-**B5** — **Aprovado (desmaio); Substituído (tamanho Hunt).** ID histórico homônimo: desmaiados indisponíveis até recuperação no Hub; vitória/poção comum não revive; item de ressurreição fora do MVP. O tamanho antigo de boss de Hunt não é vigente; 120% conforme HR1–HC3. Preservar distinção dos dois sentidos do ID.
+**B5** — **Aprovado (desmaio); Substituído (tamanho Hunt).** ID histórico homônimo: desmaiados indisponíveis até recuperação no Hub, exceto preparação inicial da Hunt HUNT10; vitória/poção comum não revive; item de ressurreição fora do MVP. O tamanho antigo de boss de Hunt não é vigente; 120% conforme HR1–HC3. Preservar distinção dos dois sentidos do ID.
 
 **B6** — **Aprovado.** Regra universal: todo combate com energia começa bilateralmente em 60/100, salvo determinação explícita em contrário. Farm convencional não tem energia nem skills. Testes de balanceamento usam E60 bilateral; não testar E0 ou assimetria sem pedido explícito.
 
-**B7** — **Aprovado.** Derrota ou desistência contra boss retorna ao Hub (não ao mapa de origem); recuperação e retomada B7.1. Vitória retorna automaticamente ao Farm de origem B4. Consequência econômica da derrota em Hunt por tickets e demais regras específicas da dungeon a definir.
+**B7** — **Aprovado.** Boss de Farm: derrota/desistência retorna ao Hub e recuperação B7.1; vitória retorna ao Farm B4. Hunt: regras específicas HUNT10/HUNT11, incluindo retorno ao Hub apenas ao encerrar sequência e ticket consumido somente na vitória.
 
 **PVE18** — **Aprovado.** Mapa 2 montanhoso; Farm com Gotsumon, Hawkmon e Monodramon; boss com dois Dracomon idênticos Rookie Nv15, tamanho 100%, E60 bilateral; formação e ordem de skills indiferentes. Caminhos: Gotsumon→Golemon→Gogmamon; Hawkmon→Aquilamon→Garudamon; Monodramon→Strikedramon→Cyberdramon; Dracomon→Coredramon Azul→Wingdramon ou Coredramon Verde→Groundramon. Nenhuma Jogress além de Paildramon e Silphymon aprovada no MVP.
 
@@ -777,7 +862,7 @@ Presets referenciam ID do indivíduo, não espécie; validar INV14 na edição e
 
 **B7.1** — **Aprovado.** Derrota/desistência contra boss de Farm: Hub, ressurreição de todos e cura integral gratuita, retomada manual, zerar relógio daquele boss. Vitória: retorno automático ao mapa, HP atual mantido, poções e descarte de efeitos Digi-C11/ECO10, novo ciclo HUNT5. Desistência equivale a derrota. Item de ressurreição em luta fora do MVP. Possível aumento de drops/chances em vitórias consecutivas: direção futura, não implementar agora.
 
-**PVE1** — **Aprovado.** inimigos e jogadores compartilham a mesma definição por forma, orçamento, distribuição, atributos, nível, tamanho, afinidade, intervalos, energia, habilidades e fórmulas. Não criar multiplicador oculto exclusivo de inimigos. Parâmetros do encontro (nível, tamanho, quantidade, passivas aplicáveis e configuração explícita) podem variar. Farm convencional permanece só com básicos e sem barra; Hunts/bosses usam combate avançado; farm offline fora do MVP. Inimigos comuns dos três mapas têm tamanho 100% (PVE20).
+**PVE1** — **Aprovado.** inimigos e jogadores compartilham a mesma definição por forma, orçamento, distribuição, atributos, nível, tamanho, afinidade, intervalos, energia, habilidades e fórmulas; no Alpha, também as passivas conforme PAS17. Não criar multiplicador oculto exclusivo de inimigos. Parâmetros do encontro (nível, tamanho, quantidade, passivas aplicáveis e configuração explícita) podem variar. Farm convencional permanece sem skills e sem barra, com básicos e, no Alpha, passivas aplicáveis; Hunts/bosses usam combate avançado; farm offline fora do MVP. Inimigos comuns dos três mapas têm tamanho 100% (PVE20).
 
 **PVE2** — **Aprovado.** composição, formação e ordem de skills sorteadas independentemente por padrão; conteúdo explicitamente desenhado pode sobrescrever a geração. Espécies de cada mapa com pesos exatos iguais (1/3), sem reposição dentro do encontro convencional; nível compartilhado sorteado PVE20. A formação e a ordem de skills permanecem independentes, conforme C16.
 
@@ -793,13 +878,13 @@ Presets referenciam ID do indivíduo, não espécie; validar INV14 na edição e
 
 **PVE21** — **Aprovado.** gelo/neve; farm convencional de Gomamon (Vaccine), Gaomon (Data) e Gabumon (Black) (Virus), todos Rookie no intervalo Nv20–25 conforme PVE20. Público-alvo: equipes Champion; acesso com Rookie permitido, assumindo risco, respeitado o nível mínimo de conta 20 (PVE20), sem exigir evolução Champion.
 
-**PVE22** — **Aprovado.** Boss M3 Icemon Data + Garurumon convencional Data, Champion nível 25. PVE22.1/22.2 e B6. IceDevimon reservado para futuro via Impmon/DemiDevimon, sem receita aprovada.
+**PVE22** — **Aprovado.** Boss M3 Icemon Data + Garurumon convencional Data, Champion nível 25 (afinidade atualizada D44 na 0.53). PVE22.1/22.2 e B6. IceDevimon reservado para futuro via Impmon/DemiDevimon, sem receita aprovada.
 
 **PVE22.1** — **Aprovado.** Ambos nível 25, tamanho 120%; Icemon posição 1, Garurumon posição 2.
 
 **PVE22.2** — **Aprovado.** Ordem de skills Fox Fire (Garurumon) → Iceball Bomb (Icemon), energia inicial bilateral 60/100 (B6).
 
-**PVE23** — **Aprovado.** No MVP, bosses evoluídos de Farm têm as mesmas regras de recompensas dos demais: 5 DNA e 5% ovo por integrante, vinculados ao Rookie de origem (Icemon→Gotsumon; Garurumon→Gabumon), grade universal; HUNT2–HUNT4. Multiplicadores de XP/Bits iguais, valores absolutos dependem do nível. Para eventual Alpha, revisar drops pelo nível do mapa, não necessariamente pelo estágio do boss. Sem aumento especial no MVP.
+**PVE23** — **Aprovado.** No MVP, bosses evoluídos de Farm têm as mesmas regras de recompensas dos demais: 5 DNA e 5% ovo por integrante, vinculados ao Rookie de origem (Icemon→Gotsumon; Garurumon→Gabumon), grade universal; HUNT2–HUNT4, com chance de ticket por mapa HUNT8. Multiplicadores de XP/Bits iguais, valores absolutos dependem do nível. Para eventual Alpha, revisar drops pelo nível do mapa, não necessariamente pelo estágio do boss. Sem aumento especial no MVP.
 
 **TERM1** — **Aprovado.** Farm = mapas convencionais de XP, Bits e DNA com bosses intermitentes. Hunt = dungeon/desafio de entrada limitada por ticket, voltada a recursos evolutivos, não farm irrestrito. Ver HUNT7/HR1–HC3. Não transferir automaticamente regras de boss de Farm às Hunts.
 
@@ -807,9 +892,9 @@ Presets referenciam ID do indivíduo, não espécie; validar INV14 na edição e
 
 **HUNT2** — **Aprovado.** Na vitória, cada integrante de boss de Farm concede 5 DNA próprios garantidos e rola independentemente 5% para um ovo da própria espécie. Possível drop de dois ovos na mesma vitória de boss duplo. Ovo direto destinado à fila de resgate, com distribuição universal D/C/B/A/S = 49/30/15/5/1%, aprimoramento +0, sem custo de conversão nem consumo de DNA; regras usuais de inventário, aprimoramento e incubação. Nenhum pity aprovado. 20 vitórias concedem 100 DNA por espécie quando há um integrante daquela espécie por boss (10 vitórias para os dois Dracomon), suficientes para converter um ovo mediante custo vigente de 1.000 Bits; não é garantia de ovo direto. Todos os ovos vão à fila de resgate INV17, inclusive com espaço disponível.
 
-**HUNT3** — **Aprovado.** Na vitória de boss de Farm, cada integrante concede 5× os Bits convencionais correspondentes ao próprio nível e 3× sua XP base; regras de crédito universais preservadas. Valores de Bits conforme ECO33; XP-B conforme XP10.
+**HUNT3** — **Aprovado.** Na vitória de boss de Farm, cada integrante concede 5× os Bits convencionais correspondentes ao próprio nível e 3× sua XP base; regras de crédito universais preservadas. Valores de Bits conforme ECO33; XP base aplicável conforme XP10 (XP-B MVP; XP-Alpha para Digimon Alpha).
 
-**HUNT4** — **Aprovado.** Bosses de Farm não concedem chips nem proteção de ovos; esses recursos permanecem associados às Hunts. Recompensas de conclusão de Hunt por tickets continuam em aberto. Não aplicar por analogia as recompensas de boss de Farm aos bosses de Hunt.
+**HUNT4** — **Aprovado.** Bosses de Farm não concedem chips nem proteção; concedem ticket conforme HUNT8, além de HUNT2/3. Recompensas de Hunt em HUNT11; não aplicar por analogia recompensas de boss de Farm.
 
 **HUNT5** — **Aprovado.** Aprovado para bosses de Farm: a cada 10 minutos completos de farm ativo online, rolagem independente de 66%; sem aparecimento garantido/pity. Em falha, iniciar novo ciclo; em sucesso, novo ciclo após o encontro. Não contar tempo durante combate de boss, offline ou fora de atividade elegível. Tutorial fora do MVP. Não aplicar este relógio automaticamente às Hunts por tickets.
 
@@ -819,7 +904,7 @@ No eventual Alpha, desconexão poderá iniciar farm offline sem bosses (PROG11�
 
 ### 11.1 Hunts por tickets
 
-**HUNT7** — **Aprovado (direção e estrutura básica).** Seis desafios de entrada limitada por uma moeda/ticket único, três Rookie e três Champion, separados por afinidade Vaccine/Data/Virus; recompensas garantidas e pool adicional diversa como direção de design, sem valores ratificados. Dupla fixa adversária do mesmo estágio da dificuldade, Nv20/Nv75, tamanho 120%, energia bilateral 60 (B6), combate avançado. Preparação por counters de afinidade e mecânicos; não exigir trio integral do atributo de vantagem. Acesso deve ser viável antes da evolução-alvo. Obtenção, custo, consumo/reembolso do ticket, limites de acesso, estrutura/ondas da dungeon, consequências econômicas de derrota/desistência, HP/transições internas e tabela de recompensas ainda em aberto (retorno ao Hub conforme B7/B7.1). Não aplicar relógio de Farm nem antigas taxas por abate ECO35/ECO36.
+**HUNT7** — **Aprovado.** Seis desafios de entrada limitada por ticket universal: três Rookie e três Champion, separados por afinidade Vaccine/Data/Virus. Uma única batalha avançada contra a dupla fixa do mesmo estágio, Nv20/Nv75 (baseline MVP; níveis das Hunts e acessos do Alpha a revisar, não alterar por analogia com E11), tamanho 120%, E60 bilateral (B6). Sem ondas preliminares no MVP. Preparação por counters de afinidade e mecânicos; não exigir trio integral de vantagem. Regras operacionais HUNT8–HUNT13; não aplicar relógio de Farm nem taxas antigas ECO35/36.
 
 | ID | Estado | Dificuldade / atributo | Frente (slot 1) | Retaguarda (slot 2) | Ordem de skills | Identidade |
 |---|---|---|---|---|---|---|
@@ -832,48 +917,62 @@ No eventual Alpha, desconexão poderá iniciar farm offline sem bosses (PROG11�
 
 Fichas vigentes §5; nenhum bônus oculto de boss (PVE1). Composições aprovadas para design, não homologação definitiva de dificuldade. Validar em E60 bilateral conforme B6, incluindo HC2-A ainda não simulada na rodada de seleção.
 
+**HUNT8** — **Aprovado.** Ticket universal, saldo inicial zero, compartilhado por conta, ilimitado e sem expiração. Única fonte no MVP: vitória contra boss de Farm, uma rolagem independente das rolagens de ovos/DNA por vitória da dupla (não por integrante), concedendo um ticket com chance M1 15%, M2 25%, M3 35%. Meta de referência de 1 ticket/h, não garantia; taxas por mapa aprovadas, cálculo nas Fórmulas §7. Exigir saldo ≥1 para iniciar. Cada vitória de Hunt consome exatamente um ticket; derrota, desistência, desconexão e falha técnica não consomem. Sem compra, recompensa periódica ou outras fontes no MVP.
+
+**HUNT9** — **Aprovado.** Desbloqueio simultâneo das três Hunts Rookie com conta Nv15 e das três Champion com conta Nv60. Apenas nível de conta; sem requisito de vitória anterior, restrição de estágio, cooldown ou limite diário. Formação válida de um a três Digimon, conforme INV7/H24/J13, inclusive desfalcada.
+
+**HUNT10** — **Aprovado.** Preparar formação, ordem de skills e Tamer antes da confirmação de entrada; bloquear alterações durante o desafio. Na primeira entrada, reviver Digimon desmaiados com 1 HP; utilizar poções disponíveis na prioridade ECO10 (maior categoria, ordem de campo) para tentar atingir 100% HP, independentemente do limiar normal; se estoque insuficiente, avisar e permitir entrada com HP restante. Poções efetivamente consumidas constituem custo de preparação; restituição por falha técnica a homologar. Selecionar número X de vitórias desejadas ou repetir até consumir todos os tickets. Contabilizar apenas vitórias; interromper na primeira derrota, desistência, desconexão, falha técnica, saldo insuficiente ou meta cumprida. Entre vitórias de uma sequência, não retornar ao Hub: manter HP atual, descartar efeitos, aplicar poções conforme transição aprovada (Digi-C11/ECO10; recuperação por poções), 2 s em condições normais; energia reinicia E60 em cada combate. Desmaiados não são revividos por poções; ressurreição com 1 HP na preparação inicial. Convenção do simulador: nas repetições, desmaiados permanecem indisponíveis até Hub (validar aplicação de B5 na homologação). Ao encerrar a sequência, retorno ao Hub com ressurreição e cura integral gratuita. Desconexão durante Hunt encerra imediatamente, sem tolerância de 60 s de HUNT6: sem progresso offline, ticket preservado e sem recompensa se tentativa não concluída; reconexão no Hub. Falha técnica comprovada preserva/restitui ticket. Vitória já consolidada não pode ser duplicada; consumo e entrega de recompensa devem integrar transação única, idempotência e casos de corrida a homologar por Desenvolvimento/QA. Não aplicar B4 (retorno automático ao Farm) a Hunts.
+
+**HUNT11** — **Aprovado.** Toda vitória concede duas rolagens independentes: (a) quantidade TOTAL de chips genéricos, 1/2/3/4/5 com probabilidades 40/30/15/10/5%; (b) uma proteção de ovo com chance 33%, nenhuma com 67%. Mínimo 1 chip (não somar um chip extra à tabela); máximo 5 chips e 1 proteção simultaneamente. Mesma distribuição nas seis Hunts. Sem XP, Bits, DNA, ovos, tickets ou outras recompensas de Hunt; sem pity, sem recompensa parcial e sem recompensa na derrota/desistência. Nenhuma diferenciação de drops no MVP; revisão no Alpha (ECO26).
+
+**HUNT12** — **Aprovado.** Interface própria de Hunts. Antes da confirmação, mostrar composição, formação, skills, nível, tamanho, custo, recompensas e probabilidades exatas; energia inicial pode ser omitida (B6 universal). Pop-up informa consumo somente após vitória e permite configurar X vitórias ou todos os tickets. Aviso de HP incompleto HUNT10. Relatório de conclusão: resultado, duração, recompensas, tickets restantes e opção de repetir.
+
+**HUNT13** — **Aprovado (referência de validação).** Medir ciclo completo de obtenção de tickets, preparação e combate, não somente tempo em Hunt. Faixas preliminares de vitória (mesmo estágio/nível e condições comparáveis; não critérios rígidos): equipe em desvantagem 5–30%; trio aleatório 100% tamanho 35–65%; equipe preparada com counters 75–95%; equipe otimizada com tamanho elevado 95–100%. Prioridade de intervenção: formação/ordem, composição, nível/tamanho mediante aprovação, ficha individual somente por problema universal. Aceitar menor produtividade que metas antigas e ausência de incentivo econômico direto à dificuldade superior no MVP; revisão no Alpha. H5 (validação integrada) pendente para Desenvolvimento e QA, incluindo HC2-A e economia de tickets. Não confundir aprovação de parâmetros com homologação.
+
 ## 12. Pendências, conflitos e homologação
 
-Pendências remanescentes após consolidação 0.53. Decisão em aberto não é autorização de implementação; regras aprovadas ainda requerem homologação e validação integrada.
+Escopo conceitual do MVP encerrado por decisão do responsável. Pendências de implementação, homologação, correção e balanceamento a cargo de Desenvolvimento e QA; novas funcionalidades pertencem ao Alpha, a definir. Regras aprovadas não equivalem a implementação homologada.
 
-| Frente | Decisões em aberto antes do MVP | Dependência/entrega |
+| Frente | Trabalho técnico pendente | Dependência/entrega |
 |---|---|---|
 | A. Farm e bosses | Homologar fronteira da rolagem HUNT6, desconexão, fila de ovos e persistência; validar níveis/quantidade/tamanho, acesso, dificuldade e produtividade dos três mapas | Parâmetros PVE20/PVE6/PVE18/PVE22, B7/B7.1 e HUNT2–6 aprovados. |
-| B. Hunt | Definir ticket (fontes, quantidade, custo, consumo, reembolso, limites), requisitos de acesso, estrutura/ondas e duração, efeitos econômicos de derrota/desistência, transições, drops garantidos/pool adicional, XP/Bits/chips/proteções e eventual DNA/ovo; calibrar taxa de vitória e produtividade | HUNT7, HR1–3/HC1–3 aprovados. Não usar taxas anteriores por abate. |
-| C. Economia e XP | Validar XP-B/ECO33 e metas com TTK e níveis reais; calibrar recompensas da Hunt; medir XP/h, Bits/h, DNA/h, poções, tempo de ovos/chips/proteção e energia genérica; precisão de crédito XP-B (ponto de arredondamento) e representação numérica a homologar | Sem novas restrições econômicas no MVP; metas não são garantias. |
+| B. Hunt | Implementar e homologar ticket, desbloqueio, preparação/poções, repetição, desconexão, transação de vitória e interface; validar dificuldade e produtividade do ciclo completo | HUNT7–13, HR1–3/HC1–3 aprovados; H5 pendente. |
+| C. Economia e XP | Validar XP-B/ECO33 e metas com TTK e níveis reais; validar produtividade das recompensas de Hunt; revisão econômica no Alpha; medir XP/h, Bits/h, DNA/h, poções, tempo de ovos/chips/proteção e energia genérica; precisão de crédito XP-B (ponto de arredondamento) e representação numérica a homologar | Sem novas restrições econômicas no MVP; metas não são garantias. |
 | D. Aquisição, evolução e inventário | Homologar arredondamento, transações atômicas/idempotentes, favoritos do resultado de Jogress, fila de resgate (escopo na UI), presets, Auto Potion (faixa inferior do slider e UI), HP após mudanças de atributos e combate | BAL1–4, J2/J4–8, INV9/14/17, ECO9/10/37 e C11 aprovados. |
 | E. Jornada | Validar criação de conta, oito Tamers, trilhas de marcos e interface de acesso; notificações e conquistas não ratificadas | Tutorial e farm offline adiados; incubação em tempo real permanece. |
-| F. Homologação de combate e simulador | Atualizar motor e 64 fichas; testar simultaneidade C14, interrupções C15, H10–H12, H14–H17, H20 (provocadores/marcas/redirecionar), H23/H28, H27/H32/T20, H33–H36, D93.1, desempates H4 (incl. grade ausente), seletores/empates, H35 mudança de SKI e consumo concorrente, combinação de buff/debuff de sentidos opostos, demais eventos não decididos | Convenções aprovadas nesta revisão; regressão e testes reprodutíveis pendentes. Cleanse genérico: categorias a definir quando houver ficha (não bloqueia MVP). |
+| F. Homologação de combate e simulador | Homologar motor experimental 0.54 e 64 fichas; testar simultaneidade C14, interrupções C15, H10–H12, H14–H17, H20 (provocadores/marcas/redirecionar), H23/H28, H27/H32/T20, H33–H36, D93.1, desempates H4 (incl. grade ausente), seletores/empates, H35 mudança de SKI e consumo concorrente, combinação de buff/debuff de sentidos opostos, demais eventos não decididos | Convenções aprovadas; regressão e testes reprodutíveis pendentes. Cleanse genérico: categorias a definir quando houver ficha (não bloqueia MVP). |
 | G. Balanceamento integrado | Equipes mistas, duplas/trios, tamanhos/níveis, oito Tamers, duas Jogress, sustentação/impasses sem timeout, Bleed/Slow, linhagem Black, D93.1, Farm/poções/downtime e economia de tickets; HC2-A e demais Hunts validar E60 | Gates QA: jornada até Ultimate disponível para teste, ausência de deadlock/exploit crítico e integridade de recompensas. |
 | H. Produção paralela e lançamento | UI/UX, câmera/layout, sprites/animações, implementação cliente/servidor, testes de carga, RNG, persistência, telemetria, critérios de aceite/teste fechado; verificar plataformas/PvP/multiplayer/licença antes de expansão | Estado de código/arte/QA não confirmado. |
 
-**Proposta de trabalho** — Fechar estrutura e economia de Hunt (B), em paralelo atualizar motor/roster (F), validar Farm e economia (A/C), homologar aquisição/jornada (D/E), balancear de forma integrada (G), aceite/produção (H). UI/arte/desenvolvimento em paralelo; não inferir cronograma ou estado de implementação.
+**Encaminhamento** — Escopo conceitual do MVP congelado na 0.54; 1.x é desenvolvimento Alpha/Beta. Desenvolvimento/QA assumem implementação, regressão, homologação e balanceamento integrado (A–H); correções e ajustes necessários não são expansão de escopo. Não inferir cronograma, código em produção ou aceite. Alpha iniciado em 1.1; backlog próprio abaixo.
 
-**SIM1** — **Aprovado (direção técnica).** Versionar e preservar simulador, roster, exportação de fichas e testes reprodutíveis. Em aberto: atualizar para 64 formas antes da validação integrada. Último arquivo reproduzível arquivado 0.49; não certificar testes históricos sem código/log. Limite computacional é censura, não derrota.
+**SIM1** — **Aprovado (direção técnica).** Versionar e preservar simulador, roster, exportação de fichas e testes reproduzíveis. Entrega experimental 0.54 com 64 formas, configuração dos seis encontros e modelo econômico de Hunt; não equivale à homologação integral. Base do motor reproduzível 0.49; limitações e testes no README do pacote. Limite computacional é censura, não derrota. Desenvolvimento e QA responsáveis por homologação/regressão integrada.
 
-**Conflitos/pendências de origem:** B5 é ID homônimo; tamanho Hunt antigo substituído por 120%, regra de desmaio preservada. D86–D89 numeração não consolidada; manter IK1/GG1/GB-C1/IC1. D74 ref.20%/teto40% vigente. E7 resolvido para Silphymon, demais fusões futuras. ECO35/ECO36 não vigentes na nova arquitetura de Hunt; recompensas em aberto. H20 continua pendente de homologação. Não aprovar por inferência.
+**Conflitos/pendências de origem:** B5 é ID homônimo; tamanho Hunt antigo substituído por 120%, regra de desmaio preservada. D86–D89 numeração não consolidada; manter IK1/GG1/GB-C1/IC1. D74 ref.20%/teto40% na base 0.53 e preservado; histórico 0.47 registra 25%/50%. Divergência herdada a conferir com responsável antes de alteração de parâmetro; não modificar por inferência. E7 resolvido para Silphymon, demais fusões futuras. ECO35/ECO36 não vigentes na nova arquitetura de Hunt; recompensas HUNT11 aprovadas. H20 continua pendente de homologação. Não aprovar por inferência.
 
 **Fora do MVP ou escopo não confirmado:** Mega/estágios superiores, IceDevimon/DemiDevimon e outras linhas, SS/SSS, Jogress adicionais, tutorial, farm offline (Alpha provisório), item de ressurreição, famílias de energia, prioridade de poções configurável e outros sistemas herdados não ratificados, recompensas de coleções temáticas, aquisição de Tamers, incubadoras extras, descarte de Digimon, comércio/marketplace/RMT, Cash Shop/moeda premium e benefício pago de offline, PvP/multiplayer de produção e plataformas além do foco móvel. Sem obrigações diárias ou sequência de login. Não incluir como bloqueio do MVP sem mudança explícita de escopo. Situação da licença/ativos/plataformas a confirmar com a equipe, sem presunção de aprovação legal.
 
 **Proposta — direções Mega pós-MVP:** MetalGarurumon continua redução de DEF; CresGarurumon possível amplificação ofensiva coletiva; MetalGarurumon (Black) poderá ampliar utilidade de Cleanse. Não fixar outras ramificações nem fichas Mega.
 
+**Pendências Alpha/Beta (1.3):** validar XP-Alpha com mapas e produtividade reais; recalibrar níveis e acessos de Hunts e Jogress, custos de chips, conteúdo até Nv100, materiais/fichas Mega, impacto na conta/Tamer, política de reserva XP em Jogress e uso futuro da reserva; especificar farm offline antes de implementação. ALN1–ALN7 e PAS10–PAS20/PAS18.1 aprovados; oito passivas iniciais e TT-A/H14-A aprovadas, GC01–GC03 ainda candidatos; GC04 não escolhido, GC05–GC10 candidatos. Migrar as demais 56 formas, ratificar coeficientes, caps, durações, efeitos binários, HoT concorrente, compensação Meteormon, passivas e prioridade de alvo. TK1 pendente; Champion iniciais em discussão, sem alteração de ficha. Linhagem Black permanece em estudo sem compromisso com escudo coletivo. Testar GA-C3 ajustada (40%/10%/4 s), Matt em Farm, integração de passivas de ambas equipes, empilhamento de auras entre estágios, economia de poções, autonomia de Farm e situações extremas. Pacotes experimentais DMI_Alpha_ALN_Grupo_Controle.zip e DMI_Alpha_Passivas_Iniciais_Rodada2/3.zip fornecem evidência preliminar, não homologação. Não incorporar propostas como regras vigentes.
+
 ## 13. Inventário de IDs e estados
 
-Contagem de entradas agrupadas conforme convenção histórica (intervalos e IDs compostos não expandidos); HUNT7 é novo ID organizacional, HR1–3/HC1–3 ratificados nesta rodada. HC2-A e CV2 são variantes selecionadas, SK-N e Pn são identificadores auxiliares da discussão, não novos IDs de regra.
+Contagem de entradas agrupadas conforme convenção histórica (intervalos e IDs compostos não expandidos); HUNT7 e HR1–3/HC1–3 preservados da 0.53; HUNT8–13 novos IDs organizacionais para decisões A1–H5 e HT1–HT8/HT7.1. Contagem recalculada por entradas separadas por vírgula, mantendo agrupamentos. HC2-A e CV2 são variantes selecionadas, SK-N e Pn são identificadores auxiliares da discussão, não novos IDs de regra.
 
-**Aprovado — GDD (295 entradas):** D1, D2, D3, D5, D6, PROG10, Digi-C1, Digi-C2, Digi-C3, Digi-C4, Digi-C5, Digi-C6, Digi-C7, Digi-C9, Digi-C10.1, Digi-C10.2, Digi-C11, Digi-C12, Digi-A1, Digi-A2, Digi-A3, D13, C13, C14, C15, C16, Digi-H2, Digi-H3, Digi-H4, Digi-H5, Digi-H6, Digi-H10, Digi-H11, Digi-H12, H14, H15, H16, H17, H18, H19, H20, H21, H22, H23, H24, H25, H26, H27, H28, H29, H30, H31, H32, H33, H35, H36, Digi-E4, Digi-E5, D11/D12, D15, D21, D22, D30–D32, D9, D10, D16, D17, D18, D19, D20, D25, D27, D29, D37, D40, D41, D42, D43, D52, D53, D54, D55.1–D55.3, D56, AL02, D68, D69, D70, D71, D83, D84, D85, D44, D45, D46, D47, D57, D58, D59, D60, D61, D62, D72, D73, D74, D75, D76, AZ1, VD3, IK1, GG1, GB-C1, IC1, D48, D50, D51, D63, D64, D65, D66, D67, D77, D78, D79, D80, D81, D82, D90, D91, D92, D93, D93.1, T1, T2, T3, T5, T6, T7, T8, T9, T11, T12, T13, T14, T15, T20, T23, T24, T25, T26, T27, T28, Digi-E1, Digi-E2, E8, E9, E10, E11, Digi-Q1, Digi-Q2, Digi-Q3, Digi-Q4, Digi-Q5, Digi-Q6, Digi-Q7, Digi-Q8, Digi-Q9, Digi-Q10, Digi-Q12, Digi-Q13, Digi-Q14, Digi-Q15, AQ-O1, AQ-O2, AQ-O3, AQ-O4, AQ-O5, AQ-O6, AQ-O7, BAL1, BAL2, BAL3, BAL4, J1, J2, J3, J4, J5, J6, J7, J8, J9, J10, J11, J12, J13, XP1, XP3, XP4, XP9, XP10, XP7, PROG1, PROG2, PROG3, PROG4, PROG5, PROG6, PROG7, PROG9, ECO1, ECO2, ECO3, ECO4, ECO5, ECO6, ECO7, ECO8, ECO9, ECO10, ECO11, ECO12, ECO13 / ECO13.1, ECO14, ECO15, ECO17, ECO18, ECO19, ECO20, ECO21, ECO22, ECO23, ECO24, ECO25, ECO26, ECO27, ECO28, ECO29, ECO30, ECO31, ECO34, ECO37, INV1, INV2, INV3, INV4, INV5, INV6, INV7, INV8, INV9, INV10, INV11, INV12, INV13, INV14, INV15, INV16, INV17, B1, B2, B3, B4, B6, B7, PVE18, PVE19, PVE1, PVE2, PVE3/PVE4, PVE5, PVE6/PVE14, PVE7/PVE12/PVE13/PVE13.1/PVE13.2, PVE21, PVE22, PVE22.1, PVE22.2, TERM1, HUNT1, HUNT2, HUNT3, HUNT4, HUNT5, HUNT6, PVE20, PVE23, H34, B7.1, XP5, ECO33, HR1, HR2, HR3, HC1, HC2, HC3.
+**Aprovado — GDD (299 entradas):** D1, D2, D3, D5, D6, PROG10, Digi-C1, Digi-C2, Digi-C3, Digi-C4, Digi-C5, Digi-C6, Digi-C7, Digi-C9, Digi-C10.1, Digi-C10.2, Digi-C11, Digi-C12, Digi-A1, Digi-A2, Digi-A3, D13, C13, C14, C15, C16, Digi-H2, Digi-H3, Digi-H4, Digi-H5, Digi-H6, Digi-H10, Digi-H11, Digi-H12, H14, H15, H16, H17, H18, H19, H20, H21, H22, H23, H24, H25, H26, H27, H28, H29, H30, H31, H32, H33, H35, H36, Digi-E4, Digi-E5, D11/D12, D15, D21, D22, D30–D32, D9, D10, D16, D17, D18, D19, D20, D25, D27, D29, D37, D40, D41, D42, D43, D52, D53, D54, D55.1–D55.3, D56, AL02, D68, D69, D70, D71, D83, D84, D85, D44, D45, D46, D47, D57, D58, D59, D60, D61, D62, D72, D73, D74, D75, D76, AZ1, VD3, IK1, GG1, GB-C1, IC1, D48, D50, D51, D63, D64, D65, D66, D67, D77, D78, D79, D80, D81, D82, D90, D91, D92, D93, D93.1, T1, T2, T3, T5, T6, T7, T8, T9, T11, T12, T13, T14, T15, T20, T23, T24, T25, T26, T27, T28, Digi-E1, Digi-E2, E8, E9, E10, E11, Digi-Q1, Digi-Q2, Digi-Q3, Digi-Q4, Digi-Q5, Digi-Q6, Digi-Q7, Digi-Q8, Digi-Q9, Digi-Q10, Digi-Q12, Digi-Q13, Digi-Q14, Digi-Q15, AQ-O1, AQ-O2, AQ-O3, AQ-O4, AQ-O5, AQ-O6, AQ-O7, BAL1, BAL2, BAL3, BAL4, J1, J2, J3, J4, J5, J6, J7, J8, J9, J10, J11, J12, J13, XP1, XP3, XP4, XP9, XP10, XP7, PROG1, PROG2, PROG3, PROG4, PROG5, PROG6, PROG7, PROG9, ECO1, ECO2, ECO3, ECO4, ECO5, ECO6, ECO7, ECO8, ECO9, ECO10, ECO11, ECO12, ECO13 / ECO13.1, ECO14, ECO15, ECO18, ECO19, ECO21, ECO22, ECO24, ECO25, ECO27, ECO28, ECO29, ECO30, ECO31, ECO34, ECO37, INV1, INV2, INV3, INV4, INV5, INV6, INV7, INV8, INV9, INV10, INV11, INV12, INV13, INV14, INV15, INV16, INV17, B1, B2, B3, B4, B6, B7, PVE18, PVE19, PVE1, PVE2, PVE3/PVE4, PVE5, PVE6/PVE14, PVE7/PVE12/PVE13/PVE13.1/PVE13.2, PVE21, PVE22, PVE22.1, PVE22.2, TERM1, HUNT1, HUNT2, HUNT3, HUNT4, HUNT5, HUNT6, PVE20, PVE23, H34, B7.1, XP5, ECO33, HR1, HR2, HR3, HC1, HC2, HC3, HUNT7, HUNT8, HUNT9, HUNT10, HUNT11, HUNT12, ALN6, ALN7.
 
 **Aprovado (meta) — GDD (1 entrada):** XP8.
 
-**Adiado (pós-MVP) — GDD (11 entradas):** PROG11, PROG12, PROG13, PROG14, PROG15, PROG16, PROG17, PROG18, PROG19, PROG20, PROG8.
+**Adiado (pós-MVP) — GDD (12 entradas):** PROG11, PROG12, PROG13, PROG14, PROG15, PROG16, PROG17, PROG18, PROG19, PROG20, PROG8, ECO26.
 
-**Aprovado (referência de validação) — GDD (1 entrada):** ECO32.
+**Aprovado (referência de validação) — GDD (2 entradas):** ECO32, HUNT13.
 
 **Substituído (aplicabilidade à Hunt) — GDD (2 entradas):** ECO35, ECO36.
 
 **Aprovado (desmaio); Substituído (tamanho Hunt) — GDD (1 entrada):** B5.
 
-**Aprovado — Fórmulas (22 entradas):** Digi-P1, Digi-P2, Digi-P3, Digi-O1, Digi-O2, Digi-O3, Digi-E3, Digi-E6, VIT1, Digi-M1, Digi-M2, Digi-AF1, Digi-AF2, Digi-AF3, Digi-AF4, Digi-AF5, Digi-AF6, Digi-AF7, Digi-AF8, Digi-H7, H13, Digi-H9.
+**Aprovado — Fórmulas (26 entradas):** Digi-P1, Digi-P2, Digi-P3, Digi-O1, Digi-O2, Digi-O3, Digi-E3, Digi-E6, VIT1, Digi-M1, Digi-M2, Digi-AF1, Digi-AF2, Digi-AF3, Digi-AF4, Digi-AF5, Digi-AF6, Digi-AF7, Digi-AF8, Digi-H7, Digi-H9, ALN1, ALN2, ALN3, ALN4, ALN5.
 
 **Aprovado (corrigido 0.22) — Fórmulas (1 entrada):** AF9.
 
@@ -891,11 +990,19 @@ Contagem de entradas agrupadas conforme convenção histórica (intervalos e IDs
 
 **Aprovado (escopo MVP) — GDD (1 entrada):** E7.
 
-**Substituído — GDD (24 entradas):** D7, T4, T22, Digi-C8, Digi-H1, D8, D14, D23, D24, D26, D28, D33–D36, D38, D39, D49, T10, T16, T17, T18, T19, T21, Digi-Q11, XP2, ECO16.
+**Substituído — GDD (27 entradas):** D7, T4, T22, Digi-C8, Digi-H1, D8, D14, D23, D24, D26, D28, D33–D36, D38, D39, D49, T10, T16, T17, T18, T19, T21, Digi-Q11, XP2, ECO16, ECO17, ECO20, ECO23.
 
-**Substituído — Fórmulas (1 entrada):** Digi-H8.
+**Substituído — Fórmulas (2 entradas):** Digi-H8, H13 (somente Alpha; aprovado no MVP 0.54).
 
-**Aprovado (direção e estrutura básica) — GDD (1 entrada):** HUNT7.
+**Aprovado (direção experimental) — GDD (4 entradas):** PAS1, PAS2, PAS3, PAS4.
+
+**Aprovado (Alpha) — GDD (13 entradas):** PAS10, PAS11, PAS12, PAS13, PAS14, PAS15, PAS16, PAS17, PAS18, PAS18.1, PAS19, PAS20, H14-A.
+
+**Em aberto (Alpha) — GDD (1 entrada):** TK1.
+
+ALN1–ALN7 foram incorporados na 1.2. Seleções de ficha aprovadas na 1.3 (rótulos de variante, não IDs universais adicionais): AG-C, GA-C3 ajustada, VE-E, WO-B, GU-A, TE-B revisada, PA-B, SA-C e TT-A. GC01–GC03 e GC05–GC10 são candidatos, GC04 não selecionado; parâmetros Champion propostos (GR-A/B, GAR-A/B, EX-A/B, ST-A/B, GRO-A/B, GARG-A/B, AN-A/B, GAT-A/B) não ratificados. PAS5–PAS9, recomendações antigas, não constituem novas entradas universais aprovadas. As entradas anteriores D11–D43 e H14/H17/T26 mantêm seus IDs; parâmetros substituídos no Alpha estão discriminados na §5.1.2, referências herdadas em §5.1.1.
+
+
 
 ## 14. Histórico de revisões
 
@@ -955,3 +1062,7 @@ Contagem de entradas agrupadas conforme convenção histórica (intervalos e IDs
 | 08/12/2026 | 0.51 | Champion/Ultimate Mapa 3, H35–H36, D93.1, PVE22.1/22.2; 64 formas, roadmap e pendências. |
 | 08/12/2026 | 0.52 | DEV-29: reorganização editorial por tema, estados explícitos e referências cruzadas. Nome confirmado: Digital Masters Idle. |
 | 08/12/2026 | 0.53 | Farm PVE1/2/5/6/14/18–23, B5–7/B7.1, HUNT2–7; HR1–3/HC1–3; XP4/5/8–10, BAL1–3, ECO9/10/12/32–37, AQ-O2/4/5, J2/4/5/7/8, E7/E10, INV3/8/9/12/14/17, PROG6/8/10–20; C11–16, D13/D29, H4/10–17/20/23/27/28/32–36, D93.1/T24; afinidades D30–32/D44/D48/D51 e nomes D56/D83/D85/D48/D51/GG1/GB-C1/IC1/D81/D92/D93. |
+| 09/12/2026 | 0.54 | Fechamento do escopo conceitual MVP: HUNT7–13 (A1–H5, HT1–HT8/HT7.1), XP1/XP10, ECO2/3/17/20/23/26/29/31/35/36, B5/B7, PVE23, HUNT4; SIM1 atualização experimental, pendências Desenvolvimento/QA. |
+| 09/12/2026 | 1.1 | Alpha/Beta: Digi-P1/P2, E11, XP3/5/8/9/10 (LC5–LC13), BAL2/T12, ECO22, J4/J7, HUNT3/7: cap 100, evolução 20/45/70, XP-Alpha, reserva de XP e metas; dependências em aberto; H13 inalterado. |
+| 10/12/2026 | 1.2 | ALN1–ALN7, Digi-H3/H7/H9, H13 (substituído no Alpha), H14/H24/H27 e PAS1–PAS4: arquitetura SKI direta e duração fixa; passivas por forma como direção experimental; GC01–GC10 candidatos; 64 fichas herdadas preservadas para migração; Terriermon protetor/HoT e Black em estudo. |
+| 13/12/2026 | 1.3 | PAS10–PAS20/PAS18.1, H14-A, H17 e T26/PAS16: oito passivas Rookie iniciais ratificadas; GA-C3 40%/10%/4 s, TE-B 5% HP máximo disponível, TT-A Stun + HoT. GC01–GC03 candidatos; TK1 e Champion pendentes; baseline MVP e fichas restantes preservadas. |

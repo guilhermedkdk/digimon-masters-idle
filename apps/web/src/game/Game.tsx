@@ -1,5 +1,5 @@
-import { type IconArt, sprites, texts, world } from '@dmi/content'
-import type { BattleLog } from '@dmi/game'
+import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
+import { type BattleLog, HUNT_LINK_MS } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
 import {
   type CSSProperties,
@@ -17,9 +17,12 @@ import {
   type BattleView,
   EMPTY_SESSION,
   farmScene,
+  huntScene,
+  isHunting,
   nextAction,
 } from '../battle/scene'
-import { ArtIcon, formatLevels, Portrait } from '../ui'
+import { ArtIcon, formatLevels, formatNumber, Portrait } from '../ui'
+import { HuntStatus } from './hunts'
 import {
   BossClock,
   ChatPanel,
@@ -33,6 +36,8 @@ import {
 import { type Open, type ScreenId, Screens } from './screens'
 
 const POLL_MS = 30_000
+// Half the window in which a Hunt battle still counts: a missing request ends the Hunt (HUNT10).
+const HUNT_POLL_MS = HUNT_LINK_MS / 2
 const AFTER_BATTLE_MS = 800
 const RETRY_MS = 4000
 // Shorter than the rest before the next battle, which already shows behind it.
@@ -51,6 +56,7 @@ const MENU: { id: ScreenId; icon: IconArt; label: string }[] = [
   { id: 'team', icon: 'team', label: texts.ui.nav.team },
   { id: 'eggs', icon: 'eggs', label: texts.ui.nav.eggs },
   { id: 'maps', icon: 'maps', label: texts.ui.nav.maps },
+  { id: 'hunts', icon: 'hunts', label: texts.ui.nav.hunts },
   { id: 'collection', icon: 'collection', label: texts.ui.nav.collection },
   { id: 'items', icon: 'items', label: texts.ui.nav.items },
   { id: 'tamers', icon: 'tamers', label: texts.ui.nav.tamers },
@@ -129,7 +135,25 @@ export function Game(props: {
     }
   }, [refresh])
 
-  const scene = useMemo(() => farmScene(state, world), [state])
+  const hunting = isHunting(state)
+  // Hidden or not, the tab keeps asking while a Hunt runs, or the server ends it as a disconnection.
+  useEffect(() => {
+    if (!hunting) return
+    const interval = window.setInterval(() => void refresh(), HUNT_POLL_MS)
+    return () => window.clearInterval(interval)
+  }, [hunting, refresh])
+
+  // A Hunt that ends while the player watches opens its report.
+  const huntWas = useRef(state.hunt?.status)
+  useEffect(() => {
+    const was = huntWas.current
+    huntWas.current = state.hunt?.status
+    if (was === 'hunting' && state.hunt?.status === 'ended') {
+      setOpen({ screen: 'hunts', focus: 'report' })
+    }
+  }, [state.hunt?.status])
+
+  const scene = useMemo(() => huntScene(state, world) ?? farmScene(state, world), [state])
 
   const sceneRef = useRef<BattleScene | null>(null)
   sceneRef.current = scene
@@ -240,8 +264,11 @@ export function Game(props: {
     eggs: next.kind === 'convert' || next.kind === 'incubate',
     maps: next.kind === 'resume',
   }
-  const mapName = texts.maps[scene?.map ?? state.farm.map] ?? ''
-  const mapDef = world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
+  const huntName = state.hunt && hunting ? (texts.hunts[state.hunt.hunt] ?? '') : null
+  const mapName = huntName ?? texts.maps[scene?.map ?? state.farm.map] ?? ''
+  const mapDef = hunting
+    ? undefined
+    : world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
 
   return (
     <div className={`game ${open ? 'game-open' : ''}`}>
@@ -261,6 +288,17 @@ export function Game(props: {
               <ArtIcon name={icon} size={56} />
               <span>{label}</span>
               {badge[id] ? <span className="menu-badge" aria-hidden="true" /> : null}
+              {id === 'hunts' ? (
+                // The count repeats the Hunts screen's, so it stays out of the button's name.
+                <span
+                  className="menu-count numeric"
+                  title={fill(texts.ui.nav.tickets, { count: state.inventory.tickets })}
+                  aria-hidden="true"
+                >
+                  <ArtIcon name="ticket" size={18} />
+                  {formatNumber(state.inventory.tickets)}
+                </span>
+              ) : null}
             </button>
           ))}
         </nav>
@@ -271,14 +309,24 @@ export function Game(props: {
         <section className="stage" aria-label={mapName}>
           <div className="stage-head">
             <h2 className="stage-map">
-              {scene?.mode === 'boss' ? `${texts.ui.battle.boss} · ${mapName}` : mapName}
+              {scene?.mode === 'boss' && !hunting
+                ? `${texts.ui.battle.boss} · ${mapName}`
+                : mapName}
             </h2>
             {mapDef ? <span className="chip numeric">{formatLevels(mapDef.levels)}</span> : null}
-            <span className="chip">
-              {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
-            </span>
-            <SessionEarnings session={session} onOpen={onOpen} />
-            {mapDef?.reward === 'dna' && mapDef.boss?.length ? (
+            {state.hunt && hunting ? (
+              <HuntStatus state={state} hunt={state.hunt} api={api} act={act} />
+            ) : (
+              <>
+                <span className="chip">
+                  {state.farm.status === 'farming'
+                    ? texts.ui.battle.farming
+                    : texts.ui.battle.stopped}
+                </span>
+                <SessionEarnings session={session} onOpen={onOpen} />
+              </>
+            )}
+            {mapDef?.boss?.length ? (
               <BossClock
                 clockMs={state.farm.bossClocks[mapDef.id] ?? 0}
                 onOpen={() => onOpen('boss')}
@@ -288,7 +336,7 @@ export function Game(props: {
           </div>
           <div className="stage-view">
             <Battle scene={scene} serverNow={serverNow} onEnd={onEnd} />
-            {!scene && state.farm.status === 'stopped' ? (
+            {!scene && state.farm.status === 'stopped' && !hunting ? (
               <StageIdle
                 state={state}
                 defeated={

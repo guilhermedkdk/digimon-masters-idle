@@ -40,6 +40,9 @@ export interface Api {
   setTamer(tamer: string): Promise<GameState>
   farm(map: string): Promise<GameState>
   hub(): Promise<GameState>
+  /** Enters a Hunt with the farm team: a number of victories, or every ticket (HUNT10). */
+  hunt(hunt: string, target: number | 'all'): Promise<GameState>
+  giveUpHunt(): Promise<GameState>
   setPotions(settings: {
     potion?: PotionKind
     threshold?: number
@@ -109,6 +112,8 @@ export const httpApi: Api = {
   setTamer: (tamer) => call('PUT', '/api/tamer', { tamer }),
   farm: (map) => call('PUT', '/api/farm', { map }),
   hub: () => call('POST', '/api/hub'),
+  hunt: (hunt, target) => call('POST', '/api/hunt', { hunt, target }),
+  giveUpHunt: () => call('POST', '/api/hunt/give-up'),
   setPotions: (settings) => call('PUT', '/api/potions', settings),
   buyPotions: (potion, quantity) => call('POST', '/api/shop/potions', { potion, quantity }),
   convertToEgg: (line) => call('POST', '/api/conversion', { line, reward: 'egg' }),

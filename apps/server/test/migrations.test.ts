@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PGlite } from '@electric-sql/pglite'
 import { asc, eq } from 'drizzle-orm'
+import { integer, jsonb, numeric, pgTable, smallint, text, uuid } from 'drizzle-orm/pg-core'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { afterEach, expect, test } from 'vitest'
@@ -31,6 +32,19 @@ async function folderUpTo(last: number): Promise<string> {
   }
   return folder
 }
+
+// The digimon table as it stood before 0022, since an insert names every column of the table.
+const digimonBefore22 = pgTable('digimon', {
+  accountId: uuid('account_id').notNull(),
+  species: text('species').notNull(),
+  level: integer('level').notNull(),
+  xp: numeric('xp', { mode: 'number' }),
+  size: numeric('size', { mode: 'number' }).notNull(),
+  originGrade: text('origin_grade'),
+  originUpgrade: smallint('origin_upgrade'),
+  hp: integer('hp'),
+  provenance: jsonb('provenance'),
+})
 
 const cleanup: (() => Promise<unknown>)[] = []
 afterEach(async () => {
@@ -97,7 +111,7 @@ test('0015 moves the saved maps and species that left in the 0.51 to their repla
     { accountId: earthy.id, map: 'wind', lastWinAt: 4 },
   ])
   const species = ['veedramon', 'aeroveedramon', 'jewelbeemon', 'blackgatomon', 'ladydevimon']
-  await db.insert(digimon).values([
+  await db.insert(digimonBefore22).values([
     ...[...species, 'agumon'].map((each, index) => ({
       accountId: windy.id,
       species: each,
@@ -193,4 +207,102 @@ test('0020 hashes the stored session and signup tokens, keeping their cookies va
   expect(await db.select({ id: pendingSignups.id }).from(pendingSignups)).toEqual([
     { id: digest('signup-token') },
   ])
+})
+
+test('0022 caps every Digimon at level 100 and moves the experience past it to the reserve', async () => {
+  // XP3 and XP5: C(100) = 4,254,690; level 120 holds C(120) = 7,069,790.
+  const db = await databaseAt(21)
+  const [owner] = await db
+    .insert(accounts)
+    .values({ nickname: 'taichi', starterGroup: 'adventure', activeTamer: 'tai' })
+    .returning({ id: accounts.id })
+  if (!owner) throw new Error('no account')
+  const row = (level: number, xp: number, hp: number) => ({
+    accountId: owner.id,
+    species: 'agumon',
+    level,
+    xp,
+    size: 100,
+    hp,
+  })
+  await db
+    .insert(digimonBefore22)
+    .values([row(50, 7, 10), row(100, 0, 20), row(100, 500.5, 30), row(120, 12.34, 40)])
+
+  await migrate(db, { migrationsFolder })
+
+  const rows = await db
+    .select({ level: digimon.level, xp: digimon.xp, reserve: digimon.reserve, hp: digimon.hp })
+    .from(digimon)
+    .orderBy(asc(digimon.seq))
+  expect(rows).toEqual([
+    { level: 50, xp: 7, reserve: 0, hp: 10 },
+    { level: 100, xp: 0, reserve: 0, hp: 20 },
+    { level: 100, xp: 0, reserve: 500.5, hp: 30 },
+    // Past level 100 the max HP drops, so the Digimon comes back at full HP.
+    { level: 100, xp: 0, reserve: 2_815_112.34, hp: null },
+  ])
+})
+
+test('0023 sends a team farming the cave back to the Hub, healed, in the forest', async () => {
+  // GDD 0.54 removes the cave (HUNT7).
+  const db = await databaseAt(22)
+  const owners = await db
+    .insert(accounts)
+    .values(
+      ['taichi', 'yamato'].map((nickname) => ({
+        nickname,
+        starterGroup: 'adventure',
+        activeTamer: 'tai',
+      })),
+    )
+    .returning({ id: accounts.id })
+  const [caver, climber] = owners
+  if (!caver || !climber) throw new Error('no account')
+  const team = await db
+    .insert(digimon)
+    .values(
+      [caver, climber].map(({ id }) => ({
+        accountId: id,
+        species: 'agumon',
+        level: 10,
+        size: 100,
+        hp: 5,
+      })),
+    )
+    .returning({ id: digimon.id })
+  const farm = (accountId: string, map: string, member: string) => ({
+    accountId,
+    map,
+    team: [member],
+    skillOrder: [member],
+    status: 'farming' as const,
+    settledAt: 0,
+    nextBattleAt: 0,
+    bossClocks: { cave: 0, forest: 120_000 },
+  })
+  await db
+    .insert(farms)
+    .values([
+      farm(caver.id, 'cave', team[0]?.id ?? ''),
+      farm(climber.id, 'mountain', team[1]?.id ?? ''),
+    ])
+
+  await migrate(db, { migrationsFolder })
+
+  const rows = await db
+    .select({
+      map: farms.map,
+      status: farms.status,
+      leftAt: farms.leftAt,
+      clocks: farms.bossClocks,
+    })
+    .from(farms)
+    .orderBy(asc(farms.map))
+  expect(rows).toEqual([
+    { map: 'forest', status: 'stopped', leftAt: expect.any(Number), clocks: { forest: 120_000 } },
+    { map: 'mountain', status: 'farming', leftAt: null, clocks: { cave: 0, forest: 120_000 } },
+  ])
+  const hp = await db.select({ hp: digimon.hp }).from(digimon).orderBy(asc(digimon.seq))
+  expect(hp).toEqual([{ hp: null }, { hp: 5 }])
 })

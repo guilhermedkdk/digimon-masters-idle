@@ -10,6 +10,7 @@ import {
   maxHp,
   OFFLINE_QUOTA_MS,
   ONLINE_GRACE_MS,
+  openHunts,
   openMaps,
   POTIONS,
   type PotionKind,
@@ -19,6 +20,7 @@ import {
   STARTER_ORIGIN,
   serverDay,
   settleFarm,
+  settleHunt,
   type World,
 } from '@dmi/game'
 import type { DigimonView, GameState, SinceLastVisit } from '@dmi/protocol'
@@ -32,6 +34,7 @@ import {
   dna,
   eggs,
   farms,
+  hunts,
   identities,
   incubations,
   inventory,
@@ -50,6 +53,7 @@ export const NOTHING_NEW: SinceLastVisit = {
   defeated: false,
   bits: 0,
   dna: {},
+  tickets: 0,
   chips: {},
   protections: 0,
   potionsUsed: 0,
@@ -75,6 +79,7 @@ export function toDigimon(row: DigimonRow): Digimon {
     species: row.species,
     level: row.level,
     xp: row.xp,
+    reserve: row.reserve,
     size: row.size,
     origin:
       row.originGrade !== null && row.originUpgrade !== null
@@ -166,6 +171,158 @@ function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
 }
 
 /**
+ * The farm team as the rules take it: the rows in slot order, each with its HP, and the skill order
+ * as slots. Null when the team is empty.
+ */
+export function teamOf(
+  rows: readonly DigimonRow[],
+  farm: { team: readonly string[]; skillOrder: readonly string[] },
+  world: World,
+) {
+  const members = farm.team.flatMap((id) => rows.filter((each) => each.id === id))
+  const team = toFarmTeam(
+    members.map((each) => ({
+      digimon: toDigimon(each),
+      hp: Math.min(each.hp ?? Number.POSITIVE_INFINITY, fullHp(world, each)),
+    })),
+  )
+  const skillOrder = farm.skillOrder.flatMap((id) => {
+    const slot = SLOTS[members.findIndex((member) => member.id === id)]
+    return slot ? [slot] : []
+  })
+  return team ? { members, team, skillOrder } : null
+}
+
+/** The team's HP after the rules changed it; full HP is stored as null. */
+export async function storeHp(
+  tx: Database,
+  world: World,
+  members: readonly DigimonRow[],
+  team: readonly FarmMember[],
+) {
+  for (const [index, member] of team.entries()) {
+    const stored = members[index]
+    if (!stored) continue
+    await tx
+      .update(digimon)
+      .set({
+        level: member.digimon.level,
+        xp: member.digimon.xp,
+        reserve: member.digimon.reserve,
+        hp:
+          member.hp >= fullHp(world, { ...stored, level: member.digimon.level }) ? null : member.hp,
+      })
+      .where(eq(digimon.id, stored.id))
+  }
+}
+
+/** The potions the account holds, by kind. */
+export async function potionStock(
+  tx: Database,
+  accountId: string,
+): Promise<Record<PotionKind, number>> {
+  const held = await tx
+    .select()
+    .from(inventory)
+    .where(and(eq(inventory.accountId, accountId), like(inventory.item, 'potion:%')))
+  return Object.fromEntries(
+    (Object.keys(POTIONS) as PotionKind[]).map((kind) => [
+      kind,
+      held.find((each) => each.item === potionItem(kind))?.quantity ?? 0,
+    ]),
+  ) as Record<PotionKind, number>
+}
+
+/** Stores the potions left, given the stock the rules started from. */
+export async function storePotions(
+  tx: Database,
+  accountId: string,
+  before: Record<PotionKind, number>,
+  after: Record<PotionKind, number>,
+) {
+  for (const kind of Object.keys(POTIONS) as PotionKind[]) {
+    await addItem(tx, accountId, potionItem(kind), after[kind] - before[kind])
+  }
+}
+
+// The Hunt under way, settled after the farm, which stays stopped meanwhile (HUNT10). Its battle
+// draws come from the Hunt's id and the battle index, so a settlement never pays a victory twice.
+async function settleHunting(
+  tx: Database,
+  accountId: string,
+  now: number,
+  world: World,
+  account: typeof accounts.$inferSelect,
+  lastSeenAt: number,
+): Promise<{ chips: number; protections: number }> {
+  const [row] = await tx.select().from(hunts).where(eq(hunts.accountId, accountId))
+  if (row?.status !== 'hunting') return { chips: 0, protections: 0 }
+  const [farm] = await tx.select().from(farms).where(eq(farms.accountId, accountId))
+  const rows = farm?.team.length
+    ? await tx
+        .select()
+        .from(digimon)
+        .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, farm.team)))
+    : []
+  const fighting = farm ? teamOf(rows, farm, world) : null
+  if (!fighting) {
+    await tx
+      .update(hunts)
+      .set({ status: 'ended', endedAt: now, result: 'defeat' })
+      .where(eq(hunts.accountId, accountId))
+    await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
+    return { chips: 0, protections: 0 }
+  }
+  const potions = await potionStock(tx, accountId)
+  const tickets = await itemCount(tx, accountId, 'ticket')
+  const result = settleHunt({
+    hunt: {
+      hunt: row.hunt,
+      team: fighting.team,
+      skillOrder: fighting.skillOrder,
+      tamer: account.activeTamer,
+      potions,
+      autoPotion: account.autoPotion,
+      potionThreshold: account.potionThreshold / 100,
+      tickets,
+      target: row.target,
+      victories: row.victories,
+      nextBattleAt: row.nextBattleAt,
+      battleIndex: row.battleIndex,
+      lastSeenAt,
+    },
+    now,
+    world,
+    seed: row.id,
+  })
+  await storeHp(tx, world, fighting.members, result.hunt.team)
+  await storePotions(tx, accountId, potions, result.hunt.potions)
+  // A victory spends its ticket in the same transaction that pays it (HUNT10).
+  await addItem(tx, accountId, 'ticket', result.hunt.tickets - tickets)
+  const [chip] = world.chips
+  if (chip) await addItem(tx, accountId, `chip:${chip}`, result.chips)
+  await addItem(tx, accountId, 'protection', result.protections)
+  await tx
+    .update(hunts)
+    .set({
+      nextBattleAt: result.hunt.nextBattleAt,
+      battleIndex: result.hunt.battleIndex,
+      victories: result.hunt.victories,
+      chips: row.chips + result.chips,
+      protections: row.protections + result.protections,
+      ...(result.ended
+        ? { status: 'ended' as const, endedAt: result.ended.at, result: result.ended.result }
+        : {}),
+    })
+    .where(eq(hunts.accountId, accountId))
+  // Back at the Hub: from here HUNT6 counts the time out of combat.
+  if (result.ended) {
+    await tx.update(farms).set({ leftAt: result.ended.at }).where(eq(farms.accountId, accountId))
+  }
+  return { chips: result.chips, protections: result.protections }
+}
+
+/**
  * Settles the account's farm and stores what it yielded. Runs inside the transaction of the
  * request, before anything else reads or changes the game: it locks the farm row.
  */
@@ -214,15 +371,9 @@ export async function settleAccount(
       .set({ team: row.team, skillOrder: row.skillOrder })
       .where(eq(farms.accountId, accountId))
   }
-  const members = row.team.flatMap((id) => rows.filter((each) => each.id === id))
-  const team = toFarmTeam(
-    members.map((each) => ({
-      digimon: toDigimon(each),
-      hp: Math.min(each.hp ?? Number.POSITIVE_INFINITY, fullHp(world, each)),
-    })),
-  )
+  const fighting = teamOf(rows, row, world)
   const lastSeenAt = account.lastSeenAt ?? row.settledAt
-  if (!team) {
+  if (!fighting) {
     const leftAt = row.leftAt ?? now
     const bossClocks = bossClocksAfterAbsence(
       { bossClocks: row.bossClocks, lastSeenAt, status: 'stopped', leftAt },
@@ -234,19 +385,8 @@ export async function settleAccount(
       .where(eq(farms.accountId, accountId))
     return { ...NOTHING_NEW, hatched }
   }
-  const skillOrder = row.skillOrder.flatMap((id) => {
-    const slot = SLOTS[members.findIndex((member) => member.id === id)]
-    return slot ? [slot] : []
-  })
-
-  const kinds = Object.keys(POTIONS) as PotionKind[]
-  const held = await tx
-    .select()
-    .from(inventory)
-    .where(and(eq(inventory.accountId, accountId), like(inventory.item, 'potion:%')))
-  const potions = Object.fromEntries(
-    kinds.map((kind) => [kind, held.find((each) => each.item === potionItem(kind))?.quantity ?? 0]),
-  ) as Record<PotionKind, number>
+  const { members, team, skillOrder } = fighting
+  const potions = await potionStock(tx, accountId)
   const result = settleFarm({
     farm: {
       map: row.map,
@@ -273,19 +413,7 @@ export async function settleAccount(
     seed: row.id,
   })
 
-  for (const [index, member] of result.farm.team.entries()) {
-    const stored = members[index]
-    if (!stored) continue
-    await tx
-      .update(digimon)
-      .set({
-        level: member.digimon.level,
-        xp: member.digimon.xp,
-        hp:
-          member.hp >= fullHp(world, { ...stored, level: member.digimon.level }) ? null : member.hp,
-      })
-      .where(eq(digimon.id, stored.id))
-  }
+  await storeHp(tx, world, members, result.farm.team)
   await tx
     .update(tamers)
     .set({ level: result.farm.tamer.level, xp: result.farm.tamer.xp })
@@ -318,12 +446,8 @@ export async function settleAccount(
       })
   }
 
-  for (const kind of kinds) {
-    await addItem(tx, accountId, potionItem(kind), result.farm.potions[kind] - potions[kind])
-  }
-  await addItem(tx, accountId, 'protection', result.protections)
-  for (const [chip, count] of Object.entries(result.chips))
-    await addItem(tx, accountId, `chip:${chip}`, count)
+  await storePotions(tx, accountId, potions, result.farm.potions)
+  await addItem(tx, accountId, 'ticket', result.tickets)
   for (const [line, amount] of Object.entries(result.dna)) await addDna(tx, accountId, line, amount)
   await addBits(tx, accountId, result.bits)
   // Every boss egg waits in the queue, even with room among the eggs (HUNT2, INV17).
@@ -331,8 +455,15 @@ export async function settleAccount(
     await tx.insert(bossEggs).values(result.eggs.map((egg) => ({ accountId, ...egg })))
   }
 
+  const hunted = await settleHunting(tx, accountId, now, world, account, lastSeenAt)
+  const [chip] = world.chips
   const { farm: _, ...report } = result
-  return { ...report, hatched }
+  return {
+    ...report,
+    chips: chip && hunted.chips ? { [chip]: hunted.chips } : {},
+    protections: hunted.protections,
+    hatched,
+  }
 }
 
 /** Everything the client shows, read after the request's own work. */
@@ -371,6 +502,7 @@ export async function readState(
     .select()
     .from(incubations)
     .where(eq(incubations.accountId, accountId))
+  const [hunt] = await tx.select().from(hunts).where(eq(hunts.accountId, accountId))
   const items = await tx.select().from(inventory).where(eq(inventory.accountId, accountId))
   const dnaRows = await tx.select().from(dna).where(eq(dna.accountId, accountId))
   const wins = await tx.select().from(bossWins).where(eq(bossWins.accountId, accountId))
@@ -442,6 +574,7 @@ export async function readState(
       protections: count('protection'),
       chips: countsWith('chip:'),
       energy: count('energy'),
+      tickets: count('ticket'),
     },
     dna: Object.fromEntries(
       dnaRows.filter(({ amount }) => amount > 0).map(({ line, amount }) => [line, amount]),
@@ -462,6 +595,29 @@ export async function readState(
       quotaMs: OFFLINE_QUOTA_MS,
     },
     maps: openMaps({ maps: world.maps, accountLevel: account.level }),
+    hunts: openHunts({ hunts: world.hunts, accountLevel: account.level }),
+    hunt: hunt
+      ? {
+          id: hunt.id,
+          hunt: hunt.hunt,
+          status: hunt.status,
+          target: hunt.target,
+          victories: hunt.victories,
+          startedAt: hunt.startedAt,
+          nextBattleAt: hunt.nextBattleAt,
+          battleIndex: hunt.battleIndex,
+          rewards: { chips: hunt.chips, protections: hunt.protections },
+          report:
+            hunt.status === 'ended' && hunt.endedAt !== null && hunt.result !== null
+              ? {
+                  result: hunt.result,
+                  endedAt: hunt.endedAt,
+                  durationMs: hunt.endedAt - hunt.startedAt,
+                  ticketsLeft: count('ticket'),
+                }
+              : null,
+        }
+      : null,
     bosses: Object.fromEntries(wins.map(({ map, lastWinAt }) => [map, lastWinAt])),
     milestones: {
       account: claimed('account'),

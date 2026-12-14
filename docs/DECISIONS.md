@@ -1,5 +1,63 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — O Alfa 1 segue o Alpha do GDD, e a Hunt é zona de combate
+
+**Regra:** desde a 1.3, o game design numera 0.x como o seu MVP (congelado na 0.54) e 1.x como
+Alpha/Beta. O Alfa 1 deste projeto segue a série 1.x (decisão do responsável); o texto que a 1.x
+"preserva na baseline" vale só para as formas ainda sem ficha Alpha (DEV-44).
+**Armadilha:** entrar numa Hunt parava o farm com `leftAt` na entrada, e uma Hunt de mais de 10 min
+zerava os relógios de chefe pela HUNT6. A Hunt é combate: `leftAt` fica nulo durante ela e recebe o
+fim da sequência.
+**Onde:** `docs/SPEC.md` (Precedência), `apps/server/src/game/routes.ts`, `apps/server/src/game/state.ts`.
+
+### 2026-12-14 — A Hunt pergunta mesmo com a aba escondida, e o relatório abre na passagem
+
+**Regra:** enquanto `hunt.status` é `hunting`, o `Game` chama `/api/me` a cada `HUNT_LINK_MS / 2`
+sem olhar o `visibilityState`; a batida normal de 30 s continua só com a aba visível. A Hunt fica fora
+do farm, então o `nextAction` não pede para voltar a farmar e o palco não mostra a equipe parada.
+**Armadilha:** o servidor guarda a última Hunt como `ended` até a próxima entrada. Abrir o relatório
+sempre que o estado diz `ended` o mostraria a cada visita; ele só abre sozinho quando o cliente vê a
+passagem de `hunting` para `ended`, e fica a um clique na tela das Hunts.
+**Armadilha:** o Chrome agrupa os temporizadores de abas escondidas há mais de 5 min em um por
+minuto, mais que os 20 s do `HUNT_LINK_MS`; uma Hunt longa com a aba escondida termina como
+desconexão.
+**Onde:** `apps/web/src/game/Game.tsx`, `apps/web/src/game/hunts.tsx`, `apps/web/src/battle/scene.ts`.
+
+### 2026-12-14 — A Hunt acerta como o farm, e a desconexão é falta de requisição
+
+**Regra:** a Hunt mora na tabela `hunts`, uma linha por conta, que guarda a sequência em curso e,
+depois, o relatório. Não há processo em segundo plano: o mesmo acerto que trava a linha do farm acerta
+a Hunt depois dele, refazendo cada batalha pela semente da Hunt e o índice. O ticket gasto e os chips
+de uma vitória entram na mesma transação que avança o índice, então nenhum acerto paga a mesma
+vitória duas vezes.
+**Armadilha:** o servidor não vê a aba fechar, só a falta de requisições. Contar todas as batalhas
+até `now` daria à Hunt o progresso offline que a HUNT10 proíbe. Só conta a batalha que termina até
+`HUNT_LINK_MS` (20 s) depois da última requisição, e o cliente pergunta a cada 10 s (DEV-46).
+**Onde:** `packages/game/src/hunt.ts`, `packages/game/src/farm.ts`, `apps/server/src/game/state.ts`.
+
+### 2026-12-14 — Reserva de XP à parte, e o teste de migration com a tabela antiga
+
+**Regra:** o Digimon guarda `level`, `xp` (o parcial do nível) e `reserve`. A `gainDigimonExperience`
+corta a progressão em C(100) e põe o resto na reserva; a `gainExperience`, sem teto, segue para conta
+e Tamer. Na Jogress, a média passa pela mesma função, com a soma das reservas dos dois (DEV-47).
+**Armadilha:** o `insert` do Drizzle lista toda coluna da tabela, com `default` nas que faltam. Num
+banco parado antes de uma coluna nova, inserir pela tabela do `schema.ts` falha com coluna
+inexistente.
+**Regra:** o teste de migration insere por uma `pgTable` local com o formato de antes
+(`digimonBefore22`), com os nomes das colunas escritos à mão.
+**Onde:** `packages/game/src/progression.ts`, `apps/server/test/migrations.test.ts`.
+
+### 2026-12-14 — A passiva da forma é `trait`, e o Piercing Instinct sorteia no fluxo da batalha
+
+**Regra:** no código, a passiva de uma espécie é `Sheet.trait`, um dado parametrizado por `kind` em
+`packages/content`, com o comportamento em `battle.ts`. `Passive` continua sendo a do Tamer; usar o
+mesmo nome misturaria as duas no motor.
+**Armadilha:** cada básico de Gabumon que acerta consome um `random.next()` da semente da batalha.
+Batalha com Gabumon e alvo aleatório (H22, H29) passa a sortear outros alvos que antes; teste que
+fixa um sorteio precisa contar esses saques.
+**Onde:** `packages/game/src/types.ts` (`Trait`), `packages/game/src/battle.ts` (`react`,
+`traitDamage`, `aura`).
+
 ### 2026-12-11 — Produção atrás do Cloudflare Tunnel, e o IP do jogador vem de um lugar só
 
 **Regra:** o servidor não publica porta: o `cloudflared` abre o túnel de dentro, e o nginx de produção

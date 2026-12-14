@@ -87,6 +87,7 @@ function itemIds(world: World): Set<string> {
     ...Object.keys(POTIONS).map((kind) => `potion:${kind}`),
     'protection',
     'energy',
+    'ticket',
     ...world.chips.map((chip) => `chip:${chip}`),
   ])
 }
@@ -256,6 +257,7 @@ function merge(first: SinceLastVisit, second: SinceLastVisit): SinceLastVisit {
     bossDefeats: first.bossDefeats + second.bossDefeats,
     bits: first.bits + second.bits,
     dna: sum(first.dna, second.dna),
+    tickets: first.tickets + second.tickets,
     chips: sum(first.chips, second.chips),
     protections: first.protections + second.protections,
     potionsUsed: first.potionsUsed + second.potionsUsed,

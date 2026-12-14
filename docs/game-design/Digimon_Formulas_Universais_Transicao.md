@@ -1,18 +1,20 @@
 # Digital Masters Idle — Fórmulas Universais
 
-**Revisão 0.53 | 08/12/2026 | Consolidação de decisões do MVP**
+**Revisão 1.3 | 13/12/2026 | Alpha/Beta — passivas dos Rookie iniciais e regras universais**
 
-Base: [Fórmulas 0.52](archive/Digimon_Formulas_Universais_rev_0.52.md) e [GDD 0.52](archive/Digimon_Game_Design_rev_0.52.md), versões corrigidas. Referência complementar: [GDD 0.53](Digimon_Game_Design_Consolidado.md). Fichas e parâmetros individuais vigentes estão na seção 5 do GDD, pelos IDs de habilidade; não duplicar ficha. As expressões abaixo preservam os limites e estados de aprovação da origem; identidades analíticas não são novas regras. Estados: aprovado, candidato, proposta, em aberto, substituído, adiado. Toda duração em segundos, salvo indicação de minutos/horas; porcentagens como frações nas equações; pp = pontos percentuais. Nível inteiro N≥1; tamanho s em porcentagem, não fração. Coeficientes de ATK/SKI adimensionais; HP/dano/escudo/atributos em pontos; energia por ação em pontos de barra; frequências em ações/s. Variáveis naturais não incluem efeitos temporários.
+Base: [Fórmulas 1.2](archive/Digimon_Formulas_Universais_rev_1.2.md) e [GDD 1.2](archive/Digimon_Game_Design_rev_1.2.md). Referência complementar: [GDD 1.3](Digimon_Game_Design_Consolidado.md). Fichas e parâmetros individuais vigentes estão na seção 5 do GDD, pelos IDs de habilidade; não duplicar ficha. As expressões abaixo preservam os limites e estados de aprovação da origem; identidades analíticas não são novas regras. Estados: aprovado, candidato, proposta, em aberto, substituído, adiado. Toda duração em segundos, salvo indicação de minutos/horas; porcentagens como frações nas equações; pp = pontos percentuais. Nível inteiro N≥1; tamanho s em porcentagem, não fração. Coeficientes de ATK/SKI adimensionais; HP/dano/escudo/atributos em pontos; energia por ação em pontos de barra; frequências em ações/s. Variáveis naturais não incluem efeitos temporários.
 
 ## 1. Atributos, nível, tamanho, evolução e mitigação
 
-**Digi-P1** — **Aprovado.** Níveis ilimitados; escala de centenas de milhares.
+**Versionamento e escopo:** 0.x = MVP (baseline congelada 0.54); 1.x = Alpha/Beta. Rev. 1.3 consolida PAS10–PAS20 (inclui PAS18.1), H14-A e as oito passivas Rookie iniciais ratificadas, além da skill TT-A de Terriermon. ALN1–ALN7, LC5–LC13 e a direção PAS1–PAS4 permanecem vigentes. H13/ELN substituído como arquitetura-alvo do Alpha, preservado na baseline MVP. §5.1 do GDD distingue fichas de controle herdadas dos efeitos Alpha aprovados e candidatos: três skills iniciais ainda aguardam ratificação de parâmetros ALN. As demais 56 formas permanecem referências herdadas para migração; não implementar mistura de ELN e ALN como solução de produção. Conta/Tamer, economia, mapas, Hunts, Jogress específicas e Mega não foram recalibrados. Farm offline segue hipótese de calibragem. TK1 (ampliação de T.K.) e propostas Champion ainda em discussão.
+
+**Digi-P1** — **Aprovado (Alpha/Beta).** Nível de Digimon inteiro de 1 a 100; MVP 0.54 ilimitado. Conta/Tamer fora da alteração.
 
 **Digi-P2** — **Aprovado.**
 
 $$G(N)=\left(1+\frac{N-1}{K_G}\right)^P$$
 
-Aprovado (P2–P3): $K_G=50$, $P=1{,}5$. Nível ilimitado, evolução preserva nível, ganhos automáticos sem distribuição manual. Fórmula de XP aprovada na 0.41: $XP(N)=10(N+9)^2$ (XP4), distinta de G(N).
+Aprovado (P2–P3): $K_G=50$, $P=1{,}5$. Cap de Digimon 100 no Alpha (Digi-P1), evolução preserva nível, ganhos automáticos sem distribuição manual. Fórmula de XP aprovada na 0.41: $XP(N)=10(N+9)^2$ (XP4), distinta de G(N).
 
 **Digi-P3** — **Aprovado.** Crescimento automático sem distribuição manual, G(N) de P2.
 
@@ -81,7 +83,7 @@ Parâmetros aprovados para balanceamento inicial: $K_{D0}=40$, $\gamma=0{,}90$, 
 | Virus | 1/1,20 | 1,20 | 1 | 1 |
 | Free | 1,10 | 1,10 | 1,10 | 1 |
 
-Aplicar multiplicador A sobre dano após mitigação, antes de escudo. Tamers GDD T15/T20/T23–T28: Tai ATK×1,08; Matt dano×1,20 sob debuff de propriedade (não por quantidade, stun sozinho não qualifica); Davis dano×1,05; Ken tempos execução/aplicação×0,80, não duração; Takato frequência×1,05 sem compensação; Henry básicos recebidos×0,90; T.K. cura de skills×1,20, não poções; Kari escudo inicial×1,20. Apenas ativo, não escalam com nível. Tamers calculados primeiro, coexistem com modificadores diretos e de atributos. Incorporar ATK/SKI/DEF efetivos no dano bruto e mitigação; fatores diretos multiplicativos aplicáveis antes do escudo. H32/C14 no GDD; ordem aritmética completa e combinação de direções opostas a homologar.
+Aplicar multiplicador A sobre dano após mitigação, antes de escudo. Tamers GDD T15/T20/T23–T28: Tai ATK×1,08; Matt dano×1,20 sob debuff de propriedade (não por quantidade, stun sozinho não qualifica); Davis dano×1,05; Ken tempos execução/aplicação×0,80, não duração; Takato frequência×1,05 sem compensação; Henry básicos recebidos×0,90; T.K. cura de skills×1,20 (inclui HoT de TT-A), não poções nem curas passivas (T26/PAS16; TK1 em aberto); Kari escudo inicial×1,20. Apenas ativo, não escalam com nível. Tamers calculados primeiro, coexistem com modificadores diretos e de atributos. Incorporar ATK/SKI/DEF efetivos no dano bruto e mitigação; fatores diretos multiplicativos aplicáveis antes do escudo. H32/C14 no GDD; ordem aritmética completa e combinação de direções opostas a homologar.
 
 ## 3. Energia, temporizadores e indicadores
 
@@ -113,23 +115,31 @@ Durante a sequência, a geração por básicos é zero. Os temporizadores dos b�
 
 Para uma ação básica de dano positivo constante, sem interrupções: $DPS_{\mathrm{básico}}=D_{\mathrm{final}}/T$. No farm MVP, sob alvos disponíveis e sem interrupções, DPS da equipe pode ser aproximado por soma dos DPS básicos dos vivos; em combates com skills, o DPS depende da sequência, do tempo ocupado por skills, dos efeitos e dos alvos. Não usar a fórmula isolada como previsão de desempenho real. Uma simulação discreta será necessária.
 
-C13/C15/C16: progresso normalizado q preservado durante pausa; efeitos reais não pausam. H25: frequência efetiva = (1+b_freq)(1+b_Takato)(1−r_slow)/I, I em segundos; intervalo efetivo inverso; maior haste, maior Slow, fatores separados. Energia por ação não muda com frequência, salvo D93.1. D29 stun preserva progresso. C14: cura/escudo antes de dano simultâneo; buffs/debuffs aplicados ou expirados no mesmo instante não afetam aquele dano. Demais prioridades a homologar. IC1/D91 seletor de maior frequência ignora pausa de skill/stun, considera modificadores, empate ordem de campo.
+C13/C15/C16: progresso normalizado q preservado durante pausa; efeitos reais não pausam. H25: frequência efetiva = (1+b_freq)(1+b_Takato)(1−r_slow)/I, I em segundos; intervalo efetivo inverso; maior haste, maior Slow, fatores separados. Energia por ação não muda com frequência, salvo D93.1; passivas com condição própria podem modificar a contribuição por ação (PA-B), sem transformar frequência em energia por hit. D29 stun preserva progresso. C14: cura/escudo antes de dano simultâneo; buffs/debuffs aplicados ou expirados no mesmo instante não afetam aquele dano. Demais prioridades a homologar. IC1/D91 seletor de maior frequência ignora pausa de skill/stun, considera modificadores, empate ordem de campo.
 
 ## 4. Escalonamento de efeitos
 
-**Digi-H7** — **Aprovado.** Um eixo por efeito, intensidade OU duração. H14 autoriza efeitos múltiplos desde Champion. Efeitos absolutos lineares em SKI; H13 normaliza os limitados pelo próprio nível.
+**Digi-H7** — **Aprovado (Alpha).** Escalonar intensidade diretamente pela SKI efetiva; duração fixa por ficha; efeitos múltiplos conforme H14 e ALN6 (GDD).
 
-**H13** — **Aprovado.** Usar ELN H13 sem mudar constantes:
+**H13** — **Substituído (Alpha/Beta; vigente na baseline MVP 0.54).** ELN com normalização por G(N), K0 e saturação universal não integra a arquitetura-alvo do Alpha. Fórmula histórica integral em `archive/Digimon_Formulas_Universais_rev_0.54.md`, §4. Não migrar automaticamente os parâmetros legados.
 
-$$r=\frac{SKI_{ef}}{K_0 G(N)}\left[1+0{,}10\left(1-\frac{1}{G(N)}\right)\right],\qquad F_{ELN}(r)=\begin{cases}r&r\le1{,}8\\2-\frac{0{,}2}{1+(r-1{,}8)/0{,}2}&r>1{,}8\end{cases}$$
+**ALN1** — **Aprovado (Alpha).** Não normalizar intensidade de skills pelo crescimento G(N), K0, nível do adversário ou tamanho. SKI efetiva já contém os fatores naturais e modificadores pertinentes.
 
-K0 = SKI de referência da habilidade/forma em N1/tamanho100%, fixo mesmo se distribuição mudar, não incluir tamanho/buffs; G(N) do executor, nunca oponente. V=V_ref F_ELN(r); F(0)=0, teto assintótico 2V_ref, derivada contínua em r=1,8; sem piso positivo universal, exceto mínimos explicitados nas fichas D57/D58/D63/D64. Limite seguro define V_ref (redução percentual não acima de 100%). Para distribuição de referência/tamanhos 80–180%, r∈[0,8;1,98); perda isolada de 20% SKI reduz efeito 16,4–20%, exatamente 20% em região linear. Não vale para buffs arbitrários. Crescimento residual de nível até 10% no argumento; não alterar SKI bruto.
+**ALN2** — **Aprovado (Alpha).** Para efeitos absolutos, $V=c\,SKI_{ef}$, em pontos de dano bruto, cura, escudo ou equivalente, com coeficiente individual adimensional. Para percentuais, contribuição direta de SKI conforme ALN3; preservar unidades, mitigação e afinidade pertinentes.
 
-**Digi-H9** — **Aprovado.** DoT temporizado: D_bruto_tick=a HP_max_original_alvo; dano após DEF = D_bruto_tick(1−M), afinidade/modificadores e escudo normalmente. Duração via ELN, a e intervalo fixos por ficha. H15: aplicações independentes, primeiro tick após intervalo, último inclusive quando coincide com expiração, sem parcial, recalcular mitigação e modificadores por tick; aplicador vivo usa atributos efetivos atuais, derrotado usa naturais escalados (nível, tamanho, estágio, fator de forma), sem buffs/debuffs temporários; persiste após derrota até expiração ou fim da batalha. H23/H28: HP máximo antes de Fragmentação.
+**ALN3** — **Aprovado (Alpha).** Modelos permitidos para intensidade percentual (em pontos percentuais): $I=k\,SKI_{ef}$ ou $I=I_0+k\,SKI_{ef}$; com limite quando aplicável, $I=\min(I_{max}, I_0+k\,SKI_{ef})$. $k$ em pp por ponto de SKI; $I_0$ e $I_{max}$ em pp. Para usar como fração multiplicativa, dividir I por 100. Coeficientes não negativos, calibrados por ficha; não há coeficiente universal. Aplicação de modificadores e persistência conforme categoria; DoT/Bleed recalculados conforme H15/H33.
+
+**ALN4** — **Aprovado (Alpha).** Durações fixas em segundos por habilidade/efeito; não escalar automaticamente com SKI, tamanho ou nível. Podem mudar por estágio mediante aprovação. Preservar efeitos definidos até fim da batalha e regras de ticks/expiração.
+
+**ALN5** — **Aprovado (Alpha).** Limites específicos por categoria para segurança; valores numéricos de GC01–GC10 não ratificados. Preservar cap acumulado 75% de Fragmentação (H28). Evitar saturação precoce na calibragem de efeitos ordinários. ALN6/ALN7 no GDD.
+
+**Digi-H9** — **Aprovado (Alpha: arquitetura; coeficientes a ratificar).** DoT temporizado pode ser absoluto ($D_{bruto,tick}=c\,SKI_{ef}$) ou percentual ($D_{bruto,tick}=HP_{max,original}\,I/100$, com I conforme ALN3). Duração/intervalo fixos por ficha; modelos em avaliação individual, não substituir automaticamente efeitos vigentes. Dano após DEF = bruto × (1−M), afinidade/modificadores e escudo normalmente. H15: aplicações independentes, primeiro tick após intervalo, último inclusive quando coincide com expiração, sem parcial; recalcular mitigação e modificadores por tick; aplicador vivo usa atributos efetivos atuais, derrotado usa naturais escalados, sem buffs/debuffs temporários; persiste após derrota até expiração ou fim da batalha. H23/H28: HP máximo antes de Fragmentação.
+
+**Convenção de leitura da seção:** exemplos D57–D93 e fórmulas específicas abaixo que ainda mencionam ELN, K0, duração variável ou intensidade herdada são referências da ficha de controle (baseline 0.54/1.1); não são parâmetros finais do Alpha. Serão substituídos à medida que as fichas forem ratificadas; não aplicar ELN no sistema-alvo nem converter por analogia. Compensação D93.1 dinâmica e novos caps são candidatos, não aprovados.
 
 H16 (GDD): e_gerada=e_vigente(1−r_supressao), maior intensidade, descartar menor H10, preservar frações; não drena barra nem altera frequência ou sequência iniciada. D63 drena e'=max(0,e−20) sem transferir. D93.1 e_vigente=6 sob buff próprio, caso contrário 18.
 
-H17 (GDD): cura efetiva = min(HP_faltante, h(1−r_anticura)), h após modificadores do aplicador; maior anticura, não poções/escudos, cura não revive. HP faltante calculado sobre máximo disponível.
+H17/PAS16 (GDD): cura efetiva = min(HP_faltante, h(1−r_anticura)), h após modificadores elegíveis do aplicador; maior anticura, não poções/escudos ou recuperação entre batalhas, cura não revive. No Alpha, a anticura também atua sobre curas passivas em combate. HP faltante calculado sobre máximo disponível. T.K. vigente só multiplica cura de skill.
 
 Com $p$ a fração de penetração e $D_{ef}$ a DEF efetiva após modificadores, $D'=D_{ef}(1-p)$ e $M'=0,90D'/(K_D+D')$; dano após mitigação = dano bruto × (1−M'), com afinidade e passivas aplicáveis nas posições já previstas. Para D65, p=0,10, bruto=3×SKI efetiva. Sem penetração, p=0.
 
@@ -163,27 +173,77 @@ H35: R'=min(1,5 SKI,R+0,5 D_HP), SKI constante; D90 dano bruto=1,6 SKI+R≤3,1 S
 
 D93/D93.1 (Galactic Flare): +200% fator 3, I=3/3=1 s sem outros modificadores. g=18/(1+2)=6 sob buff, 18 fora; EPS 18/3=6 antes, 6/1=6 após. DPS bruto 185/3=61,6667 e 185/1=185. Aliados +20% frequência, energia inalterada. ELN duração 8F_ELN(r) s, K0=70, teto16 s. Não compensar Takato, outros buffs ou outras formas. Supressão H16 sobre g vigente, preservar frações; expiração concorrente a homologar.
 
+### 4.1. Passivas e TT-A dos Rookie iniciais (Alpha 1.3)
+
+Referência canônica das fichas: GDD §5.1.2. PAS10–PAS20/PAS18.1 definem escopo, independência, simetria e aplicação; os multiplicadores a seguir formalizam seleções ratificadas, sem alterar orçamentos naturais, seletores ou tempos originais. Seja $H=HP_{atual}/HP_{max,disp}$, em fração para uma entidade viva; $HP_{max,disp}=HP_{max,original}(1-F_{ef})$ conforme H23/H28; $HP_{faltante}=\max(0,HP_{max,disp}-HP_{atual})$. Para condições de HP, usar o estado pertinente ao evento; ordenação de reações simultâneas ainda a homologar (C14/PAS20).
+
+| Passiva aprovada | Expressão operacional |
+| --- | --- |
+| AG-C | Multiplicador de dano próprio de básico $m=1,10$ se $H_{executor}\ge0,70$, caso contrário 1. |
+| GA-C3 ajustada | Por básico válido, $X\sim Bernoulli(0,40)$; se sucesso e alvo sobrevivente/elegível, DEF↓ de 0,10 por 4 s, após o dano disparador. H10/PAS19/PAS20, sem retroatividade. |
+| VE-E | Multiplicador do dano direto próprio (básicos e skills) $m=1,10$ se $H_{alvo}\ge0,70$, caso contrário 1; não estender a DoT/Bleed. |
+| WO-B | Enquanto Wormmon vivo, multiplicador de dano básico recebido pelos aliados (inclui Wormmon) $m=0,92$ se o atacante estiver sob Slow de fonte aliada; caso contrário 1. |
+| GU-A | Multiplicador de dano próprio de básico $m=1,15$ se $H_{executor}\le0,50$, caso contrário 1. |
+| TE-B revisada | Cada 3 básicos concluídos, curar o aliado vivo de menor $H$ (inclui executor) conforme a expressão PAS18/PAS18.1 abaixo, com $q=0,05$. |
+| PA-B | $e_{vigente}=16+3\mathbf{1}[\exists\ outro\ aliado\ vivo: H\le0,50]$; $e_{gerada}=e_{vigente}(1-r_{supressao})$. Apenas em combate com energia; frações preservadas. |
+| SA-C | Enquanto Salamon viva, $m=0,90$ ao dano direto recebido por aliado protegido por qualquer escudo ativo; caso contrário 1. H32: após mitigação/afinidade e antes de escudo. Exclui DoT/Bleed; não aumenta a capacidade nominal do escudo. |
+
+Multiplicadores acima representam dano/energia, não alteração direta de ATK/DEF salvo DEF↓ de GA-C3. Aplicar os modificadores pertinentes do motor, preservando H10/H32/C14. Empilhamento de auras de passivas entre estágios permanece pendente; não assumir soma ou multiplicação universal.
+
+**PAS18/PAS18.1/PAS16 — Aprovados (Alpha).** Para cura passiva de percentual $q$, alvo vivo, durante combate:
+
+$$h=q\,HP_{max,disp},\qquad H_{efetiva}=\min(HP_{faltante},h(1-r_{anticura})).$$
+
+Sem anticura, $r_{anticura}=0$. Usar HP máximo disponível, não original; sem SKI do aplicador, sem multiplicador de T.K. enquanto T26 permanecer vigente, sem energia adicional decorrente da cura. Recuperação passiva entre batalhas não sofre anticura (PAS16); somente quando uma ficha específica for aprovada para esse contexto. Gentle Breeze: $q=0,05$, contador de básicos por batalha; reinicia na transição. Ex.: HP disponível 200, falta 40, anticura 50% → 5 HP curados; sem anticura → 10 HP. A cura não ultrapassa a falta. Não altera o mecanismo de apropriação de cura de Lillymon D64, derivado de skill.
+
+**H14-A/TT-A — Aprovados (Alpha).** Stun fixo 1,2 s no primeiro inimigo vivo e HoT de 3 s em aliado vivo de menor $H$, selecionado no início do efeito, incluindo executor. Ticks aos 1, 2 e 3 s após aplicação; sem cura no instante zero. Para cada tick, cura bruta $h=0,15\,SKI_{ef}$, vezes 1,20 se T.K. ativo; aplicar H17 e limitar ao HP faltante; sem reviver. Total nominal 0,45 SKI (0,54 com T.K.) se SKI constante, todos ticks resolvidos e sem desperdício/anticura. Encerrar com fim de batalha conforme H14. Reaplicação de HoT, regras de recálculo de SKI após aplicação/derrota e interações simultâneas a homologar; não transplantar automaticamente a regra de DoT H15.
+
+**GA-C3 — verificação analítica (não regra de RNG adicional).** Em básicos contínuos de intervalo $T=1,5$ s, chance $p=0,40$, janela $d=4$ s, sem interrupções e sempre o mesmo alvo elegível, chance de ao menos um sucesso em $n$ tentativas é $1-(1-p)^n$. Uptime médio idealizado $U=1-(1-p)^m(1-p\,\delta)$, com $m=\lfloor d/T\rfloor$ e $\delta=d/T-m$: $U=0,736$, antes de considerar Blue Blaster, Cleanse, imunidade, morte ou sobreposição. Intensidade ponderada teórica 7,36 pp; versão anterior 15%/3 s resultava em 9,60 pp. Não é previsão de DPS ou de uptime real. Matt (T24) pode ser habilitado por DEF↓ de passiva, inclusive no Farm; validar impacto econômico.
+
+**TK1 — Em aberto.** Se modelo B (recomendado, não aprovado) fosse ratificado, multiplicar $h$ de cura passiva em combate por 1,20 antes de H17; Gentle Breeze passaria a 0,06 do HP máximo disponível, não 0,05+0,20. Não aplicar na configuração vigente nem a poções/Hub/recuperação entre encontros. Modelo C, também não aprovado, incluiria recuperação passiva entre batalhas. Kari permanece T27. Decisão e ensaios pendentes.
+
+**GC01–GC03 — Candidatos, não fórmulas finais.** GDD §5.1.3 contém os coeficientes ALN-V2 e durações experimentais de Blue Blaster, Sticky Net e Digital Hazard. Não transformar essa referência em parâmetro aprovado. GC04 foi preterido por TT-A; GC05–GC10 permanecem candidatos. Restantes 56 formas e todas as propostas Champion aguardam ratificação individual.
+
 ## 5. Experiência e progressão
 
 **XP4 (GDD) — Aprovado; equação.** nível inteiro $N\ge1$; custo do nível N ao N+1:
 
 $$X(N)=1000\left(1+\frac{N-1}{10}\right)^2=10(N+9)^2.$$
 
-XP base 1.000, constante de progressão 10, expoente 2. Custo inteiro exato para níveis inteiros, sem arredondamento necessário. Não é a curva de poder $G(N)=(1+(N-1)/50)^{1,5}$, que permanece inalterada. Níveis ilimitados; level up automático. A curva é a mesma régua para conta, Tamer individual e Digimon individual, mas regras de crédito da XP são independentes. A expressão acumulada derivada, tomando zero XP acumulada no nível 1, é:
+XP base 1.000, constante de progressão 10, expoente 2. Custo inteiro exato para níveis inteiros, sem arredondamento necessário. Não é a curva de poder $G(N)=(1+(N-1)/50)^{1,5}$, que permanece inalterada. Level up automático; cap de Digimon 100 no Alpha. A curva de custo permanece a mesma; conta/Tamer não foram recalibrados. A expressão acumulada derivada, tomando zero XP acumulada no nível 1, é:
 
 $$C(L)=\sum_{n=1}^{L-1}10(n+9)^2=\frac{10}{6}[(L+8)(L+9)(2L+17)-9\cdot10\cdot19].$$
 
 $C(1)=0$, $C(L+1)-C(L)=X(L)$. Custo acumulado de a até b≥a: $C(b)-C(a)$. XP5: inicializar sem parcial, conta/Tamer/eclodido Nv1=0 e starter Nv5=C(5)=5.340. Preservar excedentes e permitir múltiplos level ups. Precisão de inteiros grandes e algoritmo a homologar.
 
-**XP10 (GDD) — Aprovado; XP-B.** Para nível inteiro N do inimigo convencional, base de XP por abate:
+**XP10 (GDD) — Aprovado; XP-B (baseline MVP e referência de cálculo Alpha).** Para nível inteiro N do inimigo convencional, base de XP por abate:
 
 $$x(N)=\frac{\sum_{k=0}^{3}10(N+9+k)^2}{300}=\frac{4N^2+84N+446}{30}.$$
 
-Identidade: 300 abates de inimigos de nível N concedem exatamente $C(N+4)-C(N)$ antes de arredondamento. XP8 meta solo 4 níveis/h em conteúdo apropriado, não garantia; não escalar pelo jogador. Precisão de duas casas decimais; ponto exato de arredondamento do crédito por abate/combate a homologar (não arredondar intermediários sem necessidade). Boss de Farm: 3× base por integrante, HUNT3; recompensa de Hunt por ticket pendente. 
+Identidade: 300 abates de inimigos de nível N concedem exatamente $C(N+4)-C(N)$ antes de arredondamento. XP8 meta MVP solo 4 níveis/h em conteúdo apropriado, substituída para Digimon Alpha; não escalar pelo jogador. Precisão de duas casas decimais; ponto exato de arredondamento do crédito por abate/combate a homologar (não arredondar intermediários sem necessidade). Boss de Farm: 3× base por integrante, HUNT3; Hunt por ticket concede zero XP (HUNT11). 
 
-XP9/BAL2: por vitória com recompensa total base x, cada Digimon vivo ao início recebe x, mesmo se derrotado durante luta; conta recebe x e Tamer ativo recebe x, cada um uma vez, não nx. Sem XP para quem começou desmaiado; KO mútuo integral PvE = derrota sem recompensa de vitória. XP4 vale para todas progressões.
+**XP-Alpha (XP10) — Aprovado para Digimon.** Nível inimigo inteiro $M\ge1$; não depende do nível do jogador.
 
-J4–J6/BAL3: $A(x)=\lceil100x\rceil/100$ (teto decimal; qualquer fração além da segunda casa arredonda para cima, somente no resultado persistido). XP_resultado=A((XP_1+XP_2)/2), incluindo parcial; recuperar nível via C(L)≤XP<C(L+1), conservar resto. Conta/Tamer sem débito/crédito. Tamanho resultante=A((s_1+s_2)/2), grade menor cuja faixa natural Q15 contém tamanho persistido; limites GDD J6. J8 custo mínimo chips= custo evolução convencional×número componentes; Paildramon e Silphymon 180 chips, sem Bits, componentes Champion≥75. Ambos HP cheio. Aplicar teto decimal também ao tamanho sorteado e cura fracionária ECO37, respeitando limites de HP/faixa.
+$$x_\alpha(M)=\frac{x(M)}{2{,}7+8{,}9\max(0,(M-5)/95)}.$$
+
+Normalizador 95 fixo (não recalcular automaticamente em aumento de cap); b=2,7; a=8,9. Mesma regra de precisão de XP10. Boss Farm 3× por integrante; Hunt 0. Power leveling permitido.
+
+**XP5/XP3 (GDD) — Aprovado.** $P=C(100)=4.254.690$; starter tem $C(5)=5.340$, logo falta 4.249.350 XP até cap. Para crédito não negativo $q$, com XP de progressão $u$ e reserva $z$: $u'=\min(P,u+q)$, $z'=z+\max(0,u+q-P)$; nível $L=\max\{n\in[1,100]\cap\mathbb{Z}:C(n)\le u'\}$. Reserva integral, ilimitada, sem expiração ou poder; XP histórica total $u'+z'$. Uso futuro e tratamento da reserva em Jogress pendentes. Não efetuar conversão automática.
+
+XP9/BAL2: por vitória, cada Digimon vivo ao início recebe integralmente a XP aplicável, mesmo se derrotado durante luta; conta e Tamer ativo recebem uma vez cada, não nx. MVP: x idêntico. Alpha: impacto/integração de XP-Alpha em conta e Tamer em aberto; XP-B permanece baseline dessas progressões. Sem XP para quem começou desmaiado; KO mútuo integral PvE = derrota sem recompensa de vitória. XP4 vale para todas progressões.
+
+**XP8 — Referência de calibragem Alpha, não garantia.** 6 h online + 6 h offline a 50% = 9 h equivalentes/dia; 300 abates/h. Usar inimigos uniformes por nível de encontro nos intervalos 1–5 (jogador 5–9), 10–15 (10–19), 20–25 (20–25) e janela hipotética [N−2,N+2] deslocada para respeitar teto 100 (26–99). Tempo por nível = X(N)/(300 média de x_alpha). Sem bosses, custos, tempo em Hunts ou requisitos de conta/material. Metas: Nv20 em 1–2 dias e Nv100 em 14–21 dias. Resultados reproduzíveis com esta janela no quadro abaixo.
+
+| Marco | Horas equivalentes acumuladas | Dias (9 h equivalentes/dia) |
+|---|---:|---:|
+| Nv20 | 13,68 | 1,52 |
+| Nv45 | 44,08 | 4,90 |
+| Nv70 | 89,30 | 9,92 |
+| Nv100 | 163,04 | 18,12 |
+
+Janela explicitada para reprodução; pequenas diferenças frente à estimativa anterior de 18,13 dias não alteram os parâmetros aprovados.
+
+J4–J6/BAL3: $A(x)=\lceil100x\rceil/100$ (teto decimal; qualquer fração além da segunda casa arredonda para cima, somente no resultado persistido). XP_resultado=A((XP_1+XP_2)/2), incluindo parcial; recuperar nível via C(L)≤XP<C(L+1), conservar resto até cap XP3/XP5; reserva dos componentes em aberto no Alpha. Conta/Tamer sem débito/crédito. Tamanho resultante=A((s_1+s_2)/2), grade menor cuja faixa natural Q15 contém tamanho persistido; limites GDD J6. J8 custo mínimo chips= custo evolução convencional×número componentes; Paildramon e Silphymon 180 chips, sem Bits, componentes Champion≥75 na baseline MVP; requisito Alpha em aberto (J7). Ambos HP cheio. Aplicar teto decimal também ao tamanho sorteado e cura fracionária ECO37, respeitando limites de HP/faixa.
 
 ## 6. Qualidade, aprimoramento e probabilidade
 
@@ -215,7 +275,7 @@ Derivação analítica totalmente protegida (ECO24): para destino j=1..10 com p_
 
 ECO30 saldo por recurso/conta = inicial + créditos − débitos, sem duplicar por integrante; ECO31 sem teto para acumuláveis. GDD ECO27–ECO29 saldos iniciais. DNA/ovo ECO11/AQ-O1, 100 DNA + 1.000 Bits; DNA/energia genérica ECO12/AQ-O2, 1:1. ECO14 recursos uma vez por inimigo, XP independente.
 
-ECO32/34: $R_h=A_h pQ$ para abates/h A_h, probabilidade p, quantidade Q; distribuição múltipla $R_h=A_h\sum p(q)q$. DNA média 1,5 por abate (60/30/10% de 1/2/3); a 300/h total 450/h; com espécies equiprováveis, 150/h por espécie. $P(≥1)=1-(1-p)^n$, $E[X]=np$ para n tentativas independentes. Metas ECO13/ECO18/ECO20/ECO23 não são garantias. Para Hunt por ticket, produtividade depende de obtenção de tickets, taxa de vitória e recompensa por conclusão, sem usar antigas taxas ECO35/36 ou 180 abates/h. ECO37: cura 100/300/800/2000 HP ou 50% HP máximo (Ultimate); preços 30/75/180/375/600. Cura fracionária persistida com A(x), limitada a HP faltante; não revive. Auto Potion ECO9/10: limiar padrão 100%, passos 10 pp, ordem de campo, consumir maior categoria disponível repetidamente até limiar ou estoque esgotado; instantâneo no intervalo entre combates.
+ECO32/34: $R_h=A_h pQ$ para abates/h A_h, probabilidade p, quantidade Q; distribuição múltipla $R_h=A_h\sum p(q)q$. DNA média 1,5 por abate (60/30/10% de 1/2/3); a 300/h total 450/h; com espécies equiprováveis, 150/h por espécie. $P(≥1)=1-(1-p)^n$, $E[X]=np$ para n tentativas independentes. Metas ECO13/ECO18 não são garantias. Metas antigas ECO17/20/23 e taxas ECO35/36 substituídas. Hunt por tickets: produtividade conforme HUNT8/11/13 abaixo, sem usar 180 abates/h. ECO37: cura 100/300/800/2000 HP ou 50% HP máximo (Ultimate); preços 30/75/180/375/600. Cura fracionária persistida com A(x), limitada a HP faltante; não revive. Auto Potion ECO9/10: limiar padrão 100%, passos 10 pp, ordem de campo, consumir maior categoria disponível repetidamente até limiar ou estoque esgotado; instantâneo no intervalo entre combates.
 
 **ECO33 — Aprovado (entrada principal GDD).** Bits convencionais por nível inimigo N: âncoras N1 8–11 e N200 950–1050, duas retas sem teto, sem escala pelo nível do jogador.
 
@@ -224,12 +284,28 @@ $$L(N)=8+\frac{942}{199}(N-1),\qquad U(N)=11+\frac{1039}{199}(N-1).$$
 
 Para N inteiro ≥1, limites inteiros $a=\lceil L(N)\rceil$ e $b=\lfloor U(N)\rfloor$; sortear uniformemente um inteiro inclusivo de a a b. Média $(a+b)/2$. Implementação exata possível com aritmética inteira: a = 8 + ceil(942(N−1)/199), b = 11 + floor(1039(N−1)/199). Para boss de Farm, multiplicar o sorteio convencional de cada integrante por 5 e somar os resultados após vitória; não sortear diretamente no intervalo escalado (isso mudaria a distribuição). Sorteio e arredondamento aprovados; multiplicador 5× HUNT3. XP do boss 3× por integrante independente do sorteio de Bits.
 
-HUNT2/HUNT3: por integrante de boss Farm 5 DNA próprio (Rookie de origem) e rolagem ovo 5% independente; grade AQ-O3, +0, fila INV17. Dois Dracomon: 10 DNA, P≥1 ovo=1−0,95²=9,75%, P(dois)=0,25%. Bits 5× sorteio convencional por integrante e XP 3× XP-B por integrante; PVE23 mesmas regras em todos os mapas. HUNT5: 0,66 por 10 min de Farm ativo online; sem pity. HUNT6: relógios próprios, pausa fora do mapa, >60 s offline ou >600 s fora de toda zona elegível zera TODOS os relógios. Desconexão durante boss ≤60 s preserva estado sem progresso; >60 s derrota e Hub. Não acumular rolagens offline; não copiar para Hunt.
+HUNT2/HUNT3: por integrante de boss Farm 5 DNA próprio (Rookie de origem) e rolagem ovo 5% independente; grade AQ-O3, +0, fila INV17. Dois Dracomon: 10 DNA, P≥1 ovo=1−0,95²=9,75%, P(dois)=0,25%. Bits 5× sorteio convencional por integrante e XP 3× base aplicável XP10 por integrante; PVE23 mesmas regras em todos os mapas. HUNT5: 0,66 por 10 min de Farm ativo online; sem pity. HUNT6: relógios próprios, pausa fora do mapa, >60 s offline ou >600 s fora de toda zona elegível zera TODOS os relógios. Desconexão durante boss ≤60 s preserva estado sem progresso; >60 s derrota e Hub. Não acumular rolagens offline; não copiar para Hunt.
 
-**PROG11–PROG20 (GDD) — Adiado.** Farm offline fora do MVP. Fórmulas históricas e propostas de frações/cota/recompensas na revisão 0.52 arquivada; referências provisórias para Alpha no GDD. Nenhum crédito de farm durante desconexão; incubação em tempo real INV12 permanece.
+**HUNT8/HUNT11/HUNT13 (GDD) — Aprovado; probabilidades e produtividade derivada.** Seja $p_m$ a chance de ticket por vitória contra boss de Farm (0,15/0,25/0,35 para M1/M2/M3), $b=0,66$ a chance de aparecimento por ciclo de 10 min de farm ativo, $w_m$ a probabilidade de vitória contra o boss, $t_b$ a duração média de encontro de boss em segundos (incluindo transições pertinentes). Sem outras interrupções, $\lambda_m=3600 b w_m p_m/(600+b t_b)$ tickets/h de ciclo de Farm; teto ideal $6bp_m$ com $w_m=1,t_b=0$. Uma rolagem por vitória da dupla, sem pity. Não somar as taxas dos mapas quando o tempo ativo é compartilhado. Meta de 1 ticket/h é referência. 
+
+HUNT11: quantidade total de chips $C\in\{1,2,3,4,5\}$ com probabilidades $(0,40;0,30;0,15;0,10;0,05)$; proteção $P\sim Bernoulli(0,33)$ independente de C. $E[C]=2,10$, $E[P]=0,33$, $P(C=5,P=1)=0,0165$. Não adicionar chip garantido à quantidade sorteada. Vitória consome um ticket; resultado malsucedido consome zero e não paga recompensa. XP e Bits iguais a zero. 
+
+Se $v$ é o número de vitórias recompensadas por hora total de jogo (incluindo obtenção, preparação, derrotas e transições), produtividade = $2,10v$ chips/h e $0,33v$ proteções/h. A longo prazo sem estoque prévio, $v$ não supera tickets obtidos/h; tentativas fracassadas afetam tempo e poções, não consumo de ticket. Modelo analítico sem estoque inicial: se $\lambda$ é taxa de tickets por hora de Farm (incluindo bosses), $w>0$ taxa de vitória de tentativa de Hunt e $d$ tempo médio de tentativa em segundos incluindo preparação/transições, então $v=1/(1/\lambda+d/(3600w))$, sob tentativas independentes e taxas estacionárias; não é garantia nem regra de RNG. Para $w=0$, $v=0$. 
+
+| Referência ideal (sem tempo de boss/Hunt) | M1 | M2 | M3 |
+|---|---:|---:|---:|
+| Tickets/h | 0,594 | 0,990 | 1,386 |
+| Chips/h | 1,2474 | 2,0790 | 2,9106 |
+| Proteções/h | 0,19602 | 0,32670 | 0,45738 |
+
+A $v=1$, custo/produtividade: 20/2,10=9,52 h para Champion, 90/2,10=42,86 h para Ultimate, 180/2,10=85,71 h para Jogress; 1/0,33=3,03 h por proteção. Razões de médias de longo prazo, não tempos exatos de primeira passagem; não incluem marcos de conta/Tamer, estoque ou variação aleatória. Recalibração no Alpha; H5 validação integrada pendente. Preparação inicial da Hunt: ressuscitar com 1 HP, usar poções ECO37/ECO10 visando 100%; entre repetições HP mantido, poções, efeitos descartados, 2 s; Hub apenas ao encerrar, cura integral gratuita (HUNT10).
+
+**PROG11–PROG20 (GDD) — Adiado.** Farm offline fora do MVP. Fórmulas históricas e propostas de frações/cota/recompensas na revisão 0.52 arquivada; referências provisórias para Alpha no GDD. Nenhum crédito de farm durante desconexão no MVP; perfil offline de XP8 é hipótese experimental Alpha, não regra operacional aprovada; incubação em tempo real INV12 permanece.
 
 PROG2–PROG6: marcos conta {10,20,…,100}, Tamer {25,50,75,100}; resgate manual único se nível≥marco e não resgatado, sem expiração. Tabelas no GDD. INV3/INV10 valores de reciclagem/incubação no GDD; curva 30×48^(g/4) min apenas inspiração, usar tempos aprovados discretos, não extrapolar.
 
 ## 8. Limites de aplicação e pendências
 
-Ver GDD §12 para pendências. Em aberto: estrutura/acesso/tickets/recompensas de Hunt, validação de produtividade XP/Bits/DNA/poções, precisão XP-B, eventos simultâneos não explicitamente definidos, combinações de modificadores, H20, H35 mudança de SKI/consumo, empate sem grade, persistência de HP/estados e transações, homologação dos seletores e regressão do motor. Cleanse genérico: categorias elegíveis a definir quando houver ficha. SIM1: último arquivo reproduzível 0.49; atualização integral de 64 fichas e testes E60 pendente. Não inferir novas regras.
+Ver GDD §12 para pendências. Em aberto para Desenvolvimento/QA: homologação de Hunt HUNT7–13, validação de produtividade XP/Bits/DNA/poções, precisão XP-B, eventos simultâneos não explicitamente definidos, combinações de modificadores, H20, H35 mudança de SKI/consumo, empate sem grade, persistência de HP/estados e transações, homologação dos seletores e regressão do motor. Cleanse genérico: categorias elegíveis a definir quando houver ficha. SIM1: atualização experimental 0.54 baseada no motor 0.49, 64 fichas e cenários E60; homologação integral e validação H5 pendentes (ver README do pacote). Não inferir novas regras.
+
+**Complemento 1.3 (Alpha):** testar reações passivas concorrentes e C14/PAS20, HoT de TT-A (reaplicação, SKI e morte), auras entre estágios, efeitos passivos em inimigos e produtividade/poções; validar GA-C3 ajustada e interação com Matt. TK1 e coeficientes GC01–GC03 não ratificados. Não houve nova execução do motor nesta consolidação documental.

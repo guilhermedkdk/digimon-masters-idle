@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { expect, test } from 'vitest'
 import { NOW, sampleState } from '../test/state'
-import { addVisit, EMPTY_SESSION, farmScene } from './scene'
+import { addVisit, EMPTY_SESSION, farmScene, huntScene, nextAction } from './scene'
 
 test("the farm stages the map's boss once its time has come", () => {
   const state = sampleState()
@@ -61,4 +61,36 @@ test('a boss that beat the team counts in the session, even with nothing else ea
     { bossDefeats: 1, defeated: false },
   ])
   expect(twice.total.bossDefeats).toBe(2)
+})
+
+test('a Hunt under way is staged like a boss fight against its pair, on the cave ground', () => {
+  const state = sampleState()
+  expect(huntScene(state, world)).toBeNull()
+
+  state.farm.status = 'stopped'
+  state.hunt = {
+    id: 'hunt-1',
+    hunt: 'hr1',
+    status: 'hunting',
+    target: null,
+    victories: 0,
+    startedAt: NOW - 1000,
+    nextBattleAt: NOW - 1000,
+    battleIndex: 0,
+    rewards: { chips: 0, protections: 0 },
+    report: null,
+  }
+  // Gabumon has fallen and stays out until the Hub (HUNT10).
+  expect(huntScene(state, world)).toMatchObject({
+    key: 'hunt-hunt-1-0',
+    mode: 'boss',
+    map: 'cave',
+    allies: [{ species: 'agumon' }],
+    enemies: [
+      { species: 'tentomon', size: 120 },
+      { species: 'terriermon', size: 120 },
+    ],
+  })
+  // The farm stopped for the Hunt, not for the player to bring it back.
+  expect(nextAction(state).kind).not.toBe('resume')
 })

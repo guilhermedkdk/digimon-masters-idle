@@ -123,6 +123,8 @@ export const digimon = pgTable(
     species: text().notNull(),
     level: integer().notNull(),
     xp: experience().notNull().default(0),
+    // Experience past level 100 (XP5).
+    reserve: experience().notNull().default(0),
     // Two decimals (BAL3).
     size: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
     originGrade: text({ enum: GRADES }),
@@ -182,7 +184,7 @@ export const incubations = pgTable('incubations', {
   readyAt: epochMs('ready_at').notNull(),
 })
 
-/** Countable items: `potion:<kind>`, `protection`, `chip:<id>` and `energy`. */
+/** Countable items: `potion:<kind>`, `protection`, `chip:<id>`, `energy` and `ticket` (HUNT8). */
 export const inventory = pgTable(
   'inventory',
   {
@@ -230,6 +232,32 @@ export const farms = pgTable('farms', {
   // The server day and the offline farm time spent on it, out of the daily quota (PROG14).
   offlineDay: integer().notNull().default(0),
   offlineUsedMs: bigint({ mode: 'number' }).notNull().default(0),
+})
+
+/**
+ * The account's Hunt: the sequence under way, or the report of the last one until the next entry
+ * (HUNT10, HUNT12). The team, the skill order and the Tamer are the farm's, locked meanwhile.
+ */
+export const hunts = pgTable('hunts', {
+  accountId: uuid()
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  // Seeds the Hunt's draws; every entry takes a new one.
+  id: uuid().notNull(),
+  hunt: text().notNull(),
+  // Victories wanted; null repeats until the tickets run out.
+  target: integer(),
+  status: text({ enum: ['hunting', 'ended'] }).notNull(),
+  startedAt: epochMs('started_at').notNull(),
+  nextBattleAt: epochMs('next_battle_at').notNull(),
+  battleIndex: integer().notNull().default(0),
+  victories: integer().notNull().default(0),
+  chips: integer().notNull().default(0),
+  protections: integer().notNull().default(0),
+  endedAt: epochMs('ended_at'),
+  result: text({
+    enum: ['target', 'tickets', 'defeat', 'impasse', 'gaveUp', 'disconnected'],
+  }),
 })
 
 /** A boss the account beat at least once, and when it last fell. */
