@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
-import { frameAt, marchAt } from './staging'
+import { frameAt, groundViews, walkAt } from './staging'
 
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
@@ -336,18 +336,20 @@ test('a heal over time marks its target while it lasts, pulses as a heal and flo
   expect(at(3600).fighters[0]?.marks).toEqual([])
 })
 
-test('between battles the team walks on and the next enemies come in, arriving as the battle starts', () => {
-  const scene = { startsAt: 10_000, log: duel }
-  // Still waiting: the team walks, the enemies are on their way in.
-  expect(marchAt(scene, 8_000)).toEqual({ walking: true, enemiesIn: 0 })
-  expect(marchAt(scene, 9_500).enemiesIn).toBeCloseTo(0.5)
-  // The battle starts with everyone in place and standing.
-  expect(marchAt(scene, 10_000)).toEqual({ walking: false, enemiesIn: 1 })
-  // After a victory, once the last foe is gone, the team walks on toward the next battle.
-  const end = scene.startsAt + duel.endMs
+test('between battles the team walks to the next stop, where the next enemies already stand', () => {
+  // Battle 3 starts at 10 s; the 2 s rest before it ends with a 1 s walk.
+  const next = { index: 3, startsAt: 10_000, log: duel }
+  expect(walkAt(next, 8_000)).toEqual({ stop: 2, walking: false })
+  expect(walkAt(next, 9_500)).toEqual({ stop: 2.5, walking: true })
+  expect(walkAt(next, 10_000)).toEqual({ stop: 3, walking: false })
+  expect(walkAt(next, 12_000).stop).toBe(3)
+
+  // The battle before it, won, walks on from its own stop on the same clock.
+  const won = { index: 2, startsAt: 10_000 - 2000 - duel.endMs, log: duel }
   expect(duel.outcome).toBe('victory')
-  expect(marchAt(scene, end + 100).walking).toBe(false)
-  expect(marchAt(scene, end + 1000).walking).toBe(true)
+  expect(walkAt(won, 8_500)).toEqual({ stop: 2, walking: false })
+  expect(walkAt(won, 9_500)).toEqual({ stop: 2.5, walking: true })
+  expect(walkAt(won, 11_000)).toEqual({ stop: 3, walking: false })
 })
 
 test('a team that lost does not walk on', () => {
@@ -357,5 +359,18 @@ test('a team that lost does not walk on', () => {
     enemies: [fighter('gabumon', 600)],
   })
   expect(lost.outcome).toBe('defeat')
-  expect(marchAt({ startsAt: 0, log: lost }, lost.endMs + 5000).walking).toBe(false)
+  expect(walkAt({ index: 5, startsAt: 0, log: lost }, lost.endMs + 5000).stop).toBe(5)
+})
+
+test('the walk cycles through the path and cross-fades from its last stop back to the first', () => {
+  // A path of 4 stops holds views 0 to 5; battles stand on views 1 to 4.
+  expect(groundViews(0, 4)).toEqual([{ view: 1, alpha: 1 }])
+  expect(groundViews(2.5, 4)).toEqual([{ view: 3.5, alpha: 1 }])
+  expect(groundViews(3, 4)).toEqual([{ view: 4, alpha: 1 }])
+  expect(groundViews(3.25, 4)).toEqual([
+    { view: 4.25, alpha: 0.75 },
+    { view: 0.25, alpha: 0.25 },
+  ])
+  expect(groundViews(4, 4)).toEqual([{ view: 1, alpha: 1 }])
+  expect(groundViews(9, 4)).toEqual([{ view: 2, alpha: 1 }])
 })

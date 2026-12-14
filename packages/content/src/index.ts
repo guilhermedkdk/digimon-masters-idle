@@ -15,6 +15,7 @@ export {
   type Direction,
   type DirectionStrips,
   type EffectStrip,
+  type GroundPath,
   type SpriteManifest,
   type SpriteStrip,
   sprites,

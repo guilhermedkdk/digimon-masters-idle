@@ -44,6 +44,9 @@ const WALK_FPS = 10
 const MAX_FRAMES = 8
 // A battle background covers the stage: 1280 × 800 map pixels, the stage's 16:10 at its widest.
 const BACKGROUND = { width: 1280, height: 800 }
+// The walk between battles: stops a battle apart along the art's up-left diagonal (2:1), in map
+// pixels, written at a share of the art's resolution so the longer strip stays light.
+const PATH = { stops: 4, step: { x: 240, y: 120 }, scale: 0.7 }
 
 // Walk sheets hold 8 directions; skill and fall sheets only the two the battle uses.
 const COLUMNS: Record<Direction, { walk: number; action: number }> = {
@@ -326,11 +329,50 @@ async function prepareBackgrounds(manifest: SpriteManifest) {
       output: join(PUBLIC, file),
     })
     manifest.backgrounds[id] = `/${file}`
+
+    // View 0 is the window above; each later view is one step further up-left.
+    const views = PATH.stops + 1
+    const pathFile = `maps/${id}-path.webp`
+    const pathWindow = {
+      biome: art.biome,
+      x: art.x - BACKGROUND.width / 2 - views * PATH.step.x,
+      y: art.y - BACKGROUND.height / 2 - views * PATH.step.y,
+      width: BACKGROUND.width + views * PATH.step.x,
+      height: BACKGROUND.height + views * PATH.step.y,
+    }
+    await prepareBackground({
+      mapsDir: join(ASSETS, 'mapas'),
+      window: pathWindow,
+      ...(art.brightness ? { brightness: art.brightness } : {}),
+      outputWidth: Math.round(pathWindow.width * PATH.scale),
+      output: join(PUBLIC, pathFile),
+    })
+    const { width = 0, height = 0 } = await sharp(join(PUBLIC, pathFile)).metadata()
+    const share = width / pathWindow.width
+    manifest.groundPaths[id] = {
+      file: `/${pathFile}`,
+      width,
+      height,
+      bytes: width * height * 4,
+      view: { width: BACKGROUND.width * share, height: BACKGROUND.height * share },
+      step: { x: PATH.step.x * share, y: PATH.step.y * share },
+      stops: PATH.stops,
+    }
   }
   console.log(`${Object.keys(manifest.backgrounds).length} backgrounds`)
 }
 
 async function main() {
+  // `--maps` redoes only the battle grounds, keeping every sprite of the manifest as it is.
+  if (process.argv.includes('--maps')) {
+    const manifest = JSON.parse(await readFile(MANIFEST, 'utf8')) as SpriteManifest
+    await rm(join(PUBLIC, 'maps'), { recursive: true, force: true })
+    manifest.backgrounds = {}
+    manifest.groundPaths = {}
+    await prepareBackgrounds(manifest)
+    await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)
+    return
+  }
   const data = await loadSpeciesData()
   for (const folder of ['sprites', 'fx', 'maps']) {
     await rm(join(PUBLIC, folder), { recursive: true, force: true })
@@ -341,6 +383,7 @@ async function main() {
     effects: {},
     attacks: {},
     backgrounds: {},
+    groundPaths: {},
   }
 
   await prepareSpecies(manifest, data)

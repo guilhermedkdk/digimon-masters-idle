@@ -31703,5 +31703,67 @@
     "mountain": "/maps/mountain.webp",
     "glacier": "/maps/glacier.webp",
     "cave": "/maps/cave.webp"
+  },
+  "groundPaths": {
+    "forest": {
+      "file": "/maps/forest-path.webp",
+      "width": 1736,
+      "height": 980,
+      "bytes": 6805120,
+      "view": {
+        "width": 896,
+        "height": 560
+      },
+      "step": {
+        "x": 168,
+        "y": 84
+      },
+      "stops": 4
+    },
+    "mountain": {
+      "file": "/maps/mountain-path.webp",
+      "width": 1736,
+      "height": 980,
+      "bytes": 6805120,
+      "view": {
+        "width": 896,
+        "height": 560
+      },
+      "step": {
+        "x": 168,
+        "y": 84
+      },
+      "stops": 4
+    },
+    "glacier": {
+      "file": "/maps/glacier-path.webp",
+      "width": 1736,
+      "height": 980,
+      "bytes": 6805120,
+      "view": {
+        "width": 896,
+        "height": 560
+      },
+      "step": {
+        "x": 168,
+        "y": 84
+      },
+      "stops": 4
+    },
+    "cave": {
+      "file": "/maps/cave-path.webp",
+      "width": 1736,
+      "height": 980,
+      "bytes": 6805120,
+      "view": {
+        "width": 896,
+        "height": 560
+      },
+      "step": {
+        "x": 168,
+        "y": 84
+      },
+      "stops": 4
+    }
   }
 }

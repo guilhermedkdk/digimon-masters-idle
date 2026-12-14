@@ -1,4 +1,10 @@
-import type { BattleEvent, BattleLog, FighterRef, Modifiable } from '@dmi/game'
+import {
+  type BattleEvent,
+  type BattleLog,
+  type FighterRef,
+  type Modifiable,
+  REST_MS,
+} from '@dmi/game'
 
 /** What a fighter is doing in the frame. */
 export type Pose = 'idle' | 'hit' | 'skill' | 'fall'
@@ -306,24 +312,43 @@ function slotOf(index: number): 1 | 2 | 3 {
   return index === 0 ? 1 : index === 1 ? 2 : 3
 }
 
-// The next enemies take this long to walk in; they reach their spots as the battle starts.
-const ENTER_MS = 1000
-// After a victory the team walks on once the last foe has fallen and begun to vanish.
-const WALK_AFTER_VICTORY_MS = 800
+// The walk to the next stop fills the end of the rest between battles.
+const WALK_MS = 1000
 
 /**
- * Between battles: whether the team walks on toward the next one, and how far the next enemies
- * have come in, from 0 (still off the field) to 1 (on their spots). `now` is server time.
+ * Where the team stands on its map's path, in stops: battle `index` is fought on stop `index`, and
+ * the last `WALK_MS` of the rest before it walks there from the stop before. A won battle walks on
+ * on the same clock, since the next one starts `REST_MS` after it ends. `now` is server time.
  */
-export function marchAt(
-  scene: { startsAt: number; log: BattleLog },
+export function walkAt(
+  scene: { index: number; startsAt: number; log: BattleLog },
   now: number,
-): { walking: boolean; enemiesIn: number } {
+): { stop: number; walking: boolean } {
   const ahead = scene.startsAt - now
-  if (ahead > 0) return { walking: true, enemiesIn: Math.max(0, 1 - ahead / ENTER_MS) }
-  const won = scene.log.outcome === 'victory'
-  return {
-    walking: won && now - scene.startsAt >= scene.log.endMs + WALK_AFTER_VICTORY_MS,
-    enemiesIn: 1,
+  if (ahead > 0) {
+    const left = Math.min(1, ahead / WALK_MS)
+    return { stop: scene.index - left, walking: left > 0 && left < 1 }
   }
+  const sinceEnd = now - scene.startsAt - scene.log.endMs
+  if (scene.log.outcome !== 'victory' || sinceEnd <= REST_MS - WALK_MS) {
+    return { stop: scene.index, walking: false }
+  }
+  const done = Math.min(1, (sinceEnd - (REST_MS - WALK_MS)) / WALK_MS)
+  return { stop: scene.index + done, walking: done < 1 }
+}
+
+/**
+ * The views of a path of `stops` stops to draw at `stop`, with their opacity. Battles cycle
+ * through views 1 to `stops`; the walk from the last back to the first moves on into the view
+ * past the last while the view before the first fades in over it.
+ */
+export function groundViews(stop: number, stops: number): { view: number; alpha: number }[] {
+  const base = Math.floor(stop)
+  const step = stop - base
+  const at = 1 + (((base % stops) + stops) % stops)
+  if (at < stops || step === 0) return [{ view: at + step, alpha: 1 }]
+  return [
+    { view: at + step, alpha: 1 - step },
+    { view: step, alpha: step },
+  ]
 }

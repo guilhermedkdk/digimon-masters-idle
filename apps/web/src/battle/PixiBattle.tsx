@@ -5,6 +5,7 @@ import {
   type AttackLook,
   type Direction,
   type EffectStrip,
+  type GroundPath,
   type SpriteStrip,
   sprites,
   texts,
@@ -28,11 +29,12 @@ import { createSpriteCache } from './sprites'
 import {
   type Float,
   frameAt,
+  groundViews,
   type Mark,
-  marchAt,
   type Pose,
   type Pulse,
   type Strike,
+  walkAt,
 } from './staging'
 
 const MAX_FPS = 30
@@ -52,8 +54,6 @@ const SPARK_MS = 220
 // After the fall plays, the deletion burst takes the body away.
 const DELETE_DELAY_MS = 150
 const DELETE_MS = 700
-// How much the next enemies' way in climbs for each pixel it runs left: the field's diagonal.
-const ENTER_RISE = 0.45
 // The cast shadow: how dark, how flat on the ground and how far it leans from the light.
 const SHADOW_ALPHA = 0.5
 const SHADOW_FLAT = 0.62
@@ -263,6 +263,8 @@ function freeActor(actor: Actor) {
 }
 
 interface Layers {
+  // The map's path under everything; two views overlap only while the walk loops back.
+  ground: Sprite[]
   actors: Container
   effects: Sprite[]
   glows: Sprite[]
@@ -272,8 +274,14 @@ interface Layers {
   energy: Graphics
 }
 
+interface LoadedGround {
+  path: GroundPath
+  texture: Texture
+}
+
 interface FrameRefs {
   layers: Layers | null
+  ground: LoadedGround | null
   scene: BattleScene | null
   actors: Actor[]
   effects: Map<string, LoadedEffect>
@@ -305,6 +313,38 @@ function floatLook(float: Float, attackerOf: (key: string) => Actor | undefined,
 interface Shown {
   strip: SpriteStrip
   texture: Texture
+}
+
+// Lays the path's views to cover the stage around `stop`, and returns one stop's length on screen.
+function drawGround(
+  layer: Sprite[],
+  ground: LoadedGround | null,
+  stop: number,
+  width: number,
+  height: number,
+): { x: number; y: number } {
+  if (!ground) {
+    for (const sprite of layer) sprite.visible = false
+    return { x: 0, y: 0 }
+  }
+  const { view, step, stops } = ground.path
+  const scale = Math.max(width / view.width, height / view.height)
+  const views = groundViews(stop, stops)
+  layer.forEach((sprite, index) => {
+    const shown = views[index]
+    sprite.visible = shown !== undefined
+    if (!shown) return
+    // View v starts this many steps from the strip's far, up-left end.
+    const back = stops + 1 - shown.view
+    sprite.texture = ground.texture
+    sprite.scale.set(scale)
+    sprite.alpha = shown.alpha
+    sprite.position.set(
+      width / 2 - (back * step.x + view.width / 2) * scale,
+      height / 2 - (back * step.y + view.height / 2) * scale,
+    )
+  })
+  return { x: step.x * scale, y: step.y * scale }
 }
 
 // The frame of `pose` at `atMs`. Idle and the walk loop on the clock; an action plays whole
@@ -382,14 +422,17 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const nextGlow = pool(ready.glows)
   if (!current) {
     ready.energy.clear()
+    drawGround(ready.ground, null, 0, width, height)
     return
   }
 
   const now = refs.callbacks.serverNow()
   const battleTime = Math.max(0, now - current.startsAt)
   const frame = frameAt({ log: current.log, atMs: battleTime })
-  // Between battles the team walks on in place and the next enemies come in from the right.
-  const march = marchAt(current, now)
+  // Between battles the team walks along the map's path to the stop where the next enemies wait.
+  const walk = walkAt(current, now)
+  const ahead = walk.stop - current.index
+  const step = drawGround(ready.ground, refs.ground, walk.stop, width, height)
   if (frame.over && refs.ended.current !== current.key) {
     refs.ended.current = current.key
     refs.callbacks.onEnd(current.key)
@@ -431,13 +474,16 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const half = (artWide * artScale) / 2
     const placed = half * 2 < width ? Math.min(Math.max(spot.x, half), width - half) : width / 2
     // The next enemies come in from up-left, ahead of the team that walks toward them.
-    const coming = actor.side === 'enemy' ? 1 - march.enemiesIn : 0
-    const x = placed - coming * (placed + half)
-    const drawnY = y - coming * (placed + half) * ENTER_RISE
+    // The enemies stand on their own stop of the path: still up the way while the team walks
+    // there, left behind once it walks on.
+    const shift = actor.side === 'enemy' ? ahead : 0
+    const coming = Math.max(0, -shift)
+    const x = placed + shift * step.x
+    const drawnY = y + shift * step.y
     actor.root.position.set(x, drawnY)
     const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
     const walking =
-      march.walking && actor.side === 'ally' && staged.pose === 'idle' && actor.strips.walk
+      walk.walking && actor.side === 'ally' && staged.pose === 'idle' && actor.strips.walk
     const shown = walking
       ? frameOf(actor, 'walk', 0, null, now)
       : frameOf(actor, staged.pose, staged.poseStartedAt, staged.poseEndsAt, battleTime)
@@ -450,7 +496,9 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const fallMs =
       shown && staged.pose === 'fall' ? (shown.strip.frames / shown.strip.fps) * 1000 : 0
     const deleting = staged.pose === 'fall' ? elapsed - fallMs - DELETE_DELAY_MS : -1
-    const presence = deleting > 0 ? Math.max(0, 1 - deleting / (DELETE_MS * 0.7)) : 1
+    // Far up the path an enemy is only a shape fading into view.
+    const nearing = Math.min(1, Math.max(0, (1 - coming) * 3))
+    const presence = (deleting > 0 ? Math.max(0, 1 - deleting / (DELETE_MS * 0.7)) : 1) * nearing
     actor.body.alpha = presence
     actor.flash.alpha =
       staged.hurtAge !== null && staged.hurtAge < FLASH_MS
@@ -696,6 +744,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
   const actorsRef = useRef<Actor[]>([])
   const effectsRef = useRef<Map<string, LoadedEffect>>(new Map())
   const glowRef = useRef<Texture | null>(null)
+  const groundRef = useRef<LoadedGround | null>(null)
   const ended = useRef<string | null>(null)
   // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
   const [ready, setReady] = useState(false)
@@ -738,6 +787,13 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       }
       element.appendChild(app.canvas)
       app.ticker.maxFPS = MAX_FPS
+      const groundLayer = new Container()
+      const ground = [0, 1].map(() => {
+        const sprite = new Sprite(Texture.EMPTY)
+        sprite.visible = false
+        groundLayer.addChild(sprite)
+        return sprite
+      })
       const actors = new Container()
       actors.sortableChildren = true
       const glowLayer = new Container()
@@ -795,13 +851,14 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
         return text
       })
       const energy = new Graphics()
-      app.stage.addChild(actors, effectLayer, glowLayer, overlay, textLayer, energy)
-      layers.current = { actors, effects, glows, overlay, floats, tags, energy }
+      app.stage.addChild(groundLayer, actors, effectLayer, glowLayer, overlay, textLayer, energy)
+      layers.current = { ground, actors, effects, glows, overlay, floats, tags, energy }
       appRef.current = app
       setReady(true)
       app.ticker.add(() =>
         drawFrame(app, {
           layers: layers.current,
+          ground: groundRef.current,
           scene: sceneRef.current,
           actors: actorsRef.current,
           effects: effectsRef.current,
@@ -820,6 +877,8 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       actorsRef.current = []
       for (const effect of effectsRef.current.values()) freeEffect(effect)
       effectsRef.current = new Map()
+      if (groundRef.current) cache.release(groundRef.current.path.file)
+      groundRef.current = null
       if (appRef.current) appRef.current.destroy(true, { children: true })
       appRef.current = null
       layers.current = null
@@ -961,7 +1020,36 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     }
   }, [sceneKey, ready])
 
-  const background = scene ? sprites.backgrounds[scene.map] : undefined
+  // The map's path, while a battle of that map is staged; the next map's comes before this one goes.
+  const map = scene?.map
+  useEffect(() => {
+    const path = map ? sprites.groundPaths[map] : undefined
+    if (!ready || !path) return
+    let cancelled = false
+    void cache.acquire({ url: path.file, bytes: path.bytes }).then(
+      (texture) => {
+        if (cancelled) {
+          cache.release(path.file)
+          return
+        }
+        groundRef.current = { path, texture }
+      },
+      () => {
+        // Without its path the stage keeps the map's still ground.
+      },
+    )
+    return () => {
+      cancelled = true
+      if (groundRef.current?.path === path) {
+        groundRef.current = null
+        cache.release(path.file)
+      }
+    }
+  }, [map, ready])
+
+  // The still ground shows only for a map without a path.
+  const background =
+    scene && !sprites.groundPaths[scene.map] ? sprites.backgrounds[scene.map] : undefined
   const style = background
     ? ({ '--battle-ground': `url("${background}")` } as CSSProperties)
     : undefined

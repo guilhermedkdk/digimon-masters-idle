@@ -22,6 +22,8 @@ export interface SceneFighter {
 export interface BattleScene {
   /** Changes whenever a different battle should be staged. */
   key: string
+  /** The battle's place in its farm or Hunt: also its stop on the map's path. */
+  index: number
   mode: 'farm' | 'boss'
   map: string
   log: BattleLog
@@ -112,6 +114,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
   if (!battle) return null
   return {
     key: `farm-${state.farm.id}-${battle.index}`,
+    index: battle.index,
     mode: battle.mode,
     map: state.farm.map,
     log: battle.log,
@@ -159,6 +162,7 @@ export function huntScene(state: GameState, world: World): BattleScene | null {
   if (!battle) return null
   return {
     key: `hunt-${hunt.id}-${battle.index}`,
+    index: battle.index,
     mode: 'boss',
     map: HUNT_GROUND,
     log: battle.log,

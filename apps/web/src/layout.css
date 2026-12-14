@@ -1390,17 +1390,27 @@
 .battle-canvas {
   position: absolute;
   inset: 0;
+  background: var(--well);
+}
+
+/* The rim darkens over the ground the canvas paints, so the fighters and the title read over it. */
+.battle-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgb(8 14 22 / 0.55), transparent 22%),
+    radial-gradient(ellipse at 50% 60%, transparent 55%, rgb(8 14 22 / 0.5));
+  pointer-events: none;
 }
 
 .battle-canvas canvas {
   display: block;
 }
 
-/* The map's ground, darkened at the rim so the fighters and the title read over it. */
+/* A map without a path keeps its still ground under the canvas. */
 .battle-ground {
   background:
-    linear-gradient(to bottom, rgb(8 14 22 / 0.55), transparent 22%),
-    radial-gradient(ellipse at 50% 60%, transparent 55%, rgb(8 14 22 / 0.5)),
     var(--battle-ground) center / cover no-repeat,
     var(--well);
 }

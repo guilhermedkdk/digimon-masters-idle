@@ -1,9 +1,20 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — Entre batalhas o chão anda, não os inimigos
+
+**Regra:** a batalha `index` acontece na parada `index` de um caminho cortado do bioma real ao longo
+da diagonal da equipe (`groundPaths` no manifesto); no último segundo do descanso o chão anda até a
+parada seguinte e os inimigos ficam presos a ela. Inimigos deslizando com o mapa parado pareciam
+falsos (pedido do responsável). A batalha vencida já sabe quando começa a próxima (`REST_MS` depois
+do fim), então a caminhada começa antes de o estado novo chegar e continua sem salto.
+**Armadilha:** um caminho finito não dá volta: a faixa guarda uma vista antes da primeira parada e
+uma depois da última, e a volta funde as duas (`groundViews`).
+**Onde:** `apps/web/src/battle/staging.ts`, `PixiBattle.tsx`, `tools/assets/src/main.ts` (`--maps`
+refaz só os mapas).
+
 ### 2026-12-14 — A caminhada entre batalhas tem teto de memória próprio
 
-**Regra:** os aliados caminham no lugar entre as batalhas, e os próximos inimigos entram pela
-diagonal de cima à esquerda, de frente para a equipe (`marchAt` em `staging.ts`).
+**Regra:** os aliados caminham entre as batalhas (o chão anda com eles: ver a entrada do caminho).
 **Armadilha:** contar a tira de caminhada no teto de 2,4 MB do farm encolhia 24 espécies na batalha
 (o Devimon caía de 1 para 0,83). A caminhada só existe no lado aliado (`nw`) e tem teto próprio de
 0,8 MB, reduzindo só a si mesma; as tiras de batalha ficam idênticas.
