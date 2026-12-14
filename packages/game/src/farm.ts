@@ -118,6 +118,51 @@ export function bossBattleIndex(seed: string, from: number): number {
   return index
 }
 
+/**
+ * The farm sent out now with its boss due in `leadMs` of farming: the clock that far from full and
+ * the battle index whose roll, when the clock fills, is a hit. The admin's way to watch the boss
+ * come as it would, without waiting the whole cycle. Each candidate index is played out battle by
+ * battle with the player online, the same steps the settlements will take.
+ */
+export function bossSoon(input: {
+  farm: Farm
+  world: World
+  seed: string
+  now: number
+  leadMs: number
+}): Farm {
+  const { world, seed } = input
+  const map = mapOf(world, input.farm.map)
+  const start: Farm = {
+    ...input.farm,
+    status: 'farming',
+    leftAt: null,
+    nextBattleAt: input.now,
+    bossClocks: { ...input.farm.bossClocks, [map.id]: BOSS_CYCLE_MS - input.leadMs },
+  }
+  const hits = (from: number) => {
+    let farm: Farm = { ...start, battleIndex: from }
+    for (let step = 0; step < 1_000; step++) {
+      const battle = nextFarmBattle({ farm, world, seed })
+      if (!battle) return false
+      if ((farm.bossClocks[map.id] ?? 0) >= BOSS_CYCLE_MS) return battle.mode === 'boss'
+      const at = battle.startsAt + battle.log.endMs
+      farm = settleFarm({
+        farm: { ...farm, lastSeenAt: at, onlineUntil: at + 1 },
+        now: at,
+        world,
+        seed,
+      }).farm
+      if (farm.status !== 'farming') return false
+    }
+    return false
+  }
+  for (let from = input.farm.battleIndex + 1; from < input.farm.battleIndex + 64; from++) {
+    if (hits(from)) return { ...start, battleIndex: from }
+  }
+  return { ...start, battleIndex: input.farm.battleIndex + 1 }
+}
+
 function dnaFound(random: Random): number {
   let roll = random.integer(1, DROP_SCALE)
   for (const { amount, chance } of DNA_ODDS) {

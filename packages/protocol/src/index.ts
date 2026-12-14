@@ -154,6 +154,15 @@ export const adminCommand = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('hatchNow') }),
   z.object({ kind: z.literal('bossNow') }),
+  // The boss comes the natural way after this many seconds of farming, its roll a sure hit.
+  z.object({
+    kind: z.literal('bossSoon'),
+    seconds: z
+      .number()
+      .int()
+      .min(5)
+      .max(9 * 60),
+  }),
   z.object({ kind: z.literal('defeatBoss'), map: id }),
   // Moves the account's clocks back, as if the player had been away that long.
   z.object({

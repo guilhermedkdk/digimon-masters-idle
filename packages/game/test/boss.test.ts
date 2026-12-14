@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   bossBattleIndex,
+  bossSoon,
   type Farm,
   maxHp,
   nextFarmBattle,
@@ -56,6 +57,34 @@ test('bossBattleIndex finds the first battle from a given one whose roll brings 
       nextFarmBattle({ farm: { ...start, battleIndex }, world: testWorld, seed })?.mode
     expect(at(index)).toBe('boss')
     for (let earlier = 3; earlier < index; earlier++) expect(at(earlier)).toBe('farm')
+  }
+})
+
+test('bossSoon brings the boss the natural way, its 66% roll a hit, once the lead runs out', () => {
+  // The admin's "boss in 30 s": the clock fills by farming and the roll that ends it hits.
+  const lead = 30_000
+  for (const seed of ['farm-1', 'farm-2', 'farm-3', 'farm-4', 'farm-5']) {
+    const start = farm({ map: 'lair', battleIndex: 7, status: 'stopped', leftAt: 900 })
+    const soon = bossSoon({ farm: start, world: testWorld, seed, now: 1_000, leadMs: lead })
+    expect(soon).toMatchObject({ status: 'farming', leftAt: null, nextBattleAt: 1_000 })
+    expect(soon.bossClocks.lair).toBe(CYCLE - lead)
+    expect(soon.battleIndex).toBeGreaterThan(7)
+
+    const {
+      bossVictories,
+      bossDefeats,
+      farm: after,
+    } = settleFarm({
+      farm: soon,
+      now: 1_000 + lead + 2 * 60_000,
+      world: testWorld,
+      seed,
+    })
+    expect(bossVictories + bossDefeats).toBe(1)
+    // Nothing comes before the lead: every battle until the boss is a common one.
+    const boss = nextFarmBattle({ farm: soon, world: testWorld, seed })
+    expect(boss?.mode).toBe('farm')
+    expect(after.battleIndex).toBeGreaterThan(soon.battleIndex)
   }
 })
 

@@ -21,7 +21,9 @@ import {
   LineArt,
   Panel,
   Portrait,
+  Steady,
   TamerPortrait,
+  useCountUp,
 } from '../ui'
 import type { Open } from './screens'
 
@@ -33,7 +35,6 @@ export type PlateOption = {
   hint: string
   art?: IconArt
   icon?: IconName
-  badge?: string
   tone?: 'out'
   onClick: () => void
 }
@@ -106,30 +107,20 @@ export function TamerMedal(props: {
   )
 }
 
-// The bits float their last gain above themselves, so new earnings read at a glance.
+// The bits tick up to each new total, as the earnings over the field do; a screen reader gets the
+// final value whole, the ticking digits are for the eye.
 function Bits({ value }: { value: number }) {
-  const last = useRef(value)
-  const [gain, setGain] = useState<{ amount: number; key: number } | null>(null)
-  useEffect(() => {
-    const amount = value - last.current
-    last.current = value
-    if (amount > 0) setGain((current) => ({ amount, key: (current?.key ?? 0) + 1 }))
-  }, [value])
+  const shown = useCountUp(value)
   return (
     <p className="plate-bits">
       <ArtIcon name="bits" size={30} />
-      <span className="plate-bits-value numeric">{formatNumber(value)}</span>
-      <span className="plate-bits-label">{texts.ui.resources.bits}</span>
-      {gain ? (
-        <span
-          key={gain.key}
-          className="plate-bits-gain numeric"
-          aria-hidden="true"
-          onAnimationEnd={() => setGain(null)}
-        >
-          +{formatNumber(gain.amount)}
+      <span className="plate-bits-value numeric">
+        <span className="visually-hidden">{formatNumber(value)}</span>
+        <span aria-hidden="true">
+          <Steady text={formatNumber(shown)} />
         </span>
-      ) : null}
+      </span>
+      <span className="plate-bits-label">{texts.ui.resources.bits}</span>
     </p>
   )
 }
@@ -164,7 +155,7 @@ function PlateOptions({ options }: { options: PlateOption[] }) {
         aria-controls={menuId}
         onClick={() => setOpen(!open)}
       >
-        <ArtIcon name="options" size={26} />
+        <ArtIcon name="options" size={30} />
       </button>
       {open ? (
         <ul id={menuId} className="plate-options-menu">
@@ -184,10 +175,7 @@ function PlateOptions({ options }: { options: PlateOption[] }) {
                   {option.icon ? <Icon name={option.icon} size={22} /> : null}
                 </span>
                 <span className="plate-option-words">
-                  <strong>
-                    {option.label}
-                    {option.badge ? <span className="dev-badge">{option.badge}</span> : null}
-                  </strong>
+                  <strong>{option.label}</strong>
                   <small id={`${menuId}-${index}`}>{option.hint}</small>
                 </span>
               </button>

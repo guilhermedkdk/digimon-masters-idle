@@ -687,8 +687,6 @@ const ui = {
     title: 'Painel de admin',
     open: 'Admin',
     openHint: 'Atalhos para testar esta conta',
-    dev: 'DEV',
-    devOnly: 'Só no desenvolvimento',
     tabs: {
       farm: 'Farm e chefes',
       digimon: 'Digimon',
@@ -712,11 +710,16 @@ const ui = {
     bossNow: 'Chamar o chefe de {map} agora',
     bossCalled: 'Chefe chamado em {map}: a luta é agora',
     noBoss: 'Este mapa não tem chefe',
-    defeatedAgo: 'Vencido há {time}',
-    notDefeated: 'Ainda não vencido',
     markDefeated: 'Marcar como vencido',
     markDefeatedOn: 'Marcar o chefe de {map} como vencido',
     markedDefeated: 'Chefe de {map} marcado como vencido',
+    soonTitle: 'Adiantar o relógio do chefe',
+    soonHint:
+      'A barra do chefe de {map} fica quase cheia: a equipe segue farmando e ele chega do jeito normal, sem errar o sorteio. A luta de agora recomeça.',
+    soonFor: 'Quanto falta para o chefe',
+    soonGo: 'Chefe em {time}',
+    soonDone: 'O chefe de {map} chega em {time}',
+    seconds: '{count} s',
     absenceTitle: 'Simular ausência',
     absenceHint:
       'Avança o relógio da conta como se você tivesse saído: o farm offline roda e a incubadora anda junto.',

@@ -322,6 +322,73 @@ async function settleHunting(
   return { chips: result.chips, protections: result.protections }
 }
 
+// The farm row and its account as the engine reads them.
+function engineFarm(input: {
+  row: typeof farms.$inferSelect
+  account: typeof accounts.$inferSelect
+  tamer: typeof tamers.$inferSelect
+  team: Farm['team']
+  skillOrder: Farm['skillOrder']
+  potions: Farm['potions']
+  lastSeenAt: number
+}): Farm {
+  const { row, account, tamer, lastSeenAt } = input
+  return {
+    map: row.map,
+    team: input.team,
+    skillOrder: input.skillOrder,
+    tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
+    account: { level: account.level, xp: account.xp },
+    potions: input.potions,
+    autoPotion: account.autoPotion,
+    potionThreshold: account.potionThreshold / 100,
+    firstHatchAt: account.firstHatchAt,
+    lastSettledAt: row.settledAt,
+    lastSeenAt,
+    onlineUntil: lastSeenAt + ONLINE_GRACE_MS,
+    offline: { day: row.offlineDay, usedMs: row.offlineUsedMs },
+    nextBattleAt: row.nextBattleAt,
+    battleIndex: row.battleIndex,
+    bossClocks: row.bossClocks,
+    leftAt: row.leftAt,
+    status: row.status,
+  }
+}
+
+/**
+ * The account's farm as the engine reads it, with its seed; null when the team cannot fight. Read
+ * it right after a settlement, which already fixed the team.
+ */
+export async function readFarm(
+  tx: Database,
+  accountId: string,
+  now: number,
+  world: World,
+): Promise<{ farm: Farm; seed: string } | null> {
+  const [row] = await tx.select().from(farms).where(eq(farms.accountId, accountId))
+  const [account] = await tx.select().from(accounts).where(eq(accounts.id, accountId))
+  if (!row || !account) return null
+  const [tamer] = await tx
+    .select()
+    .from(tamers)
+    .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, account.activeTamer)))
+  const rows = row.team.length
+    ? await tx
+        .select()
+        .from(digimon)
+        .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, row.team)))
+    : []
+  const fighting = teamOf(rows, row, world)
+  if (!tamer || !fighting) return null
+  const potions = await potionStock(tx, accountId)
+  const lastSeenAt = account.lastSeenAt ?? now
+  const { team, skillOrder } = fighting
+  return {
+    farm: engineFarm({ row, account, tamer, team, skillOrder, potions, lastSeenAt }),
+    seed: row.id,
+  }
+}
+
 /**
  * Settles the account's farm and stores what it yielded. Runs inside the transaction of the
  * request, before anything else reads or changes the game: it locks the farm row.
@@ -388,26 +455,7 @@ export async function settleAccount(
   const { members, team, skillOrder } = fighting
   const potions = await potionStock(tx, accountId)
   const result = settleFarm({
-    farm: {
-      map: row.map,
-      team,
-      skillOrder,
-      tamer: { id: tamer.tamer, level: tamer.level, xp: tamer.xp },
-      account: { level: account.level, xp: account.xp },
-      potions,
-      autoPotion: account.autoPotion,
-      potionThreshold: account.potionThreshold / 100,
-      firstHatchAt: account.firstHatchAt,
-      lastSettledAt: row.settledAt,
-      lastSeenAt,
-      onlineUntil: lastSeenAt + ONLINE_GRACE_MS,
-      offline: { day: row.offlineDay, usedMs: row.offlineUsedMs },
-      nextBattleAt: row.nextBattleAt,
-      battleIndex: row.battleIndex,
-      bossClocks: row.bossClocks,
-      leftAt: row.leftAt,
-      status: row.status,
-    },
+    farm: engineFarm({ row, account, tamer, team, skillOrder, potions, lastSeenAt }),
     now,
     world,
     seed: row.id,

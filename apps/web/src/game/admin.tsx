@@ -30,6 +30,8 @@ const GRADES = Object.keys(SIZE_RANGES) as Grade[]
 const MAX_UPGRADE = 10
 // The account and Tamer levels the server takes (packages/protocol).
 const MAX_LEVEL = 200
+// Seconds of farming before the boss comes, for "boss soon".
+const SOON = [10, 30, 60, 180]
 const ABSENCES = [15, 60, 180, 360, 1440]
 const EGG_COUNTS = [1, 5, 10, 20]
 const BITS_STEPS = [10_000, 100_000, 1_000_000]
@@ -142,7 +144,6 @@ export function AdminScreen(props: {
             {words.tabs[each.id]}
           </button>
         ))}
-        <span className="dev-badge admin-dev">{words.devOnly}</span>
       </div>
       <div
         className="admin-pane"
@@ -186,10 +187,18 @@ const absenceLabel = (minutes: number) =>
     ? fill(words.minutes, { count: minutes })
     : fill(words.hours, { count: formatNumber(minutes / 60) })
 
-// Each map with its bosses drawn and whether they fell; the team's own map calls its boss now.
-function FarmTab({ state, now, send }: TabProps) {
+const soonLabel = (seconds: number) =>
+  seconds < 60
+    ? fill(words.seconds, { count: seconds })
+    : fill(words.minutes, { count: seconds / 60 })
+
+// Each map with its bosses drawn; the team's own map calls its boss now or soon.
+function FarmTab({ state, send }: TabProps) {
   const [minutes, setMinutes] = useState(60)
+  const [seconds, setSeconds] = useState(30)
   const { usedMs, quotaMs } = state.offline
+  const farmed = world.maps.find(({ id }) => id === state.farm.map)
+  const farmedName = texts.maps[state.farm.map] ?? state.farm.map
   return (
     <>
       <Head title={words.bossesTitle} hint={words.bossesHint} />
@@ -210,18 +219,7 @@ function FarmTab({ state, now, send }: TabProps) {
               </span>
               <div className="admin-map-info">
                 <h4>{name}</h4>
-                <p className="admin-map-state" data-beaten={beaten !== undefined}>
-                  {!hasBoss ? (
-                    words.noBoss
-                  ) : beaten !== undefined ? (
-                    <>
-                      <ArtIcon name="check" size={18} />
-                      {fill(words.defeatedAgo, { time: formatDuration(now - beaten) })}
-                    </>
-                  ) : (
-                    words.notDefeated
-                  )}
-                </p>
+                {hasBoss ? null : <p className="admin-map-state">{words.noBoss}</p>}
                 {here && hasBoss ? (
                   <button
                     className="button button-primary"
@@ -254,6 +252,43 @@ function FarmTab({ state, now, send }: TabProps) {
           )
         })}
       </ul>
+      {farmed?.boss?.length ? (
+        <section className="admin-box admin-soon">
+          <h4>
+            <ArtIcon name="boss" size={28} />
+            {words.soonTitle}
+          </h4>
+          <p>{fill(words.soonHint, { map: farmedName })}</p>
+          <div className="admin-inline">
+            <fieldset className="admin-chips" aria-label={words.soonFor}>
+              {SOON.map((each) => (
+                <button
+                  key={each}
+                  type="button"
+                  className="chip"
+                  aria-pressed={seconds === each}
+                  onClick={() => setSeconds(each)}
+                >
+                  {soonLabel(each)}
+                </button>
+              ))}
+            </fieldset>
+            <button
+              className="button"
+              type="button"
+              onClick={() =>
+                void send(
+                  { kind: 'bossSoon', seconds },
+                  fill(words.soonDone, { map: farmedName, time: soonLabel(seconds) }),
+                  'close',
+                )
+              }
+            >
+              {fill(words.soonGo, { time: soonLabel(seconds) })}
+            </button>
+          </div>
+        </section>
+      ) : null}
       <div className="admin-pair">
         <section className="admin-box">
           <h4>

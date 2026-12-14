@@ -265,3 +265,53 @@ export function formatDuration(ms: number): string {
   if (minutes > 0) return `${minutes} min ${String(seconds).padStart(2, '0')} s`
   return `${seconds} s`
 }
+
+const COUNT_MS = 700
+
+/**
+ * Digits in boxes of one width: the heading face has no tabular figures, so a number counting up
+ * or a clock ticking keeps its size and never shoves what follows it.
+ */
+export function Steady({ text }: { text: string }) {
+  return (
+    <span className="steady">
+      {Array.from(text, (char, at) =>
+        char >= '0' && char <= '9' ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a digit is its place in the number.
+          <span key={at} className="steady-digit">
+            {char}
+          </span>
+        ) : (
+          char
+        ),
+      )}
+    </span>
+  )
+}
+
+/** A number that ticks up to each new value instead of jumping, unless motion is reduced. */
+export function useCountUp(target: number): number {
+  const [shown, setShown] = useState(target)
+  const current = useRef(target)
+  useEffect(() => {
+    const from = current.current
+    if (from === target) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      current.current = target
+      setShown(target)
+      return
+    }
+    const started = performance.now()
+    let frame = 0
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - started) / COUNT_MS)
+      const next = Math.round(from + (target - from) * (1 - (1 - progress) ** 3))
+      current.current = next
+      setShown(next)
+      if (progress < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [target])
+  return shown
+}

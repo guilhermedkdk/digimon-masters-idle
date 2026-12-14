@@ -266,7 +266,6 @@ export function Game(props: {
             label: texts.ui.admin.open,
             hint: texts.ui.admin.openHint,
             art: 'admin',
-            badge: texts.ui.admin.dev,
             onClick: () => toggle('admin'),
           } satisfies PlateOption,
         ]

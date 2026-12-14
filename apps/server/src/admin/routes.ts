@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import {
   BOSS_CYCLE_MS,
   bossBattleIndex,
+  bossSoon,
   ceilHundredths,
   EGG_LIMIT,
   hasBossClock,
@@ -30,7 +31,14 @@ import {
   inventory,
   tamers,
 } from '../db/schema'
-import { createAccount, eggCount, NOTHING_NEW, readState, settleAccount } from '../game/state'
+import {
+  createAccount,
+  eggCount,
+  NOTHING_NEW,
+  readFarm,
+  readState,
+  settleAccount,
+} from '../game/state'
 import { HttpError } from '../http'
 
 /**
@@ -195,6 +203,25 @@ async function apply(tx: Database, { accountId, now, world }: Target, command: A
           nextBattleAt: now,
           battleIndex: bossBattleIndex(farm.id, farm.battleIndex),
           bossClocks: { ...farm.bossClocks, [farm.map]: BOSS_CYCLE_MS },
+        })
+        .where(mine)
+      return
+    }
+    case 'bossSoon': {
+      const [row] = await tx.select().from(farms).where(mine)
+      const map = world.maps.find(({ id }) => id === row?.map)
+      if (!map || !hasBossClock(map)) throw new HttpError(409, 'no-boss')
+      const read = await readFarm(tx, accountId, now, world)
+      if (!read) throw new HttpError(409, 'no-team')
+      const soon = bossSoon({ ...read, world, now, leadMs: command.seconds * 1_000 })
+      await tx
+        .update(farms)
+        .set({
+          status: soon.status,
+          leftAt: soon.leftAt,
+          nextBattleAt: soon.nextBattleAt,
+          battleIndex: soon.battleIndex,
+          bossClocks: soon.bossClocks,
         })
         .where(mine)
       return
