@@ -138,6 +138,10 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | HP do level up pela % (VIT1) e teto decimal na Jogress e na cura (BAL3, J4, J5, ECO37)                                                                              | 11   | `farm.test.ts`, `evolution.test.ts` (jogo), `collection.test.ts` (servidor)                                                         |
 | [x] | Combate da 0.53: energia do instante (D13), cura e escudo antes do dano (C14), stun no slot (C15), desempate (H4), sem latente (H10), Bleed vivo (H33) e Matt (T24) | 11   | `mechanics.test.ts`, `battle.test.ts`, `skills.test.ts` (jogo), `world.test.ts` (conteúdo)                                          |
 | [x] | Afinidades e nomes de skill da 0.53 (PVE22, D30–D32)                                                                                                                | 11   | `world.test.ts` (conteúdo)                                                                                                          |
+| [x] | Passivas dos oito Rookie iniciais da 1.3, em aliados e inimigos, no farm e contra chefe (PAS3, PAS16 a PAS20, GDD 5.1.2)                                            | 12   | `traits.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                                 |
+| [x] | Terrier Tornado TT-A: Stun fixo e cura contínua de três ticks (H14-A)                                                                                               | 12   | `aln.test.ts`, `effects.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                 |
+| [x] | Blue Blaster, Sticky Net e Digital Hazard pela ALN, com os candidatos GC01 a GC03 (provisório, DEV-44)                                                              | 12   | `aln.test.ts`, `effects.test.ts`, `battle.test.ts` (jogo), `world.test.ts` (conteúdo)                                               |
+| [ ] | Passiva na ficha do Digimon; cura contínua e DEF↓ da passiva na encenação                                                                                           | 12   | `skill.test.ts`, `staging.test.ts`; falta conferir no navegador                                                                     |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 12   |                                                                                                                                     |
 
 ## Conta e acesso
@@ -249,16 +253,49 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   quando chega a sua vez tem a skill cancelada, e a janela inteira passa assim mesmo (C15). Só o
   executor em animação é interrompido, nunca o resto da fila.
 - Não existe derrota por tempo (B3).
-- Cada espécie tem uma skill. A de um Rookie tem um efeito; a partir de Champion, pode ter vários, que
-  caem juntos no instante de aplicação (H14). Cada efeito é de uma das sete categorias (dano, cura,
-  escudo, buff, debuff, controle e DoT) e tem o próprio seletor: primeiro inimigo vivo, último, todos,
-  um sorteado, a prioridade de campo 2 → 1 → 3, o menor EHP (com cadeia que repete 20% mais fraca a
-  cada derrota), o inimigo em cast, o de básicos mais frequentes ou, entre aliados, o primeiro, todos,
-  os outros, o executor, o de menor % de HP e o de menos pontos de HP. O efeito "se o alvo
-  sobreviver" cai no alvo do dano. O Digital Hazard é um buff próprio que converte 50% da DEF natural
-  em ATK (D25). SKI escala só a intensidade ou só a duração de cada efeito limitado, pela ELN (H13,
-  fórmulas 3.22): `V = V_ref × F(r)`, com `r = SKI / (K0 × G(N)) × [1 + 0,10 × (1 − 1/G(N))]`,
-  `F(r) = r` até 1,8 e teto suave abaixo de 2 depois disso. Dano, cura e escudo são lineares no SKI.
+- Cada espécie tem uma skill. A de um Rookie tem um efeito, salvo a Terrier Tornado (H14-A); a
+  partir de Champion, pode ter vários, que caem juntos no instante de aplicação (H14). Cada efeito é
+  de uma das sete categorias (dano, cura, escudo, buff, debuff, controle e DoT) e tem o próprio
+  seletor: primeiro inimigo vivo, último, todos, um sorteado, a prioridade de campo 2 → 1 → 3, o
+  menor EHP (com cadeia que repete 20% mais fraca a cada derrota), o inimigo em cast, o de básicos
+  mais frequentes ou, entre aliados, o primeiro, todos, os outros, o executor, o de menor % de HP e
+  o de menos pontos de HP. O efeito "se o alvo sobreviver" cai no alvo do dano. O Digital Hazard é
+  um buff próprio que converte parte da DEF natural em ATK (D21). Dano, cura e escudo são lineares
+  no SKI (ALN2).
+- Efeito limitado, pela ALN nas fichas Alpha (ALN1 a ALN5): intensidade em pontos percentuais
+  `min(I_max, I_0 + k × SKI efetiva)`, duração fixa, sem normalizar por nível nem tamanho. Os
+  Rookie iniciais já estão nela: Blue Blaster DEF↓ `min(60; 18,256 + 0,065028 × SKI)` por 4,5 s
+  (GC01), Sticky Net Slow `min(60; 18,698 + 0,062988 × SKI)` por 4 s (GC02) e Digital Hazard
+  `min(85; 29,419 + 0,165759 × SKI)`% da DEF natural em ATK por 6 s (GC03), três candidatos ainda
+  sem ratificação (provisório, DEV-44). As outras formas seguem a ficha herdada até o game design
+  migrá-las: SKI escala só a intensidade ou só a duração, pela ELN (H13, fórmulas 3.22):
+  `V = V_ref × F(r)`, com `r = SKI / (K0 × G(N)) × [1 + 0,10 × (1 − 1/G(N))]`, `F(r) = r` até 1,8 e
+  teto suave abaixo de 2 depois disso.
+- Terrier Tornado (TT-A, H14-A): Stun fixo de 1,2 s no primeiro inimigo vivo e cura contínua no
+  aliado vivo de menor % de HP, o executor incluído, escolhido na aplicação. Três ticks, a 1, 2 e
+  3 s da aplicação, de 15% do SKI efetivo cada, × 1,20 com o T.K. (T26), sob anticura e até o HP
+  que falta, sem reviver; acaba com a batalha.
+- Passivas (PAS3): uma por forma, num campo próprio, separado da skill; por ora só os oito Rookie
+  iniciais têm. Valem no farm e contra chefe, e nos inimigos da mesma forma (PAS17). O % de HP das
+  condições é sobre o HP máximo depois da Fragmentação (H23, H28).
+  - Fighting Spirit (Agumon): básicos +10% com o próprio HP em 70% ou mais.
+  - Piercing Instinct (Gabumon): cada básico que acerta sorteia 40%; no sucesso, o alvo que
+    sobrevive leva DEF −10% por 4 s, depois do dano do básico (PAS20). É DEF↓ como a do Blue
+    Blaster, com as mesmas regras de H10, imunidade e purificação (PAS19), e conta para o Matt.
+  - First Impact (V-mon): dano direto próprio, de básico e skill, +10% em alvo com 70% do HP ou
+    mais; DoT e Sangramento fora.
+  - Entangling Threads (Wormmon): com ele vivo, a equipe leva 8% menos dano dos básicos de um
+    atacante sob Slow aplicado por ela.
+  - Bloodlust (Guilmon): básicos +15% com o próprio HP em 50% ou menos.
+  - Gentle Breeze (Terriermon): a cada três básicos concluídos na batalha, cura 5% do HP máximo do
+    aliado vivo de menor % de HP, o executor incluído; sem SKI e sem T.K., com anticura, até o HP
+    que falta.
+  - Call of Hope (Patamon): 19 de energia por básico, no lugar de 16, enquanto outro aliado vivo
+    tiver 50% do HP ou menos; a supressão vale sobre esse valor. Só em batalha com energia.
+  - Sacred Barrier (Salamon): com ela viva, o aliado com escudo ativo leva 10% menos dano direto,
+    na posição da H32 (depois da mitigação e da afinidade, antes do escudo); DoT e Sangramento fora.
+- A anticura corta também a cura das passivas e a cura contínua; poção e recuperação entre as
+  batalhas não (H17, PAS16).
 - Buff ou debuff da mesma propriedade e direção não soma: o mais forte apaga o mais fraco, mesmo que
   dure menos, e o mais fraco que chega é descartado, sem efeito latente. Intensidade igual só renova
   se a nova duração for maior (H10).
@@ -279,9 +316,9 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   skill parte do HP perdido (H35); imunidade a debuff de uma propriedade (H36). Fichas trazem ainda
   drenagem de energia (D63), cura desviada pela anticura (D64), bônus com outro Dracomon vivo (D71)
   e energia por básico durante a própria aceleração (D93.1).
-- Sem crítico e sem erro. O único sorteio é o da semente da batalha (alvo aleatório, H22, H29), que
-  o farm deriva do índice da batalha num fluxo separado do que sorteia encontros e recompensas. Mesma
-  entrada e mesma semente, mesmo registro.
+- Sem crítico e sem erro. O único sorteio é o da semente da batalha (alvo aleatório, H22, H29, e a
+  chance do Piercing Instinct), que o farm deriva do índice da batalha num fluxo separado do que
+  sorteia encontros e recompensas. Mesma entrada e mesma semente, mesmo registro.
 - Inimigos usam as mesmas regras e as mesmas fichas.
 
 ## Farm e acerto
@@ -615,6 +652,11 @@ o game design decidir.
 | Pontos de partida                | Iniciais no nível 5 e grade C, com aprimoramento +0 (DEV-18)                                                                                                                                                                                                                                                                                                                                   |
 | Forma repetida na equipe         | Quem sai abre a vaga no fim e os de trás sobem uma posição (DEV-19)                                                                                                                                                                                                                                                                                                                            |
 | Limite na equipe                 | Na borda do limite, empate total tira todos os empatados: com Dracomon de nível 22, 20 e 20, saem os dois de 20 (H24)                                                                                                                                                                                                                                                                          |
+| Skills candidatas                | Blue Blaster, Sticky Net e Digital Hazard usam os candidatos GC01 a GC03 do GDD 5.1.3, ainda sem ratificação; as outras 56 formas seguem com a ELN herdada (DEV-44)                                                                                                                                                                                                                            |
+| Cura contínua da TT-A            | Cada tick lê a SKI efetiva do aplicador vivo e, depois da derrota dele, a SKI natural escalada, sem modificador temporário, como o DoT da Digi-H9. Uma nova TT-A do mesmo Terriermon no mesmo alvo substitui a anterior, com três ticks novos. Os ticks do instante vêm antes de tudo, com as curas, aliados primeiro (DEV-48)                                                                 |
+| Reações das passivas             | A reação a um básico (DEF↓ do Piercing Instinct, cura do Gentle Breeze) sai logo depois do dano e da energia desse básico, na ordem da C14 (aliados primeiro, depois a frequência e o slot); não sai se a batalha acabou nesse básico nem se o dono caiu. As condições de HP leem o HP do momento em que o dano se resolve (DEV-48)                                                            |
+| Auras das passivas               | Entangling Threads e Sacred Barrier contam uma vez por equipe, mesmo com dois donos vivos, e se multiplicam com Henry, Vínculo e resistência a dano direto (DEV-48, DEV-35)                                                                                                                                                                                                                    |
+| Cura das passivas                | Cura contínua e cura de passiva arredondam como a de skill; sem HP faltante, não registram cura. A anticura com apropriação (D64) desvia a parte impedida delas também (DEV-48)                                                                                                                                                                                                                |
 
 ## Fases de construção
 

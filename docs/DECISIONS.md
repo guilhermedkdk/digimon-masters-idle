@@ -1,5 +1,16 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — A passiva da forma é `trait`, e o Piercing Instinct sorteia no fluxo da batalha
+
+**Regra:** no código, a passiva de uma espécie é `Sheet.trait`, um dado parametrizado por `kind` em
+`packages/content`, com o comportamento em `battle.ts`. `Passive` continua sendo a do Tamer; usar o
+mesmo nome misturaria as duas no motor.
+**Armadilha:** cada básico de Gabumon que acerta consome um `random.next()` da semente da batalha.
+Batalha com Gabumon e alvo aleatório (H22, H29) passa a sortear outros alvos que antes; teste que
+fixa um sorteio precisa contar esses saques.
+**Onde:** `packages/game/src/types.ts` (`Trait`), `packages/game/src/battle.ts` (`react`,
+`traitDamage`, `aura`).
+
 ### 2026-12-11 — Produção atrás do Cloudflare Tunnel, e o IP do jogador vem de um lugar só
 
 **Regra:** o servidor não publica porta: o `cloudflared` abre o túnel de dentro, e o nginx de produção
