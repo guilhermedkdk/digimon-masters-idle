@@ -106,6 +106,8 @@ export const presetRequest = z.object({ name: z.string().trim().min(1).max(20) }
 
 const grade = z.enum(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'])
 const level = z.number().int().min(1).max(200)
+// XP3: a Digimon stops at level 100; the account and the Tamer have no cap.
+const digimonLevel = z.number().int().min(1).max(100)
 const size = z.number().min(50).max(200)
 const quantity = z.number().int().min(0).max(1_000_000_000)
 
@@ -123,7 +125,7 @@ export const adminCommand = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('addDigimon'),
     species: id,
-    level,
+    level: digimonLevel,
     size,
     grade,
     upgrade: z.number().int().min(0).max(10),
@@ -131,7 +133,7 @@ export const adminCommand = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('editDigimon'),
     digimon: z.uuid(),
-    level: level.optional(),
+    level: digimonLevel.optional(),
     size: size.optional(),
   }),
   z.object({
@@ -188,6 +190,8 @@ export interface DigimonView {
   species: string
   level: number
   xp: number
+  /** Experience past level 100 (XP5), without effect on power. */
+  reserve: number
   size: number
   hp: number
   maxHp: number

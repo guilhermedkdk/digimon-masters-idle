@@ -21,8 +21,10 @@ export interface Egg {
 export interface Digimon {
   species: string
   level: number
-  /** Experience gathered toward the next level. */
+  /** Experience gathered toward the next level; 0 at level 100. */
   xp: number
+  /** Experience past level 100 (XP5): kept whole, without effect on power. */
+  reserve: number
   /** In percent, from 80 to 180 with two decimals, fixed after hatching (BAL3). */
   size: number
   origin: Pick<Egg, 'grade' | 'upgrade'> | null

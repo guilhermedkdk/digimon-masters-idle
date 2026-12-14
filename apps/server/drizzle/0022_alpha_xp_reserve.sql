@@ -1,0 +1,2 @@
+ALTER TABLE "digimon" ADD COLUMN "reserve" numeric(14, 2) DEFAULT 0 NOT NULL;--> statement-breakpoint
+UPDATE "digimon" SET "reserve" = 10 * (("level" + 8) * ("level" + 9) * (2 * "level" + 17) - 1710)::numeric / 6 + "xp" - 4254690, "level" = 100, "xp" = 0, "hp" = CASE WHEN "level" > 100 THEN NULL ELSE "hp" END WHERE "level" >= 100;

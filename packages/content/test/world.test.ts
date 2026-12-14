@@ -489,9 +489,19 @@ test('every Champion and Ultimate comes from an evolution or a Jogress', () => {
   const from = (id: string) => world.evolutions.filter((edge) => edge.from === id)
   expect(from('gotsumon').map((edge) => edge.to)).toEqual(['golemon', 'icemon'])
   expect(from('icemon')).toEqual([
-    { from: 'icemon', to: 'meteormon', level: 75, chip: 'evolution', chipCost: 90 },
+    { from: 'icemon', to: 'meteormon', level: 45, chip: 'evolution', chipCost: 90 },
   ])
   expect(from('dracomon').map((edge) => edge.to)).toEqual(['coredramonblue', 'coredramongreen'])
+})
+
+test('Champion opens at level 20 and Ultimate at 45, the Jogress still at 75', () => {
+  // Alpha E11 and ECO22; J7 keeps the Jogress at 75 ("não reduzir automaticamente a 45").
+  const stageOf = (id: string) => world.species[id]?.stage
+  for (const edge of world.evolutions) {
+    const expected = stageOf(edge.to) === 'ultimate' ? [45, 90] : [20, 20]
+    expect([edge.level, edge.chipCost], `${edge.from} → ${edge.to}`).toEqual(expected)
+  }
+  expect(world.recipes.map((recipe) => recipe.level)).toEqual([75, 75])
 })
 
 test('only Dracomon goes twice in a team, and the Draconic Bond joins two pairs', () => {

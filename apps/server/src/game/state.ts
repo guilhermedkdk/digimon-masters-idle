@@ -75,6 +75,7 @@ export function toDigimon(row: DigimonRow): Digimon {
     species: row.species,
     level: row.level,
     xp: row.xp,
+    reserve: row.reserve,
     size: row.size,
     origin:
       row.originGrade !== null && row.originUpgrade !== null
@@ -281,6 +282,7 @@ export async function settleAccount(
       .set({
         level: member.digimon.level,
         xp: member.digimon.xp,
+        reserve: member.digimon.reserve,
         hp:
           member.hp >= fullHp(world, { ...stored, level: member.digimon.level }) ? null : member.hp,
       })

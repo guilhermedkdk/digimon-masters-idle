@@ -58,6 +58,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
       species: digimon.species,
       level: digimon.level,
       xp: digimon.xp,
+      reserve: digimon.reserve,
       size: digimon.size,
       origin: digimon.origin,
     },

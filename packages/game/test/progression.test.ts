@@ -7,6 +7,8 @@ import {
   openMaps,
   openMilestones,
 } from '../src'
+import { cumulativeExperience } from '../src/balance'
+import { gainDigimonExperience, gainExperience } from '../src/progression'
 import { agumon } from './fixtures'
 
 test('the experience to the next level follows the approved quadratic curve', () => {
@@ -16,6 +18,42 @@ test('the experience to the next level follows the approved quadratic curve', ()
   expect(experienceToNext(20)).toBe(8_410)
   expect(experienceToNext(75)).toBe(70_560)
   expect(experienceToNext(100)).toBe(118_810)
+})
+
+test('the experience gathered from level 1 follows the closed form of the curve', () => {
+  // Formulas §5: C(L) = (10/6)[(L + 8)(L + 9)(2L + 17) − 1710], C(L + 1) − C(L) = X(L).
+  expect(cumulativeExperience(1)).toBe(0)
+  expect(cumulativeExperience(5)).toBe(5_340)
+  expect(cumulativeExperience(75)).toBe(1_937_690)
+  expect(cumulativeExperience(100)).toBe(4_254_690)
+  for (const level of [1, 7, 44, 99]) {
+    expect(cumulativeExperience(level + 1) - cumulativeExperience(level)).toBe(
+      experienceToNext(level),
+    )
+  }
+})
+
+test('a Digimon stops at level 100 and keeps every point past it in the reserve', () => {
+  // XP3 and XP5: progression up to C(100); the excess, the last credit's share included, goes whole
+  // to the reserve.
+  const near = { level: 99, xp: experienceToNext(99) - 10, reserve: 0 }
+  expect(gainDigimonExperience(near, 25.5)).toEqual({ level: 100, xp: 0, reserve: 15.5 })
+  expect(gainDigimonExperience({ level: 100, xp: 0, reserve: 15.5 }, 6.6)).toEqual({
+    level: 100,
+    xp: 0,
+    reserve: 22.1,
+  })
+  // Below the cap the reserve stays, and one credit can still give several levels.
+  expect(gainDigimonExperience({ level: 1, xp: 0, reserve: 3 }, 2_500)).toEqual({
+    level: 3,
+    xp: 290,
+    reserve: 3,
+  })
+})
+
+test('the account and the Tamer have no level cap', () => {
+  // XP3 caps only the Digimon.
+  expect(gainExperience({ level: 100, xp: 0 }, 118_810)).toEqual({ level: 101, xp: 0 })
 })
 
 test('max HP is twice the natural VIT, rounded and never below 1', () => {

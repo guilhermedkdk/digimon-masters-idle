@@ -1,5 +1,5 @@
 import { fill, texts, world } from '@dmi/content'
-import { type Grade, POTIONS, SIZE_RANGES } from '@dmi/game'
+import { type Grade, MAX_DIGIMON_LEVEL, POTIONS, SIZE_RANGES } from '@dmi/game'
 import type { AdminCommand, GameState } from '@dmi/protocol'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import type { Api } from '../api'
@@ -299,7 +299,13 @@ function DigimonSection({ state, send }: { state: GameState; send: Send }) {
           onChange={setSpecies}
           options={named(SPECIES, texts.species)}
         />
-        <NumberInput label={words.level} value={level} onChange={setLevel} min={1} max={200} />
+        <NumberInput
+          label={words.level}
+          value={level}
+          onChange={setLevel}
+          min={1}
+          max={MAX_DIGIMON_LEVEL}
+        />
         <NumberInput
           label={words.size}
           value={size}
@@ -333,7 +339,7 @@ function DigimonSection({ state, send }: { state: GameState; send: Send }) {
               value={editLevel}
               onChange={setEditLevel}
               min={1}
-              max={200}
+              max={MAX_DIGIMON_LEVEL}
             />
             <NumberInput
               label={words.size}

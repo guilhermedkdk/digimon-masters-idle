@@ -249,6 +249,7 @@ const ui = {
     empty: 'Vago',
     fallen: 'Caído',
     level: 'Nv. {level}',
+    maxLevel: 'Máx.',
   },
   battle: {
     farming: 'Farmando',
@@ -388,6 +389,8 @@ const ui = {
     line: 'Linha',
     affinity: 'Afinidade',
     xp: 'Experiência',
+    maxLevel: 'Nível máximo',
+    reserve: 'Reserva de XP: {xp}',
     size: 'Tamanho',
     grade: 'Grade do ovo de origem',
     noGrade: '—',

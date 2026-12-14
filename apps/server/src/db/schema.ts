@@ -123,6 +123,8 @@ export const digimon = pgTable(
     species: text().notNull(),
     level: integer().notNull(),
     xp: experience().notNull().default(0),
+    // Experience past level 100 (XP5).
+    reserve: experience().notNull().default(0),
     // Two decimals (BAL3).
     size: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
     originGrade: text({ enum: GRADES }),

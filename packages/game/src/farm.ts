@@ -1,4 +1,5 @@
 import {
+  alphaExperiencePerEnemy,
   BOSS_ABSENCE_MS,
   BOSS_CHANCE,
   BOSS_CYCLE_MS,
@@ -20,7 +21,7 @@ import {
 } from './balance'
 import { simulateBattle } from './battle'
 import { drawGrade } from './eggs'
-import { gainExperience } from './progression'
+import { gainDigimonExperience, gainExperience } from './progression'
 import { createRandom, type Random } from './random'
 import { maxHp } from './stats'
 import type {
@@ -428,14 +429,16 @@ export function settleFarm(input: {
       const experienceWorth = farmBoss ? FARM_BOSS.experience : 1
       const bitsWorth = farmBoss ? FARM_BOSS.bits : 1
       // Every member that started the battle earns the whole reward, even if it fell in it; the
-      // Tamer and the account earn it once (XP9, BAL2). Bits and DNA come once per enemy (ECO14),
-      // and a boss member draws its bits as a common enemy before the multiplier (HUNT3).
+      // Tamer and the account earn it once (XP9, BAL2). The Digimon earn the XP-Alpha; the Tamer
+      // and the account keep the XP-B (provisional, DEV-47). Bits and DNA come once per enemy
+      // (ECO14), and a boss member draws its bits as a common enemy before the multiplier (HUNT3).
       for (const enemy of battle.enemies) {
         const experience = experienceWorth * experiencePerEnemy(enemy.level)
+        const digimonExperience = experienceWorth * alphaExperiencePerEnemy(enemy.level)
         for (const member of fighters) {
-          const amount = pay(`xp:${team.indexOf(member)}`, experience, factor, 0.01)
+          const amount = pay(`xp:${team.indexOf(member)}`, digimonExperience, factor, 0.01)
           const before = fullHp(world, member)
-          member.digimon = gainExperience(member.digimon, amount)
+          member.digimon = gainDigimonExperience(member.digimon, amount)
           // A level up keeps the share of HP (VIT1); HP stays whole for now (DEV-41).
           const after = fullHp(world, member)
           if (after !== before) member.hp = Math.ceil((after * member.hp) / before)

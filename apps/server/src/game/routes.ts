@@ -442,6 +442,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           species: fused.digimon.species,
           level: fused.digimon.level,
           xp: fused.digimon.xp,
+          reserve: fused.digimon.reserve,
           size: fused.digimon.size,
           originGrade: fused.digimon.origin?.grade ?? null,
           originUpgrade: fused.digimon.origin?.upgrade ?? null,

@@ -7,6 +7,7 @@ import {
   experienceToNext,
   fuse,
   hasRepeatedForm,
+  MAX_DIGIMON_LEVEL,
   type Milestone,
   naturalStats,
   recycleEnergy,
@@ -766,6 +767,7 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
   const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
   const name = texts.species[digimon.species] ?? digimon.species
   const toNext = experienceToNext(digimon.level)
+  const capped = digimon.level >= MAX_DIGIMON_LEVEL
   return (
     <div className="sheet" data-affinity={species.affinity}>
       <div className="sheet-hero">
@@ -788,15 +790,22 @@ function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon
             <span className="sheet-meter">
               <span className="sheet-meter-label">{texts.ui.tamer.xp}</span>
               <Bar
-                value={digimon.xp}
+                value={capped ? toNext : digimon.xp}
                 max={toNext}
                 tone="xp"
                 label={fill(texts.ui.team.xp, { species: name })}
               />
               <span className="numeric">
-                {formatNumber(digimon.xp)} / {formatNumber(toNext)}
+                {capped
+                  ? texts.ui.sheet.maxLevel
+                  : `${formatNumber(digimon.xp)} / ${formatNumber(toNext)}`}
               </span>
             </span>
+            {digimon.reserve > 0 ? (
+              <span className="sheet-reserve muted small">
+                {fill(texts.ui.sheet.reserve, { xp: formatNumber(digimon.reserve) })}
+              </span>
+            ) : null}
           </div>
           <SizeGauge digimon={digimon} />
           <div className="sheet-tools">

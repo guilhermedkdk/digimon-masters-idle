@@ -1,5 +1,12 @@
 import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
-import { BOSS_CYCLE_MS, experienceToNext, naturalStats, POTIONS, type PotionKind } from '@dmi/game'
+import {
+  BOSS_CYCLE_MS,
+  experienceToNext,
+  MAX_DIGIMON_LEVEL,
+  naturalStats,
+  POTIONS,
+  type PotionKind,
+} from '@dmi/game'
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
@@ -647,6 +654,7 @@ export function DigimonFace({ digimon }: { digimon: DigimonView }) {
   const name = texts.species[digimon.species] ?? digimon.species
   const fallen = digimon.hp === 0
   const toNext = experienceToNext(digimon.level)
+  const capped = digimon.level >= MAX_DIGIMON_LEVEL
   return (
     <>
       <span className="member-window">
@@ -673,12 +681,14 @@ export function DigimonFace({ digimon }: { digimon: DigimonView }) {
           <span className="member-meter">
             <span className="member-meter-label">{texts.ui.tamer.xp}</span>
             <Bar
-              value={digimon.xp}
+              value={capped ? toNext : digimon.xp}
               max={toNext}
               tone="xp"
               label={fill(texts.ui.team.xp, { species: name })}
             />
-            <span className="numeric">{Math.floor((digimon.xp / toNext) * 100)}%</span>
+            <span className="numeric">
+              {capped ? texts.ui.team.maxLevel : `${Math.floor((digimon.xp / toNext) * 100)}%`}
+            </span>
           </span>
         </span>
       </span>

@@ -447,6 +447,30 @@ test('evolving asks for the level and every chip the evolution costs', async () 
   expect((await evolveButton(20)).disabled).toBe(false)
 })
 
+test('a Digimon at level 100 shows its XP bar full and the reserve it keeps (XP3, XP5)', async () => {
+  const state = sampleState()
+  state.digimon = state.digimon.map((digimon) =>
+    digimon.id === 'd1' ? { ...digimon, level: 100, xp: 0, reserve: 1234.5 } : digimon,
+  )
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+  await openSheet()
+
+  const sheet = document.querySelector('.sheet') as HTMLElement
+  expect(within(sheet).getByText(texts.ui.sheet.maxLevel)).toBeDefined()
+  expect(within(sheet).getByText(fill(texts.ui.sheet.reserve, { xp: '1.235' }))).toBeDefined()
+  const bar = within(sheet).getByLabelText(fill(texts.ui.team.xp, { species: 'Agumon' }))
+  expect(bar.getAttribute('value')).toBe(bar.getAttribute('max'))
+})
+
+test('below level 100 the sheet shows no reserve', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+  await openSheet()
+
+  const sheet = document.querySelector('.sheet') as HTMLElement
+  expect(within(sheet).queryByText(texts.ui.sheet.maxLevel)).toBeNull()
+  expect(sheet.querySelector('.sheet-reserve')).toBeNull()
+})
+
 test("the Digimon sheet reads its basic and its skill, by name, with the skill's effects", async () => {
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
   await openSheet()
@@ -595,6 +619,7 @@ test('a Jogress with a favorite parent unlocks its confirmation after 5 s (J2, I
     species,
     level: 75,
     xp: 0,
+    reserve: 0,
     size: 100,
     hp: 300,
     maxHp: 300,
@@ -641,6 +666,7 @@ test('the swap screen holds a form to its limit and goes back to the team once s
     species: 'agumon',
     level: 2,
     xp: 0,
+    reserve: 0,
     size: 100,
     hp: 100,
     maxHp: 100,

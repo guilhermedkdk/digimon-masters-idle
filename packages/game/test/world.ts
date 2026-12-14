@@ -56,7 +56,7 @@ export const testWorld: World = {
 }
 
 export function digimon(species: string, level: number, overrides: Partial<Digimon> = {}): Digimon {
-  return { species, level, xp: 0, size: 100, origin: null, ...overrides }
+  return { species, level, xp: 0, reserve: 0, size: 100, origin: null, ...overrides }
 }
 
 /** A potion stock, none of a kind unless given. */

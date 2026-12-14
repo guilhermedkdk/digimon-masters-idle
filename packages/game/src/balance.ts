@@ -116,6 +116,15 @@ export function experienceToNext(level: number): number {
   return 10 * (level + 9) ** 2
 }
 
+/** Formulas §5: experience gathered from level 1 to reach `level`, C(L), a whole number. */
+export function cumulativeExperience(level: number): number {
+  return (10 * ((level + 8) * (level + 9) * (2 * level + 17) - 1710)) / 6
+}
+
+export const MAX_DIGIMON_LEVEL = 100 // approved (XP3); the account and the Tamer have no cap
+// Approved (XP5): progression past C(100) = 4,254,690 goes to the reserve.
+export const DIGIMON_EXPERIENCE_CAP = cumulativeExperience(MAX_DIGIMON_LEVEL)
+
 export const OFFLINE_REWARD = 0.5 // approved (PROG13): offline farm pays half
 export const OFFLINE_QUOTA_MS = 6 * 3_600_000 // approved (PROG14): offline farm time per server day
 export const ONLINE_GRACE_MS = 2 * 60_000 // provisional (DEV-40): online until this long after a request
@@ -164,6 +173,17 @@ export const RESOURCE_DROPS = {
 export function experiencePerEnemy(level: number): number {
   // (4N² + 84N + 446) / 30 in hundredths, kept whole so the rounding sees no float error.
   return Math.ceil(((4 * level ** 2 + 84 * level + 446) * 10) / 3) / 100
+}
+
+/**
+ * XP-Alpha (XP10, Formulas §5): experience per defeated enemy of `level` for each eligible Digimon,
+ * x(M) / (2.7 + 8.9 · max(0, (M − 5)/95)). Same precision as the XP-B; the account and the Tamer
+ * keep the XP-B (provisional, DEV-47).
+ */
+export function alphaExperiencePerEnemy(level: number): number {
+  // x(M) · 95 / (256.5 + 8.9 · max(0, M − 5)), scaled to whole numbers so the rounding is exact.
+  const numerator = (4 * level ** 2 + 84 * level + 446) * 9500
+  return Math.ceil(numerator / (3 * (2565 + 89 * Math.max(0, level - 5)))) / 100
 }
 
 /** ECO33: bits per defeated enemy, a whole number drawn evenly between the two lines of its level. */

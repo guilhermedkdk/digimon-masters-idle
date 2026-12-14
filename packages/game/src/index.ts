@@ -5,6 +5,7 @@ export {
   DNA_PER_EGG,
   EGG_LIMIT,
   experienceToNext,
+  MAX_DIGIMON_LEVEL,
   OFFLINE_QUOTA_MS,
   ONLINE_GRACE_MS,
   POTIONS,

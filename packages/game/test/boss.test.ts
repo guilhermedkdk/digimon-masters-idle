@@ -93,8 +93,9 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
     battleIndex: 1,
     nextBattleAt: boss.log.endMs + 2000,
     bossClocks: {},
-    // Three times the XP-B of level 5, 32.2 (HUNT3, XP10).
-    team: [{ digimon: { level: 50, xp: 96.6 }, hp: boss.log.end.allies[0] }],
+    // Three times the XP-Alpha of level 5, 11.93, and three times its XP-B, 32.2, for the Tamer
+    // and the account (HUNT3, XP10).
+    team: [{ digimon: { level: 50, xp: 35.79 }, hp: boss.log.end.allies[0] }],
     tamer: { level: 1, xp: 96.6 },
     account: { level: 1, xp: 96.6 },
   })
@@ -250,7 +251,7 @@ test('the skills of the boss fight run in the chosen order, skipping the fallen'
 test('settling in steps meets the same bosses as settling once', () => {
   const start = farm({
     map: 'lair',
-    team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+    team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
     potions: potions({ superior: 1_000 }),
   })
   const hours = 3_600_000
@@ -266,7 +267,7 @@ test('offline the boss never shows up, and the clock starts over', () => {
   // PROG12 and HUNT6: no boss offline, and time away resets the cycle.
   const start = farm({
     map: 'lair',
-    team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+    team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
     potions: potions({ superior: 1_000 }),
     bossClocks: { lair: CYCLE },
     onlineUntil: 0,
@@ -303,7 +304,7 @@ test('a resource map keeps no boss clock and never meets a boss', () => {
   }
   const start = farm({
     map: 'cave',
-    team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+    team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
     bossClocks: { cave: CYCLE },
   })
   const { farm: after, bossVictories } = settleFarm({
@@ -323,7 +324,7 @@ test('online, the boss shows up about every 15 minutes and drops no chip', () =>
   const { bossVictories, chips, protections, dna } = settleFarm({
     farm: farm({
       map: 'lair',
-      team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+      team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
       potions: potions({ superior: 1_000 }),
     }),
     now: 8 * 3_600_000,
@@ -343,7 +344,7 @@ test('a farm boss drops an egg of its line one time in twenty, at +0', () => {
   const { bossVictories, eggs } = settleFarm({
     farm: farm({
       map: 'lair',
-      team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+      team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
       potions: potions({ superior: 10_000 }),
     }),
     now: 3 * 24 * 3_600_000,
@@ -373,7 +374,7 @@ test('an evolved farm boss pays DNA and eggs of its Rookie line at the usual odd
   const { bossVictories, eggs, dna } = settleFarm({
     farm: farm({
       map: 'lair',
-      team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+      team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
       potions: potions({ superior: 10_000 }),
     }),
     now: 3 * 24 * 3_600_000,
