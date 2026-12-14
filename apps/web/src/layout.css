@@ -775,7 +775,7 @@
 
 .plate-head {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 84px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
@@ -843,46 +843,51 @@
 
 .plate-options {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 8px;
+  right: 8px;
   z-index: 8;
 }
 
+/* A round knob the size of a fingertip. */
 .plate-options-toggle {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 0;
-  background: none;
-  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.4));
+  border: 1px solid var(--rim-strong);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, var(--raised-hi), var(--raised-lo));
   cursor: pointer;
   transition:
+    border-color 120ms var(--ease-out),
     rotate 300ms var(--ease-out),
     scale 160ms var(--ease-out);
 }
 
 .plate-options-toggle:hover {
-  scale: 1.08;
+  scale: 1.06;
 }
 
 .plate-options-toggle[aria-expanded="true"] {
+  border-color: var(--gold);
   rotate: 60deg;
 }
 
+/* The menu lies over the plate, as wide as it, each door with its art and what it does. */
 .plate-options-menu {
   position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
+  top: calc(100% + 6px);
+  right: -2px;
   display: grid;
-  min-width: 170px;
+  gap: 2px;
+  width: 244px;
   margin: 0;
   padding: 6px;
   border: 1px solid var(--rim-strong);
-  border-radius: 12px;
-  background: var(--raised);
-  box-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
+  border-radius: 14px;
+  background: var(--felt-deep);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
   list-style: none;
   animation: options-drop 140ms var(--ease-out);
 }
@@ -895,125 +900,162 @@
 }
 
 .plate-options-menu button {
-  display: flex;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  min-height: 40px;
-  padding: 6px 10px;
+  padding: 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ink);
-  font-family: var(--head);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
   text-align: left;
-  text-transform: uppercase;
   cursor: pointer;
 }
 
 .plate-options-menu button:hover {
-  background: rgb(255 255 255 / 0.08);
+  background: var(--raised-hi);
 }
 
-/* The Tamer stands in a lit booth, the gold glow at its feet. */
-/* The Tamer stands on the map the team is farming, cut to a framed window. */
-.tamer-face {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  height: 84px;
-  padding-bottom: 4px;
-  overflow: hidden;
-  border: 1px solid var(--rim-strong);
-  border-radius: 12px;
-  background: var(--raised-lo) center / cover;
-  box-shadow: inset 0 -26px 22px -12px rgb(10 16 24 / 0.75);
-}
-
-.plate-id {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.tamer-nick {
-  padding-right: 26px;
-  overflow: hidden;
-  font-family: var(--head);
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.plate-tamer {
-  color: var(--ink-dim);
-  font-family: var(--head);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.account-level {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* The account level reads on a Digivice's screen, a green LCD laid over the painted one. */
-.level-digivice {
-  position: relative;
-  flex: none;
-  width: 60px;
-  height: 60px;
-  margin: -8px -4px -8px -6px;
-}
-
-.level-digivice-screen {
-  position: absolute;
-  top: 50.5%;
-  left: 49.5%;
+.plate-option-art {
   display: grid;
   place-items: center;
-  min-width: 27px;
-  height: 19px;
-  padding: 0 3px;
-  border-radius: 3px;
-  background: linear-gradient(#a8ec6a, #5fc23c);
-  box-shadow:
-    inset 0 0 0 1px rgb(20 60 20 / 0.45),
-    inset 0 2px 3px rgb(255 255 255 / 0.35);
-  color: #11300f;
+}
+
+.plate-option-words {
+  display: grid;
+  gap: 2px;
+}
+
+.plate-option-words strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.plate-option-words small {
+  color: var(--ink-dim);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.plate-option-out {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--rim);
+}
+
+.plate-options-menu .plate-option-out button {
+  color: var(--danger);
+}
+
+.dev-badge {
+  padding: 3px 6px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 5px;
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+/* The Tamer stands in a round medal over the farmed map, ringed by the account's experience and
+   stamped below with its level in gold. */
+.tamer-medal {
+  position: relative;
+  display: block;
+  width: 84px;
+  height: 84px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(var(--xp) var(--progress), rgb(255 255 255 / 0.12) 0);
+}
+
+.tamer-medal-face {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--felt-deep);
+  border-radius: 50%;
+  background:
+    radial-gradient(70% 70% at 50% 40%, transparent 40%, rgb(10 16 24 / 0.75)),
+    var(--ground, none) center / 260%,
+    var(--raised-lo);
+}
+
+.tamer-medal-face .sprite {
+  position: absolute;
+  bottom: -62%;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.tamer-medal-level {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 3px 8px 2px;
+  border: 2px solid var(--felt-deep);
+  border-radius: 999px;
+  background: linear-gradient(var(--gold-hi), var(--gold));
+  color: var(--ink-on-gold);
   font-family: var(--head);
   font-size: 15px;
   font-weight: 800;
   line-height: 1;
-  translate: -50% -50%;
+  white-space: nowrap;
+  translate: -50% 0;
 }
 
-.account-xp {
+.tamer-medal-level small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.plate-id {
   display: grid;
-  flex: 1;
   gap: 3px;
   min-width: 0;
 }
 
-.account-xp-label {
-  color: var(--ink-dim);
+.tamer-nick {
+  padding-right: 36px;
+  overflow: hidden;
   font-family: var(--head);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.account-xp .bar {
-  height: 6px;
+.plate-tamer,
+.plate-xp {
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.plate-tamer b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.plate-xp {
+  font-size: 12px;
 }
 
 /* Seven doors in four rows take the height three rows of bigger ones used to, so the incubator
@@ -4725,29 +4767,46 @@ button.evolve[data-ready="true"]:hover {
     animation-name: float-sink;
   }
 
-  /* The plate shrinks to one line: the level, the nickname, the bits and the gear. */
+  /* The plate shrinks to one line: the medal, the nickname, the bits and the gear. */
   .tamer-panel {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 44px 4px 8px;
+    padding: 4px 48px 4px 6px;
     border-radius: 12px;
   }
 
-  .tamer-panel :is(.plate-head, .plate-id, .account-level) {
+  .tamer-panel :is(.plate-head, .plate-id) {
     display: contents;
   }
 
-  .tamer-face,
   .plate-tamer,
-  .account-xp,
+  .plate-xp,
   .plate-bits-label {
     display: none;
   }
 
-  .level-digivice {
-    order: 1;
-    margin: -10px -6px -10px -8px;
+  .tamer-medal {
+    width: 46px;
+    height: 46px;
+    padding: 3px;
+    margin-bottom: 6px;
+  }
+
+  .tamer-medal-face .sprite {
+    bottom: -62%;
+    scale: 0.56;
+    transform-origin: 50% 100%;
+  }
+
+  .tamer-medal-level {
+    bottom: -9px;
+    padding: 2px 5px 1px;
+    font-size: 12px;
+  }
+
+  .tamer-medal-level small {
+    display: none;
   }
 
   .tamer-panel .tamer-nick {

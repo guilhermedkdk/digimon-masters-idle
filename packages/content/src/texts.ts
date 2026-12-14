@@ -222,9 +222,12 @@ const ui = {
     hunts: 'Hunts',
     tickets: 'Tickets de Hunt: {count}',
     credits: 'Créditos',
+    creditsHint: 'Quem fez e de quem é o Digimon',
     account: 'Conta',
+    accountHint: 'Seu perfil, sair e privacidade',
     close: 'Voltar à batalha',
     logout: 'Sair',
+    logoutHint: 'Encerra a sessão neste aparelho',
     options: 'Opções',
   },
   dock: {
@@ -254,8 +257,10 @@ const ui = {
   tamer: {
     level: 'Nv. {level}',
     xp: 'XP',
-    account: 'Conta · Nv. {level}',
-    accountProgress: 'Conta · {percent}%',
+    account: 'Conta nível {level}',
+    badge: 'Nv',
+    tamerLevel: 'Tamer nv. {level}',
+    toNext: '{percent}% para o nível {next}',
     accountXp: 'Experiência da conta',
   },
   team: {
@@ -681,6 +686,8 @@ const ui = {
   admin: {
     title: 'Painel de admin',
     open: 'Admin',
+    openHint: 'Atalhos para testar esta conta',
+    dev: 'DEV',
     hint: 'Só no desenvolvimento. Cada ação muda a conta em que você está agora.',
     account: 'Conta',
     bits: 'Bits',

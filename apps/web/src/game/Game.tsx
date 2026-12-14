@@ -235,12 +235,36 @@ export function Game(props: {
   }
 
   const options: PlateOption[] = [
+    {
+      label: texts.ui.nav.account,
+      hint: texts.ui.nav.accountHint,
+      art: 'account',
+      onClick: () => toggle('account'),
+    },
+    {
+      label: texts.ui.nav.credits,
+      hint: texts.ui.nav.creditsHint,
+      art: 'credits',
+      onClick: () => toggle('credits'),
+    },
     ...(import.meta.env.DEV
-      ? [{ label: texts.ui.admin.open, onClick: () => toggle('admin') }]
+      ? [
+          {
+            label: texts.ui.admin.open,
+            hint: texts.ui.admin.openHint,
+            art: 'admin',
+            badge: texts.ui.admin.dev,
+            onClick: () => toggle('admin'),
+          } satisfies PlateOption,
+        ]
       : []),
-    { label: texts.ui.nav.account, onClick: () => toggle('account') },
-    { label: texts.ui.nav.credits, onClick: () => toggle('credits') },
-    { label: texts.ui.nav.logout, icon: 'logout', onClick: () => void logout() },
+    {
+      label: texts.ui.nav.logout,
+      hint: texts.ui.nav.logoutHint,
+      icon: 'logout',
+      tone: 'out',
+      onClick: () => void logout(),
+    },
   ]
 
   const now = serverNow()

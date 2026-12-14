@@ -28,54 +28,81 @@ import type { Open } from './screens'
 type Act = (request: () => Promise<GameState>) => Promise<void>
 
 /** A door in the plate's options menu: the rare ones, like the credits and leaving. */
-export type PlateOption = { label: string; icon?: IconName; onClick: () => void }
+export type PlateOption = {
+  label: string
+  hint: string
+  art?: IconArt
+  icon?: IconName
+  badge?: string
+  tone?: 'out'
+  onClick: () => void
+}
 
 /** The player's plate: the active Tamer, the account level, the bits and the options menu. */
 export function TamerPanel({ state, options }: { state: GameState; options: PlateOption[] }) {
   const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   if (!tamer) return null
   const { level, xp } = state.account
-  const toNext = experienceToNext(level)
-  const ground = sprites.backgrounds[state.farm.map]
+  const percent = Math.floor((xp / experienceToNext(level)) * 100)
+  const progress = fill(texts.ui.tamer.toNext, { percent, next: formatNumber(level + 1) })
   return (
     <section className="panel tamer-panel" aria-label={state.account.nickname}>
       <div className="plate-head">
-        <span
-          className="tamer-face"
-          style={ground ? { backgroundImage: `url("${ground}")` } : undefined}
-        >
-          <TamerPortrait tamer={tamer.id} height={84} animate />
-        </span>
+        <TamerMedal
+          tamer={tamer.id}
+          map={state.farm.map}
+          level={level}
+          percent={percent}
+          title={`${fill(texts.ui.tamer.account, { level: formatNumber(level) })} · ${progress}`}
+        />
         <div className="plate-id">
           <p className="tamer-nick">{state.account.nickname}</p>
           <p className="plate-tamer">
-            {texts.tamers[tamer.id]}{' '}
+            <b>{texts.tamers[tamer.id]}</b> ·{' '}
             <span className="numeric">
-              {fill(texts.ui.tamer.level, { level: formatNumber(tamer.level) })}
+              {fill(texts.ui.tamer.tamerLevel, { level: formatNumber(tamer.level) })}
             </span>
           </p>
+          <p className="plate-xp numeric">
+            <span className="visually-hidden">
+              {fill(texts.ui.tamer.account, { level: formatNumber(level) })}:{' '}
+            </span>
+            {progress}
+          </p>
         </div>
-        <PlateOptions options={options} />
       </div>
-      <div className="account-level">
-        <span className="level-digivice" aria-hidden="true">
-          <ArtIcon name="digivice" size={60} />
-          <span className="level-digivice-screen numeric">{formatNumber(level)}</span>
-        </span>
-        <span className="account-xp">
-          <span className="visually-hidden">
-            {fill(texts.ui.tamer.account, { level: formatNumber(level) })}
-          </span>
-          <span className="account-xp-label numeric" aria-hidden="true">
-            {fill(texts.ui.tamer.accountProgress, {
-              percent: Math.floor((xp / toNext) * 100),
-            })}
-          </span>
-          <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
-        </span>
-      </div>
+      <PlateOptions options={options} />
       <Bits value={state.account.bits} />
     </section>
+  )
+}
+
+/**
+ * The Tamer in a round medal over the farmed map, ringed by the account's experience and stamped
+ * with its level; the plate and the account window both wear it.
+ */
+export function TamerMedal(props: {
+  tamer: string
+  map: string
+  level: number
+  percent: number
+  title?: string
+}) {
+  const ground = sprites.backgrounds[props.map]
+  const style = {
+    '--progress': `${props.percent}%`,
+    ...(ground ? { '--ground': `url("${ground}")` } : {}),
+  } as CSSProperties
+  return (
+    <span className="tamer-medal" style={style} title={props.title} aria-hidden="true">
+      <span className="tamer-medal-face">
+        <TamerPortrait tamer={props.tamer} height={128} animate />
+      </span>
+      <span className="tamer-medal-level numeric">
+        <small>{texts.ui.tamer.badge}</small>
+        {formatNumber(props.level)}
+      </span>
+    </span>
   )
 }
 
@@ -137,21 +164,32 @@ function PlateOptions({ options }: { options: PlateOption[] }) {
         aria-controls={menuId}
         onClick={() => setOpen(!open)}
       >
-        <ArtIcon name="options" size={30} />
+        <ArtIcon name="options" size={26} />
       </button>
       {open ? (
         <ul id={menuId} className="plate-options-menu">
-          {options.map((option) => (
-            <li key={option.label}>
+          {options.map((option, index) => (
+            <li key={option.label} className={option.tone === 'out' ? 'plate-option-out' : ''}>
               <button
                 type="button"
+                aria-label={option.label}
+                aria-describedby={`${menuId}-${index}`}
                 onClick={() => {
                   setOpen(false)
                   option.onClick()
                 }}
               >
-                {option.icon ? <Icon name={option.icon} size={16} /> : null}
-                {option.label}
+                <span className="plate-option-art">
+                  {option.art ? <ArtIcon name={option.art} size={40} /> : null}
+                  {option.icon ? <Icon name={option.icon} size={22} /> : null}
+                </span>
+                <span className="plate-option-words">
+                  <strong>
+                    {option.label}
+                    {option.badge ? <span className="dev-badge">{option.badge}</span> : null}
+                  </strong>
+                  <small id={`${menuId}-${index}`}>{option.hint}</small>
+                </span>
               </button>
             </li>
           ))}
