@@ -10,7 +10,7 @@ import {
 import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
-import type { NextAction, Session } from '../battle/scene'
+import { isHunting, type NextAction, type Session } from '../battle/scene'
 import {
   ArtIcon,
   Bar,
@@ -737,10 +737,11 @@ function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open })
 
 /**
  * The team in play, fanned in front of the player; a Digimon opens the team panel on its sheet.
- * Editar sets the skill order, Trocar swaps who plays.
+ * Editar sets the skill order, Trocar swaps who plays; both wait while a Hunt runs (HUNT10).
  */
 export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) {
   const titleId = useId()
+  const locked = isHunting(state)
   const slots = [0, 1, 2].map((index) => {
     const id = state.farm.team[index]
     return id ? state.digimon.find((each) => each.id === id) : undefined
@@ -764,6 +765,7 @@ export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) 
                 type="button"
                 className="member member-vacant"
                 aria-label={texts.ui.dock.vacant}
+                disabled={locked}
                 onClick={() => onOpen('swap')}
               >
                 <span>{texts.ui.team.empty}</span>
@@ -774,11 +776,23 @@ export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) 
       </ol>
       <div className="dock-side">
         <div className="dock-actions">
-          <button type="button" className="button dock-action" onClick={() => onOpen('order')}>
+          <button
+            type="button"
+            className="button dock-action"
+            disabled={locked}
+            title={locked ? texts.ui.huntsScreen.lockedNote : undefined}
+            onClick={() => onOpen('order')}
+          >
             <ArtIcon name="edit" size={36} />
             {texts.ui.dock.edit}
           </button>
-          <button type="button" className="button dock-action" onClick={() => onOpen('swap')}>
+          <button
+            type="button"
+            className="button dock-action"
+            disabled={locked}
+            title={locked ? texts.ui.huntsScreen.lockedNote : undefined}
+            onClick={() => onOpen('swap')}
+          >
             <ArtIcon name="swap" size={36} />
             {texts.ui.dock.swap}
           </button>

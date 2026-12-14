@@ -3895,6 +3895,538 @@ button.evolve[data-ready="true"]:hover {
   }
 }
 
+/* The Hunts: the six pairs on the cave's ground, set like the map windows, by stage. */
+.hunts {
+  gap: 14px;
+}
+
+.hunt-lock-note,
+.hunt-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid rgb(242 194 48 / 0.5);
+  border-radius: 12px;
+  background: rgb(242 194 48 / 0.06);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hunt-last > span {
+  flex: 1;
+}
+
+.hunt-rules {
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.hunt-ticket {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+}
+
+.hunt-ticket .art-icon {
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.5));
+}
+
+.hunt-ticket-count {
+  color: var(--gold);
+  font-family: var(--head);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hunt-ticket-text {
+  display: grid;
+}
+
+.hunt-ticket-name {
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.hunt-odds {
+  display: grid;
+  gap: 8px;
+}
+
+.hunt-odds > p {
+  margin: 0;
+}
+
+.hunt-odds-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.hunt-odds-head .subhead {
+  margin: 0;
+}
+
+.hunt-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold-hi);
+  font-weight: 700;
+}
+
+.hunt-odds-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.hunt-odds-name {
+  font-weight: 600;
+}
+
+.hunt-chip-odds {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hunt-chip-odds li {
+  display: grid;
+  justify-items: center;
+  min-width: 44px;
+  padding: 2px 6px;
+  border: 1px solid var(--rim);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.18);
+}
+
+.hunt-chip-amount {
+  font-family: var(--head);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hunt-chip-chance {
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hunt-group {
+  display: grid;
+  gap: 10px;
+}
+
+.hunt-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each Hunt is a window like a map's: the pair at 120% stands in the middle, rimmed in the colour
+   of its affinity. */
+.hunt-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 270px;
+  padding-bottom: 40px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent),
+    0 6px 14px rgb(0 0 0 / 0.3);
+}
+
+.hunt-card .map-head h3 {
+  padding-right: 44px;
+  font-size: 21px;
+}
+
+.hunt-card .map-foot {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.hunt-card .map-levels {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.hunt-duo {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+
+.hunt-duo li {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 4px;
+}
+
+.hunt-duo-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+}
+
+.hunt-slot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--raised-lo);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.hunt-skills {
+  margin: 6px 0 8px;
+  padding: 0 12px;
+  color: #d6dce4;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+}
+
+.hunt-card[data-state="locked"] .hunt-duo .map-boss-sprite {
+  filter: brightness(0);
+  opacity: 0.5;
+  animation: none;
+}
+
+/* The entry: the pair facing the team, then the target and what the entry costs. */
+.hunt-entry {
+  gap: 14px;
+}
+
+.hunt-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hunt-side {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.hunt-side .subhead {
+  margin: 0;
+}
+
+.hunt-foe {
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+.hunt-side-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.hunt-side-line .map-levels {
+  font-size: 14px;
+}
+
+.hunt-side-line .map-levels::before {
+  display: none;
+}
+
+.hunt-team {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hunt-team li {
+  display: grid;
+  grid-template-columns: 20px 40px minmax(130px, 1fr) minmax(40px, 70px) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.hunt-team li[data-fallen="true"] .sprite {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.hunt-team-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hunt-team-hp {
+  text-align: right;
+}
+
+.hunt-team li[data-fallen="true"] .hunt-team-hp {
+  color: var(--danger);
+}
+
+.hunt-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hunt-target legend {
+  float: left;
+  margin: 0 6px 0 0;
+}
+
+.hunt-target-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hunt-notes {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+.hunt-warning {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background: rgb(242 194 48 / 0.08);
+  font-size: 14px;
+}
+
+.hunt-warning p {
+  margin: 0;
+}
+
+/* The sequence under way: pills on the field's head, the way out at their end. */
+.hunt-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.hunt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 12px 3px 8px;
+  border: 1px solid var(--rim);
+  border-radius: 999px;
+  background: rgb(10 16 24 / 0.7);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hunt-pill:first-child {
+  padding-left: 12px;
+  border-color: rgb(242 194 48 / 0.6);
+  color: var(--gold-hi);
+}
+
+.hunt-pill .art-icon + .art-icon {
+  margin-left: 6px;
+}
+
+.hunt-pill-hint {
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stage-head .hunt-status .button-danger {
+  background: rgb(10 16 24 / 0.8);
+}
+
+.hunt-status .notice {
+  flex-basis: 100%;
+  max-width: 440px;
+  background: rgb(29 41 56 / 0.96);
+}
+
+.hunt-status .notice p {
+  margin: 0;
+}
+
+.hunt-live .hunt-status .notice {
+  background: var(--raised-lo);
+}
+
+.hunt-live .screen-block-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The report: the result stamped smaller than on the field, the numbers in a row. */
+.hunt-report {
+  justify-items: start;
+  overflow: hidden;
+}
+
+.hunt-report .screen-block-head {
+  justify-self: stretch;
+}
+
+.hunt-report .screen-block-head .subhead {
+  margin: 0;
+}
+
+.hunt-result {
+  justify-self: start;
+  margin: 6px 0 4px 8px;
+  font-size: 30px;
+  rotate: -3deg;
+}
+
+.hunt-report-rows {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, auto));
+  gap: 8px;
+  margin: 0;
+}
+
+.hunt-report-rows div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.hunt-report-rows dt {
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hunt-report-rows dd {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.hunt-report > p {
+  margin: 0;
+}
+
+.hunt-report .notice-actions {
+  align-items: center;
+}
+
+/* The ticket count rides on the Hunts door, across from the gold dot of the other doors. */
+.menu-count {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 0 2px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--gold-hi);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.menu-button .menu-count .art-icon {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 1080px) {
+  .hunt-rules,
+  .hunt-sides,
+  .hunt-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hunt-report-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hunt-result {
+    font-size: 24px;
+  }
+
+  .hunt-team li {
+    grid-template-columns: 20px 40px minmax(0, 1fr) 44px auto;
+    gap: 6px;
+  }
+
+  .hunt-pill {
+    padding: 2px 8px 2px 6px;
+    font-size: 12px;
+  }
+
+  .hunt-pill-hint {
+    display: none;
+  }
+
+  .menu-count {
+    top: 2px;
+    left: 2px;
+    font-size: 11px;
+  }
+
+  .menu-button .menu-count .art-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
 .log-body {
   display: grid;
   gap: 12px;
@@ -4160,7 +4692,7 @@ button.evolve[data-ready="true"]:hover {
   }
 
   .game-menu {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 4px;
   }
 

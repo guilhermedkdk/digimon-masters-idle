@@ -25,12 +25,14 @@ const ITEMS: { id: string; name: string }[] = [
   })),
   { id: 'protection', name: texts.ui.resources.protections },
   { id: 'energy', name: texts.ui.resources.energy },
+  { id: 'ticket', name: texts.ui.resources.tickets },
   ...world.chips.map((chip) => ({ id: `chip:${chip}`, name: texts.chips[chip] ?? chip })),
 ]
 
 function held(state: GameState, item: string): number {
   if (item === 'protection') return state.inventory.protections
   if (item === 'energy') return state.inventory.energy
+  if (item === 'ticket') return state.inventory.tickets
   if (item.startsWith('chip:')) return state.inventory.chips[item.slice(5)] ?? 0
   const kind = item.slice('potion:'.length) as keyof GameState['inventory']['potions']
   return state.inventory.potions[kind] ?? 0
