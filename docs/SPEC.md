@@ -43,6 +43,11 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 
 **Revisão seguida:** GDD e fórmulas 0.53, conferidas na fase 11 (2026-12-09).
 
+**Numeração do game design** (desde a 1.3): 0.x é o MVP do game design, congelado na 0.54, e 1.x é o
+Alpha/Beta. O Alfa 1 deste projeto segue o **Alpha** do GDD, a série 1.x, por decisão do responsável
+(2026-12-14). Uma regra 1.x que mantém o texto do MVP "na baseline" para as formas ainda não
+migradas segue valendo para essas formas até o game design migrar (DEV-44).
+
 **Decisões do responsável** (2026-12-03, 2026-12-05, 2026-12-08 e 2026-12-09), à espera da
 ratificação do game design:
 
@@ -638,7 +643,10 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
 11. **Conformidade com o GDD 0.53:** recompensas pela XP-B e pela ECO33, níveis por encontro e acesso
     por nível de conta, poções da ECO10, derrota para chefe da B7.1, fila de ovos de chefe, dez presets
     bloqueáveis e as regras de combate D13, C14, C15, H4, H10, H33 e T24, da 0.52 à 0.53.
-12. **Alfa 1:** hospedagem e os testers jogando.
+12. **Conformidade com o GDD 1.3:** Hunts por ticket da 0.54 no lugar da caverna; progressão Alpha
+    da 1.1 (nível máximo 100, reserva de XP, XP-Alpha e evolução no 20 e no 45); as oito passivas
+    dos Rookie iniciais, a TT-A e as skills candidatas GC01 a GC03 da 1.2 e da 1.3.
+13. **Alfa 1:** hospedagem e os testers jogando.
 
 ## Roteiro depois do MVP
 

@@ -373,6 +373,79 @@ Cada item segue este formato:
 - **Pergunta:** qual família cada linha tem? Ela pode virar regra mais tarde (bônus ou ovo misterioso
   por família); por ora só muda a arte.
 
+### DEV-44 · Fichas ALN para o elenco inteiro
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14. O Alfa 1 segue o Alpha do GDD, por decisão
+  do responsável.
+- **O que acontece:** a 1.2 troca a ELN pela ALN (H13 substituída) e pede para não misturar as duas
+  em produção, mas só os oito Rookie iniciais têm configuração Alpha. Três skills deles (GC01 a GC03)
+  ainda são candidatas, e as outras 56 formas continuam como referência herdada, com a ELN.
+- **O que o GDD diz:** ALN1 a ALN7, H13, §5.1.2 e §5.1.3, e a convenção de leitura das Fórmulas §4.
+- **O que o jogo faz hoje (provisório):** Blue Blaster, Sticky Net e Digital Hazard usam os
+  candidatos GC01 a GC03, a Terrier Tornado segue a TT-A, e as skills preservadas (250%, 180%, 90% e
+  105% de SKI) já são ALN. As demais 56 formas seguem com a ELN até ter ficha.
+- **Pergunta:** quais são os parâmetros ALN de cada forma, e a mistura vale como transição até
+  lá? Os coeficientes de GC01 a GC03 podem ser ratificados?
+
+### DEV-45 · LC5 a LC13 sem definição
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14.
+- **O que acontece:** o cabeçalho dos dois documentos diz que "ALN1–ALN7, LC5–LC13 e a direção
+  PAS1–PAS4 permanecem vigentes", mas nenhum dos dois define LC5 a LC13. Os ids só aparecem no
+  histórico da 1.1.
+- **O que o GDD diz:** só o rótulo, no cabeçalho e no §14.
+- **O que o jogo faz hoje:** segue as regras da 1.1 com id próprio (XP3, XP5, XP10, E11 e as
+  demais) e ignora os rótulos LC.
+- **Pergunta:** LC5 a LC13 são outro nome desses ids ou regras que ficaram fora do documento?
+
+### DEV-46 · Hunt no Alpha: níveis, acesso e sequência
+
+- **Origem:** conformidade com a 0.54 e a 1.3 (fase 12), 2026-12-14.
+- **O que acontece:** a HUNT7 fixa os chefes de Hunt nos níveis 20 e 75 e a HUNT9 abre as Hunts
+  com conta 15 e 60, "baseline MVP; a revisar no Alpha". No Alpha o Ultimate chega no nível 45 (E11).
+  A HUNT10 deixa a homologar a restituição de poções por falha técnica e se o Digimon desmaiado
+  fica fora das repetições da sequência ("convenção do simulador"). No farm, o jogo revive quem
+  caiu (decisão do responsável, DEV-28).
+- **O que o GDD diz:** HUNT7, HUNT9, HUNT10, B5 e B7.
+- **O que o jogo faz hoje (provisório):** níveis 20 e 75, acesso 15 e 60, desmaiado fora até o fim
+  da sequência, como na convenção do simulador, e nenhuma restituição de poções.
+- **Pergunta:** os níveis e o acesso das Hunts mudam no Alpha? E o desmaiado na sequência fica fora
+  ou volta como no farm?
+
+### DEV-47 · XP de conta e de Tamer, e a Jogress no Alpha
+
+- **Origem:** conformidade com a 1.1 (fase 12), 2026-12-14.
+- **O que acontece:** a XP-Alpha vale para Digimon. Conta e Tamer "não foram recalibrados" (XP9,
+  T12, BAL2). A J4 deixa em aberto o destino da reserva de XP na fusão, e a J7 mantém os
+  componentes de Jogress no nível 75 ("não reduzir automaticamente a 45"), mesmo com o Ultimate
+  convencional no 45 (E11, ECO22).
+- **O que o GDD diz:** XP9, XP10, T12, BAL2, J4 e J7.
+- **O que o jogo faz hoje (provisório):** conta e Tamer recebem a XP-B por abate e os Digimon, a
+  XP-Alpha. A reserva dos componentes de uma Jogress é somada na reserva do resultado, sem virar
+  XP de progressão. A Jogress pede componentes no nível 75.
+- **Pergunta:** a conta e o Tamer passam à XP-Alpha? O que acontece com a reserva na Jogress? O
+  requisito da Jogress muda no Alpha?
+
+### DEV-48 · HoT da TT-A e ordem das passivas
+
+- **Origem:** conformidade com a 1.3 (fase 12), 2026-12-14.
+- **O que acontece:** a TT-A deixa a homologar a reaplicação do HoT, a SKI do aplicador entre os
+  ticks e depois da derrota, e as interações simultâneas. A PAS20 e a C14 deixam pendente a
+  prioridade entre reações passivas no mesmo instante, e o §4.1 das Fórmulas, o empilhamento de
+  auras entre estágios.
+- **O que o GDD diz:** TT-A, H14-A, PAS20, C14 e §4.1 das Fórmulas.
+- **O que o jogo faz hoje (provisório):** os valores ficam nas Lacunas da SPEC.
+- **Pergunta:** que regras valem para o HoT e para a ordem das reações passivas?
+
+### DEV-49 · D74: 20/40 ou 25/50
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14.
+- **O que acontece:** o §12 da 1.3 diz que a D74 tem "divergência herdada [20/40 vs 25/50] a
+  conferir com responsável". A 0.53 tinha confirmado 20% e 40% (DEV-35).
+- **O que o GDD diz:** D74 e §12.
+- **O que o jogo faz hoje:** 20% de referência e 40% de teto.
+- **Pergunta:** qual par vale?
+
 ## Encerrados
 
 - **DEV-34 · Nível dos inimigos: referência ou nível fixo:** respondido na 0.53 (PVE20: faixa por mapa, um nível por encontro), aplicado na fase 11 (PR #30).
