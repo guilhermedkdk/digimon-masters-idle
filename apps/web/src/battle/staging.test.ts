@@ -312,3 +312,26 @@ test('a Bleed, an immunity and a taunt each mark their target while they last', 
     { target: enemy, amount: 12, kind: 'damage', age: 100, hit: { source: ally, cause: 'dot' } },
   ])
 })
+
+test('a heal over time marks its target while it lasts, pulses as a heal and floats each tick', () => {
+  const log = logOf([
+    { kind: 'hot', atMs: 500, source: ally, target: ally, untilMs: 3500 },
+    { kind: 'heal', atMs: 1500, source: ally, target: ally, amount: 8, hp: 108 },
+    {
+      kind: 'modifier',
+      atMs: 1500,
+      source: ally,
+      target: enemy,
+      property: 'def',
+      direction: 'debuff',
+      intensity: 0.1,
+      untilMs: 5500,
+    },
+  ])
+  const at = (atMs: number) => frameAt({ log, atMs })
+
+  expect(at(600).pulses).toEqual([{ target: ally, kind: 'heal', age: 100 }])
+  expect(at(1600).fighters.map((fighter) => fighter.marks)).toEqual([['hot'], ['debuff']])
+  expect(at(1600).floats).toEqual([{ target: ally, amount: 8, kind: 'heal', age: 100 }])
+  expect(at(3600).fighters[0]?.marks).toEqual([])
+})

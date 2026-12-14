@@ -40,7 +40,8 @@ O único Tamer que vale para a equipe: só ele dá a passiva e ganha experiênci
 _Evite_: Tamer equipado, Tamer principal
 
 **Passiva** (`passive`):
-O efeito único e fixo de um Tamer, que não cresce com o nível dele.
+O efeito único e fixo de um Tamer, que não cresce com o nível dele. A de uma forma de Digimon é a
+passiva da forma.
 _Evite_: bônus, perk, habilidade
 
 **Grupo inicial** (`StarterGroup`):
@@ -68,8 +69,14 @@ _Evite_: forma (o game design usa com o mesmo sentido), raça, tipo
 
 **Ficha** (`sheet`):
 A parte da espécie que o combate usa: distribuição dos atributos, intervalo do básico, energia por
-básico e skill.
+básico, skill e passiva da forma.
 _Evite_: stats, card
+
+**Passiva da forma** (`trait`):
+O efeito sempre ativo de uma espécie, num campo próprio, separado da skill: vale no farm e contra
+chefe, e também no inimigo da mesma forma. Por ora só os oito Rookie iniciais têm. O GDD chama de
+passiva.
+_Evite_: talento, traço, habilidade passiva, passiva do Tamer
 
 **Digimon** (`Digimon`):
 Uma cópia de uma espécie que pertence a uma conta, com nível, experiência e tamanho próprios.
@@ -323,6 +330,11 @@ _Evite_: habilidade, golpe, técnica
 **Efeito** (`Effect`):
 O que uma skill faz, numa de sete categorias: dano, cura, escudo, buff, debuff, controle ou DoT.
 _Evite_: status, condição
+
+**Cura contínua** (`hot`):
+A cura que um efeito dá em ticks depois da aplicação, sempre no mesmo aliado, escolhido na
+aplicação. Só a Terrier Tornado tem. O GDD chama de HoT.
+_Evite_: regeneração, cura ao longo do tempo
 
 **Seletor** (`target`):
 Quem um efeito atinge: o primeiro inimigo vivo, o último, todos, um sorteado, a prioridade de campo,

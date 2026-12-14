@@ -407,7 +407,9 @@ Cada item segue este formato:
 - **O que acontece:** a TT-A deixa a homologar a reaplicação do HoT, a SKI do aplicador entre os
   ticks e depois da derrota, e as interações simultâneas. A PAS20 e a C14 deixam pendente a
   prioridade entre reações passivas no mesmo instante, e o §4.1 das Fórmulas, o empilhamento de
-  auras entre estágios.
+  auras entre estágios. Também não dizem se a reação a um básico sai quando esse básico encerra a
+  batalha ou quando o dono da passiva cai no mesmo instante, nem se a apropriação da Lillymon (D64)
+  vale para a cura contínua e a cura de passiva.
 - **O que o GDD diz:** TT-A, H14-A, PAS20, C14 e §4.1 das Fórmulas.
 - **O que o jogo faz hoje (provisório):** os valores ficam nas Lacunas da SPEC.
 - **Pergunta:** que regras valem para o HoT e para a ordem das reações passivas?

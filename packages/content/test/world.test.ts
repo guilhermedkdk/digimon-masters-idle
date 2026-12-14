@@ -78,6 +78,103 @@ test('the schema rejects a rookie skill with more than one effect', () => {
   expect(issues.map((issue) => issue.message)).toContain('a rookie skill has one effect')
 })
 
+test("the schema takes Terrier Tornado's two effects as the one exception of H14-A", () => {
+  const { terriermon, agumon } = world.species
+  if (!terriermon || !agumon) throw new Error('no starters')
+  const tornado = terriermon.skill
+  const broken: World = {
+    ...world,
+    species: { ...world.species, agumon: { ...agumon, skill: tornado } },
+  }
+  const issues = worldSchema.safeParse(broken).error?.issues ?? []
+
+  expect(tornado.effects).toHaveLength(2)
+  expect(issues.map((issue) => issue.message)).toEqual(['a rookie skill has one effect'])
+})
+
+test('the schema checks a passive: shares, chances and factors in range', () => {
+  const { agumon } = world.species
+  if (!agumon) throw new Error('no agumon')
+  const broken: World = {
+    ...world,
+    species: {
+      ...world.species,
+      agumon: {
+        ...agumon,
+        trait: {
+          kind: 'basicDebuff',
+          chance: 1.4,
+          property: 'def',
+          intensity: 0.1,
+          durationMs: 4000,
+        },
+      },
+    },
+  }
+
+  expect(worldSchema.safeParse(broken).success).toBe(false)
+})
+
+test('the eight starter Rookies have the passives of GDD 1.3 and their Alpha skills', () => {
+  // GDD 5.1.2: PAS3, one passive per form; formulas 4.1 for the numbers.
+  const traits = Object.fromEntries(
+    Object.entries(world.species).flatMap(([id, each]) => (each.trait ? [[id, each.trait]] : [])),
+  )
+  expect(traits).toEqual({
+    agumon: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.1 },
+    gabumon: {
+      kind: 'basicDebuff',
+      chance: 0.4,
+      property: 'def',
+      intensity: 0.1,
+      durationMs: 4000,
+    },
+    veemon: { kind: 'damageVsHealthy', share: 0.7, factor: 1.1 },
+    wormmon: { kind: 'slowedAttackerGuard', factor: 0.92 },
+    guilmon: { kind: 'basicDamageWhileWounded', share: 0.5, factor: 1.15 },
+    terriermon: { kind: 'basicHeal', every: 3, share: 0.05 },
+    patamon: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 190 },
+    salamon: { kind: 'shieldedGuard', factor: 0.9 },
+  })
+
+  // TT-A (H14-A), and the candidates GC01 to GC03 (GDD 5.1.3, DEV-44).
+  expect(world.species.terriermon?.skill.effects).toEqual([
+    { kind: 'control', target: 'firstEnemy', durationMs: 1200 },
+    { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },
+  ])
+  expect(world.species.gabumon?.skill.effects).toEqual([
+    {
+      kind: 'debuff',
+      target: 'firstEnemy',
+      property: 'def',
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18256, perSki: 0.00065028, cap: 0.6 },
+        durationMs: 4500,
+      },
+    },
+  ])
+  expect(world.species.wormmon?.skill.effects).toEqual([
+    {
+      kind: 'debuff',
+      target: 'allEnemies',
+      property: 'basicRate',
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18698, perSki: 0.00062988, cap: 0.6 },
+        durationMs: 4000,
+      },
+    },
+  ])
+  expect(world.species.guilmon?.skill.effects).toEqual([
+    {
+      kind: 'conversion',
+      fraction: { base: 0.29419, perSki: 0.00165759, cap: 0.85 },
+      durationMs: 6000,
+    },
+  ])
+})
+
 test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team limit', () => {
   const { agumon, gabumon, greymon } = world.species
   if (!agumon || !gabumon || !greymon) throw new Error('no starters')
@@ -748,7 +845,8 @@ test('the first boss falls to every starter group in some of its eight setups, a
   // design reports wins in 8, 8, 6 and 4 of the eight setups (two Tamers, two formations, two skill
   // orders) and asks for no forced defeat. The engine gave 8, 7, 6 and 4 until GDD 0.53: Patamon
   // turned Vaccine (D30–D32) and the combat of D13, C14 and H10 changed, so the light and the
-  // adventure02 groups now win all eight.
+  // adventure02 groups now win all eight. The passives and Alpha skills of GDD 1.3 (5.1.2, 5.1.3)
+  // bring the tamers group to eight as well.
   const map = world.maps[0]
   const setup = map?.bossSetup
   if (!map?.boss || !setup) throw new Error('the first map needs a boss with its setup')
@@ -794,14 +892,17 @@ test('the first boss falls to every starter group in some of its eight setups, a
     return [group.id, count] as const
   })
 
-  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 8, tamers: 6, light: 8 })
+  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 8, tamers: 8, light: 8 })
 })
 
-test('every species, map, Hunt, Tamer, group and chip has a name', () => {
+test('every species, map, Hunt, Tamer, group, chip and passive has a name', () => {
   for (const id of Object.keys(world.species)) expect(texts.species[id], id).toBeTruthy()
   for (const { id } of world.maps) expect(texts.maps[id], id).toBeTruthy()
   for (const { id } of world.hunts) expect(texts.hunts[id], id).toBeTruthy()
   for (const id of Object.keys(world.tamers)) expect(texts.tamers[id], id).toBeTruthy()
   for (const { id } of world.starterGroups) expect(texts.starterGroups[id], id).toBeTruthy()
   for (const id of world.chips) expect(texts.chips[id], id).toBeTruthy()
+  for (const [id, each] of Object.entries(world.species)) {
+    if (each.trait) expect(texts.traits[id], id).toBeTruthy()
+  }
 })

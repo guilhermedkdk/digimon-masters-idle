@@ -1,5 +1,13 @@
 import { fill, texts } from '@dmi/content'
-import { type Effect, eln, type Magnitude, type Sheet, type SpeciesDef } from '@dmi/game'
+import {
+  type Effect,
+  eln,
+  linearIntensity,
+  type Magnitude,
+  type Scaled,
+  type Sheet,
+  type SpeciesDef,
+} from '@dmi/game'
 
 // Energy is stored in tenths of the game design's points (world.ts).
 const ENERGY_TENTHS = 10
@@ -31,12 +39,24 @@ export function describeTiming(sheet: Sheet): string {
   })
 }
 
-// Intensity and duration at this executor's SKI: the ELN scales one of them (H7, H13).
+// Intensity and duration at this executor's SKI: the ELN or the ALN scales one of them (H7, H13,
+// ALN3).
 function magnitude(value: Magnitude, executor: Executor) {
-  return value.scales === 'intensity'
-    ? { intensity: eln(value.intensity, executor), durationMs: value.durationMs }
-    : { intensity: value.intensity, durationMs: eln(value.durationMs, executor) }
+  if (value.scales === 'intensity') {
+    return { intensity: eln(value.intensity, executor), durationMs: value.durationMs }
+  }
+  if (value.scales === 'linear') {
+    return {
+      intensity: linearIntensity(value.intensity, executor.ski),
+      durationMs: value.durationMs,
+    }
+  }
+  return { intensity: value.intensity, durationMs: eln(value.durationMs, executor) }
 }
+
+// A duration fixed by the sheet (ALN4) or scaled by the ELN.
+const durationOf = (value: Scaled | number, executor: Executor) =>
+  typeof value === 'number' ? value : eln(value, executor)
 
 /** Each effect of the skill in one line, at the executor's SKI; Tamer and battle modifiers stay out. */
 export function describeEffects(sheet: Sheet, executor: Executor): string[] {
@@ -142,7 +162,14 @@ function describeEffect(effect: Effect, executor: Executor): string {
     case 'control':
       return fill(effects.control, {
         target: targets[effect.target],
-        seconds: seconds(eln(effect.durationMs, executor)),
+        seconds: seconds(durationOf(effect.durationMs, executor)),
+      })
+    case 'hot':
+      return fill(effects.hot, {
+        target: targets[effect.target],
+        percent: percent(effect.coefficient),
+        tick: seconds(effect.tickMs),
+        ticks: String(effect.ticks),
       })
     case 'dot':
       return withClauses(
@@ -160,8 +187,8 @@ function describeEffect(effect: Effect, executor: Executor): string {
       )
     case 'conversion':
       return fill(effects.conversion, {
-        percent: percent(effect.fraction),
-        seconds: seconds(eln(effect.durationMs, executor)),
+        percent: percent(linearIntensity(effect.fraction, executor.ski)),
+        seconds: seconds(effect.durationMs),
       })
     case 'taunt':
       return fill(effects.taunt, {
@@ -205,6 +232,46 @@ function describeEffect(effect: Effect, executor: Executor): string {
     default: {
       const unknown: never = effect
       throw new Error(`Unknown effect ${String(unknown)}`)
+    }
+  }
+}
+
+/** The form's passive in one line, with its numbers; null for a form without one (PAS3). */
+export function describeTrait(sheet: Sheet): string | null {
+  const { trait } = sheet
+  if (!trait) return null
+  const { traitEffects, properties } = texts.ui.sheet
+  switch (trait.kind) {
+    case 'basicDamageWhileHealthy':
+    case 'basicDamageWhileWounded':
+    case 'damageVsHealthy':
+      return fill(traitEffects[trait.kind], {
+        percent: percent(trait.factor - 1),
+        share: percent(trait.share),
+      })
+    case 'basicDebuff':
+      return fill(traitEffects.basicDebuff, {
+        chance: percent(trait.chance),
+        property: properties[trait.property],
+        percent: percent(trait.intensity),
+        seconds: seconds(trait.durationMs),
+      })
+    case 'basicHeal':
+      return fill(traitEffects.basicHeal, {
+        every: String(trait.every),
+        percent: percent(trait.share),
+      })
+    case 'energyWhileAllyWounded':
+      return fill(traitEffects.energyWhileAllyWounded, {
+        energy: decimal.format(trait.energy / ENERGY_TENTHS),
+        share: percent(trait.share),
+      })
+    case 'slowedAttackerGuard':
+    case 'shieldedGuard':
+      return fill(traitEffects[trait.kind], { percent: percent(1 - trait.factor) })
+    default: {
+      const unknown: never = trait
+      throw new Error(`Unknown passive ${String(unknown)}`)
     }
   }
 }

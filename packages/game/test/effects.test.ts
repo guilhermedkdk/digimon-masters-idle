@@ -26,10 +26,10 @@ function caster(effect: Effect): Sheet {
 }
 
 test('a slow stretches the basic clock without losing its progress', () => {
-  // Wormmon fills the bar at 12 s; Sticky Net lands at 12.7 s on every enemy, 30% for 4 s at
-  // SKI 75. Each enemy had charged 700 of its 2000 ms: the rest takes 1300 / 0.7 = 1857.1 ms, so
-  // the next whole millisecond, 14.558 s. From there, 2142 ms at 0.7 charge 1499.4 ms by 16.7 s,
-  // and the last 500.6 ms come at full rate, at 17.201 s.
+  // Wormmon fills the bar at 12 s; Sticky Net lands at 12.7 s on every enemy for 4 s, at SKI 75
+  // 18.698 + 0.062988 × 75 = 23.42% (GC02). Each enemy had charged 700 of its 2000 ms: the rest
+  // takes 1300 / 0.7658 = 1697.6 ms, so the next whole millisecond, 14.398 s. From there, 2302 ms
+  // at 0.7658 charge 1762.8 ms by 16.7 s, and the last 237.2 ms come at full rate, at 16.938 s.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quiet(wormmon))],
@@ -37,24 +37,21 @@ test('a slow stretches the basic clock without losing its progress', () => {
   })
 
   for (const slot of [1, 2] as const) {
-    expect(basicTimes(log, 'enemy', slot).filter((atMs) => atMs > 12_000 && atMs < 19_000)).toEqual(
-      [14_558, 17_201],
+    expect(basicTimes(log, 'enemy', slot).filter((atMs) => atMs > 12_000 && atMs < 18_000)).toEqual(
+      [14_398, 16_938],
     )
   }
   expect(
     log.events.filter((event) => event.kind === 'modifier' && event.atMs === 12_700),
   ).toHaveLength(2)
-  expect(log.events.find((event) => event.kind === 'modifier')).toMatchObject({
-    atMs: 12_700,
-    property: 'basicRate',
-    intensity: 0.3,
-    untilMs: 16_700,
-  })
+  const slow = log.events.find((event) => event.kind === 'modifier')
+  expect(slow).toMatchObject({ atMs: 12_700, property: 'basicRate', untilMs: 16_700 })
+  expect(slow?.kind === 'modifier' && slow.intensity).toBeCloseTo(0.234221, 9)
 })
 
 test('a stun pauses the basic clock and resumes it where it stopped', () => {
-  // Terriermon fills the bar at 10.8 s; Terrier Tornado lands at 11.5 s for 1 s (SKI 55).
-  // The enemy had charged 1500 ms; it resumes at 12.5 s and fires 500 ms later.
+  // Terriermon fills the bar at 10.8 s; Terrier Tornado lands at 11.5 s for a fixed 1.2 s (TT-A).
+  // The enemy had charged 1500 ms; it resumes at 12.7 s and fires 500 ms later.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quiet(terriermon))],
@@ -65,10 +62,10 @@ test('a stun pauses the basic clock and resumes it where it stopped', () => {
     basicTimes(log, 'enemy', 1)
       .filter((atMs) => atMs > 10_000)
       .slice(0, 2),
-  ).toEqual([13_000, 15_000])
+  ).toEqual([13_200, 15_200])
   expect(log.events.find((event) => event.kind === 'control')).toMatchObject({
     atMs: 11_500,
-    untilMs: 12_500,
+    untilMs: 12_700,
   })
 })
 

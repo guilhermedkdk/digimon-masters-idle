@@ -430,6 +430,7 @@ const ui = {
       control: 'Atordoamento {target} por {seconds}',
       dot: 'Dano contínuo de {percent}% do HP máximo a cada {tick} {target}, por {seconds}',
       conversion: 'Converte {percent}% da DEF natural em ATK por {seconds}',
+      hot: 'Cura contínua {target}: {percent}% do SKI a cada {tick}, {ticks} vezes',
       taunt: 'Provoca {target} por {seconds}: os básicos deles vão para este Digimon',
       mark: 'Marca {target}: os básicos deste Digimon vão para ele enquanto o dano contínuo dele durar',
       energyDrain: 'Tira {energy} de energia da barra inimiga',
@@ -458,6 +459,26 @@ const ui = {
       appropriation: '{percent}% da cura impedida vai para o aliado com menos HP',
       perApplication: '+{step} pontos a cada uso na batalha, até {cap}%',
       energyPerBasic: 'enquanto durar, cada básico deste Digimon dá {energy} de energia',
+    },
+    trait: 'Passiva',
+    traitHint: 'Sempre ativa, no farm e contra chefe, também nos inimigos da mesma forma.',
+    // What each kind of passive does, filled with its numbers.
+    traitEffects: {
+      basicDamageWhileHealthy:
+        '+{percent}% de dano dos básicos com o próprio HP em {share}% ou mais',
+      basicDamageWhileWounded:
+        '+{percent}% de dano dos básicos com o próprio HP em {share}% ou menos',
+      damageVsHealthy:
+        '+{percent}% de dano direto, básicos e skill, em alvos com {share}% do HP ou mais',
+      basicDebuff:
+        'Cada básico que acerta tem {chance}% de chance de aplicar {property} −{percent}% no alvo por {seconds}',
+      basicHeal: 'A cada {every} básicos, cura {percent}% do HP máximo do aliado com menos HP',
+      energyWhileAllyWounded:
+        'Cada básico dá {energy} de energia enquanto outro aliado vivo estiver com {share}% do HP ou menos',
+      slowedAttackerGuard:
+        'Enquanto este Digimon vive, a equipe leva {percent}% menos dano dos básicos de inimigos que ela deixou lentos',
+      shieldedGuard:
+        'Enquanto este Digimon vive, aliados com escudo levam {percent}% menos dano direto',
     },
     teamLimit: 'Vai até {limit} na mesma equipe',
     bond: 'Vínculo Dracônico: com {partner} vivo na equipe, leva {percent}% menos dano dos básicos inimigos',
@@ -694,6 +715,18 @@ const ui = {
   },
 } as const
 
+// Names of the forms' passives (GDD 5.1.2), keyed by species like the skills.
+const traits: Names = {
+  agumon: 'Fighting Spirit',
+  gabumon: 'Piercing Instinct',
+  veemon: 'First Impact',
+  wormmon: 'Entangling Threads',
+  guilmon: 'Bloodlust',
+  terriermon: 'Gentle Breeze',
+  patamon: 'Call of Hope',
+  salamon: 'Sacred Barrier',
+}
+
 // Skill names from the game design (GDD 0.53).
 const skills: Names = {
   agumon: 'Pepper Breath',
@@ -770,6 +803,7 @@ export const texts = {
   hub: 'Hub',
   species,
   skills,
+  traits,
   maps,
   hunts,
   tamers,
