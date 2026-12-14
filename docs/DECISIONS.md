@@ -1,5 +1,12 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — A Saira Condensed não tem algarismos tabulares
+
+**Armadilha:** `font-variant-numeric: tabular-nums` não faz nada na fonte de títulos ("1111" mede
+24 px e "8888" 37 px em 19 px). Um número que conta ou um relógio que anda muda de largura e empurra
+o que vem depois; no topo do palco isso tremia a cada caminhada. Lá cada algarismo tem caixa própria
+de 0,5 em (`Steady` em `stage-head.tsx`).
+
 ### 2026-12-14 — O rendimento é do mapa, guardado no servidor; o registro do farm saiu
 
 **Regra:** sobre a batalha só ficam o nome do mapa, o rendimento do mapa e o chefe a caminho, sem

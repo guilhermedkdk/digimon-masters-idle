@@ -62,6 +62,25 @@ function Peek(props: {
 
 const COUNT_MS = 700
 
+// The heading face has no tabular figures, so each digit sits in a box of its own width: a
+// number counting up or a clock ticking keeps its size and never shoves what follows it.
+function Steady({ text }: { text: string }) {
+  return (
+    <span className="steady">
+      {Array.from(text, (char, at) =>
+        char >= '0' && char <= '9' ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a digit is its place in the number.
+          <span key={at} className="steady-digit">
+            {char}
+          </span>
+        ) : (
+          char
+        ),
+      )}
+    </span>
+  )
+}
+
 // A number that ticks up to each new value instead of jumping, unless motion is reduced.
 function useCountUp(target: number): number {
   const [shown, setShown] = useState(target)
@@ -120,11 +139,11 @@ export function MapEarningsPeek(props: { map: string; earnings: MapEarnings }) {
         <>
           <span className="stage-figure">
             <ArtIcon name="bits" size={24} />
-            <span className="numeric">{formatNumber(bits)}</span>
+            <Steady text={formatNumber(bits)} />
           </span>
           <span className="stage-figure">
             <ArtIcon name="data" size={24} />
-            <span className="numeric">{formatNumber(dna)}</span>
+            <Steady text={formatNumber(dna)} />
           </span>
         </>
       }
@@ -180,9 +199,9 @@ export function BossComing(props: { map: string; clockMs: number }) {
       trigger={
         <span className="stage-figure boss-figure" style={{ '--filled': filled } as CSSProperties}>
           <ArtIcon name="boss" size={24} />
-          <span className="numeric">
-            {ready ? words.clockReady : fill(words.clock, { time: formatDuration(left) })}
-          </span>
+          <Steady
+            text={ready ? words.clockReady : fill(words.clock, { time: formatDuration(left) })}
+          />
         </span>
       }
     >
