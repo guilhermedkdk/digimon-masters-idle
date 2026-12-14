@@ -162,6 +162,13 @@
       "when": 1797258423867,
       "tag": "0022_alpha_xp_reserve",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797259342087,
+      "tag": "0023_hunt_tickets",
+      "breakpoints": true
     }
   ]
 }

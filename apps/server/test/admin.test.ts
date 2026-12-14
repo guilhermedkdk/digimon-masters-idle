@@ -144,16 +144,11 @@ test('marks a boss as beaten, which opens no map', async () => {
 })
 
 test('the account level opens the maps (PVE20)', async () => {
-  expect((await state({ kind: 'accountLevel', level: 10 })).maps).toEqual([
-    'forest',
-    'mountain',
-    'cave',
-  ])
+  expect((await state({ kind: 'accountLevel', level: 10 })).maps).toEqual(['forest', 'mountain'])
   expect((await state({ kind: 'accountLevel', level: 20 })).maps).toEqual([
     'forest',
     'mountain',
     'glacier',
-    'cave',
   ])
 })
 

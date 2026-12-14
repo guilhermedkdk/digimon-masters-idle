@@ -243,3 +243,66 @@ test('0022 caps every Digimon at level 100 and moves the experience past it to t
     { level: 100, xp: 0, reserve: 2_815_112.34, hp: null },
   ])
 })
+
+test('0023 sends a team farming the cave back to the Hub, healed, in the forest', async () => {
+  // GDD 0.54 removes the cave (HUNT7).
+  const db = await databaseAt(22)
+  const owners = await db
+    .insert(accounts)
+    .values(
+      ['taichi', 'yamato'].map((nickname) => ({
+        nickname,
+        starterGroup: 'adventure',
+        activeTamer: 'tai',
+      })),
+    )
+    .returning({ id: accounts.id })
+  const [caver, climber] = owners
+  if (!caver || !climber) throw new Error('no account')
+  const team = await db
+    .insert(digimon)
+    .values(
+      [caver, climber].map(({ id }) => ({
+        accountId: id,
+        species: 'agumon',
+        level: 10,
+        size: 100,
+        hp: 5,
+      })),
+    )
+    .returning({ id: digimon.id })
+  const farm = (accountId: string, map: string, member: string) => ({
+    accountId,
+    map,
+    team: [member],
+    skillOrder: [member],
+    status: 'farming' as const,
+    settledAt: 0,
+    nextBattleAt: 0,
+    bossClocks: { cave: 0, forest: 120_000 },
+  })
+  await db
+    .insert(farms)
+    .values([
+      farm(caver.id, 'cave', team[0]?.id ?? ''),
+      farm(climber.id, 'mountain', team[1]?.id ?? ''),
+    ])
+
+  await migrate(db, { migrationsFolder })
+
+  const rows = await db
+    .select({
+      map: farms.map,
+      status: farms.status,
+      leftAt: farms.leftAt,
+      clocks: farms.bossClocks,
+    })
+    .from(farms)
+    .orderBy(asc(farms.map))
+  expect(rows).toEqual([
+    { map: 'forest', status: 'stopped', leftAt: expect.any(Number), clocks: { forest: 120_000 } },
+    { map: 'mountain', status: 'farming', leftAt: null, clocks: { cave: 0, forest: 120_000 } },
+  ])
+  const hp = await db.select({ hp: digimon.hp }).from(digimon).orderBy(asc(digimon.seq))
+  expect(hp).toEqual([{ hp: null }, { hp: 5 }])
+})
