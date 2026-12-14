@@ -75,6 +75,11 @@ _Evite_: stats, card
 Uma cópia de uma espécie que pertence a uma conta, com nível, experiência e tamanho próprios.
 _Evite_: unidade, monstro, pet, parceiro (é o par canônico de um Tamer)
 
+**Reserva de XP** (`reserve`):
+A experiência que um Digimon ganha depois do nível 100, o máximo dele. Fica guardada inteira, sem
+efeito no poder e sem virar nível (XP5).
+_Evite_: excedente, overflow, XP extra
+
 **Linha** (`Line`):
 A família de evolução que começa num Rookie e leva o nome dele. Ovos e DNA são de uma linha.
 _Evite_: árvore, cadeia, família (no GDD, família é a da energia)

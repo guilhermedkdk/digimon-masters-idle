@@ -138,6 +138,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | HP do level up pela % (VIT1) e teto decimal na Jogress e na cura (BAL3, J4, J5, ECO37)                                                                              | 11   | `farm.test.ts`, `evolution.test.ts` (jogo), `collection.test.ts` (servidor)                                                         |
 | [x] | Combate da 0.53: energia do instante (D13), cura e escudo antes do dano (C14), stun no slot (C15), desempate (H4), sem latente (H10), Bleed vivo (H33) e Matt (T24) | 11   | `mechanics.test.ts`, `battle.test.ts`, `skills.test.ts` (jogo), `world.test.ts` (conteúdo)                                          |
 | [x] | Afinidades e nomes de skill da 0.53 (PVE22, D30–D32)                                                                                                                | 11   | `world.test.ts` (conteúdo)                                                                                                          |
+| [x] | Progressão Alpha da 1.1: Digimon até o nível 100, reserva de XP, XP-Alpha e Ultimate no 45 (XP3, XP5, XP10, E11)                                                    | 12   | `progression.test.ts`, `farm.test.ts`, `evolution.test.ts`, `world.test.ts`, `App.test.tsx`; migration `0022_alpha_xp_reserve`      |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 12   |                                                                                                                                     |
 
 ## Conta e acesso
@@ -188,8 +189,10 @@ Grupos iniciais, as quatro duplas do GDD 12.30, com as passivas fechadas na 12.3
 
 ## Digimon e coleção
 
-- Um Digimon pertence à conta e guarda espécie, nível, experiência e tamanho, além da grade e do
-  aprimoramento do ovo de onde nasceu (registro e desempate da INV13, sem efeito na batalha).
+- Um Digimon pertence à conta e guarda espécie, nível, experiência, reserva de XP e tamanho, além da
+  grade e do aprimoramento do ovo de onde nasceu (registro e desempate da INV13, sem efeito na
+  batalha).
+- O nível do Digimon vai de 1 a 100 (XP3). A conta e o Tamer não têm teto.
 - Nasce de um ovo, sempre Rookie, ou vem do grupo inicial.
 - Atributos (GDD 6 e 11): HP, ATK, SKI e DEF. Orçamento `B = 200 × G(N) × E × q(s) × F`, com
   `G(N) = (1 + (N − 1)/50)^1,5`, `E` = 1 / 1,5 / 2,25 para Rookie / Champion / Ultimate, `q(s) = s/100`
@@ -321,12 +324,19 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 
 ## O que uma vitória rende
 
-- Experiência por inimigo pelo nível dele (XP-B, XP10): `x(N) = (4N² + 84N + 446) / 30`, com duas
-  casas: 17,8 no nível 1 e 168,2 no 25. Vai inteira para cada Digimon da equipe que começou a
-  batalha vivo, mesmo que caia nela, e a conta e o Tamer ativo ganham o mesmo `x` uma vez (XP9, BAL2).
-  O nível não tem teto, e os atributos sobem sozinhos com ele. Subir de nível pode acontecer várias
-  vezes num acerto, e o excedente fica (XP5). Do nível N para o seguinte são `10 × (N + 9)²` pontos,
-  para Digimon, Tamer e conta (XP4).
+- Experiência por inimigo pelo nível M dele. Cada Digimon da equipe que começou a batalha vivo, mesmo
+  que caia nela, ganha a XP-Alpha inteira (XP10, fórmulas §5):
+  `x_α(M) = x(M) / (2,7 + 8,9 × max(0, (M − 5)/95))`, com duas casas arredondadas para cima: 6,6 no
+  nível 1 e 36,78 no 25. A conta e o Tamer ativo ganham uma vez a XP-B,
+  `x(M) = (4M² + 84M + 446) / 30`: 17,8 no nível 1 e 168,2 no 25 (XP9, BAL2; provisório, DEV-47).
+  O chefe de Farm paga 3× cada uma (HUNT3), e o farm offline, a metade (PROG13).
+- Os atributos sobem sozinhos com o nível. Subir de nível pode acontecer várias vezes num acerto, e o
+  excedente fica (XP5). Do nível N para o seguinte são `10 × (N + 9)²` pontos, para Digimon, Tamer e
+  conta (XP4); do nível 1 ao L, `C(L) = (10/6)[(L + 8)(L + 9)(2L + 17) − 1710]`.
+- O Digimon para no nível 100, com `C(100) = 4.254.690` de experiência. Tudo o que passa disso,
+  inclusive a parte do último crédito, vai inteiro para a reserva de XP: sem limite, sem prazo, sem
+  efeito no poder e sem conversão. A experiência histórica é a de progressão mais a reserva (XP3,
+  XP5). A ficha mostra a barra cheia, "Nível máximo" e a reserva.
 - Bits por inimigo, sorteados por igual de `8 + ⌈942(N − 1)/199⌉` a `11 + ⌊1039(N − 1)/199⌋`: 8 a 11
   no nível 1 e 950 a 1.050 no 200 (ECO33, ECO14).
 - Nos mapas de Farm, DNA da linha de cada inimigo derrotado: 1, 2 ou 3 com 60, 30 e 10% (ECO34).
@@ -388,15 +398,16 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 
 - Evoluir é permanente e mantém nível e tamanho; os atributos são recalculados pela espécie nova, e o
   HP enche (VIT1). Subir de nível conserva a % de HP: `HP' = HP_max_novo × HP / HP_max_antigo`.
-  Champion pede nível 20 e 20 chips; Ultimate, nível 75 e 90 chips. Os chips são gastos (GDD E11,
-  ECO21 e ECO22).
+  Champion pede nível 20 e 20 chips; Ultimate, nível 45 e 90 chips. Os chips são gastos (E11 do
+  Alpha, ECO21 e ECO22). O Mega, no 70, não está no jogo.
 - Caminhos diferentes podem levar à mesma espécie, e o caminho não dá bônus.
 - Estágios do MVP: Rookie, Champion e Ultimate.
 - **Fusão (Jogress):** dois Champion de uma receita, ambos no nível 75, viram um Ultimate por 180
   chips evolutivos, sem bits (J7, J8); dá certo sempre e é para sempre (J2, J9). A tela mostra antes o
   nível, o tamanho, a grade e o custo, e avisa que os dois deixam de existir. O resultado:
   - experiência acumulada desde o nível 1 pela média das dos dois, com duas casas arredondadas para
-    cima (BAL3), o nível pela curva universal e o resto como progresso (J4); conta e Tamers não ganham
+    cima (BAL3), o nível pela curva universal até o 100 e o resto como progresso (J4, XP3, XP5); a
+    reserva de XP dos dois somada na do resultado (provisório, DEV-47); conta e Tamers não ganham
     nem perdem nada;
   - tamanho pela média, com duas casas arredondadas para cima (J5, BAL3), e grade pela menor faixa da
     Jogress que contém o tamanho:
@@ -410,8 +421,9 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   Gogmamon ou Gotsumon → Icemon → Meteormon; Dracomon → Coredramon Azul → Wingdramon ou Dracomon →
   Coredramon Verde → Groundramon (PVE19, E10). O ramo do Icemon custa como qualquer evolução.
 - Receitas do MVP: ExVeemon + Stingmon → Paildramon (GDD 12.44) e Aquilamon + Gatomon → Silphymon
-  (D82, J7). As duas só saem por fusão, no nível 75 e por 180 chips (J8, E7); a Silphymon fica na linha do
-  primeiro pai, como a Paildramon (provisório, Lacunas). Jogress diferentes podem estar na mesma equipe (J13).
+  (D82, J7). As duas só saem por fusão, no nível 75 e por 180 chips (J8, E7), que a J7 não baixa
+  para 45 no Alpha; a Silphymon fica na linha do primeiro pai, como a Paildramon (provisório,
+  Lacunas). Jogress diferentes podem estar na mesma equipe (J13).
 - Fusões de três ou mais Digimon (DigiXros, como a do Shoutmon) ficam para depois do MVP.
 
 ## Mapas e chefes
@@ -603,9 +615,13 @@ o game design decidir.
 | DNA das linhas iniciais          | Nenhum mapa de farm: vêm do grupo inicial e do ovo do parceiro na trilha do Tamer, e a do Gabumon também do chefe do Mapa 3 (decisão do responsável, DEV-39)                                                                                                                                                                                                                                   |
 | Inimigos da Hunt                 | Palmon, Hawkmon e Tentomon na caverna; os desafios por ticket da HUNT7 esperam o DEV-37                                                                                                                                                                                                                                                                                                        |
 | Aprimorar sem proteção           | A confirmação da BAL4 só aparece quando a tentativa pode quebrar o ovo (do +5 em diante); antes disso a proteção não tem efeito                                                                                                                                                                                                                                                                |
-| Casas decimais                   | O HP fica inteiro: cura fracionária e HP do level up sobem para o inteiro seguinte (ECO37, VIT1, BAL3, DEV-41). A XP de cada abate é arredondada para duas casas no crédito (XP10)                                                                                                                                                                                                             |
+| Casas decimais                   | O HP fica inteiro: cura fracionária e HP do level up sobem para o inteiro seguinte (ECO37, VIT1, BAL3, DEV-41). A XP-B e a XP-Alpha de cada abate são arredondadas para cima, com duas casas, no crédito, e o 3× do chefe de Farm multiplica o valor já arredondado (XP10, DEV-41)                                                                                                             |
 | Linha da Silphymon               | Fica na linha do primeiro pai, como a Paildramon                                                                                                                                                                                                                                                                                                                                               |
 | Fusão                            | Um preset bloqueado guarda o Digimon consumido até a edição; o resultado nasce sem favorito                                                                                                                                                                                                                                                                                                    |
+| XP de conta e Tamer no Alpha     | XP-B por abate, a mesma da 0.53; só os Digimon passam à XP-Alpha (XP9, XP10, T12; DEV-47)                                                                                                                                                                                                                                                                                                      |
+| Reserva na Jogress               | A reserva de XP dos dois componentes vai somada para a do resultado, sem virar XP de progressão. A média nunca passa de C(100), porque cada componente para nele (J4, XP5; DEV-47)                                                                                                                                                                                                             |
+| Requisito da Jogress             | Componentes no nível 75, o da baseline MVP, mesmo com o Ultimate convencional no 45 (J7; DEV-47)                                                                                                                                                                                                                                                                                               |
+| Digimon acima do 100             | A migration `0022_alpha_xp_reserve` leva ao nível 100 quem passou dele, com a experiência excedente na reserva e o HP cheio                                                                                                                                                                                                                                                                    |
 | Farm offline                     | Mantido no alfa por decisão do responsável (DEV-40). Offline começa 2 min depois da última requisição; a cota renova à meia-noite de Brasília; a metade é arredondada para baixo a cada acerto e cada chip ou proteção sai com 50%; a batalha começada antes do fim da cota termina e conta inteira; um acerto olha no máximo 3 dias para trás                                                 |
 | Sessão                           | 30 dias                                                                                                                                                                                                                                                                                                                                                                                        |
 | Ângulo de visão                  | Diagonal: aliados de costas, virados para cima-esquerda; inimigos de frente, virados para baixo-direita                                                                                                                                                                                                                                                                                        |

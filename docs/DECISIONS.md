@@ -1,5 +1,17 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — Reserva de XP à parte, e o teste de migration com a tabela antiga
+
+**Regra:** o Digimon guarda `level`, `xp` (o parcial do nível) e `reserve`. A `gainDigimonExperience`
+corta a progressão em C(100) e põe o resto na reserva; a `gainExperience`, sem teto, segue para conta
+e Tamer. Na Jogress, a média passa pela mesma função, com a soma das reservas dos dois (DEV-47).
+**Armadilha:** o `insert` do Drizzle lista toda coluna da tabela, com `default` nas que faltam. Num
+banco parado antes de uma coluna nova, inserir pela tabela do `schema.ts` falha com coluna
+inexistente.
+**Regra:** o teste de migration insere por uma `pgTable` local com o formato de antes
+(`digimonBefore22`), com os nomes das colunas escritos à mão.
+**Onde:** `packages/game/src/progression.ts`, `apps/server/test/migrations.test.ts`.
+
 ### 2026-12-11 — Produção atrás do Cloudflare Tunnel, e o IP do jogador vem de um lugar só
 
 **Regra:** o servidor não publica porta: o `cloudflared` abre o túnel de dentro, e o nginx de produção
