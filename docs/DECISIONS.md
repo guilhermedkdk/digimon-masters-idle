@@ -1,5 +1,18 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — A Hunt pergunta mesmo com a aba escondida, e o relatório abre na passagem
+
+**Regra:** enquanto `hunt.status` é `hunting`, o `Game` chama `/api/me` a cada `HUNT_LINK_MS / 2`
+sem olhar o `visibilityState`; a batida normal de 30 s continua só com a aba visível. A Hunt fica fora
+do farm, então o `nextAction` não pede para voltar a farmar e o palco não mostra a equipe parada.
+**Armadilha:** o servidor guarda a última Hunt como `ended` até a próxima entrada. Abrir o relatório
+sempre que o estado diz `ended` o mostraria a cada visita; ele só abre sozinho quando o cliente vê a
+passagem de `hunting` para `ended`, e fica a um clique na tela das Hunts.
+**Armadilha:** o Chrome agrupa os temporizadores de abas escondidas há mais de 5 min em um por
+minuto, mais que os 20 s do `HUNT_LINK_MS`; uma Hunt longa com a aba escondida termina como
+desconexão.
+**Onde:** `apps/web/src/game/Game.tsx`, `apps/web/src/game/hunts.tsx`, `apps/web/src/battle/scene.ts`.
+
 ### 2026-12-14 — A Hunt acerta como o farm, e a desconexão é falta de requisição
 
 **Regra:** a Hunt mora na tabela `hunts`, uma linha por conta, que guarda a sequência em curso e,

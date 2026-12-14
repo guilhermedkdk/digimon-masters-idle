@@ -138,11 +138,11 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Hunts por ticket da 0.54: seis duplas fixas a 120%, abertas pelo nível de conta 15 e 60, no lugar da caverna (HUNT7, HUNT9)                                         | 12   | `world.test.ts`, `hunt.test.ts` (jogo e servidor); migration `0023_hunt_tickets`                                                    |
 | [x] | Ticket por vitória de chefe de Farm, a 15, 25 e 35% por mapa, gasto só na vitória da Hunt (HUNT8)                                                                   | 12   | `boss.test.ts` (jogo), `hunt.test.ts` (jogo e servidor)                                                                             |
 | [x] | Sequência da Hunt: entrada com reviver e poções, vitórias seguidas, chips e proteção por vitória, fim e volta ao Hub (HUNT10, HUNT11)                               | 12   | `hunt.test.ts` (jogo e servidor)                                                                                                    |
-| [ ] | Tela das Hunts, com a confirmação, a batalha e o relatório (HUNT12)                                                                                                 | 12   |                                                                                                                                     |
+| [x] | Tela das Hunts, com a confirmação, a batalha e o relatório (HUNT12)                                                                                                 | 12   | `App.test.tsx`, `scene.test.ts`; conferida no navegador                                                                             |
 | [x] | Passivas dos oito Rookie iniciais da 1.3, em aliados e inimigos, no farm e contra chefe (PAS3, PAS16 a PAS20, GDD 5.1.2)                                            | 12   | `traits.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                                 |
 | [x] | Terrier Tornado TT-A: Stun fixo e cura contínua de três ticks (H14-A)                                                                                               | 12   | `aln.test.ts`, `effects.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                 |
 | [x] | Blue Blaster, Sticky Net e Digital Hazard pela ALN, com os candidatos GC01 a GC03 (provisório, DEV-44)                                                              | 12   | `aln.test.ts`, `effects.test.ts`, `battle.test.ts` (jogo), `world.test.ts` (conteúdo)                                               |
-| [ ] | Passiva na ficha do Digimon; cura contínua e DEF↓ da passiva na encenação                                                                                           | 12   | `skill.test.ts`, `staging.test.ts`; falta conferir no navegador                                                                     |
+| [ ] | Passiva na ficha do Digimon; cura contínua e DEF↓ da passiva na encenação                                                                                           | 12   | `skill.test.ts`, `staging.test.ts`; ficha conferida no navegador, falta a encenação                                                 |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 13   |                                                                                                                                     |
 
 ## Conta e acesso
@@ -607,7 +607,8 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   (atributos, tamanho, afinidade, evoluções e favorito) e a fusão; ovos (DNA em ovo ou energia,
   aprimoramento, favoritos, reciclagem e incubação); itens, com a poção automática, a loja, o DNA,
   a energia e os chips; Tamers, com os marcos da conta e de cada Tamer; mapas, com o Hub, o farm e o
-  chefe de cada um; o relógio do chefe, com a fila de ovos; e créditos.
+  chefe de cada um; Hunts, com os tickets, as chances, a entrada, a batalha em curso e o relatório;
+  o relógio do chefe, com a fila de ovos; e créditos.
 - O registro do farm abre com o resumo de enquanto você esteve fora e soma o que a sessão rendeu.
 - A tela de créditos diz que é um projeto de fã e nomeia os detentores dos direitos. O texto final é do
   responsável.
