@@ -127,11 +127,36 @@ async function clipped(
   return [{ input, left: Math.max(0, left), top: Math.max(0, top) }]
 }
 
+// One axis at a time: the square laid over itself shifted half its size along `axis`. The shifted
+// copy joins at the edges and has its seam down the middle, where the original shows whole; a soft
+// ramp between them runs the full length of the seam, so no trace of it is left.
+function seamless(image: Buffer, size: number, axis: 'x' | 'y'): Buffer {
+  const out = Buffer.alloc(size * size * 3)
+  const half = size / 2
+  // The share of the half side, from the edge in, over which the shifted copy hands over.
+  const fade = 0.5
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const along = axis === 'x' ? x : y
+      const t = Math.min(1, Math.min(along, size - 1 - along) / (half * fade))
+      const own = t * t * (3 - 2 * t)
+      const sx = axis === 'x' ? (x + half) % size : x
+      const sy = axis === 'y' ? (y + half) % size : y
+      const at = (y * size + x) * 3
+      const shifted = (sy * size + sx) * 3
+      for (let channel = 0; channel < 3; channel++) {
+        out[at + channel] = Math.round(
+          (image[at + channel] ?? 0) * own + (image[shifted + channel] ?? 0) * (1 - own),
+        )
+      }
+    }
+  }
+  return out
+}
+
 /**
  * A square of a biome's ground that joins itself on every side, for the endless walk between
- * battles: the ground tiles of `<x, y, size>` with no objects, laid over the same square shifted
- * half its size. The shifted copy's edges join and its own seams cross the middle, where the
- * original shows; a soft square mask hands one to the other.
+ * battles: the ground tiles of `<x, y, size>` with no objects, made seamless across, then down.
  */
 export async function prepareGround(input: {
   mapsDir: string
@@ -165,24 +190,7 @@ export async function prepareGround(input: {
     .raw()
     .toBuffer()
 
-  const joined = Buffer.alloc(size * size * 3)
-  const half = size / 2
-  // The share of the half-size distance from the centre over which the original fades out.
-  const fade = 0.45
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const edge = Math.max(Math.abs(x - half), Math.abs(y - half)) / half
-      const t = Math.min(1, Math.max(0, (1 - edge) / fade))
-      const own = t * t * (3 - 2 * t)
-      const shifted = (((y + half) % size) * size + ((x + half) % size)) * 3
-      const at = (y * size + x) * 3
-      for (let channel = 0; channel < 3; channel++) {
-        joined[at + channel] = Math.round(
-          (ground[at + channel] ?? 0) * own + (ground[shifted + channel] ?? 0) * (1 - own),
-        )
-      }
-    }
-  }
+  const joined = seamless(seamless(ground, size, 'x'), size, 'y')
   await mkdir(dirname(input.output), { recursive: true })
   await sharp(joined, { raw: { width: size, height: size, channels: 3 } })
     .modulate({ brightness: input.brightness ?? 1 })
@@ -198,14 +206,16 @@ export interface Decor {
 }
 
 /**
- * The named objects of a biome, each written at the size its map draws it (the first whole
- * placement no larger than `maxSize`): the trees, rocks and crystals the walk passes by.
+ * The named objects, each written at the size the biome's map draws it (the first whole placement
+ * no larger than `maxSize`) or, if the biome never places it, at its own size up to `foreignMax`:
+ * the trees, rocks and crystals the walk passes by.
  */
 export async function prepareDecor(input: {
   mapsDir: string
   biome: string
   names: readonly string[]
   maxSize: number
+  foreignMax: number
   brightness?: number
   outputDir: string
   prefix: string
@@ -222,8 +232,11 @@ export async function prepareDecor(input: {
         object[3] <= input.maxSize &&
         object[4] <= input.maxSize,
     )
-    if (!placed) throw new Error(`${input.biome} has no whole ${name} up to ${input.maxSize} px`)
-    const [, , , width, height] = placed
+    // An object the biome never places keeps its own size, shrunk to fit the cap.
+    const own = await sharp(join(input.mapsDir, 'objetos', `${name}.webp`)).metadata()
+    const fit = Math.min(1, input.foreignMax / Math.max(own.width ?? 1, own.height ?? 1))
+    const width = placed ? placed[3] : Math.round((own.width ?? 0) * fit)
+    const height = placed ? placed[4] : Math.round((own.height ?? 0) * fit)
     const file = `${input.prefix}-${name}.webp`
     await sharp(join(input.mapsDir, 'objetos', `${name}.webp`))
       .resize(width, height, { fit: 'fill' })

@@ -636,8 +636,9 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   64 formas e teto de 2,4 MB por espécie: 17 saem reduzidas, a menor escala é a do MegaSeadramon
   (0,61); a skill só carrega na batalha de chefe. A caminhada entre batalhas carrega só nos aliados,
   com teto próprio de 0,8 MB (média de 0,56 MB): quem passa dele perde nitidez só ao caminhar, e a
-  batalha fica como estava. O caminho de cada mapa é um quadrado de chão de 1024 px (4 MB; a montanha,
-  512 px) e até seis objetos do bioma. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três
+  batalha fica como estava. O caminho de cada mapa é um quadrado de chão de 1024 px (4 MB; floresta e
+  montanha, 512 px) e até oito objetos. O chão do caminho aparece a 1,1× da arte no PC, para os
+  Digimon ficarem perto da proporção da arte diante das árvores e pedras. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três
   Digimon de uma batalha de farm (uns 0,7 MB cada) e 2,3 MB na de chefe, com a skill; com a equipe no
   Hub, o cache fica vazio.
 - O ângulo de visão está em aberto no game design; o provisório é a diagonal.

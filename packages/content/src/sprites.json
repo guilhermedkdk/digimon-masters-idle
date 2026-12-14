@@ -31708,8 +31708,8 @@
     "forest": {
       "tile": {
         "file": "/maps/forest-ground.webp",
-        "size": 1024,
-        "bytes": 4194304
+        "size": 512,
+        "bytes": 1048576
       },
       "decor": [
         {
@@ -31741,6 +31741,24 @@
           "width": 192,
           "height": 128,
           "bytes": 98304
+        },
+        {
+          "file": "/maps/forest-mx_074_38.webp",
+          "width": 128,
+          "height": 96,
+          "bytes": 49152
+        },
+        {
+          "file": "/maps/forest-mx_074_39.webp",
+          "width": 256,
+          "height": 224,
+          "bytes": 229376
+        },
+        {
+          "file": "/maps/forest-mx_074_42.webp",
+          "width": 320,
+          "height": 352,
+          "bytes": 450560
         }
       ]
     },
@@ -31752,16 +31770,46 @@
       },
       "decor": [
         {
-          "file": "/maps/mountain-aco_mi_09.webp",
-          "width": 192,
-          "height": 256,
-          "bytes": 196608
+          "file": "/maps/mountain-aco_mi_01.webp",
+          "width": 257,
+          "height": 360,
+          "bytes": 370080
+        },
+        {
+          "file": "/maps/mountain-aco_mi_02.webp",
+          "width": 257,
+          "height": 360,
+          "bytes": 370080
+        },
+        {
+          "file": "/maps/mountain-aco_mi_04.webp",
+          "width": 180,
+          "height": 360,
+          "bytes": 259200
+        },
+        {
+          "file": "/maps/mountain-aco_mi_07.webp",
+          "width": 256,
+          "height": 257,
+          "bytes": 263168
         },
         {
           "file": "/maps/mountain-aco_mi_08.webp",
           "width": 256,
           "height": 320,
           "bytes": 327680
+        },
+        {
+          "file": "/maps/mountain-aco_mi_09.webp",
+          "width": 192,
+          "height": 256,
+          "bytes": 196608
+        },
+        {
+          "file": "/maps/mountain-aco_mi_10.webp",
+          "width": 256,
+          "height": 287,
+          "bytes": 293888
         }
       ]
     },
@@ -31777,6 +31825,36 @@
           "width": 192,
           "height": 256,
           "bytes": 196608
+        },
+        {
+          "file": "/maps/glacier-mx_obj_r_01.webp",
+          "width": 360,
+          "height": 360,
+          "bytes": 518400
+        },
+        {
+          "file": "/maps/glacier-mx_obj_r_02.webp",
+          "width": 360,
+          "height": 360,
+          "bytes": 518400
+        },
+        {
+          "file": "/maps/glacier-mx_obj_r_03.webp",
+          "width": 360,
+          "height": 360,
+          "bytes": 518400
+        },
+        {
+          "file": "/maps/glacier-mx_obj_r_04.webp",
+          "width": 360,
+          "height": 360,
+          "bytes": 518400
+        },
+        {
+          "file": "/maps/glacier-mx_obj_r_05.webp",
+          "width": 360,
+          "height": 360,
+          "bytes": 518400
         }
       ]
     },

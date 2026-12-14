@@ -266,7 +266,9 @@ function freeActor(actor: Actor) {
 interface Layers {
   // The map's endless ground under everything, and the objects lining the walk on it.
   ground: TilingSprite
+  // The objects stand among the fighters, nearer ones in front; their shadows lie on the ground.
   decor: Sprite[]
+  decorShadows: Sprite[]
   actors: Container
   effects: Sprite[]
   glows: Sprite[]
@@ -319,7 +321,7 @@ interface Shown {
 }
 
 // Pooled sprites for the walk's objects; the stretches in reach never need more.
-const DECOR_SPRITES = 24
+const DECOR_SPRITES = 64
 
 // Frees every texture of a walk; the cache ignores one it never handed out.
 function releaseWalk(walk: WalkGround) {
@@ -327,10 +329,14 @@ function releaseWalk(walk: WalkGround) {
   for (const { file } of walk.decor) cache.release(file)
 }
 
-// The ground the battle's background shows, in its pixels: the stage covers this much of it.
-const VIEW = { width: 1280, height: 800 }
+// The ground the stage covers, in its pixels: close enough that the Digimon keep near the art's
+// own proportion to the trees and stones around them.
+const VIEW = { width: 800, height: 500 }
 // One battle's walk, in ground pixels: up-left along the art's 2:1 diagonal.
-const STEP = { x: 240, y: 120 }
+const STEP = { x: 150, y: 75 }
+// Where the walk's objects may stand, in screen pixels from the line through the stage's centre:
+// the fighters crowd its down-left side, so that side keeps a wider berth.
+const LANES_PX = { up: [170, 360], down: [270, 420] } as const
 const STEP_LENGTH = Math.hypot(STEP.x, STEP.y)
 // Objects as far as this from the stage's centre are laid out, so none pops in at the edge.
 const DECOR_REACH = 1100
@@ -338,16 +344,16 @@ const DECOR_REACH = 1100
 // Rolls the endless ground to `stop` and stands the walk's objects on it; returns one stop's
 // length on screen, for the fighters that stand on a stop of their own.
 function drawGround(
-  layers: Pick<Layers, 'ground' | 'decor'>,
+  layers: Pick<Layers, 'ground' | 'decor' | 'decorShadows'>,
   ground: LoadedGround | null,
   stop: number,
   width: number,
   height: number,
 ): { x: number; y: number } {
-  const { ground: tiling, decor } = layers
+  const { ground: tiling, decor, decorShadows } = layers
   if (!ground) {
     tiling.visible = false
-    for (const sprite of decor) sprite.visible = false
+    for (const sprite of [...decor, ...decorShadows]) sprite.visible = false
     return { x: 0, y: 0 }
   }
   const scale = Math.max(width / VIEW.width, height / VIEW.height)
@@ -361,18 +367,33 @@ function drawGround(
   tiling.tileScale.set(scale)
   tiling.tilePosition.set(width / 2 - cameraX * scale, height / 2 - cameraY * scale)
 
-  const items = walkDecor(stop * STEP_LENGTH, DECOR_REACH, ground.decor.length)
+  const lanes = {
+    up: [LANES_PX.up[0] / scale, LANES_PX.up[1] / scale],
+    down: [LANES_PX.down[0] / scale, LANES_PX.down[1] / scale],
+  } as const
+  const heights = ground.walk.decor.map(({ height }) => height)
+  const items = walkDecor(stop * STEP_LENGTH, DECOR_REACH / scale, heights, lanes)
   decor.forEach((sprite, index) => {
     const item = items[index]
     const texture = item ? ground.decor[item.kind] : undefined
+    const shadow = decorShadows[index]
     sprite.visible = item !== undefined && texture !== undefined
+    if (shadow) shadow.visible = sprite.visible
     if (!item || !texture) return
     sprite.texture = texture
     sprite.anchor.set(0.5, 0.92)
-    sprite.scale.set(scale * item.scale * (item.flip ? -1 : 1), scale * item.scale)
+    const size = scale * item.scale
+    sprite.scale.set(size * (item.flip ? -1 : 1), size)
+    const x = width / 2 + (item.x - cameraX) * scale
     const y = height / 2 + (item.y - cameraY) * scale
-    sprite.position.set(width / 2 + (item.x - cameraX) * scale, y)
+    sprite.position.set(x, y)
     sprite.zIndex = Math.round(y)
+    if (shadow) {
+      // The ground the biome painted kept no shadow, so each object casts a soft one of its own.
+      const wide = texture.width * size * 0.6
+      shadow.position.set(x, y)
+      shadow.scale.set(wide / 64, (wide * 0.32) / 64)
+    }
   })
   return { x: STEP.x * scale, y: STEP.y * scale }
 }
@@ -820,17 +841,25 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       const groundLayer = new Container()
       const ground = new TilingSprite({ texture: Texture.EMPTY })
       ground.visible = false
-      const decorLayer = new Container()
-      decorLayer.sortableChildren = true
+      groundLayer.addChild(ground)
+      const shadowTexture = glowTexture()
+      const decorShadows = Array.from({ length: DECOR_SPRITES }, () => {
+        const shadow = new Sprite(shadowTexture)
+        shadow.anchor.set(0.5)
+        shadow.tint = 0x000000
+        shadow.alpha = 0.4
+        shadow.visible = false
+        groundLayer.addChild(shadow)
+        return shadow
+      })
+      const actors = new Container()
+      actors.sortableChildren = true
       const decor = Array.from({ length: DECOR_SPRITES }, () => {
         const sprite = new Sprite(Texture.EMPTY)
         sprite.visible = false
-        decorLayer.addChild(sprite)
+        actors.addChild(sprite)
         return sprite
       })
-      groundLayer.addChild(ground, decorLayer)
-      const actors = new Container()
-      actors.sortableChildren = true
       const glowLayer = new Container()
       const glow = glowTexture()
       glowRef.current = glow
@@ -887,7 +916,18 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       })
       const energy = new Graphics()
       app.stage.addChild(groundLayer, actors, effectLayer, glowLayer, overlay, textLayer, energy)
-      layers.current = { ground, decor, actors, effects, glows, overlay, floats, tags, energy }
+      layers.current = {
+        ground,
+        decor,
+        decorShadows,
+        actors,
+        effects,
+        glows,
+        overlay,
+        floats,
+        tags,
+        energy,
+      }
       appRef.current = app
       setReady(true)
       app.ticker.add(() =>

@@ -129,8 +129,8 @@ export interface MapArt {
   brightness?: number
   /**
    * The walk between battles: the top-left corner of a flat square of the biome's ground (1024 px
-   * unless `size` says less), made endless, and the biome's objects that line the way, by their
-   * name in assets/mapas/objetos.
+   * unless `size` says less), made endless, and the objects that line the way, by their name in
+   * assets/mapas/objetos: the biome's own at its size, others at theirs up to a cap.
    */
   walk: { x: number; y: number; size?: number; decor: readonly string[] }
 }
@@ -141,20 +141,52 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
     biome: 'plantBiome',
     x: 4400,
     y: 3600,
-    walk: { x: 3500, y: 3000, decor: ['mx_pil_08', 'mx_wood_1', 'mx_wood_2', 'mx_wood3', 'mx_mm'] },
+    // One plain grass tile: the forest floor everywhere else carries the shadows of its trees.
+    walk: {
+      x: 0,
+      y: 6656,
+      size: 512,
+      decor: [
+        'mx_pil_08',
+        'mx_wood_1',
+        'mx_wood_2',
+        'mx_wood3',
+        'mx_mm',
+        'mx_074_38',
+        'mx_074_39',
+        'mx_074_42',
+      ],
+    },
   },
   mountain: {
     biome: 'steelBiome',
     x: 2400,
     y: 5150,
     // One plain stone tile: the wider squares all hold a wall, a pit or a stair.
-    walk: { x: 8192, y: 2048, size: 512, decor: ['aco_mi_09', 'aco_mi_08'] },
+    walk: {
+      x: 8192,
+      y: 2048,
+      size: 512,
+      decor: [
+        'aco_mi_01',
+        'aco_mi_02',
+        'aco_mi_04',
+        'aco_mi_07',
+        'aco_mi_08',
+        'aco_mi_09',
+        'aco_mi_10',
+      ],
+    },
   },
   glacier: {
     biome: 'iceBiome',
     x: 3865,
     y: 4990,
-    walk: { x: 6144, y: 6240, decor: ['0001049'] },
+    walk: {
+      x: 6144,
+      y: 6240,
+      decor: ['0001049', 'mx_obj_r_01', 'mx_obj_r_02', 'mx_obj_r_03', 'mx_obj_r_04', 'mx_obj_r_05'],
+    },
   },
   // The old resource map's window, left for the Hunts' backdrop.
   cave: {

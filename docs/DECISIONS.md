@@ -1,5 +1,17 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — Os enfeites do caminho respeitam a área da luta
+
+**Armadilha:** os Digimon ficam puxados para baixo à esquerda da linha da caminhada (o inimigo do
+slot 3 a uns 230 px dela), e um objeto alto ali sobe para dentro da luta; numa camada abaixo dos
+Digimon ele ainda parecia passar por baixo deles. Agora os objetos ficam na camada dos Digimon,
+ordenados pelo pé, e cada lado tem a sua faixa em pixels de tela (`LANES_PX`); embaixo à esquerda,
+quanto mais alto o objeto, mais longe (`walkDecor`). A sombra pintada no chão da floresta vinha das
+árvores do mapa: o chão é uma peça de grama sem sombra e cada objeto lança a própria.
+**Regra:** emendar o chão em si mesmo eixo por eixo (`seamless` em `maps.ts`); a máscara quadrada
+de antes deixava a costura do meio à mostra perto das bordas.
+**Onde:** `apps/web/src/battle/staging.ts`, `PixiBattle.tsx`, `tools/assets/src/maps.ts`.
+
 ### 2026-12-14 — A Saira Condensed não tem algarismos tabulares
 
 **Armadilha:** `font-variant-numeric: tabular-nums` não faz nada na fonte de títulos ("1111" mede

@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
-import { frameAt, WALK_LANE, walkAt, walkDecor } from './staging'
+import { frameAt, walkAt, walkDecor } from './staging'
 
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
@@ -363,16 +363,24 @@ test('a team that lost does not walk on', () => {
 })
 
 test('the walk is lined with the same objects every time it passes a stretch, never on the way', () => {
-  const near = walkDecor(1000, 900, 3)
-  expect(walkDecor(1000, 900, 3)).toEqual(near)
+  const lanes = { up: [200, 500], down: [320, 600] } as const
+  const heights = [100, 400, 250]
+  const near = walkDecor(1000, 900, heights, lanes)
+  expect(walkDecor(1000, 900, heights, lanes)).toEqual(near)
   expect(near.length).toBeGreaterThan(4)
   for (const item of near) {
-    // Off to either side of the line the team walks along, up-left at 2:1.
+    // Off to either side of the line the team walks along, up-left at 2:1, in its lane.
     const across = (item.x - 2 * item.y) / Math.sqrt(5)
-    expect(Math.abs(across)).toBeGreaterThanOrEqual(WALK_LANE)
     expect(item.kind).toBeLessThan(3)
+    if (across > 0) {
+      expect(across).toBeGreaterThanOrEqual(lanes.up[0] - 1e-6)
+      continue
+    }
+    // Down-left, even the object's top stays out of the fight.
+    const top = across + ((heights[item.kind] ?? 0) * item.scale * 2) / Math.sqrt(5)
+    expect(-top).toBeGreaterThanOrEqual(lanes.down[0] - 1e-6)
   }
   // Walking on brings new stretches and leaves the old ones behind.
-  const later = walkDecor(5000, 900, 3)
+  const later = walkDecor(5000, 900, heights, lanes)
   expect(later.some((item) => near.some((each) => each.x === item.x))).toBe(false)
 })
