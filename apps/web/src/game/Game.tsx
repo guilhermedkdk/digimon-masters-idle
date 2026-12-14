@@ -278,7 +278,7 @@ export function Game(props: {
               {state.farm.status === 'farming' ? texts.ui.battle.farming : texts.ui.battle.stopped}
             </span>
             <SessionEarnings session={session} onOpen={onOpen} />
-            {mapDef?.reward === 'dna' && mapDef.boss?.length ? (
+            {mapDef?.boss?.length ? (
               <BossClock
                 clockMs={state.farm.bossClocks[mapDef.id] ?? 0}
                 onOpen={() => onOpen('boss')}

@@ -71,7 +71,15 @@ const maps: Names = {
   forest: 'Floresta',
   mountain: 'Montanha',
   glacier: 'Geleira',
-  cave: 'Caverna',
+}
+
+const hunts: Names = {
+  hr1: 'Hunt Rookie Vaccine',
+  hr2: 'Hunt Rookie Data',
+  hr3: 'Hunt Rookie Virus',
+  hc1: 'Hunt Champion Vaccine',
+  hc2: 'Hunt Champion Data',
+  hc3: 'Hunt Champion Virus',
 }
 
 const tamers: Names = {
@@ -138,6 +146,11 @@ const errors: Names = {
   'same-digimon': 'Escolha dois Digimon diferentes.',
   'in-team': 'Tire esse Digimon da equipe antes.',
   'map-locked': 'Esse mapa ainda está fechado.',
+  'hunt-locked': 'Essa Hunt ainda está fechada.',
+  'no-tickets': 'Você não tem ticket de Hunt.',
+  'empty-team': 'Monte uma equipe antes de entrar.',
+  hunting: 'A equipe está numa Hunt. Desista dela antes.',
+  'not-hunting': 'A equipe não está numa Hunt.',
   'tamer-not-found': 'Você ainda não tem esse Tamer.',
   'digimon-not-found': 'Esse Digimon não está mais na sua coleção.',
   'egg-not-found': 'Esse ovo não está mais com você.',
@@ -565,7 +578,6 @@ const ui = {
     bossDown: 'Chefe: {species}, já derrotado',
     locked: 'Abre com a conta no nível {level}',
     rewardDna: 'Rende DNA',
-    rewardItems: 'Rende chips e proteções',
     hubHint: 'Área inicial, sem combate. Ir ao Hub cura a equipe toda e para o farm.',
     goHub: 'Ir ao Hub',
     inHub: 'A equipe está no Hub',
@@ -759,6 +771,7 @@ export const texts = {
   species,
   skills,
   maps,
+  hunts,
   tamers,
   starterGroups,
   chips,

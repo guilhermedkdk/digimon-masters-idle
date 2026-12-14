@@ -85,8 +85,6 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
     bossVictories: 1,
     defeated: false,
     dna: { agumon: 5 },
-    chips: {},
-    protections: 0,
   })
   expect(after).toMatchObject({
     status: 'farming',
@@ -173,8 +171,7 @@ test('an impasse with the boss earns nothing and the farm goes on', () => {
         id: 'stalemate',
         enemies: ['wall'],
         levels: { min: 1, max: 1 },
-        reward: 'dna',
-        stage: 'rookie',
+        ticketChance: 0,
         boss: [{ species: 'wall', level: 1, size: 100 }],
         unlock: { accountLevel: 1 },
       },
@@ -211,8 +208,7 @@ test('the skills of the boss fight run in the chosen order, skipping the fallen'
         id: 'den',
         enemies: ['gabumon'],
         levels: { min: 1, max: 1 },
-        reward: 'dna',
-        stage: 'rookie',
+        ticketChance: 0,
         boss: [{ species: 'target', level: 1, size: 100 }],
         unlock: { accountLevel: 1 },
       },
@@ -293,35 +289,9 @@ test('time away resets the clock even when the offline quota of the day is spent
   expect(away.farm.bossClocks).toEqual({})
 })
 
-test('a resource map keeps no boss clock and never meets a boss', () => {
-  // HUNT5: the clock belongs to the Farm maps. The cave keeps farming without one (the
-  // responsible's decision, DEV-37), even with a boss written in and a full clock.
-  const world: World = {
-    ...testWorld,
-    maps: testWorld.maps.map((map) =>
-      map.id === 'cave' ? { ...map, boss: [{ species: 'agumon', level: 5, size: 100 }] } : map,
-    ),
-  }
-  const start = farm({
-    map: 'cave',
-    team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
-    bossClocks: { cave: CYCLE },
-  })
-  const { farm: after, bossVictories } = settleFarm({
-    farm: start,
-    now: 3_600_000,
-    world,
-    seed: 'farm-1',
-  })
-
-  expect(nextFarmBattle({ farm: start, world, seed: 'farm-1' })?.mode).toBe('farm')
-  expect(bossVictories).toBe(0)
-  expect(after.bossClocks).toEqual({})
-})
-
-test('online, the boss shows up about every 15 minutes and drops no chip', () => {
+test('online, the boss shows up about every 15 minutes', () => {
   // A cycle of 10 min and some battle, on a 66% roll (HUNT5): about 31 bosses in 8 hours.
-  const { bossVictories, chips, protections, dna } = settleFarm({
+  const { bossVictories, dna } = settleFarm({
     farm: farm({
       map: 'lair',
       team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
@@ -335,8 +305,33 @@ test('online, the boss shows up about every 15 minutes and drops no chip', () =>
   expect(bossVictories).toBeGreaterThan(20)
   expect(bossVictories).toBeLessThan(45)
   expect(dna.agumon).toBe(5 * bossVictories)
-  expect(chips).toEqual({})
-  expect(protections).toBe(0)
+})
+
+test('a farm boss victory rolls once for a Hunt ticket, at the chance of its map', () => {
+  // HUNT8: one roll per victory of the pair, not per member; the lair has Map 3's 35%. Three days
+  // hold about 280 bosses. Common victories give none, and the boss drops no chip (HUNT4).
+  const { bossVictories, victories, tickets } = settleFarm({
+    farm: farm({
+      map: 'lair',
+      team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
+      potions: potions({ superior: 10_000 }),
+    }),
+    now: 3 * 24 * 3_600_000,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+
+  expect(victories).toBeGreaterThan(1000)
+  expect(tickets / bossVictories).toBeGreaterThan(0.25)
+  expect(tickets / bossVictories).toBeLessThan(0.45)
+  const common = settleFarm({
+    farm: farm({ team: [{ digimon: digimon('agumon', 100), hp: 10_000 }] }),
+    now: 3_600_000,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+  expect(common.victories).toBeGreaterThan(20)
+  expect(common.tickets).toBe(0)
 })
 
 test('a farm boss drops an egg of its line one time in twenty, at +0', () => {

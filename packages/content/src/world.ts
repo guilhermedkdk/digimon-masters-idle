@@ -2,6 +2,7 @@ import type {
   Affinity,
   DesignState,
   Effect,
+  HuntDef,
   MapDef,
   Milestone,
   Skill,
@@ -1226,22 +1227,19 @@ const maps: MapDef[] = [
     id: 'forest',
     enemies: ['tentomon', 'palmon', 'betamon'],
     levels: { min: 1, max: 5 },
-    reward: 'dna',
-    stage: 'rookie',
     encounters: { beforeHatch: [80, 20, 0], afterHatch: [35, 50, 15] },
     boss: [
       { species: 'goblimon', level: 5, size: 100 },
       { species: 'impmon', level: 5, size: 100 },
     ],
     bossSetup: { skillOrder: [2, 1] },
+    ticketChance: 15_000, // approved (HUNT8)
     unlock: { accountLevel: 1 },
   },
   {
     id: 'mountain',
     enemies: ['gotsumon', 'hawkmon', 'monodramon'],
     levels: { min: 10, max: 15 },
-    reward: 'dna',
-    stage: 'rookie',
     encounters: twoOrThree,
     // PVE18: formation and skill order make no difference.
     boss: [
@@ -1249,14 +1247,13 @@ const maps: MapDef[] = [
       { species: 'dracomon', level: 15, size: 100 },
     ],
     bossSetup: { skillOrder: [1, 2] },
+    ticketChance: 25_000, // approved (HUNT8)
     unlock: { accountLevel: 10 },
   },
   {
     id: 'glacier',
     enemies: ['gomamon', 'gaomon', 'gabumonblack'],
     levels: { min: 20, max: 25 },
-    reward: 'dna',
-    stage: 'rookie',
     encounters: twoOrThree,
     // PVE22.1 and PVE22.2: Icemon in front, the conventional Garurumon behind, Fox Fire first.
     boss: [
@@ -1264,19 +1261,40 @@ const maps: MapDef[] = [
       { species: 'garurumon', level: 25, size: 120 },
     ],
     bossSetup: { skillOrder: [2, 1] },
+    ticketChance: 35_000, // approved (HUNT8)
     unlock: { accountLevel: 20 },
   },
+]
+
+// The six Hunts by ticket of HUNT7 (HR1 to HC3): a fixed pair at 120%, levels 20 and 75 of the MVP
+// baseline and access at account levels 15 and 60 (HUNT9), kept in the Alpha (provisional, DEV-46).
+const huntPair = (
+  stage: 'rookie' | 'champion',
+  [first, second]: readonly [string, string],
+  skillOrder: readonly (1 | 2)[],
+) => {
+  const level = stage === 'rookie' ? 20 : 75
+  return {
+    stage,
+    boss: [
+      { species: first, level, size: 120 },
+      { species: second, level, size: 120 },
+    ],
+    skillOrder,
+    unlock: { accountLevel: stage === 'rookie' ? 15 : 60 },
+  }
+}
+
+const hunts: HuntDef[] = [
+  { id: 'hr1', affinity: 'vaccine', ...huntPair('rookie', ['tentomon', 'terriermon'], [2, 1]) },
+  { id: 'hr2', affinity: 'data', ...huntPair('rookie', ['gotsumon', 'gaomon'], [1, 2]) },
+  { id: 'hr3', affinity: 'virus', ...huntPair('rookie', ['guilmon', 'betamon'], [1, 2]) },
+  { id: 'hc1', affinity: 'vaccine', ...huntPair('champion', ['greymon', 'angemon'], [1, 2]) },
+  { id: 'hc2', affinity: 'data', ...huntPair('champion', ['golemon', 'seadramon'], [1, 2]) },
   {
-    id: 'cave',
-    // Provisional: the Hunt's enemies wait for the game design's PvE front.
-    enemies: ['palmon', 'hawkmon', 'tentomon'],
-    levels: { min: 10, max: 20 },
-    reward: 'items',
-    stage: 'rookie',
-    // HUNT5 keeps the boss clock on Farm maps, and the Hunts by ticket (HUNT7) wait for DEV-37.
-    boss: null,
-    // Provisional (DEV-38): the account level of the old Tamer requirement.
-    unlock: { accountLevel: 5 },
+    id: 'hc3',
+    affinity: 'virus',
+    ...huntPair('champion', ['coredramongreen', 'garurumonblack'], [2, 1]),
   },
 ]
 
@@ -1384,6 +1402,7 @@ export const world: World = {
     },
   ],
   maps,
+  hunts,
   tamers,
   starterGroups,
   // One generic evolution chip (ECO20); a chip per element stays future support (E9).

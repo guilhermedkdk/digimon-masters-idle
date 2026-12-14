@@ -2314,21 +2314,10 @@ function MapsScreen({ state, api, act }: ScreenProps) {
                 <span className="map-levels numeric">{formatLevels(map.levels)}</span>
               </div>
               <span className="map-drops">
-                {map.reward === 'dna' ? (
-                  linesOf(map.enemies).map((line) => (
-                    <LineArt key={line} kind="dna" line={line} size={40} />
-                  ))
-                ) : (
-                  <>
-                    <ArtIcon name="items" size={40} />
-                    <ArtIcon name="protection" size={40} />
-                  </>
-                )}
-                <span className="visually-hidden">
-                  {map.reward === 'dna'
-                    ? texts.ui.mapsScreen.rewardDna
-                    : texts.ui.mapsScreen.rewardItems}
-                </span>
+                {linesOf(map.enemies).map((line) => (
+                  <LineArt key={line} kind="dna" line={line} size={40} />
+                ))}
+                <span className="visually-hidden">{texts.ui.mapsScreen.rewardDna}</span>
               </span>
               <div className="map-enemies">
                 {map.enemies.map((species) => (

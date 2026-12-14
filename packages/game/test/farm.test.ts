@@ -24,8 +24,7 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     defeated: false,
     bits: expect.any(Number),
     dna: expect.any(Object),
-    chips: {},
-    protections: 0,
+    tickets: 0,
     potionsUsed: 0,
     offlineMs: 0,
     eggs: [],
@@ -221,8 +220,7 @@ test('an impasse earns nothing and the farm goes on to the next battle', () => {
         id: 'stalemate',
         enemies: ['wall'],
         levels: { min: 1, max: 1 },
-        reward: 'dna',
-        stage: 'rookie',
+        ticketChance: 0,
         boss: null,
         unlock: { accountLevel: 1 },
       },
@@ -386,24 +384,6 @@ test('a return after many days counts only the last three days of quota', () => 
   expect(victories).toBe(3 * 6 * 900)
 })
 
-test('the resource map drops chips and protections instead of DNA', () => {
-  const { dna, chips, protections } = settleFarm({
-    farm: { ...strong(), map: 'cave' },
-    now: 3_600_000,
-    world: testWorld,
-    seed: 'farm-1',
-  })
-
-  // 900 battles in an hour of the Rookie cave: a chip in 15% of them, about 135, and a protection in
-  // 0.3%, about 3 (the rates of ECO35 and ECO36 the responsible keeps, DEV-37).
-  const chipCount = Object.values(chips).reduce((sum, count) => sum + count, 0)
-  expect(dna).toEqual({})
-  expect(Object.keys(chips).every((chip) => testWorld.chips.includes(chip))).toBe(true)
-  expect(chipCount).toBeGreaterThan(100)
-  expect(chipCount).toBeLessThan(170)
-  expect(protections).toBeLessThan(8)
-})
-
 test('the next farm battle is the one the settlement will apply', () => {
   const start = farm()
   const next = nextFarmBattle({ farm: start, world: testWorld, seed: 'farm-1' })
@@ -437,8 +417,7 @@ test('a map with encounter weights meets one to three distinct enemies, more aft
         id: 'woods',
         enemies: ['agumon', 'gabumon', 'target'],
         levels: { min: 1, max: 5 },
-        reward: 'dna',
-        stage: 'rookie',
+        ticketChance: 0,
         boss: null,
         encounters: { beforeHatch: [80, 20, 0], afterHatch: [35, 50, 15] },
         unlock: { accountLevel: 1 },
@@ -489,8 +468,7 @@ test('every enemy of a common encounter shares one level drawn from the map rang
         id: 'peaks',
         enemies: ['agumon', 'gabumon', 'target'],
         levels: { min: 10, max: 15 },
-        reward: 'dna',
-        stage: 'rookie',
+        ticketChance: 0,
         boss: null,
         encounters: { beforeHatch: [0, 2, 1], afterHatch: [0, 2, 1] },
         unlock: { accountLevel: 10 },

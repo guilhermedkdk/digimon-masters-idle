@@ -177,31 +177,24 @@ const passiveKind = z.enum([
   'shield',
 ])
 
+const slot = z.union([z.literal(1), z.literal(2), z.literal(3)])
+
+const bossMember = z.object({
+  species: id,
+  level: z.number().int().min(1),
+  size: z.number().int().min(80).max(180),
+})
+
 const map = z.object({
   id,
   enemies: z.array(id).min(1),
   levels: z
     .object({ min: z.number().int().min(1), max: z.number().int().min(1) })
     .refine(({ min, max }) => min <= max, { message: 'min level at most max level' }),
-  reward: z.enum(['dna', 'items']),
-  stage: z.enum(['rookie', 'champion']),
-  boss: z
-    .array(
-      z.object({
-        species: id,
-        level: z.number().int().min(1),
-        size: z.number().int().min(80).max(180),
-      }),
-    )
-    .min(1)
-    .max(3)
-    .nullable(),
+  boss: z.array(bossMember).min(1).max(3).nullable(),
   bossSetup: z
     .object({
-      skillOrder: z
-        .array(z.union([z.literal(1), z.literal(2), z.literal(3)]))
-        .min(1)
-        .max(3),
+      skillOrder: z.array(slot).min(1).max(3),
     })
     .exactOptional(),
   encounters: z
@@ -210,6 +203,16 @@ const map = z.object({
       afterHatch: z.array(z.number().int().min(0)).min(1).max(3),
     })
     .exactOptional(),
+  ticketChance: z.number().int().min(0).max(100_000),
+  unlock: z.object({ accountLevel: z.number().int().min(1) }),
+})
+
+const hunt = z.object({
+  id,
+  stage: z.enum(['rookie', 'champion']),
+  affinity: z.enum(['vaccine', 'data', 'virus']),
+  boss: z.array(bossMember).min(1).max(3),
+  skillOrder: z.array(slot).min(1).max(3),
   unlock: z.object({ accountLevel: z.number().int().min(1) }),
 })
 
@@ -262,6 +265,7 @@ export const worldSchema = z
       }),
     ),
     maps: z.array(map).min(1),
+    hunts: z.array(hunt),
     tamers: z.record(
       id,
       z.object({
@@ -421,9 +425,22 @@ export const worldSchema = z
         if (weights.reduce((sum, weight) => sum + weight, 0) <= 0)
           issue('encounter weights add up to more than zero', ['maps', index, 'encounters'])
       }
-      // Only Farm maps keep a boss clock (HUNT5), so a boss elsewhere would never show up.
-      if (each.reward !== 'dna' && each.boss) {
-        issue('only a Farm map has a boss', ['maps', index, 'boss'])
+    })
+
+    const huntIds = world.hunts.map((each) => each.id)
+    world.hunts.forEach((each, index) => {
+      if (huntIds.indexOf(each.id) !== index) issue(`duplicate Hunt ${each.id}`, ['hunts', index])
+      for (const boss of each.boss) {
+        if (!world.species[boss.species])
+          issue(`unknown boss ${boss.species}`, ['hunts', index, 'boss'])
+      }
+      const order = each.skillOrder
+      if (
+        order.length !== each.boss.length ||
+        new Set(order).size !== order.length ||
+        order.some((slot) => slot > order.length)
+      ) {
+        issue('the boss skill order lists each boss once', ['hunts', index, 'skillOrder'])
       }
     })
 

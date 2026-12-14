@@ -5,6 +5,7 @@ export {
   DNA_PER_EGG,
   EGG_LIMIT,
   experienceToNext,
+  HUNT_LINK_MS,
   MAX_DIGIMON_LEVEL,
   OFFLINE_QUOTA_MS,
   ONLINE_GRACE_MS,
@@ -45,6 +46,7 @@ export {
   serverDay,
   settleFarm,
 } from './farm'
+export { nextHuntBattle, openHunts, prepareHunt, settleHunt } from './hunt'
 export { openMaps, openMilestones } from './progression'
 export { eln, growth, maxHp, naturalStats } from './stats'
 export { formConflicts, hasRepeatedForm } from './team'
@@ -69,6 +71,10 @@ export type {
   Fragmentation,
   FusionRecipe,
   Grade,
+  Hunt,
+  HuntDef,
+  HuntResult,
+  HuntSettlement,
   Magnitude,
   MapDef,
   Milestone,

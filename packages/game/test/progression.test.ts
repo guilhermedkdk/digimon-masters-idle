@@ -73,8 +73,7 @@ const map = (id: string, accountLevel: number): MapDef => ({
   id,
   enemies: ['agumon'],
   levels: { min: 1, max: 1 },
-  reward: 'dna',
-  stage: 'rookie',
+  ticketChance: 0,
   boss: null,
   unlock: { accountLevel },
 })

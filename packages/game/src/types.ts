@@ -464,12 +464,10 @@ export interface MapDef {
   id: string
   enemies: readonly string[]
   levels: { min: number; max: number }
-  /** Farm maps give DNA of the defeated line; the resource map gives chips and protections (TERM1). */
-  reward: 'dna' | 'items'
-  /** The stage of the map's content, which sets the drops of the resource map (ECO35, ECO36). */
-  stage: Exclude<Stage, 'ultimate'>
   /** The boss of a Farm map, which interrupts the farm now and then: one to three enemies. */
   boss: readonly BossMember[] | null
+  /** Chance out of 100,000 that a boss victory gives a Hunt ticket, one roll per victory (HUNT8). */
+  ticketChance: number
   /** The boss slots in the order their skills run, when the design sets it (PVE13). */
   bossSetup?: { skillOrder: readonly (1 | 2 | 3)[] }
   /**
@@ -478,6 +476,22 @@ export interface MapDef {
    */
   encounters?: { beforeHatch: readonly number[]; afterHatch: readonly number[] }
   /** The account level that opens the map (PVE20). */
+  unlock: { accountLevel: number }
+}
+
+/**
+ * A Hunt by ticket: one advanced battle against a fixed pair, entered from the Hub (HUNT7, HR1 to
+ * HC3).
+ */
+export interface HuntDef {
+  id: string
+  stage: Exclude<Stage, 'ultimate'>
+  affinity: Exclude<Affinity, 'free'>
+  /** The pair in slot order, each at its level and size. */
+  boss: readonly BossMember[]
+  /** The boss slots in the order their skills run. */
+  skillOrder: readonly (1 | 2 | 3)[]
+  /** The account level that opens the Hunt (HUNT9). */
   unlock: { accountLevel: number }
 }
 
@@ -517,6 +531,7 @@ export interface World {
   evolutions: readonly Evolution[]
   recipes: readonly FusionRecipe[]
   maps: readonly MapDef[]
+  hunts: readonly HuntDef[]
   tamers: Readonly<Record<string, TamerDef>>
   starterGroups: readonly StarterGroup[]
   chips: readonly string[]
@@ -594,11 +609,51 @@ export interface Settlement {
   defeated: boolean
   bits: number
   dna: Record<string, number>
-  chips: Record<string, number>
-  protections: number
+  /** Hunt tickets the farm bosses gave (HUNT8). */
+  tickets: number
   potionsUsed: number
   /** Farm time spent offline, which paid half (PROG13). */
   offlineMs: number
   /** Eggs a farm boss dropped, at +0 (HUNT2). */
   eggs: { line: string; grade: Grade }[]
+}
+
+/** Why a Hunt sequence ended (HUNT10); an impasse ends it as a defeat would (provisional, DEV-46). */
+export type HuntResult = 'target' | 'tickets' | 'defeat' | 'impasse' | 'gaveUp' | 'disconnected'
+
+/**
+ * A Hunt sequence under way: the team, locked at the entry, fighting one battle after another until
+ * the target, a defeat or the last ticket (HUNT10).
+ */
+export interface Hunt {
+  hunt: string
+  /** The members in slot order; a fallen one has 0 HP and stays out until the Hub. */
+  team: Farm['team']
+  /** The team slots in the order their skills run (C16). */
+  skillOrder: readonly (1 | 2 | 3)[]
+  /** The active Tamer, whose passive applies; a Hunt gives no experience (XP1). */
+  tamer: string
+  potions: Record<PotionKind, number>
+  autoPotion: boolean
+  potionThreshold: number
+  tickets: number
+  /** Victories wanted; null repeats until the tickets run out. */
+  target: number | null
+  victories: number
+  nextBattleAt: number
+  battleIndex: number
+  /** The player's last request before this settlement; a disconnection ends the Hunt (HUNT10). */
+  lastSeenAt: number
+}
+
+/** What a Hunt settlement computed: the updated sequence and what its victories gave. */
+export interface HuntSettlement {
+  hunt: Hunt
+  /** Victories of this settlement, each one a ticket spent (HUNT8). */
+  victories: number
+  chips: number
+  protections: number
+  potionsUsed: number
+  /** Set when the sequence ended: why and when. The team is back at full HP (HUNT10). */
+  ended: { result: HuntResult; at: number } | null
 }

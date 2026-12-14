@@ -521,15 +521,16 @@ test('only Dracomon goes twice in a team, and the Draconic Bond joins two pairs'
   })
 })
 
-test('each map opens at an account level, the cave at 5', () => {
-  // PVE20: account levels 1, 10 and 20; the cave's 5 is provisional (DEV-38).
-  const unlocks = Object.fromEntries(world.maps.map((map) => [map.id, map.unlock]))
+test('each map opens at an account level, and its boss gives a ticket at its own chance', () => {
+  // PVE20: account levels 1, 10 and 20. HUNT8: tickets at 15, 25 and 35%. There is no resource map.
+  const maps = Object.fromEntries(
+    world.maps.map((map) => [map.id, [map.unlock.accountLevel, map.ticketChance]]),
+  )
 
-  expect(unlocks).toEqual({
-    forest: { accountLevel: 1 },
-    mountain: { accountLevel: 10 },
-    glacier: { accountLevel: 20 },
-    cave: { accountLevel: 5 },
+  expect(maps).toEqual({
+    forest: [1, 15_000],
+    mountain: [10, 25_000],
+    glacier: [20, 35_000],
   })
 })
 
@@ -560,9 +561,38 @@ test('Maps 2 and 3 meet two or three of their lines in their level ranges, under
   })
 })
 
-test('the cave farms without a boss', () => {
-  // HUNT5 keeps the clock on Farm maps; the cave stays without its old pair (DEV-37).
-  expect(world.maps.find((each) => each.id === 'cave')?.boss).toBeNull()
+test('six Hunts by ticket, each a fixed pair at 120% with its skill order', () => {
+  // HUNT7 and HR1 to HC3: levels 20 and 75 (baseline MVP), access at 15 and 60 (HUNT9; DEV-46).
+  const pairs = world.hunts.map(({ id, stage, affinity, boss, skillOrder, unlock }) => [
+    id,
+    stage,
+    affinity,
+    boss.map(({ species, level, size }) => `${species} ${level} ${size}`),
+    skillOrder,
+    unlock.accountLevel,
+  ])
+
+  expect(pairs).toEqual([
+    ['hr1', 'rookie', 'vaccine', ['tentomon 20 120', 'terriermon 20 120'], [2, 1], 15],
+    ['hr2', 'rookie', 'data', ['gotsumon 20 120', 'gaomon 20 120'], [1, 2], 15],
+    ['hr3', 'rookie', 'virus', ['guilmon 20 120', 'betamon 20 120'], [1, 2], 15],
+    ['hc1', 'champion', 'vaccine', ['greymon 75 120', 'angemon 75 120'], [1, 2], 60],
+    ['hc2', 'champion', 'data', ['golemon 75 120', 'seadramon 75 120'], [1, 2], 60],
+    ['hc3', 'champion', 'virus', ['coredramongreen 75 120', 'garurumonblack 75 120'], [2, 1], 60],
+  ])
+  for (const hunt of world.hunts) {
+    for (const { species } of hunt.boss) expect(world.species[species]?.stage).toBe(hunt.stage)
+  }
+})
+
+test('the schema refuses a Hunt with an unknown species or a broken skill order', () => {
+  const [first] = world.hunts
+  if (!first) throw new Error('expected a Hunt')
+  const valid = (hunt: typeof first) => worldSchema.safeParse({ ...world, hunts: [hunt] }).success
+
+  expect(valid(first)).toBe(true)
+  expect(valid({ ...first, boss: [{ species: 'nobody', level: 20, size: 120 }] })).toBe(false)
+  expect(valid({ ...first, skillOrder: [1, 1] })).toBe(false)
 })
 
 // A combatant of a real sheet, at size 100.
@@ -767,9 +797,10 @@ test('the first boss falls to every starter group in some of its eight setups, a
   expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 8, tamers: 6, light: 8 })
 })
 
-test('every species, map, Tamer, group and chip has a name', () => {
+test('every species, map, Hunt, Tamer, group and chip has a name', () => {
   for (const id of Object.keys(world.species)) expect(texts.species[id], id).toBeTruthy()
   for (const { id } of world.maps) expect(texts.maps[id], id).toBeTruthy()
+  for (const { id } of world.hunts) expect(texts.hunts[id], id).toBeTruthy()
   for (const id of Object.keys(world.tamers)) expect(texts.tamers[id], id).toBeTruthy()
   for (const { id } of world.starterGroups) expect(texts.starterGroups[id], id).toBeTruthy()
   for (const id of world.chips) expect(texts.chips[id], id).toBeTruthy()

@@ -15,7 +15,6 @@ import {
   OFFLINE_REWARD,
   OUT_OF_COMBAT_MS,
   POTIONS,
-  RESOURCE_DROPS,
   REST_MS,
   SETTLEMENT_LOOKBACK_MS,
 } from './balance'
@@ -69,7 +68,8 @@ function toFarmTeam(members: FarmMember[]): Farm['team'] {
   return [first, second, third]
 }
 
-function fullHp(world: World, member: FarmMember): number {
+/** A member's max HP at its level and size. */
+export function fullHp(world: World, member: FarmMember): number {
   const { species, level, size } = member.digimon
   return maxHp({ sheet: speciesOf(world, species), level, size })
 }
@@ -82,9 +82,9 @@ function add(counts: Record<string, number>, key: string, amount: number) {
 // Whether the map's boss takes this battle: online, after a full cycle of farm time, on a 66%
 // roll of the battle's own seed. Hit or miss, the roll starts a new cycle. Only Farm maps keep the
 // clock (HUNT5).
-/** Whether the map runs a boss clock: only a Farm map with a boss does (HUNT5). */
+/** Whether the map runs a boss clock: a Farm map with a boss does (HUNT5). */
 export function hasBossClock(map: MapDef): boolean {
-  return map.reward === 'dna' && Boolean(map.boss?.length)
+  return Boolean(map.boss?.length)
 }
 
 function bossRolls(clockMs: number, map: MapDef, online: boolean): boolean {
@@ -164,6 +164,88 @@ function commonEnemies(map: MapDef, hatched: boolean, random: Random): BossMembe
   return enemies
 }
 
+/**
+ * A fight with skills against a set encounter, both bars starting at 60 (B1, B6): a Farm boss or a
+ * Hunt. Only the living members fight; null when none is left.
+ */
+export function advancedBattle(input: {
+  world: World
+  team: readonly FarmMember[]
+  skillOrder: readonly (1 | 2 | 3)[]
+  enemies: readonly BossMember[]
+  enemySkillOrder?: readonly (1 | 2 | 3)[]
+  passive: Passive | undefined
+  seed: string
+}): BattleLog | null {
+  const slots = input.team.flatMap((member, index) => (member.hp > 0 ? [index + 1] : []))
+  const allies = toTeam(allyCombatants(input.world, input.team))
+  if (!allies) return null
+  // The order counts team slots; on the field the living are renumbered from 1.
+  const skillOrder = input.skillOrder
+    .filter((slot) => slots.includes(slot))
+    .map((slot) => (slots.indexOf(slot) + 1) as 1 | 2 | 3)
+  const enemies = toTeam(
+    input.enemies.map((member) => ({
+      species: member.species,
+      sheet: speciesOf(input.world, member.species),
+      level: member.level,
+      size: member.size,
+    })),
+  )
+  if (!enemies) throw new Error('An encounter needs at least one enemy')
+  return simulateBattle({
+    mode: 'boss',
+    allies,
+    enemies,
+    ...(input.passive ? { tamer: input.passive } : {}),
+    skillOrder,
+    startEnergy: BOSS_START_ENERGY,
+    ...(input.enemySkillOrder ? { enemySkillOrder: input.enemySkillOrder } : {}),
+    seed: input.seed,
+  })
+}
+
+// The living members as fighters, in slot order.
+function allyCombatants(world: World, team: readonly FarmMember[]): Combatant[] {
+  return team
+    .filter((member) => member.hp > 0)
+    .map(({ digimon, hp }) => ({
+      species: digimon.species,
+      sheet: speciesOf(world, digimon.species),
+      level: digimon.level,
+      size: digimon.size,
+      ...(digimon.origin ? { grade: digimon.origin.grade } : {}),
+      hp,
+    }))
+}
+
+/**
+ * Potions between battles: in slot order, each living member drinks at once until it reaches the
+ * threshold or the stock runs out, always the largest potion left (ECO10). Changes the team and the
+ * stock in place and returns how many it drank. A fractional heal goes up to the next whole HP
+ * (provisional, DEV-41).
+ */
+export function drinkPotions(
+  world: World,
+  team: FarmMember[],
+  potions: Record<PotionKind, number>,
+  threshold: number,
+): number {
+  let used = 0
+  for (const member of team) {
+    const full = fullHp(world, member)
+    while (member.hp > 0 && member.hp < threshold * full) {
+      const kind = (Object.keys(POTIONS) as PotionKind[]).find((each) => potions[each] > 0)
+      if (!kind) break
+      const { heal, share } = POTIONS[kind]
+      member.hp = Math.min(full, Math.ceil(member.hp + heal + share * full))
+      potions[kind] -= 1
+      used += 1
+    }
+  }
+  return used
+}
+
 const hatchedBy = (farm: Pick<Farm, 'firstHatchAt'>, at: number) =>
   farm.firstHatchAt !== null && at >= farm.firstHatchAt
 
@@ -180,18 +262,8 @@ function farmBattle(input: {
   seed: string
   index: number
 }) {
-  const slots = input.farm.team.flatMap((member, index) => (member.hp > 0 ? [index + 1] : []))
   const fighters = input.farm.team.filter((member) => member.hp > 0)
-  const allies = toTeam(
-    fighters.map(({ digimon, hp }) => ({
-      species: digimon.species,
-      sheet: speciesOf(input.world, digimon.species),
-      level: digimon.level,
-      size: digimon.size,
-      ...(digimon.origin ? { grade: digimon.origin.grade } : {}),
-      hp,
-    })),
-  )
+  const allies = toTeam(allyCombatants(input.world, input.farm.team))
   if (!allies) return null
   const random = createRandom(`${input.seed}:${input.index}`)
   // The battle draws from a stream of its own, so the draws of the farm keep their values.
@@ -199,30 +271,16 @@ function farmBattle(input: {
   const tamer = input.passive ? { tamer: input.passive } : {}
   const boss = input.map.boss
   if (boss?.length && input.boss) {
-    // The order counts team slots; on the field the living are renumbered from 1.
-    const skillOrder = input.farm.skillOrder
-      .filter((slot) => slots.includes(slot))
-      .map((slot) => (slots.indexOf(slot) + 1) as 1 | 2 | 3)
-    const enemies = toTeam(
-      boss.map((member) => ({
-        species: member.species,
-        sheet: speciesOf(input.world, member.species),
-        level: member.level,
-        size: member.size,
-      })),
-    )
-    if (!enemies) throw new Error(`Map ${input.map.id} has an empty boss`)
-    const setup = input.map.bossSetup
-    const log = simulateBattle({
-      mode: 'boss',
-      allies,
-      enemies,
-      ...tamer,
-      skillOrder,
-      startEnergy: BOSS_START_ENERGY,
-      ...(setup ? { enemySkillOrder: setup.skillOrder } : {}),
+    const log = advancedBattle({
+      world: input.world,
+      team: input.farm.team,
+      skillOrder: input.farm.skillOrder,
+      enemies: boss,
+      ...(input.map.bossSetup ? { enemySkillOrder: input.map.bossSetup.skillOrder } : {}),
+      passive: input.passive,
       seed: battleSeed,
     })
+    if (!log) return null
     return { mode: 'boss' as const, fighters, random, enemies: boss, log }
   }
   const enemies = commonEnemies(input.map, input.hatched, random)
@@ -331,8 +389,7 @@ export function settleFarm(input: {
     defeated: false,
     bits: 0,
     dna: {},
-    chips: {},
-    protections: 0,
+    tickets: 0,
     potionsUsed: 0,
     offlineMs: 0,
     eggs: [],
@@ -361,10 +418,6 @@ export function settleFarm(input: {
     leftAt = at
     for (const member of team) member.hp = fullHp(world, member)
   }
-  const dropChip = (random: Random) => {
-    const chip = world.chips[random.integer(0, world.chips.length - 1)]
-    if (chip) add(report.chips, chip, 1)
-  }
 
   while (status === 'farming' && nextBattleAt < input.now) {
     const online = nextBattleAt < input.farm.onlineUntil
@@ -381,6 +434,7 @@ export function settleFarm(input: {
       }
     }
     const rolls = bossRolls(bossClockMs, map, online)
+    const index = battleIndex
     const battle = farmBattle({
       world,
       map,
@@ -389,7 +443,7 @@ export function settleFarm(input: {
       hatched: hatchedBy(input.farm, nextBattleAt),
       passive,
       seed: input.seed,
-      index: battleIndex,
+      index,
     })
     if (!battle) {
       backToHub(nextBattleAt)
@@ -422,10 +476,8 @@ export function settleFarm(input: {
 
     // An impasse earns nothing (provisional, DEV-05) and the farm moves on to the next battle.
     if (log.outcome === 'victory') {
-      const boss = battle.mode === 'boss'
-      const farmBoss = boss && map.reward === 'dna'
+      const farmBoss = battle.mode === 'boss'
       const factor = online ? 1 : OFFLINE_REWARD
-      const keep = () => online || random.next() < OFFLINE_REWARD
       const experienceWorth = farmBoss ? FARM_BOSS.experience : 1
       const bitsWorth = farmBoss ? FARM_BOSS.bits : 1
       // Every member that started the battle earns the whole reward, even if it fell in it; the
@@ -452,16 +504,17 @@ export function settleFarm(input: {
           // An evolved member pays DNA and eggs of its Rookie line, at the same odds (PVE23).
           add(report.dna, line, FARM_BOSS.dna)
           if (hit(FARM_BOSS.eggChance)) report.eggs.push({ line, grade: drawGrade(random) })
-        } else if (map.reward === 'dna') {
-          add(report.dna, line, pay(`dna:${line}`, dnaFound(random), factor))
         } else {
-          const drops = RESOURCE_DROPS[map.stage]
-          if (hit(drops.chip) && keep()) dropChip(random)
-          if (hit(drops.protection) && keep()) report.protections += 1
+          add(report.dna, line, pay(`dna:${line}`, dnaFound(random), factor))
         }
       }
-      if (boss) report.bossVictories += 1
-      else report.victories += 1
+      if (farmBoss) {
+        report.bossVictories += 1
+        // One ticket roll per boss victory, on a stream of its own so the other drops keep their
+        // values (HUNT8).
+        const ticket = createRandom(`${input.seed}:${index}:ticket`)
+        if (ticket.integer(1, DROP_SCALE) <= map.ticketChance) report.tickets += 1
+      } else report.victories += 1
     }
 
     // A member that fell in a battle its team survived is back with full HP for the next one; only
@@ -469,21 +522,8 @@ export function settleFarm(input: {
     // the approved B5 until game design revises it (DEV-28).
     for (const member of team) if (member.hp <= 0) member.hp = fullHp(world, member)
 
-    // Between battles, in slot order, each living member drinks at once until it reaches the
-    // threshold or the stock runs out, always the largest potion left, then the next one drinks
-    // (ECO10). A fractional heal goes up to the next whole HP (provisional, DEV-41).
     if (input.farm.autoPotion) {
-      for (const member of team) {
-        const full = fullHp(world, member)
-        while (member.hp > 0 && member.hp < input.farm.potionThreshold * full) {
-          const kind = (Object.keys(POTIONS) as PotionKind[]).find((each) => potions[each] > 0)
-          if (!kind) break
-          const { heal, share } = POTIONS[kind]
-          member.hp = Math.min(full, Math.ceil(member.hp + heal + share * full))
-          potions[kind] -= 1
-          report.potionsUsed += 1
-        }
-      }
+      report.potionsUsed += drinkPotions(world, team, potions, input.farm.potionThreshold)
     }
     const restEnds = endsAt + REST_MS
     spendOffline(online, nextBattleAt, restEnds)

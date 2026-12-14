@@ -504,7 +504,7 @@ test('the maps screen lists the mountain and the glacier with their bosses', asy
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.maps }))
 
   const names = screen.getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)
-  expect(names).toEqual([texts.hub, 'Floresta', 'Montanha', 'Geleira', texts.maps.cave])
+  expect(names).toEqual([texts.hub, 'Floresta', 'Montanha', 'Geleira'])
   const boss = (map: string) =>
     document.querySelector(`[data-map="${map}"] .map-boss`)?.textContent ?? ''
   expect(boss('mountain')).toBe(fill(texts.ui.mapsScreen.boss, { species: '2× Dracomon' }))
@@ -515,7 +515,7 @@ test('the maps screen lists the mountain and the glacier with their bosses', asy
 
 test('an open map card takes the team there, and a locked one says when it opens', async () => {
   const state = sampleState()
-  state.maps = ['forest', 'cave']
+  state.maps = ['forest', 'mountain']
   const farm = vi.fn(() => Promise.resolve(sampleState()))
   render(<App api={fakeApi({ me: () => Promise.resolve(state), farm })} Battle={Battle} />)
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.maps }))
@@ -523,13 +523,13 @@ test('an open map card takes the team there, and a locked one says when it opens
   const travel = (map: string) => fill(texts.ui.mapsScreen.travelTo, { map })
   // The team already farms the forest, so its card has nothing to do.
   expect(screen.queryByRole('button', { name: travel('Floresta') })).toBeNull()
-  expect(screen.queryByRole('button', { name: travel('Montanha') })).toBeNull()
-  expect(document.querySelector('[data-map="mountain"]')?.textContent).toContain(
-    fill(texts.ui.mapsScreen.locked, { level: 10 }),
+  expect(screen.queryByRole('button', { name: travel('Geleira') })).toBeNull()
+  expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain(
+    fill(texts.ui.mapsScreen.locked, { level: 20 }),
   )
-  fireEvent.click(screen.getByRole('button', { name: travel(texts.maps.cave ?? '') }))
+  fireEvent.click(screen.getByRole('button', { name: travel('Montanha') }))
 
-  await waitFor(() => expect(farm).toHaveBeenCalledWith('cave'))
+  await waitFor(() => expect(farm).toHaveBeenCalledWith('mountain'))
 })
 
 test('chips, energy and protections show on the items screen once the account has any', async () => {
