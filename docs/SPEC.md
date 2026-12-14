@@ -139,7 +139,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Combate da 0.53: energia do instante (D13), cura e escudo antes do dano (C14), stun no slot (C15), desempate (H4), sem latente (H10), Bleed vivo (H33) e Matt (T24) | 11   | `mechanics.test.ts`, `battle.test.ts`, `skills.test.ts` (jogo), `world.test.ts` (conteúdo)                                          |
 | [x] | Afinidades e nomes de skill da 0.53 (PVE22, D30–D32)                                                                                                                | 11   | `world.test.ts` (conteúdo)                                                                                                          |
 | [x] | Progressão Alpha da 1.1: Digimon até o nível 100, reserva de XP, XP-Alpha e Ultimate no 45 (XP3, XP5, XP10, E11)                                                    | 12   | `progression.test.ts`, `farm.test.ts`, `evolution.test.ts`, `world.test.ts`, `App.test.tsx`; migration `0022_alpha_xp_reserve`      |
-| [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 12   |                                                                                                                                     |
+| [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 13   |                                                                                                                                     |
 
 ## Conta e acesso
 
