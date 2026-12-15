@@ -142,6 +142,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Passivas dos oito Rookie iniciais da 1.3, em aliados e inimigos, no farm e contra chefe (PAS3, PAS16 a PAS20, GDD 5.1.2)                                            | 12   | `traits.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                                 |
 | [x] | Terrier Tornado TT-A: Stun fixo e cura contínua de três ticks (H14-A)                                                                                               | 12   | `aln.test.ts`, `effects.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                 |
 | [x] | Blue Blaster, Sticky Net e Digital Hazard pela ALN, com os candidatos GC01 a GC03 (provisório, DEV-44)                                                              | 12   | `aln.test.ts`, `effects.test.ts`, `battle.test.ts` (jogo), `world.test.ts` (conteúdo)                                               |
+| [x] | Hub andável: o Tamer anda pela cidade com o teclado ou o clique e fala com a Loja, os Ovos, as Hunts e os Mapas                                                     | —    | `walk.test.ts`, `App.test.tsx`; conferido no navegador em 1440×900 e 390×844                                                        |
 | [ ] | Passiva na ficha do Digimon; cura contínua e DEF↓ da passiva na encenação                                                                                           | 12   | `skill.test.ts`, `staging.test.ts`; ficha conferida no navegador, falta a encenação                                                 |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 13   |                                                                                                                                     |
 
@@ -356,7 +357,10 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   até o jogador mandar de novo. Contra um chefe de Farm é igual: a derrota leva ao Hub, revive e cura
   todos, o farm só volta à mão e o relógio daquele chefe zera. Sair do mapa durante a batalha do chefe
   conta como derrota. Na vitória, a equipe segue no mapa com o HP que tinha (B7.1).
-- O Hub é a área inicial, sem combate. Ir ao Hub cura a equipe toda.
+- O Hub é a área inicial, sem combate. Ir ao Hub cura a equipe toda. Com o farm parado, o campo
+  mostra a cidade do Hub: o Tamer anda nela pelo teclado (WASD ou setas) ou pelo clique e, perto de
+  quem tem placa, fala com E ou com o clique, que abre a tela daquele ponto. Andar nunca é preciso:
+  voltar a farmar e todas as telas seguem a um clique. A posição é só encenação, nenhuma regra a lê.
 - O acerto acontece em toda requisição da conta. Ele simula as batalhas do tempo passado desde o último
   acerto e aplica o que elas renderam.
 - **Offline** (decisão do responsável para o alfa, DEV-40; a 0.53 adia, PROG11 a PROG20): a batalha
@@ -650,6 +654,8 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   Montanha (o mapa mais pesado): de 7 a 10 MB de mapa dentro de um trecho e até uns 17 MB nos segundos
   em que dois trechos se cruzam; na Geleira e na Floresta, menos. É mais que os 4 MB do chão liso de antes,
   o preço de andar no mapa de verdade.
+- O Hub carrega a cidade inteira quando aparece e solta ao sair: o chão (8,9 MB), os objetos
+  (6,1 MB), o Tamer em 8 direções (de 1,5 a 3,7 MB, 4 quadros parado e 8 correndo) e três NPCs.
 - O ângulo de visão está em aberto no game design; o provisório é a diagonal.
 - Tamers sem sprite em `assets/img/tamer` usam um sprite genérico até a arte chegar (Lacunas).
 
@@ -715,6 +721,8 @@ o game design decidir.
 | Ângulo de visão                  | Diagonal: aliados de costas, virados para cima-esquerda; inimigos de frente, virados para baixo-direita                                                                                                                                                                                                                                                                                        |
 | Quadros por segundo da batalha   | 30                                                                                                                                                                                                                                                                                                                                                                                             |
 | Sprite de Tamer ausente          | Davis e Ken não têm sprite próprio em `assets/img/tamer`; usam `starter_male_1` e `starter_male_2`                                                                                                                                                                                                                                                                                             |
+| Hub                              | A cidade é o `mainCity` com a grade de andar dele. Jijimon abre a Loja, Elecmon os Ovos, Leomon as Hunts e a ponte os Mapas, nos lugares escolhidos com o responsável no protótipo; só o Tamer anda, sem a equipe. Zoom do farm: 1,00× no PC e 0,75× no celular                                                                                                                                |
+| Hub com o farm rodando           | Ir ao Hub para o farm, como antes: o Tamer não fica na cidade enquanto a equipe farma (DEV-52)                                                                                                                                                                                                                                                                                                 |
 | Ovo e DNA por linha              | A família do ovo pintado e do frasco de DNA de cada linha (`lineArt`, em `packages/content`) foi escolhida pelo desenvolvimento (DEV-43)                                                                                                                                                                                                                                                       |
 | Pontos de partida                | Iniciais no nível 5 e grade C, com aprimoramento +0 (DEV-18)                                                                                                                                                                                                                                                                                                                                   |
 | Forma repetida na equipe         | Quem sai abre a vaga no fim e os de trás sobem uma posição (DEV-19)                                                                                                                                                                                                                                                                                                                            |

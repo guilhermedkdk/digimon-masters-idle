@@ -20,6 +20,7 @@ import { z } from 'zod'
 import { prepareBrand } from './brand'
 import { prepareCardFrames } from './card-frames'
 import { pickFrames, thinnedFps } from './frames'
+import { prepareHub, writeHubManifest } from './hub'
 import { prepareIcons } from './icons'
 import { prepareBackground, prepareWalk } from './maps'
 import { prepareEffect, prepareStrip, type Strip } from './sheet'
@@ -32,6 +33,7 @@ const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 const ASSETS = join(ROOT, 'assets')
 const PUBLIC = join(ROOT, 'apps', 'web', 'public')
 const MANIFEST = join(ROOT, 'packages', 'content', 'src', 'sprites.json')
+const HUB_MANIFEST = join(ROOT, 'packages', 'content', 'src', 'hub.json')
 
 // The art's own resolution: the battle draws a rookie larger than its ~80 px, so any reduction
 // here is magnified back on screen as blur and jagged outlines.
@@ -412,10 +414,23 @@ async function measureMass(manifest: SpriteManifest) {
   }
 }
 
+async function prepareHubArt() {
+  const manifest = await prepareHub({ assetsDir: ASSETS, publicDir: PUBLIC, tamerArt })
+  await writeHubManifest(HUB_MANIFEST, manifest)
+  console.log(
+    `hub: ${manifest.objects.length} objects, ${Object.keys(manifest.tamers).length} tamers`,
+  )
+}
+
 async function main() {
   // `--icons` redoes only the painted icons, the status glyphs, the eggs and the DNA vials.
   if (process.argv.includes('--icons')) {
     await prepareIcons(ASSETS, PUBLIC)
+    return
+  }
+  // `--hub` redoes only the Hub: its city, its Tamers and its NPCs.
+  if (process.argv.includes('--hub')) {
+    await prepareHubArt()
     return
   }
   // `--maps` redoes only the battle grounds, keeping every sprite of the manifest as it is.
@@ -492,6 +507,7 @@ async function main() {
   const total = Object.values(manifest.species).flatMap((directions) => Object.values(directions))
   console.log(`\n${total.length} species directions, manifest at ${MANIFEST}`)
 
+  await prepareHubArt()
   await prepareIcons(ASSETS, PUBLIC)
   await prepareCardFrames(ASSETS, PUBLIC)
   await prepareBrand(ASSETS, PUBLIC)

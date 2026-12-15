@@ -296,6 +296,13 @@ const ui = {
       egg: 'Ovo de chefe',
     },
   },
+  hub: {
+    points: { shop: 'Loja', eggs: 'Ovos', hunts: 'Hunts', maps: 'Mapas' },
+    talkKey: 'E',
+    hint: 'WASD ou clique para andar · E para falar',
+    hintTouch: 'Toque no chão para andar, toque na placa para abrir',
+    city: 'A cidade do Hub: ande com WASD, as setas ou o clique, e fale com quem tem placa',
+  },
   confirm: { cancel: 'Cancelar', wait: '{label} ({seconds})' },
   mapEarnings: {
     open: 'O que o farm rendeu neste mapa',

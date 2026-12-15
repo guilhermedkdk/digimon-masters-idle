@@ -7,6 +7,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { type Api, ApiError } from './api'
 import { type BattleView, farmScene } from './battle/scene'
+import type { HubView } from './hub/view'
 import { NOW, sampleState } from './test/state'
 
 function unexpected(): never {
@@ -58,6 +59,16 @@ const Battle: BattleView = ({ scene }) => <div data-testid="battle">{scene?.key 
 // Shows the effects it was told to play.
 const Dressed: BattleView = ({ effects }) => (
   <div data-testid="battle">{JSON.stringify(effects)}</div>
+)
+
+// jsdom cannot draw the city: this stand-in says who walks it and talks for the player.
+const Hub: HubView = ({ tamer, onPoint }) => (
+  <div data-testid="hub">
+    {tamer}
+    <button type="button" onClick={() => onPoint('eggs')}>
+      eggs
+    </button>
+  </div>
 )
 
 // Every battle ends as soon as it is staged.
@@ -434,6 +445,16 @@ test('a team stopped in the Hub can also pick another map from the stage', async
   fireEvent.click(within(stage).getByRole('button', { name: texts.ui.battle.otherMap }))
 
   expect(await screen.findByRole('heading', { name: texts.ui.mapsScreen.title })).toBeDefined()
+})
+
+test('in the Hub the Tamer walks the city, and talking to a point opens its screen', async () => {
+  const idle = sampleState()
+  idle.farm.status = 'stopped'
+  render(<App api={fakeApi({ me: () => Promise.resolve(idle) })} Battle={Battle} Hub={Hub} />)
+
+  expect((await screen.findByTestId('hub')).textContent).toContain(idle.account.activeTamer)
+  fireEvent.click(screen.getByRole('button', { name: 'eggs' }))
+  expect(await screen.findByRole('heading', { name: texts.ui.eggs.title })).toBeDefined()
 })
 
 test('editing the team sets the skill order apart from the field order', async () => {

@@ -11,6 +11,7 @@
       "!docs/game-design",
       "!apps/server/drizzle",
       "!packages/content/src/sprites.json",
+      "!packages/content/src/hub.json",
       "!apps/web/DESIGN.md",
       "!apps/web/.impeccable",
       "!.agents"

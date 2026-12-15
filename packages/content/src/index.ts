@@ -15,6 +15,17 @@ export {
   walkFrame,
   walkStep,
 } from './art'
+export {
+  type FrameRun,
+  type HubManifest,
+  type HubObject,
+  type HubPoint,
+  type HubPointId,
+  type HubWalkerArt,
+  hub,
+  hubArt,
+  hubNpcArt,
+} from './hub'
 export { worldSchema } from './schema'
 export {
   type Animation,

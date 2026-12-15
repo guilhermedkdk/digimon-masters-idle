@@ -1600,7 +1600,6 @@
     var(--well);
 }
 
-.stage-idle,
 .stage-result {
   position: absolute;
   inset: 0;
@@ -1774,97 +1773,139 @@
   }
 }
 
-/* The stopped farm stands on its own map, dimmed; after a defeat the map drains of colour under a
-   red vignette and the stamp lands on it. */
-.stage-idle {
-  isolation: isolate;
-  gap: 10px;
-  padding-top: 64px;
+/* The stopped farm: the Hub's city fills the field, its words and buttons along the bottom. */
+.stage-hub {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   background: var(--well);
 }
 
-.stage-idle::before,
-.stage-idle::after {
+/* A tap walks the Tamer instead of scrolling the page. */
+.hub-canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+/* After a defeat the city arrives darkened under the result, and both clear by themselves. */
+.stage-hub-defeat::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
+  background: radial-gradient(ellipse at 50% 52%, rgb(70 10 22 / 0.1), rgb(36 6 14 / 0.8));
+  pointer-events: none;
+  animation: hub-clear 800ms 1800ms var(--ease-out) forwards;
 }
 
-.stage-idle::before {
-  background: var(--battle-ground, none) center / cover no-repeat;
-  filter: brightness(0.62) saturate(0.85);
+.stage-hub .outcome-word {
+  --word: 48px;
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  z-index: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation:
+    stamp-in 220ms var(--ease-out),
+    hub-clear 800ms 1800ms var(--ease-out) forwards;
 }
 
-.stage-idle::after {
-  background: radial-gradient(ellipse at 50% 58%, rgb(12 18 28 / 0.15), rgb(12 18 28 / 0.78));
+/* A delay and not a longer fade, so a reduced motion still clears it, at once. */
+@keyframes hub-clear {
+  to {
+    opacity: 0;
+  }
 }
 
-.stage-idle-defeat::before {
-  filter: brightness(0.5) saturate(0.3);
-}
-
-.stage-idle-defeat::after {
-  background: radial-gradient(ellipse at 50% 58%, rgb(70 10 22 / 0.2), rgb(36 6 14 / 0.85));
-}
-
-.stage-idle .outcome-word {
-  margin-bottom: 4px;
-}
-
-.stage-team {
+.stage-hub-foot {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
-  gap: 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 40px var(--space-4) var(--space-4);
+  background: linear-gradient(transparent, rgb(12 18 28 / 0.75));
+  pointer-events: none;
 }
 
-.stage-team li {
-  display: grid;
-  place-items: end center;
-  min-width: 72px;
-  background: radial-gradient(ellipse 50% 10% at 50% 96%, rgb(0 0 0 / 0.5), transparent);
-}
-
-.stage-hint {
+.stage-hub-hint {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   text-shadow: 0 1px 6px rgb(0 0 0 / 0.7);
 }
 
-.stage-idle-actions {
+/* A phone's stage is short and its head already says where the team is: only the buttons stay. */
+@media (max-width: 640px) {
+  .stage-hub-foot {
+    justify-content: center;
+    padding-top: 24px;
+  }
+
+  .stage-hub-hint {
+    display: none;
+  }
+
+  .stage-hub-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .stage-hub-actions .button {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+}
+
+.stage-hub-keys,
+.stage-hub-touch {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+.stage-hub-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .stage-hub-keys {
+    display: none;
+  }
+
+  .stage-hub-touch {
+    display: block;
+  }
+}
+
+.stage-hub-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+  pointer-events: auto;
 }
 
 /* After a boss's outcome played over the field, the Hub comes in quietly: its result already
    landed there. */
-.stage-idle-settled {
+.stage-hub-settled {
   animation: boss-fade-in 360ms linear;
 }
 
-.stage-idle-settled .outcome-word {
-  animation: none;
+.stage-hub-settled .outcome-word {
+  animation: hub-clear 800ms 1800ms var(--ease-out) forwards;
 }
 
-/* On a phone the head stacks in rows over the field: the Hub starts under them, and after a
-   defeat the result stands where the team would. */
+/* On a phone the head stacks in rows over the field: the result stands under them. */
 @media (max-width: 560px) {
-  .stage-idle {
-    padding-top: 118px;
-  }
-
-  .stage-idle-defeat .stage-team {
-    display: none;
-  }
-
-  .stage-idle .outcome-word {
-    --word: 44px;
+  .stage-hub .outcome-word {
+    --word: 40px;
+    top: 58%;
   }
 }
 

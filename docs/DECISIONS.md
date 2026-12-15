@@ -1,5 +1,22 @@
 # Decisões e aprendizados
 
+### 2026-12-15 — Hub andável: só o Tamer, movimento puro, arte à parte
+
+**Escolha:** com o farm parado, o campo mostra a cidade `mainCity` inteira, e só o Tamer anda
+(decisão do responsável no protótipo: cada jogador terá só os Tamers na cidade). Quatro pontos
+abrem telas que já existem, sem regra nova. O movimento (`hub/walk.ts`) não sabe de quem é: grade,
+caminho por A* com os cantos cortados por linha de visão e passo de quem anda, para o Tamer de
+outro jogador seguir a mesma regra quando o servidor repassar para onde ele foi. A arte do Hub tem
+manifesto próprio (`hub.json`) e passo próprio no `pnpm assets` (`--hub`).
+**Armadilha:** o chão é pintado a 2:1, então a distância no chão conta o passo vertical em dobro
+(`groundDistance`); sem isso o Tamer parece correr mais rápido para cima. As teclas só são do Hub
+quando nada tem o foco, senão setas e letras roubam o controle das telas abertas. No StrictMode a
+textura era descarregada antes de terminar de carregar: o Hub solta só depois que o load acaba, pelo
+cache com contagem de referência. Script em Python no Windows grava CRLF se não abrir com
+`newline=''`, e o Biome reprova o arquivo inteiro.
+**Onde:** `apps/web/src/hub/`, `packages/content/src/hub.ts`, `tools/assets/src/hub.ts`,
+`Game.tsx` (`StageHub`).
+
 ### 2026-12-15 — Letreiro no resultado da batalha e placa do Digimon com efeitos
 
 **Escolha:** o responsável escolheu, num mock com três opções de cada, o Letreiro A para vitória e
