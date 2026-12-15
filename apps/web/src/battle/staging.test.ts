@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
-import { frameAt, walkAt, walkDecor } from './staging'
+import { frameAt, walkAt, walkDecor, walkDetails } from './staging'
 
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
@@ -437,4 +437,19 @@ test('objects of one row along the walk never stand on each other', () => {
       }
     }
   }
+})
+
+test('small details lie all over the ground, the same ones on every pass', () => {
+  const here = walkDetails(2000, 600, 500, 4)
+  expect(walkDetails(2000, 600, 500, 4)).toEqual(here)
+  // About half the squares of the 1200 by 1000 ground around the point hold one.
+  expect(here.length).toBeGreaterThan(15)
+  for (const item of here) {
+    const way = -(2 * item.x + item.y) / Math.sqrt(5)
+    const across = (item.x - 2 * item.y) / Math.sqrt(5)
+    expect(Math.abs(way - 2000)).toBeLessThanOrEqual(600 + 150)
+    expect(Math.abs(across)).toBeLessThanOrEqual(500 + 150)
+    expect(item.kind).toBeLessThan(4)
+  }
+  expect(walkDetails(2000, 600, 500, 0)).toEqual([])
 })

@@ -142,9 +142,16 @@ export interface MapArt {
    * The walk between battles: the top-left corner of a flat square of the biome's ground (1024 px
    * unless `size` says less), made endless, and the objects that line the way, by their name in
    * assets/mapas/objetos: the biome's own at its size, others at theirs up to a cap, recoloured to
-   * `tint` when it is given.
+   * `tint` when it is given; `details` are the small things lying flat on the ground.
    */
-  walk: { x: number; y: number; size?: number; decor: readonly string[]; tint?: string }
+  walk: {
+    x: number
+    y: number
+    size?: number
+    decor: readonly string[]
+    details?: readonly string[]
+    tint?: string
+  }
 }
 
 /** The stretch of biome painted behind each map's battles; `pnpm assets` writes /maps/<id>.webp. */
@@ -168,6 +175,7 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
         'mx_074_39',
         'mx_074_42',
       ],
+      details: ['0001204', 'mx_075-풀01', 'mx_vwo25', '0001016', '0001018', '0000079'],
     },
   },
   mountain: {
@@ -196,6 +204,7 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
         'mx_075-바지03',
         'mx_075-바02',
       ],
+      details: ['0000079', '0001006', 'mx_vwo25'],
     },
   },
   glacier: {
@@ -206,6 +215,7 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
       x: 6144,
       y: 6240,
       decor: ['0001049', 'mx_obj_r_01', 'mx_obj_r_02', 'mx_obj_r_03', 'mx_obj_r_04', 'mx_obj_r_05'],
+      details: ['mx_obj_r_04'],
     },
   },
   // The old resource map's window, left for the Hunts' backdrop.

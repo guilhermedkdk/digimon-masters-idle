@@ -351,7 +351,7 @@ function scatter(stretch: number, side: number, draw: number): number {
 /** One row of the walk's objects: how far from its line they stand, from and to. */
 export type WalkLane = readonly [number, number]
 
-/** Where the walk's objects stand on either side, in ground pixels: a row near it, one further out. */
+/** Where the walk's objects stand on either side, in ground pixels: rows from near it outward. */
 export interface WalkLanes {
   /** Up-right of the line. */
   up: readonly WalkLane[]
@@ -394,7 +394,7 @@ export function walkDecor(
         // trimmed where foliage and rock thin out, is this far along.
         const half = (size.width * scale * 0.7 * root) / 4
         const at = cursor + half
-        cursor = at + half + 10 + draw(1) * 120
+        cursor = at + half + 5 + draw(1) * 45
         if (cursor > (block + 1) * WALK_BLOCK) break
         if (Math.abs(at - along) > reach) continue
         // Rising by h moves a point 2h / root 5 across the line, toward the up-right side.
@@ -410,6 +410,45 @@ export function walkDecor(
         })
       }
     })
+  }
+  return items
+}
+
+// The ground's small details fall one or none to each square of this side.
+const DETAIL_CELL = 150
+
+/**
+ * The small things lying flat on the walk's ground within `reach` of the point `along` ground
+ * pixels up the way and `across` either side of it: which of `kinds`, where in ground pixels, and
+ * how it is drawn. They lie under the fighters, so they may fall anywhere, even on the way.
+ */
+export function walkDetails(
+  along: number,
+  reach: number,
+  across: number,
+  kinds: number,
+): { kind: number; x: number; y: number; flip: boolean; scale: number }[] {
+  if (kinds <= 0) return []
+  const root = Math.sqrt(5)
+  const items: { kind: number; x: number; y: number; flip: boolean; scale: number }[] = []
+  const reachCells = Math.ceil(across / DETAIL_CELL)
+  const first = Math.floor((along - reach) / DETAIL_CELL)
+  const last = Math.floor((along + reach) / DETAIL_CELL)
+  for (let cell = first; cell <= last; cell++) {
+    for (let side = -reachCells; side < reachCells; side++) {
+      // The cell's own numbers, apart from those of the objects lining the walk.
+      const draw = (n: number) => scatter(cell, side + 1000, n)
+      if (draw(0) < 0.45) continue
+      const at = (cell + draw(1)) * DETAIL_CELL
+      const off = (side + draw(2)) * DETAIL_CELL
+      items.push({
+        kind: Math.floor(draw(3) * kinds),
+        x: (-2 * at + off) / root,
+        y: (-at - 2 * off) / root,
+        flip: draw(4) < 0.5,
+        scale: 0.8 + draw(5) * 0.4,
+      })
+    }
   }
   return items
 }

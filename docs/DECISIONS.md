@@ -5,7 +5,9 @@
 **Escolha:** cada lado do caminho tem duas fileiras (perto e ao fundo), e numa fileira cada
 objeto só começa onde o anterior termina; o sorteio solto por trecho punha toco sobre pedra. O
 leiaute recomeça a cada bloco de 1760 px de chão, para qualquer ponto sair rápido e igual. Objeto
-de outro bioma pode ser recolorido no tom do mapa (`walk.tint`).
+de outro bioma pode ser recolorido no tom do mapa (`walk.tint`). As fileiras ficam nas bordas da
+tela, então a vida do meio vem de detalhes baixos deitados no chão (`walk.details`, sob os
+Digimon, um ou nenhum por quadrado de 150 px); arbusto escuro como detalhe pesa demais.
 **Armadilha:** peça de bioma em `assets/mapas/objetos` pode ser pedaço de um muro que se encaixa
 nos vizinhos (`aco_mi_04`, `07`, `10`): sozinha vira caixa de borda reta. Antes de usar uma peça,
 olhe ela sozinha numa folha de contato. Nomes com hangul não servem em URL; o arquivo sai

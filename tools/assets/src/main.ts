@@ -48,6 +48,8 @@ const BACKGROUND = { width: 1280, height: 800 }
 const WALK_TILE = 1024
 const DECOR_MAX = 520
 const DECOR_FOREIGN_MAX = 300
+// The ground's small details, from any biome.
+const DETAIL_MAX = 100
 
 // Walk sheets hold 8 directions; skill and fall sheets only the two the battle uses.
 const COLUMNS: Record<Direction, { walk: number; action: number }> = {
@@ -342,25 +344,31 @@ async function prepareBackgrounds(manifest: SpriteManifest) {
       ...(art.brightness ? { brightness: art.brightness } : {}),
       output: join(PUBLIC, tileFile),
     })
-    const decor = await prepareDecor({
-      mapsDir: join(ASSETS, 'mapas'),
-      biome: art.biome,
-      names: art.walk.decor,
-      maxSize: DECOR_MAX,
-      foreignMax: DECOR_FOREIGN_MAX,
-      ...(art.walk.tint ? { tint: art.walk.tint } : {}),
-      ...(art.brightness ? { brightness: art.brightness } : {}),
-      outputDir: join(PUBLIC, 'maps'),
-      prefix: id,
-    })
-    manifest.walks[id] = {
-      tile: { file: `/${tileFile}`, size: tileSize, bytes: tileSize * tileSize * 4 },
-      decor: decor.map(({ file, width, height }) => ({
+    const objects = (names: readonly string[], prefix: string, foreignMax: number) =>
+      prepareDecor({
+        mapsDir: join(ASSETS, 'mapas'),
+        biome: art.biome,
+        names,
+        maxSize: DECOR_MAX,
+        foreignMax,
+        ...(art.walk.tint ? { tint: art.walk.tint } : {}),
+        ...(art.brightness ? { brightness: art.brightness } : {}),
+        outputDir: join(PUBLIC, 'maps'),
+        prefix,
+      })
+    const decor = await objects(art.walk.decor, `${id}-decor`, DECOR_FOREIGN_MAX)
+    const details = await objects(art.walk.details ?? [], `${id}-detail`, DETAIL_MAX)
+    const listed = (made: typeof decor) =>
+      made.map(({ file, width, height }) => ({
         file: `/maps/${file}`,
         width,
         height,
         bytes: width * height * 4,
-      })),
+      }))
+    manifest.walks[id] = {
+      tile: { file: `/${tileFile}`, size: tileSize, bytes: tileSize * tileSize * 4 },
+      decor: listed(decor),
+      details: listed(details),
     }
   }
   console.log(`${Object.keys(manifest.backgrounds).length} backgrounds`)

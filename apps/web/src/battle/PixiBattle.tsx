@@ -36,6 +36,7 @@ import {
   type Strike,
   walkAt,
   walkDecor,
+  walkDetails,
 } from './staging'
 
 const MAX_FPS = 30
@@ -266,6 +267,8 @@ function freeActor(actor: Actor) {
 interface Layers {
   // The map's endless ground under everything, and the objects lining the walk on it.
   ground: TilingSprite
+  // The small things lying flat on it, under everything else.
+  details: Sprite[]
   // The objects stand among the fighters, nearer ones in front; their shadows lie on the ground.
   decor: Sprite[]
   decorShadows: Sprite[]
@@ -282,6 +285,7 @@ interface LoadedGround {
   walk: WalkGround
   tile: Texture
   decor: Texture[]
+  details: Texture[]
 }
 
 interface FrameRefs {
@@ -320,13 +324,14 @@ interface Shown {
   texture: Texture
 }
 
-// Pooled sprites for the walk's objects; the stretches in reach never need more.
+// Pooled sprites for the walk's objects and details; the stretches in reach never need more.
 const DECOR_SPRITES = 64
+const DETAIL_SPRITES = 64
 
 // Frees every texture of a walk; the cache ignores one it never handed out.
 function releaseWalk(walk: WalkGround) {
   cache.release(walk.tile.file)
-  for (const { file } of walk.decor) cache.release(file)
+  for (const { file } of [...walk.decor, ...walk.details]) cache.release(file)
 }
 
 // The ground the stage covers, in its pixels: close enough that the Digimon keep near the art's
@@ -334,16 +339,18 @@ function releaseWalk(walk: WalkGround) {
 const VIEW = { width: 800, height: 500 }
 // One battle's walk, in ground pixels: up-left along the art's 2:1 diagonal.
 const STEP = { x: 150, y: 75 }
-// The rows of the walk's objects, in screen pixels from the line through the stage's centre: one
-// near it, one well behind; the fighters crowd its down-left side, so that side keeps a wider berth.
+// The rows of the walk's objects, in screen pixels from the line through the stage's centre, from
+// near it to the stage's edge; the fighters crowd its down-left side, so that side keeps a wider berth.
 const LANES_PX = {
   up: [
-    [170, 236],
-    [423, 500],
+    [165, 205],
+    [290, 330],
+    [415, 455],
   ],
   down: [
-    [270, 336],
-    [523, 600],
+    [265, 305],
+    [390, 430],
+    [515, 555],
   ],
 } as const
 const STEP_LENGTH = Math.hypot(STEP.x, STEP.y)
@@ -353,16 +360,16 @@ const DECOR_REACH = 1100
 // Rolls the endless ground to `stop` and stands the walk's objects on it; returns one stop's
 // length on screen, for the fighters that stand on a stop of their own.
 function drawGround(
-  layers: Pick<Layers, 'ground' | 'decor' | 'decorShadows'>,
+  layers: Pick<Layers, 'ground' | 'details' | 'decor' | 'decorShadows'>,
   ground: LoadedGround | null,
   stop: number,
   width: number,
   height: number,
 ): { x: number; y: number } {
-  const { ground: tiling, decor, decorShadows } = layers
+  const { ground: tiling, details, decor, decorShadows } = layers
   if (!ground) {
     tiling.visible = false
-    for (const sprite of [...decor, ...decorShadows]) sprite.visible = false
+    for (const sprite of [...details, ...decor, ...decorShadows]) sprite.visible = false
     return { x: 0, y: 0 }
   }
   const scale = Math.max(width / VIEW.width, height / VIEW.height)
@@ -375,6 +382,24 @@ function drawGround(
   tiling.height = height
   tiling.tileScale.set(scale)
   tiling.tilePosition.set(width / 2 - cameraX * scale, height / 2 - cameraY * scale)
+
+  // Half the stage's diagonal, in ground pixels, and a little more: the details it can show.
+  const seen = Math.hypot(width, height) / 2 / scale + 60
+  const lying = walkDetails(stop * STEP_LENGTH, seen, seen, ground.details.length)
+  details.forEach((sprite, index) => {
+    const item = lying[index]
+    const texture = item ? ground.details[item.kind] : undefined
+    sprite.visible = item !== undefined && texture !== undefined
+    if (!item || !texture) return
+    sprite.texture = texture
+    sprite.anchor.set(0.5, 0.8)
+    const size = scale * item.scale
+    sprite.scale.set(size * (item.flip ? -1 : 1), size)
+    sprite.position.set(
+      width / 2 + (item.x - cameraX) * scale,
+      height / 2 + (item.y - cameraY) * scale,
+    )
+  })
 
   const toGround = ([from, to]: readonly [number, number]) => [from / scale, to / scale] as const
   const lanes = { up: LANES_PX.up.map(toGround), down: LANES_PX.down.map(toGround) }
@@ -848,6 +873,12 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       const ground = new TilingSprite({ texture: Texture.EMPTY })
       ground.visible = false
       groundLayer.addChild(ground)
+      const details = Array.from({ length: DETAIL_SPRITES }, () => {
+        const sprite = new Sprite(Texture.EMPTY)
+        sprite.visible = false
+        groundLayer.addChild(sprite)
+        return sprite
+      })
       const shadowTexture = glowTexture()
       const decorShadows = Array.from({ length: DECOR_SPRITES }, () => {
         const shadow = new Sprite(shadowTexture)
@@ -924,6 +955,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       app.stage.addChild(groundLayer, actors, effectLayer, glowLayer, overlay, textLayer, energy)
       layers.current = {
         ground,
+        details,
         decor,
         decorShadows,
         actors,
@@ -1111,13 +1143,15 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     void Promise.all([
       acquire(walk.tile.file, walk.tile.bytes),
       ...walk.decor.map(({ file, bytes }) => acquire(file, bytes)),
+      ...walk.details.map(({ file, bytes }) => acquire(file, bytes)),
     ]).then(
-      ([tile, ...decor]) => {
+      ([tile, ...rest]) => {
         if (cancelled || !tile) {
           releaseWalk(walk)
           return
         }
-        groundRef.current = { walk, tile, decor }
+        const decor = rest.slice(0, walk.decor.length)
+        groundRef.current = { walk, tile, decor, details: rest.slice(walk.decor.length) }
       },
       () => {
         // Without its walk the stage keeps the map's still ground.

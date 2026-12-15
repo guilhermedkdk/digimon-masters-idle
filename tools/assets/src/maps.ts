@@ -239,7 +239,7 @@ export async function prepareDecor(input: {
     const width = placed ? placed[3] : Math.round((own.width ?? 0) * fit)
     const height = placed ? placed[4] : Math.round((own.height ?? 0) * fit)
     // Numbered, since some names are not safe in a URL.
-    const file = `${input.prefix}-decor-${index}.webp`
+    const file = `${input.prefix}-${index}.webp`
     const source = join(input.mapsDir, 'objetos', `${name}.webp`)
     // An object from another biome takes on this one's tone, so it does not stand out.
     const art =
