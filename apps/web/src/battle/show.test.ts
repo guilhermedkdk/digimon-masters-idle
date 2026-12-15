@@ -41,7 +41,8 @@ test('a boss seen before it starts opens with the VS cut, as late as the cut nee
   const staged = stageScene({ shown: null, live: scene(), now: 8_900 })
   expect(staged).toMatchObject({
     startsAt: 8_900 + INTRO_MS,
-    staging: { lagMs: INTRO_MS - 1_100, introAt: 8_900, outro: true },
+    lagMs: INTRO_MS - 1_100,
+    staging: { introAt: 8_900, outro: true },
   })
   // The same battle told again keeps its staging.
   expect(staged && stageScene({ shown: staged, live: scene(), now: 9_500 })).toBe(staged)
@@ -50,14 +51,16 @@ test('a boss seen before it starts opens with the VS cut, as late as the cut nee
 test('a boss seen with time to spare starts on time, its cut just before', () => {
   expect(stageScene({ shown: null, live: scene(), now: 5_000 })).toMatchObject({
     startsAt: 10_000,
-    staging: { lagMs: 0, introAt: 10_000 - INTRO_MS },
+    lagMs: 0,
+    staging: { introAt: 10_000 - INTRO_MS },
   })
 })
 
 test('a boss joined under way has no cut and no lag', () => {
   expect(stageScene({ shown: null, live: scene(), now: 12_000 })).toMatchObject({
     startsAt: 10_000,
-    staging: { lagMs: 0, introAt: null, outro: true },
+    lagMs: 0,
+    staging: { introAt: null, outro: true },
   })
 })
 
@@ -68,8 +71,58 @@ test('a farm boss holds the stage through its outcome, though the farm moved on'
   const reallyEnded = 10_000 + 8_000
   expect(stageScene({ shown: boss, live: next, now: reallyEnded + 100 })).toBe(boss)
   expect(stageScene({ shown: boss, live: null, now: heldUntil(boss) - 1 })).toBe(boss)
-  expect(stageScene({ shown: boss, live: next, now: heldUntil(boss) })).toBe(next)
+  expect(stageScene({ shown: boss, live: null, now: heldUntil(boss) })).toBeNull()
   expect(heldUntil(boss)).toBe(boss.startsAt + 8_000 + 4_420)
+})
+
+test('the farm battle after a boss is staged whole, once the outcome left and the team walked', () => {
+  const boss = stageScene({ shown: null, live: scene(), now: 8_900 })
+  if (!boss) throw new Error('not staged')
+  // On the server it starts when the rest ends, long before the outcome leaves the stage.
+  const next = scene({ mode: 'farm', index: 5, startsAt: 10_000 + 8_000 + 2_000 })
+  const walkMs = () => 1_000
+  const staged = stageScene({ shown: boss, live: next, now: heldUntil(boss), walkMs })
+  const startsAt = heldUntil(boss) + 300 + 1_000
+  expect(staged).toEqual({ ...next, startsAt, lagMs: startsAt - next.startsAt })
+  // A farm boss does not walk the team on: the battle that follows does.
+  expect(walkWindow(boss, 1_000).leavesAt).toBe(Number.POSITIVE_INFINITY)
+})
+
+test('a stage running late plays each battle whole and wins the lag back on the rests', () => {
+  const walkMs = () => 1_000
+  const late = scene({ mode: 'farm', index: 5, startsAt: 24_000, lagMs: 4_000 })
+  const stagedEnd = 24_000 + 8_000
+  const next = scene({ mode: 'farm', index: 6, startsAt: stagedEnd - 4_000 + 2_000 })
+  // The state moved on while the stage still plays the battle: it stays until it is over there.
+  expect(stageScene({ shown: late, live: next, now: stagedEnd - 1, walkMs })).toBe(late)
+  // The rest of 2 s is cut to the walk and a beat, 0.7 s of the lag won back.
+  expect(stageScene({ shown: late, live: next, now: stagedEnd, walkMs })).toMatchObject({
+    startsAt: stagedEnd + 1_300,
+    lagMs: 3_300,
+  })
+  expect(walkWindow(late, 1_000).leavesAt).toBe(stagedEnd + 1_300)
+
+  // With little lag left the next battle is on time again, and the rest is whole.
+  const nearly = scene({ mode: 'farm', index: 5, startsAt: 20_500, lagMs: 500 })
+  const onTime = scene({ mode: 'farm', index: 6, startsAt: 20_500 + 8_000 - 500 + 2_000 })
+  expect(stageScene({ shown: nearly, live: onTime, now: 28_500, walkMs })).toBe(onTime)
+  expect(walkWindow(nearly, 1_000).leavesAt).toBe(onTime.startsAt)
+})
+
+test('a battle the late stage never showed is walked past, to the one the farm is on', () => {
+  const late = scene({ mode: 'farm', index: 5, startsAt: 24_000, lagMs: 6_000 })
+  const live = scene({ mode: 'farm', index: 7, startsAt: 31_000 })
+  expect(stageScene({ shown: late, live, now: 32_000 })).toMatchObject({
+    startsAt: 33_300,
+    lagMs: 2_300,
+    from: 5,
+  })
+})
+
+test('a stage on time joins the battle the farm is on, however far it moved', () => {
+  const shown = scene({ mode: 'farm', index: 5 })
+  const live = scene({ mode: 'farm', index: 40, startsAt: 500_000 })
+  expect(stageScene({ shown, live, now: 501_000 })).toBe(live)
 })
 
 test('a state that changes before the boss really ended takes the stage at once', () => {
@@ -79,28 +132,35 @@ test('a state that changes before the boss really ended takes the stage at once'
   expect(stageScene({ shown: boss, live: null, now: 14_000 })).toBeNull()
 })
 
+test('another farm takes the stage as the state tells it, even after a boss', () => {
+  const boss = stageScene({ shown: null, live: scene(), now: 8_900 })
+  if (!boss) throw new Error('not staged')
+  const other = scene({ mode: 'farm', index: 0, key: 'farm-other-0', startsAt: 20_000 })
+  expect(stageScene({ shown: boss, live: other, now: heldUntil(boss) })).toBe(other)
+})
+
 test('a Hunt opens with the cut on its first battle and keeps that lag through the others', () => {
   const first = stageScene({
     shown: null,
     live: scene({ kind: 'hunt', index: 0 }),
     now: 9_750,
   })
-  expect(first?.staging).toEqual({ lagMs: 2_000, introAt: 9_750, outro: false })
+  expect(first).toMatchObject({ lagMs: 2_000, staging: { introAt: 9_750, outro: false } })
   const second = scene({ kind: 'hunt', index: 1, startsAt: 20_000 })
   // The first battle stays until it is over on the stage, then the second comes in as late.
   expect(stageScene({ shown: first, live: second, now: 19_000 })).toBe(first)
   expect(stageScene({ shown: first, live: second, now: 20_100 })).toMatchObject({
     startsAt: 22_000,
-    staging: { lagMs: 2_000, introAt: null, outro: false },
+    lagMs: 2_000,
+    staging: { introAt: null, outro: false },
   })
 })
 
 test('a Hunt joined after its first battle has no cut', () => {
   const live = scene({ kind: 'hunt', index: 3 })
-  expect(stageScene({ shown: null, live, now: 9_000 })?.staging).toEqual({
+  expect(stageScene({ shown: null, live, now: 9_000 })).toMatchObject({
     lagMs: 0,
-    introAt: null,
-    outro: false,
+    staging: { introAt: null, outro: false },
   })
 })
 
@@ -144,11 +204,14 @@ test('a Hunt battle keeps its plates up and plays no outcome', () => {
   })
 })
 
-test('the team arrives behind the cut, and walks on as the outcome leaves', () => {
+test('the team arrives behind the cut, and a Hunt walks on over the whole rest', () => {
   const boss = stageScene({ shown: null, live: scene(), now: 8_900 })
   if (!boss) throw new Error('not staged')
-  expect(walkWindow(boss)).toEqual({ arrivesAt: 8_900 + 1_750, leavesAt: heldUntil(boss) })
+  expect(walkWindow(boss, 1_000).arrivesAt).toBe(8_900 + 1_750)
   const hunt = stageScene({ shown: null, live: scene({ kind: 'hunt', index: 2 }), now: 9_000 })
   if (!hunt) throw new Error('not staged')
-  expect(walkWindow(hunt)).toEqual({ arrivesAt: 10_000, leavesAt: 10_000 + 8_000 + 2_000 })
+  expect(walkWindow(hunt, 1_000)).toEqual({ arrivesAt: 10_000, leavesAt: 10_000 + 8_000 + 2_000 })
+  // A common battle on time is as the walk itself tells it.
+  const farm = scene({ mode: 'farm' })
+  expect(walkWindow(farm, 1_700)).toEqual({ arrivesAt: 10_000, leavesAt: 10_000 + 8_000 + 2_000 })
 })

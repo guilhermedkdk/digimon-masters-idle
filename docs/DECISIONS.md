@@ -1,5 +1,38 @@
 # Decisões e aprendizados
 
+### 2026-12-15 — Relógio do chefe liso, palco que espera o desfecho e espólio que chega antes de contar
+
+**Escolha:** três acertos de encenação pedidos pelo responsável, todos só no cliente.
+
+- **Relógio do chefe.** O servidor soma a batalha e o descanso dela ao relógio só no acerto, e o
+  `nextBattleAt` do estado é o instante até onde o valor acertado já conta. O relógio na tela é
+  `bossClocks[mapa] + agora − nextBattleAt` enquanto há batalha de farm em curso, redesenhado na
+  virada de cada segundo (`useBossClock`), e não num `setInterval` solto.
+- **Farm depois do chefe.** O palco segura o desfecho inteiro e a batalha comum seguinte é
+  encenada do começo, atrasada (`lagMs` na cena), em vez de pega em andamento. Isso derruba o
+  padrão da entrada de 2026-12-14. O atraso é devolvido nos descansos: cada um encolhe até o
+  mínimo de uma pausa de 0,3 s mais a caminhada, e em poucas batalhas o palco volta ao horário.
+- **Espólio.** Os números do cabeçalho mostram o total menos o que ainda está voando; cada ícone
+  soma a parte dele ao pousar (`useStageLoot`).
+
+**Armadilhas:**
+
+- O relógio travava 2 s e pulava 2 s a cada batalha porque o cliente zerava a parte corrida
+  durante o descanso, que o servidor já tinha contado.
+- A diferença entre o relógio do cliente e o do servidor era tirada só do instante da resposta, e
+  cada resposta lenta empurrava o relógio. Agora ela fica presa à janela do pedido (entre o envio
+  e a chegada).
+- Numa derrota de farm o relógio do chefe recua o tempo da batalha perdida: o servidor não conta
+  essa batalha. É regra, não defeito do relógio.
+- Enquanto o palco está atrasado o servidor pode acertar uma batalha inteira que o palco nunca
+  mostrou. A cena seguinte leva `from`, e a equipe caminha as paradas puladas de uma vez.
+- O rendimento mostrado no cabeçalho também espera o desfecho (`paidRef`), senão os bits do chefe
+  subiriam atrás da faixa de vitória.
+
+**Onde:** `apps/web/src/battle/show.ts` (`stageScene`, `walkWindow`), `walk.ts` (`from`),
+`game/Game.tsx` (`bossClockOf`, `apply`), `game/stage-head.tsx` (`useBossClock`),
+`game/stage-loot.tsx` (`useStageLoot`).
+
 ### 2026-12-15 — Batalha de farm no mapa real, em trechos
 
 **Escolha:** o caminho do mapa deixou de ser um chão liso sem fim com enfeites nas bordas e passou
@@ -20,6 +53,8 @@ mostrar além dele pediria recortar mais chão para todo mundo.
   inteira: segurar dois trechos por uma luta toda levava o pico da Montanha a 34 MB.
 - A grade de 64 px que aparece no chão da Geleira com o contraste forçado é da arte original, não
   emenda dos blocos de 256 px.
+- O cliente não sabe do DNA de uma vitória antes do acerto. O espólio voa quando o rendimento do
+  mapa cresce, uns 0,8 s depois do fim da luta, já no começo da caminhada.
 - No celular o cabeçalho empilha em linhas sobre os inimigos; o centro da luta desce para 70% da
   altura do palco, até onde o recorte do caminho ainda cobre a vista (`fieldOf`).
 - O tamanho por estágio (`stageScale`) é provisório e meu, não do game design (DEV-50). A altura
@@ -29,7 +64,7 @@ mostrar além dele pediria recortar mais chão para todo mundo.
   nível 60 e, na Hunt, uns 30 tickets (com poucos ela acaba em 10 s).
   **Onde:** `packages/content/src/art.ts` (`mapArt`, `walkFrame`, `fightSpots`),
   `tools/assets/src/maps.ts` (`prepareWalk`), `apps/web/src/battle/walk.ts`, `mapStage.ts`,
-  `life.ts`, `field.ts`, `game/stage-options.tsx`.
+  `life.ts`, `field.ts`, `game/stage-options.tsx`, `game/stage-loot.tsx`.
 
 ### 2026-12-14 — Batalha de chefe encenada com atraso, só no cliente
 

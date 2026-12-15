@@ -23,6 +23,7 @@ import {
   nextAction,
 } from '../battle/scene'
 import { heldUntil, stageScene } from '../battle/show'
+import { walkMsTo } from '../battle/walk'
 import { ArtIcon, formatNumber, Portrait } from '../ui'
 import { HuntStatus } from './hunts'
 import {
@@ -34,7 +35,8 @@ import {
   TeamDock,
 } from './panels'
 import { type Open, type ScreenId, Screens } from './screens'
-import { BossComing, MapEarningsPeek } from './stage-head'
+import { type BossClock, BossComing, MapEarningsPeek } from './stage-head'
+import { useStageLoot } from './stage-loot'
 import { StageOptions, useStageEffects } from './stage-options'
 
 const POLL_MS = 30_000
@@ -53,6 +55,8 @@ const RESULT_CLASS = {
   defeat: 'stamp stamp-defeat',
   impasse: 'stamp stamp-quiet',
 } as const satisfies Record<BattleLog['outcome'], string>
+
+const walkMs = (map: string, index: number) => walkMsTo(sprites.walks[map], index)
 
 /** Runs a request and hands back the new state, or the player-facing reason it was refused. */
 export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
@@ -93,9 +97,13 @@ export function Game(props: {
   const stagedRef = useRef<BattleScene | null>(null)
   const [spoils, setSpoils] = useState<(BossSpoils & { key: string }) | null>(null)
 
-  const apply = useCallback((next: GameState) => {
+  const apply = useCallback((next: GameState, sentAt: number) => {
     setState(next)
-    setOffset(next.now - Date.now())
+    // The server read its clock somewhere between the request leaving and its answer arriving. The
+    // offset holds still while it fits that window, so no clock on the screen twitches with each
+    // answer's delay.
+    const receivedAt = Date.now()
+    setOffset((current) => Math.min(next.now - sentAt, Math.max(next.now - receivedAt, current)))
     setDefeated((current) => defeatAfter(current, next))
     const earned = next.sinceLastVisit
     const boss = stagedRef.current
@@ -124,8 +132,9 @@ export function Game(props: {
 
   const act = useCallback(
     async (request: () => Promise<GameState>) => {
+      const sentAt = Date.now()
       const next = await run(request)
-      if (next) apply(next)
+      if (next) apply(next, sentAt)
     },
     [run, apply],
   )
@@ -161,20 +170,25 @@ export function Game(props: {
   const live = useMemo(() => huntScene(state, world) ?? farmScene(state, world), [state])
   const liveRef = useRef<BattleScene | null>(null)
   liveRef.current = live
-  // What the stage shows: a boss fight a little late, and held there until it is over on it.
-  const scene = stageScene({ shown: stagedRef.current, live, now: serverNow() })
+  // What the stage shows: a boss fight a little late, and any battle until it is over on it.
+  const scene = stageScene({ shown: stagedRef.current, live, now: serverNow(), walkMs })
   stagedRef.current = scene
   const held = scene !== null && scene.key !== live?.key
   const heldKey = held ? scene.key : null
   useEffect(() => {
-    const boss = stagedRef.current
-    if (heldKey === null || !boss) return
+    const shown = stagedRef.current
+    if (heldKey === null || !shown) return
     const timer = window.setTimeout(
       () => setTick((tick) => tick + 1),
-      Math.max(0, heldUntil(boss) - serverNow()) + 30,
+      Math.max(0, heldUntil(shown) - serverNow()) + 30,
     )
     return () => window.clearTimeout(timer)
   }, [heldKey, serverNow])
+  // The map's earnings as far as the stage has played: while it holds a battle the state moved
+  // past, what that battle and the ones after it paid waits for it.
+  const paidRef = useRef({ map: state.farm.map, earnings: state.farm.earnings })
+  if (!held) paidRef.current = { map: state.farm.map, earnings: state.farm.earnings }
+  const paid = paidRef.current
   const outroSeenAt = useRef(Number.NEGATIVE_INFINITY)
   if (scene?.staging?.outro) outroSeenAt.current = serverNow()
 
@@ -195,6 +209,7 @@ export function Game(props: {
   } | null>(null)
   const farmTimer = useRef<number | null>(null)
   const headRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLElement>(null)
   const [effects, setEffects] = useStageEffects()
   const onEnd = useCallback(
     (key: string) => {
@@ -219,7 +234,7 @@ export function Game(props: {
         }, delay)
       }
       // A battle staged late was settled that long ago.
-      settle(Math.max(0, AFTER_BATTLE_MS - (ended?.staging?.lagMs ?? 0)))
+      settle(Math.max(0, AFTER_BATTLE_MS - (ended?.lagMs ?? 0)))
     },
     [refresh],
   )
@@ -331,6 +346,13 @@ export function Game(props: {
       ? `${texts.ui.battle.boss} · ${mapName}`
       : mapName
   const bossShown = scene?.mode === 'boss'
+  const dnaPaid = Object.values(paid.earnings.dna).reduce((sum, amount) => sum + amount, 0)
+  const loot = useStageLoot({
+    map: paid.map,
+    bits: paid.earnings.bits,
+    dna: dnaPaid,
+    stage: stageRef,
+  })
   const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   const mapDef = hunting
     ? undefined
@@ -372,17 +394,17 @@ export function Game(props: {
       </aside>
 
       <main className="game-center">
-        <section className="stage" aria-label={mapName}>
+        <section className="stage" aria-label={mapName} ref={stageRef}>
           <div className="stage-head" ref={headRef}>
             <h2 className="stage-map">{stageTitle}</h2>
             {state.hunt && hunting ? (
               <HuntStatus state={state} hunt={state.hunt} api={api} act={act} />
             ) : (
-              <MapEarningsPeek map={state.farm.map} earnings={state.farm.earnings} />
+              <MapEarningsPeek map={paid.map} earnings={paid.earnings} landed={loot.landed} />
             )}
             {/* A boss fight keeps the head to one line: its energy plates sit right under it. */}
             {mapDef?.boss?.length && !bossShown ? (
-              <BossComing map={mapDef.id} clockMs={bossClockAt(state, scene, now)} />
+              <BossComing map={mapDef.id} clock={bossClockOf(state, live)} serverNow={serverNow} />
             ) : null}
             {bossShown ? null : <NextCallout action={next} onOpen={onOpen} />}
           </div>
@@ -427,6 +449,7 @@ export function Game(props: {
               </p>
             ) : null}
           </div>
+          {loot.layer}
           {scene ? <StageOptions effects={effects} onChange={setEffects} /> : null}
         </section>
 
@@ -467,11 +490,12 @@ export function Game(props: {
 }
 
 // The server adds a farm battle and its rest to the boss clock only once the battle is settled
-// (HUNT5), so the running battle's share is counted here, by the second.
-function bossClockAt(state: GameState, scene: BattleScene | null, now: number): number {
-  const settled = state.farm.bossClocks[state.farm.map] ?? 0
-  if (state.farm.status !== 'farming' || scene?.mode !== 'farm') return settled
-  return settled + Math.max(0, now - scene.startsAt)
+// (HUNT5): what the state tells already counts the rest up to the next battle's start. So the
+// clock runs on from that start, and during the rest before it reads that much less.
+function bossClockOf(state: GameState, live: BattleScene | null): BossClock {
+  const ms = state.farm.bossClocks[state.farm.map] ?? 0
+  const runs = state.farm.status === 'farming' && live?.mode === 'farm'
+  return { ms, since: runs ? state.farm.nextBattleAt : null }
 }
 
 // The stopped farm on its own map: the team standing healed in the Hub, stamped after a defeat,

@@ -4,6 +4,9 @@ import type { MapEarnings } from '@dmi/protocol'
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { ArtIcon, formatDuration, formatNumber, LineArt, Portrait, Steady, useCountUp } from '../ui'
 
+// A counter follows its drops as they land, so it counts faster than a number changing alone.
+const LANDED_COUNT_MS = 320
+
 // A short look at something on the field: it opens under the pointer and stays while it rests
 // there; a click or a tap pins it until the next click elsewhere or Escape.
 function Peek(props: {
@@ -71,12 +74,16 @@ function Tally(props: { icon: IconArt; value: number; label: string }) {
 }
 
 /** What the farm paid on this map: bits and DNA over the field, the whole tally on a look. */
-export function MapEarningsPeek(props: { map: string; earnings: MapEarnings }) {
+export function MapEarningsPeek(props: {
+  map: string
+  earnings: MapEarnings
+  /** What has reached the counters over the field: the rest is still flying to them. */
+  landed: { bits: number; dna: number }
+}) {
   const { earnings } = props
   const words = texts.ui.mapEarnings
-  const dnaTotal = Object.values(earnings.dna).reduce((sum, amount) => sum + amount, 0)
-  const bits = useCountUp(earnings.bits)
-  const dna = useCountUp(dnaTotal)
+  const bits = useCountUp(props.landed.bits, LANDED_COUNT_MS)
+  const dna = useCountUp(props.landed.dna, LANDED_COUNT_MS)
   const lines = Object.entries(earnings.dna).sort(([, a], [, b]) => b - a)
   const extras = [
     { key: 'bosses', icon: 'boss', value: earnings.bossVictories, label: words.bosses },
@@ -137,13 +144,44 @@ export function MapEarningsPeek(props: { map: string; earnings: MapEarnings }) {
   )
 }
 
+/** A map's boss clock: what it reads at `since` on the server clock, or for good when stopped. */
+export interface BossClock {
+  ms: number
+  since: number | null
+}
+
+// The clock as it reads now, read again each time it crosses a whole second: it ticks on its own
+// seconds, whatever else redraws the screen.
+function useBossClock(clock: BossClock, serverNow: () => number): number {
+  const { ms, since } = clock
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (since === null) return
+    let timer = 0
+    const arm = () => {
+      const raw = ms + serverNow() - since
+      if (raw >= BOSS_CYCLE_MS) return
+      // A hair past the second, so the reading that follows is already in it.
+      const wait = 1000 - (((raw % 1000) + 1000) % 1000) + 4
+      timer = window.setTimeout(() => {
+        setTick((tick) => tick + 1)
+        arm()
+      }, wait)
+    }
+    arm()
+    return () => window.clearTimeout(timer)
+  }, [ms, since, serverNow])
+  return since === null ? ms : Math.max(0, ms + serverNow() - since)
+}
+
 /** When the map's boss may come: a line over the field, the boss itself on a look. */
-export function BossComing(props: { map: string; clockMs: number }) {
+export function BossComing(props: { map: string; clock: BossClock; serverNow: () => number }) {
   const words = texts.ui.boss
   const boss = world.maps.find(({ id }) => id === props.map)?.boss ?? []
-  const left = BOSS_CYCLE_MS - props.clockMs
+  const clockMs = useBossClock(props.clock, props.serverNow)
+  const left = BOSS_CYCLE_MS - clockMs
   const ready = left <= 0
-  const filled = Math.min(1, Math.max(0, props.clockMs / BOSS_CYCLE_MS))
+  const filled = Math.min(1, Math.max(0, clockMs / BOSS_CYCLE_MS))
   return (
     <Peek
       label={words.about}

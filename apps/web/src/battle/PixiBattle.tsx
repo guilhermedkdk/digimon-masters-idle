@@ -395,7 +395,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const phase = current.staging ? showAt(current, now) : null
   const route = sprites.walks[current.map]
   const pace = { in: walkMsTo(route, current.index), out: walkMsTo(route, current.index + 1) }
-  const walk = walkAt(current.staging ? { ...current, ...walkWindow(current) } : current, now, pace)
+  const walk = walkAt({ ...current, ...walkWindow(current, pace.out) }, now, pace)
   const field = fieldOf(width, height)
   const { zoom, labelScale } = field
   // The stretches under the team, and the enemies' own stop on theirs: still up the way while

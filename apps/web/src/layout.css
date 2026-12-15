@@ -1711,6 +1711,23 @@
   line-height: 1.3;
 }
 
+/* What a victory paid flies over the field and the head, and catches no pointer. */
+.stage-loot {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.loot-drop {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  display: block;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.55));
+  will-change: translate;
+}
+
 /* What a closed window just did on the field, said once over it. */
 .stage-toast {
   position: absolute;

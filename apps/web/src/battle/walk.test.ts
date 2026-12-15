@@ -55,6 +55,13 @@ test('between battles the team walks to the next stop, where the next enemies al
   expect(walkAt(won, 11_000)).toEqual({ stop: 3, walking: false })
 })
 
+test('a walk in from further back covers every stop on the way, in the same time', () => {
+  const next = { index: 5, startsAt: 10_000, log: duel, from: 3 }
+  expect(walkAt(next, 8_000)).toEqual({ stop: 3, walking: false })
+  expect(walkAt(next, 9_500)).toEqual({ stop: 4, walking: true })
+  expect(walkAt(next, 10_000)).toEqual({ stop: 5, walking: false })
+})
+
 test('a team held on its stop does not walk on by itself', () => {
   const held = { index: 2, startsAt: 0, log: duel, leavesAt: Number.POSITIVE_INFINITY }
   expect(walkAt(held, duel.endMs + 60_000)).toEqual({ stop: 2, walking: false })

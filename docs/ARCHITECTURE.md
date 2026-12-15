@@ -190,7 +190,8 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
   instante do servidor. `field.ts` dá a escala comum ao mapa e aos Digimon (`fieldOf`) e o tamanho
   por estágio (`stageScale`). O recorte do caminho e o palco combinam pelo `walkFrame` e pelo
   `fightSpots` do conteúdo. A engrenagem (`game/stage-options.tsx`) guarda no `localStorage` os
-  efeitos ligados e os passa ao `Battle`.
+  efeitos ligados e os passa ao `Battle`; o espólio (`game/stage-loot.tsx`) é HTML sobre o palco e
+  voa quando o rendimento do mapa cresce.
 - Leveza:
   - o carregador de sprites conta referências, carrega a textura quando um Digimon aparece e a destrói
     quando ninguém mais usa;

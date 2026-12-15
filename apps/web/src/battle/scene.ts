@@ -25,8 +25,6 @@ export interface SceneFighter {
  * stage may only show it a little late, to fit the VS cut before it.
  */
 export interface BossStaging {
-  /** How late the battle is staged: `startsAt` already counts it. */
-  lagMs: number
   /** Server time the VS cut begins; null when the battle is joined without one. */
   introAt: number | null
   /** Whether the outcome plays in full after the battle, or only stamps the field. */
@@ -49,6 +47,10 @@ export interface BattleScene {
   enemies: SceneFighter[]
   /** Set on a boss fight once it is staged (`stageScene`). */
   staging?: BossStaging
+  /** How late the stage shows the battle, when it does: `startsAt` already counts it. */
+  lagMs?: number
+  /** The stop the team walks in from, when not the one before: the stage skipped battles. */
+  from?: number
 }
 
 /** What a farm boss paid, counted as it is beaten. */

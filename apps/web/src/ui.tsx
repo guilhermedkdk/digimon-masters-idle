@@ -290,7 +290,7 @@ export function Steady({ text }: { text: string }) {
 }
 
 /** A number that ticks up to each new value instead of jumping, unless motion is reduced. */
-export function useCountUp(target: number): number {
+export function useCountUp(target: number, ms = COUNT_MS): number {
   const [shown, setShown] = useState(target)
   const current = useRef(target)
   useEffect(() => {
@@ -304,7 +304,7 @@ export function useCountUp(target: number): number {
     const started = performance.now()
     let frame = 0
     const step = (now: number) => {
-      const progress = Math.min(1, (now - started) / COUNT_MS)
+      const progress = Math.min(1, (now - started) / ms)
       const next = Math.round(from + (target - from) * (1 - (1 - progress) ** 3))
       current.current = next
       setShown(next)
@@ -312,6 +312,6 @@ export function useCountUp(target: number): number {
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
-  }, [target])
+  }, [target, ms])
   return shown
 }

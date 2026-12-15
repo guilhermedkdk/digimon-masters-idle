@@ -50,6 +50,8 @@ export function walkAt(
     arrivesAt?: number
     /** When the walk on ends, if not a rest after the battle: a boss's outcome holds the team. */
     leavesAt?: number
+    /** The stop the walk in starts from, if not the one before. */
+    from?: number
   },
   now: number,
   ms: { in: number; out: number } = { in: WALK_MS, out: WALK_MS },
@@ -57,7 +59,8 @@ export function walkAt(
   if (now < scene.startsAt) {
     const ahead = Math.max(0, (scene.arrivesAt ?? scene.startsAt) - now)
     const left = Math.min(1, ahead / ms.in)
-    return { stop: scene.index - left, walking: left > 0 && left < 1 }
+    const stops = scene.index - (scene.from ?? scene.index - 1)
+    return { stop: scene.index - left * stops, walking: left > 0 && left < 1 }
   }
   const leavesAt = scene.leavesAt ?? scene.startsAt + scene.log.endMs + REST_MS
   const walked = now - (leavesAt - ms.out)
