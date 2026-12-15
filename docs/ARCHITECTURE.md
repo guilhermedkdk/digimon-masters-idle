@@ -134,9 +134,14 @@ espécie declara o `teamLimit` (1 quando falta; o Dracomon tem 2) e o par do Ví
   a arte dos NPCs ficam em `packages/content/src/hub.ts`;
 - os ícones pintados da interface, de `assets/icones/`, em WebP de 96 px em `apps/web/public/icons/`,
   pelo mapa `iconArt` de `packages/content/src/art.ts`;
-- a moldura pintada de cada afinidade, de `assets/molduras/<afinidade>.png`, recortada no retângulo e
-  em WebP de 380 px em `apps/web/public/frames/`, pelo mapa `cardFrameArt`; o cliente põe janela e
-  painel em porcentagens desse recorte;
+- a moldura pintada de cada afinidade, de `assets/kit-ficha/assets/frames/<afinidade>.png` (o kit da
+  ficha do game design), recortada no retângulo e em WebP de 464 px em `apps/web/public/frames/`,
+  pelo mapa `cardFrameArt`; o cliente põe a janela, o encaixe do elemento e a placa do nome em
+  porcentagens desse recorte;
+- os emblemas de afinidade, elemento e subespécie, do mesmo kit, aparados e em WebP de 96 px em
+  `apps/web/public/emblems/<tipo>-<id>.webp`, pelo mapa `emblemArt`; e os ícones de golpe, de
+  `assets/icones/golpes/`, em WebP de 64 px em `apps/web/public/moves/<elemento>-<tipo>.webp`, pelo
+  mapa `moveArt`. Os três saem com `pnpm assets -- --icons`;
 - a logo, de `assets/marca/logo.png`, aparada e em WebP de 640 px em `apps/web/public/brand/logo.webp`;
   a key art em `apps/web/public/brand/` foi convertida à mão e fica como está;
 - o manifesto em `packages/content/src/sprites.json` (quadros, tamanho, fps, âncora e memória), lido

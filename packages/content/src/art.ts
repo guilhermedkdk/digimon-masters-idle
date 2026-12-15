@@ -1,4 +1,5 @@
-import type { Modifiable } from '@dmi/game'
+import type { Affinity, Modifiable } from '@dmi/game'
+import type { Element, Subspecies } from './classification'
 
 /**
  * The id of each species in assets/shared/especies.json and assets/img, where it differs from
@@ -71,10 +72,7 @@ export const iconArt = {
   'medal-silver': 'meta-marco-prata',
   'medal-gold': 'meta-marco-ouro',
   'medal-legend': 'meta-marco-lendario',
-  'affinity-vaccine': 'elementos/vacina',
-  'affinity-data': 'elementos/data',
-  'affinity-virus': 'elementos/virus',
-  'affinity-free': 'elementos/free',
+  trait: 'glifos/poder',
 } as const
 
 export type IconArt = keyof typeof iconArt
@@ -139,15 +137,89 @@ export const lineArt: Readonly<Record<string, { egg: string; dna: string }>> = {
 }
 
 /**
- * The painted frame of a Digimon's rectangle per affinity, from `assets/molduras/<art>.png`;
- * `pnpm assets` writes each to `apps/web/public/frames/<affinity>.webp`.
+ * The painted frame of a Digimon's rectangle per affinity, from the game design's sheet kit
+ * (`assets/kit-ficha/assets/frames/<art>.png`), with the affinity's badge on its corner and a
+ * socket for the element; `pnpm assets` writes each to `apps/web/public/frames/<affinity>.webp`.
  */
 export const cardFrameArt = {
   vaccine: 'vaccine',
   data: 'data',
   virus: 'virus',
   free: 'free',
-} as const
+} as const satisfies Record<Affinity, string>
+
+/**
+ * The emblem of each affinity, element and subspecies, as a path in `assets/kit-ficha/assets`
+ * without its extension. `pnpm assets` writes each to
+ * `apps/web/public/emblems/<kind>-<id>.webp`.
+ */
+export const emblemArt = {
+  affinity: {
+    vaccine: 'attributes/vaccine',
+    data: 'attributes/data',
+    virus: 'attributes/virus',
+    free: 'attributes/free',
+  },
+  element: {
+    fire: 'elements/fire',
+    light: 'elements/light',
+    ice: 'elements/ice',
+    wind: 'elements/wind',
+    lightning: 'elements/lightning',
+    earth: 'elements/earth',
+    water: 'elements/water',
+    wood: 'elements/wood',
+    steel: 'elements/steel',
+    neutral: 'elements/neutral',
+    darkness: 'elements/darkness',
+  },
+  subspecies: {
+    aquatic: 'species/aquatic',
+    devil: 'species/devil',
+    insect: 'species/insect',
+    celestial: 'species/celestial',
+    beast: 'species/beast',
+    dragon: 'species/dragon',
+    plant: 'species/plant',
+    rock: 'species/rock',
+    bird: 'species/bird',
+    fire: 'species/fire',
+  },
+} as const satisfies {
+  affinity: Record<Affinity, string>
+  element: Record<Element, string>
+  subspecies: Record<Subspecies, string>
+}
+
+export type EmblemKind = keyof typeof emblemArt
+
+/** How a move reads at a glance: a basic, a skill on one target, on a whole side, or a support. */
+export type MoveKind = 'basic' | 'single' | 'aoe' | 'special'
+
+export const moveKinds = [
+  'basic',
+  'single',
+  'aoe',
+  'special',
+] as const satisfies readonly MoveKind[]
+
+/**
+ * The name each element has in the painted move icons, `assets/icones/golpes/<name>-<kind>.png`.
+ * `pnpm assets` writes each to `apps/web/public/moves/<element>-<kind>.webp`.
+ */
+export const moveArt = {
+  fire: 'fire',
+  light: 'light',
+  ice: 'ice',
+  wind: 'wind',
+  lightning: 'thunder',
+  earth: 'earth',
+  water: 'water',
+  wood: 'wood',
+  steel: 'steel',
+  neutral: 'physical',
+  darkness: 'darkness',
+} as const satisfies Record<Element, string>
 
 /**
  * The sprite sheet of each Tamer in assets/img/tamer. Davis and Ken have none of their own

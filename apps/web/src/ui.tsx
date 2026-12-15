@@ -1,4 +1,13 @@
-import { fill, type IconArt, sprites, texts } from '@dmi/content'
+import {
+  type Element,
+  type EmblemKind,
+  type emblemArt,
+  fill,
+  type IconArt,
+  type MoveKind,
+  sprites,
+  texts,
+} from '@dmi/content'
 import arrowLeft from 'pixelarticons/svg/arrow-left.svg?url'
 import close from 'pixelarticons/svg/close.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
@@ -28,6 +37,40 @@ export function ArtIcon({ name, size = 40 }: { name: IconArt; size?: number }) {
     <img
       className="art-icon"
       src={`/icons/${name}.webp`}
+      alt=""
+      width={size}
+      height={size}
+      draggable={false}
+    />
+  )
+}
+
+/** The emblem of an affinity, an element or a subspecies; decorative like `ArtIcon`. */
+export function Emblem<Kind extends EmblemKind>(props: {
+  kind: Kind
+  id: keyof (typeof emblemArt)[Kind] & string
+  size?: number
+}) {
+  const size = props.size ?? 40
+  return (
+    <img
+      className="art-icon"
+      src={`/emblems/${props.kind}-${props.id}.webp`}
+      alt=""
+      width={size}
+      height={size}
+      draggable={false}
+    />
+  )
+}
+
+/** A move's painted icon in the element of the form that uses it; decorative like `ArtIcon`. */
+export function MoveIcon(props: { element: Element; kind: MoveKind; size?: number }) {
+  const size = props.size ?? 40
+  return (
+    <img
+      className="art-icon move-icon"
+      src={`/moves/${props.element}-${props.kind}.webp`}
       alt=""
       width={size}
       height={size}
@@ -115,13 +158,19 @@ const PORTRAIT_ART = 0.7
 
 /**
  * A species facing the camera, cut from its idle strip. `height` is the box it fits in; small
- * Digimon keep their size relative to the big ones up to that box. `animate` plays the idle loop.
+ * Digimon keep their size relative to the big ones up to that box. `animate` plays the idle loop;
+ * `art` lets a hero portrait draw past the usual share of the art's own size.
  */
-export function Portrait(props: { species: string; height?: number; animate?: boolean }) {
-  const { species, height = 56, animate = false } = props
+export function Portrait(props: {
+  species: string
+  height?: number
+  animate?: boolean
+  art?: number
+}) {
+  const { species, height = 56, animate = false, art = PORTRAIT_ART } = props
   const strip = sprites.species[species]?.se.idle
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
-  const scale = Math.min(PORTRAIT_ART / strip.scale, height / strip.frameHeight)
+  const scale = Math.min(art / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
 }
 

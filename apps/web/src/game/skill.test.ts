@@ -1,11 +1,15 @@
 import { world } from '@dmi/content'
 import { expect, test } from 'vitest'
 import {
+  basicMark,
   describeBasic,
   describeEffects,
   describeTiming,
   describeTrait,
   describeTraits,
+  skillKind,
+  skillMark,
+  traitMark,
 } from './skill'
 
 const sheet = (id: string) => {
@@ -128,4 +132,23 @@ test('a form that fights two to a team or bonds with a partner says so on its sh
   expect(describeTraits(sheet('coredramonblue'))).toEqual([
     'Vínculo Dracônico: com Coredramon Verde vivo na equipe, leva 15% menos dano dos básicos inimigos',
   ])
+})
+
+test('the skill picks its icon by who its first effect reaches', () => {
+  expect(skillKind(sheet('agumon'))).toBe('single')
+  expect(skillKind(sheet('greymon'))).toBe('aoe')
+  // A conversion on itself and a barrage over the whole field aim at no enemy in particular.
+  expect(skillKind(sheet('guilmon'))).toBe('special')
+  expect(skillKind(sheet('silphymon'))).toBe('special')
+})
+
+test('each move reads its main number at a glance', () => {
+  expect(basicMark(sheet('agumon'))).toBe('100% ATK')
+  expect(skillMark(sheet('agumon'), { ski: 50, level: 1 })).toBe('250% SKI')
+  expect(skillMark(sheet('gabumon'), { ski: 65, level: 1 })).toBe('DEF −22,5%')
+  expect(skillMark(sheet('guilmon'), { ski: 30, level: 1 })).toBeNull()
+  // A long property name stays in the description.
+  expect(skillMark(sheet('meteormon'), { ski: 30, level: 1 })).toBeNull()
+  expect(traitMark(sheet('agumon'))).toBe('+10%')
+  expect(traitMark(sheet('gabumon'))).toBeNull()
 })

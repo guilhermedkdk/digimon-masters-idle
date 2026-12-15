@@ -15,6 +15,7 @@ import {
   ArtIcon,
   Bar,
   Confirm,
+  Emblem,
   formatDuration,
   formatNumber,
   formatSize,
@@ -245,7 +246,7 @@ function HuntCard(props: { def: HuntDef; state: GameState; onPick: () => void })
         <HuntFacts def={def} />
       </div>
       <span className="map-drops">
-        <ArtIcon name={`affinity-${def.affinity}`} size={36} />
+        <Emblem kind="affinity" id={def.affinity} size={36} />
         <span className="visually-hidden">{texts.ui.collection.affinity[def.affinity]}</span>
       </span>
       <HuntDuo def={def} height={84} animate={open} />
@@ -341,7 +342,7 @@ function HuntEntry(props: {
             <p className="subhead">{words.enemies}</p>
             <HuntDuo def={def} height={72} animate />
             <p className="hunt-side-line">
-              <ArtIcon name={`affinity-${def.affinity}`} size={22} />
+              <Emblem kind="affinity" id={def.affinity} size={22} />
               {texts.ui.collection.affinity[def.affinity]} · <HuntFacts def={def} />
             </p>
             <p className="hunt-side-line">{fill(words.skills, { order: skillsOf(def) })}</p>

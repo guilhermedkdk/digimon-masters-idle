@@ -3073,14 +3073,15 @@
   translate: 0 -12px;
 }
 
-/* A Digimon in the painted frame of its affinity: the window and the panel are cut-outs of the
-   frame, placed in percentages of the source art (tools/assets/src/card-frames.ts). */
+/* A Digimon in the painted frame of its affinity: the window, the element's socket and the name
+   plate are placed in percentages of the frame as `pnpm assets` crops it
+   (tools/assets/src/card-frames.ts). */
 .member {
   --c: var(--free);
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 926 / 1370;
+  aspect-ratio: 975 / 1448;
   padding: 0;
   border: 0;
   background: none;
@@ -3124,10 +3125,10 @@
 
 .member-window {
   position: absolute;
-  inset: 5.6% 7.2% 24.3%;
+  inset: 8% 5.6% 24.2% 4.6%;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  padding: 0 4.5% 3.5%;
+  padding: 0 4% 3%;
   background: radial-gradient(circle at 50% 72%, #fff 18%, color-mix(in oklab, var(--c) 24%, #fff));
 }
 
@@ -3146,8 +3147,11 @@
   line-height: 1;
 }
 
+/* One row as tall as the art's room, so a portrait taller than it stays on its feet and loses
+   the top. */
 .member-art {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: end center;
   min-height: 0;
   overflow: hidden;
@@ -3186,44 +3190,62 @@
   height: 6px;
 }
 
-.member-panel {
-  position: absolute;
-  inset: 78.6% 7% 4.6%;
-  display: grid;
-  place-content: center;
-  gap: 3px;
-  text-align: center;
-}
-
-.member-name {
-  overflow: hidden;
-  font-family: var(--head);
-  font-size: max(11px, 9.4cqi);
-  font-weight: 800;
-  line-height: 1;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 .member-stats {
   display: flex;
-  justify-content: center;
-  gap: 0.9em;
+  justify-content: space-between;
+  gap: 0.3em;
+  padding-top: 1px;
   color: var(--stock-dim);
   font-family: var(--head);
-  font-size: max(8px, 5.6cqi);
+  font-size: max(8px, 5.2cqi);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   line-height: 1;
 }
 
 .member-stats .numeric {
-  margin-left: 0.3em;
+  margin-left: 0.25em;
   color: var(--stock-ink);
-  font-size: 1.35em;
+  font-size: 1.3em;
   font-weight: 800;
   letter-spacing: 0;
+}
+
+.member-element {
+  position: absolute;
+  top: 87.4%;
+  left: 19.1%;
+  width: 15.6%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+.member-element .art-icon {
+  width: 100%;
+  height: 100%;
+}
+
+/* The plate is dark in every frame, so the name reads in white; two lines at most. */
+.member-name {
+  position: absolute;
+  inset: 80.4% 8% 6.6% 33.8%;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  color: #fff;
+  font-family: var(--head);
+  font-size: max(10px, 8.4cqi);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.02;
+  text-align: center;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.member-name[data-long="true"] {
+  font-size: max(9px, 6.4cqi);
 }
 
 .member-fallen .member-art {
@@ -3802,164 +3824,696 @@
   background: rgb(255 255 255 / 0.04);
 }
 
-/* The team's three slots as the cards under the field; the picked one stands raised in gold. */
+/* The team as three tabs over the sheet, the picked one under a gold line; a card of the hand in
+   the team editors keeps its own width. */
 .team-pick {
-  grid-template-columns: minmax(0, 1fr) 190px;
-  align-items: center;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 12px;
 }
 
-.team-cards,
+.team-pick > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .team-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   min-width: 0;
+}
+
+.team-tab {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.team-tab:hover {
+  border-color: var(--rim-strong);
+}
+
+.team-tab[aria-selected="true"] {
+  border-color: var(--gold);
+  background: rgb(242 194 48 / 0.08);
+  box-shadow: inset 0 -3px 0 var(--gold);
+}
+
+.team-tab-art {
+  display: grid;
+  place-items: end center;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: radial-gradient(
+    circle at 50% 75%,
+    color-mix(in oklab, var(--c) 75%, #fff),
+    color-mix(in oklab, var(--c) 55%, #121a24) 75%
+  );
+}
+
+.team-tab[data-fallen="true"] .team-tab-art {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.team-tab-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.team-tab-name {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.team-tab-level {
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.team-tab .bar {
+  height: 5px;
+}
+
+.team-tab-vacant {
+  place-content: center;
+  border-style: dashed;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .team-card {
   flex: none;
   width: 118px;
-  transition:
-    translate 160ms var(--ease-out),
-    opacity 160ms ease-out,
-    filter 160ms ease-out;
-}
-
-.team-card[aria-selected="false"] {
-  opacity: 0.7;
-  filter: saturate(0.7);
-}
-
-.team-card[role="tab"]:hover {
-  opacity: 1;
-  filter: none;
-  translate: 0 -4px;
-}
-
-.team-card[aria-selected="true"] {
-  translate: 0 -6px;
-}
-
-.team-card[aria-selected="true"] .member-frame {
-  filter: drop-shadow(0 0 10px rgb(242 194 48 / 0.75)) drop-shadow(0 10px 12px rgb(0 0 0 / 0.45));
 }
 
 .team-pick-actions {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  gap: 8px;
 }
 
 .team-pick .dock-action {
-  height: 52px;
-  font-size: 18px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  height: auto;
+  min-width: 78px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 13px;
 }
 
-/* The sheet: the Digimon on stage beside who it is, then its attributes and its moves. */
+/* The sheet is the one place the table gives way to the Digital World: a faint grid behind
+   chamfered panels with a cyan rule (DESIGN.md, "Ficha"). Panels group; nothing inside them is
+   boxed again. */
 .sheet {
+  --cy: #5fd0ff;
+  --cy-rule: rgb(95 208 255 / 0.4);
+  --cy-soft: rgb(95 208 255 / 0.14);
+  --panel: #1a2738;
+  --cut: 10px;
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template:
-    "hero hero" auto
-    "stats moves" auto
-    "stats evolve" 1fr / 230px minmax(0, 1fr);
+    "side main" auto
+    "lineage lineage" auto / 214px minmax(0, 1fr);
   align-items: start;
-  gap: 16px 18px;
+  gap: 14px 20px;
 }
 
-.sheet-hero {
-  grid-area: hero;
-  display: grid;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-  gap: 18px;
-}
-
-/* A floor lit in the affinity's color, a ring where the Digimon stands. */
-.digi-stage {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  min-height: 214px;
-  padding-bottom: 26px;
-  overflow: hidden;
-  border-radius: 14px;
-  background:
-    radial-gradient(
-      circle at 50% 64%,
-      color-mix(in oklab, var(--c) 42%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(color-mix(in oklab, var(--c) 14%, #121b26), #0c131b);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 40%, transparent);
-}
-
-.digi-stage::before {
+.sheet::before {
   content: "";
   position: absolute;
-  bottom: 14px;
-  left: 50%;
-  width: 58%;
-  height: 26px;
-  border: 2px solid color-mix(in oklab, var(--c) 55%, white);
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent);
-  box-shadow: 0 0 18px color-mix(in oklab, var(--c) 60%, transparent);
-  opacity: 0.6;
-  translate: -50% 0;
+  inset: -12px;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgb(95 208 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(95 208 255 / 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 80% 75% at 50% 40%, #000 30%, transparent 100%);
+  pointer-events: none;
 }
 
-.digi-stage-art {
+/* Two cut corners and a hairline edge: the edge is the element, the body its inset copy. */
+.sheet-panel {
+  --shape: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
   position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  zoom: 1.35;
+  isolation: isolate;
+  margin: 0;
+  background: var(--cy-rule);
+  clip-path: var(--shape);
 }
 
-.digi-stage[data-fallen="true"] .digi-stage-art {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-
-.digi-stage-level {
+.sheet-panel::before {
+  content: "";
   position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--c);
-  color: #fff;
+  inset: 1px;
+  z-index: -1;
+  background: var(--panel);
+  clip-path: var(--shape);
+}
+
+.sheet-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--cy);
   font-family: var(--head);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
-.digi-stage-affinity {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.5));
+.sheet-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentcolor;
 }
 
-.sheet-id {
-  display: flex;
-  flex-direction: column;
+.sheet-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--cy-rule), transparent);
+}
+
+.sheet-label-more {
+  color: var(--ink-dim);
+  letter-spacing: 0.12em;
+}
+
+.sheet-side {
+  grid-area: side;
+  display: grid;
   gap: 12px;
   min-width: 0;
+}
+
+.sheet-face,
+.collection-peek-face {
+  cursor: default;
+}
+
+.size-track {
+  position: relative;
+  height: 7px;
+  margin: 5px 0;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.1);
+}
+
+.size-band {
+  position: absolute;
+  inset-block: 0;
+  left: var(--from);
+  width: calc(var(--to) - var(--from));
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--c) 70%, transparent);
+}
+
+.size-mark {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: 15px;
+  height: 15px;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  background: var(--stock);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.4);
+  translate: -50% -50%;
+}
+
+.sheet-meters {
+  display: grid;
+  gap: 8px;
+}
+
+/* Label and number on one line, the bar under both. */
+.sheet-meter {
+  display: grid;
+  grid-template:
+    "label value" auto
+    "bar bar" auto / minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-family: var(--head);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sheet-meter-label {
+  grid-area: label;
+  color: var(--ink-dim);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sheet-meter > .numeric {
+  grid-area: value;
+}
+
+.sheet-meter > .bar,
+.sheet-meter > .size-track {
+  grid-area: bar;
+}
+
+.sheet-meter > .bar {
+  height: 7px;
+}
+
+.sheet-reserve {
+  margin-top: -3px;
+}
+
+.sheet-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sheet-tools .button {
+  flex: 1;
+}
+
+.sheet-notice {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.favorite-star {
+  color: var(--gold);
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.sheet-main {
+  grid-area: main;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
 }
 
 .sheet-name {
   margin: 0;
   font-family: var(--head);
-  font-size: 38px;
+  font-size: 36px;
   font-weight: 800;
   line-height: 0.95;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-/* Who the Digimon is, as one typeset line split by dots; the attribute takes its color. The list
-   reaches past the clipped left edge, so the dot opening a wrapped line stays out of sight. */
+.sheet-stage,
+.sheet-team {
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.sheet-stage {
+  padding: 4px 8px;
+  border: 1px solid var(--cy-rule);
+  border-radius: 3px;
+  color: var(--cy);
+}
+
+.sheet-team {
+  color: var(--gold);
+}
+
+.sheet-team::before {
+  content: "● ";
+}
+
+.sheet-grade {
+  margin-left: auto;
+  cursor: help;
+}
+
+/* What the form is, in one strip: the emblem with its kind over its name, three times. */
+.sheet-class {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 8px 2px;
+}
+
+.sheet-class > div {
+  display: grid;
+  grid-template:
+    "art label" 1fr
+    "art value" 1fr / auto minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 0 12px;
+}
+
+.sheet-class .art-icon {
+  grid-area: art;
+  align-self: center;
+}
+
+.sheet-class dt {
+  grid-area: label;
+  align-self: end;
+  color: var(--cy);
+  font-family: var(--head);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.sheet-class dd {
+  grid-area: value;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--head);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-block {
+  min-width: 0;
+}
+
+.sheet-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 9px 2px 8px;
+}
+
+.sheet-stats > div {
+  display: grid;
+  gap: 3px;
+  padding: 0 12px;
+}
+
+.sheet-class > :where(div + div),
+.sheet-stats > :where(div + div) {
+  border-left: 1px solid var(--cy-soft);
+}
+
+.sheet-stats dt {
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.sheet-stats dd {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The moves as rows of one panel; only the kind's color tells them apart. */
+.sheet-move {
+  --tone: var(--ink-dim);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px 9px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.sheet-move + .sheet-move {
+  border-top: 1px solid var(--cy-soft);
+}
+
+.sheet-move[data-kind="skill"] {
+  --tone: var(--gold);
+}
+
+.sheet-move[data-kind="trait"] {
+  --tone: var(--hp);
+}
+
+.sheet-move-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: #121a24;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 45%, transparent);
+}
+
+.sheet-move-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sheet-move-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.sheet-move-head[title] {
+  cursor: help;
+}
+
+.sheet-move-kind {
+  color: var(--tone);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.sheet-move-name {
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+
+.sheet-move p,
+.sheet-effects {
+  margin: 0;
+}
+
+.sheet-effects {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-move .sheet-move-note {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.sheet-move-mark {
+  padding: 5px 10px;
+  border: 1px solid color-mix(in oklab, var(--tone) 70%, transparent);
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--tone) 9%, transparent);
+  color: color-mix(in oklab, var(--tone) 80%, #fff);
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The line in one row: the forms behind, this one in a cyan plate, and each way forward. */
+.sheet-lineage {
+  grid-area: lineage;
+  padding: 11px 14px 12px;
+}
+
+.lineage-path,
+.lineage-branch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lineage-leg {
+  display: contents;
+}
+
+.lineage-branches {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lineage-node {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.lineage-art {
+  display: grid;
+  flex: none;
+  place-items: end center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 78%, rgb(95 208 255 / 0.28), transparent 70%), #121a24;
+}
+
+.lineage-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lineage-name {
+  overflow: hidden;
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lineage-note {
+  color: var(--ink-dim);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.lineage-node[data-tone="current"] {
+  padding: 5px 14px 5px 5px;
+  border: 1px solid var(--cy-rule);
+  border-radius: 12px;
+  background: rgb(95 208 255 / 0.08);
+}
+
+.lineage-node[data-tone="current"] .lineage-note {
+  color: var(--cy);
+}
+
+/* A form still ahead waits as a silhouette, like the evolution that is not ready. */
+.lineage-node[data-tone="later"] .sprite {
+  filter: brightness(0) drop-shadow(0 0 1px rgb(95 208 255 / 0.7));
+  opacity: 0.85;
+}
+
+.lineage-node[data-tone="later"] .lineage-name {
+  color: var(--ink-dim);
+}
+
+.lineage-arrow {
+  display: flex;
+  flex: none;
+  padding-right: 3px;
+  color: var(--cy-rule);
+}
+
+.lineage-arrow i {
+  width: 8px;
+  height: 8px;
+  margin-left: -2px;
+  border-top: 2px solid currentcolor;
+  border-right: 2px solid currentcolor;
+  rotate: 45deg;
+}
+
+.lineage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--cy-soft);
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.lineage-tamer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lineage-foot strong {
+  color: var(--ink);
+}
+
+/* What sets one Digimon apart, as one typeset line split by dots. The list reaches past the
+   clipped left edge, so the dot opening a wrapped line stays out of sight. */
 .digimon-kind {
   margin: 0;
   overflow: hidden;
@@ -3999,214 +4553,11 @@
   background: var(--rim-strong);
 }
 
-.digimon-kind-item:first-child {
-  color: color-mix(in oklab, var(--c) 40%, #fff);
-}
-
 .digimon-kind-team {
   color: var(--gold);
 }
 
-.sheet-meters {
-  display: grid;
-  gap: 6px;
-}
-
-.sheet-meter {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--head);
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.sheet-meter-label {
-  color: var(--ink-dim);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-}
-
-.sheet-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-}
-
-.favorite-star {
-  color: var(--gold);
-  font-size: 1.15em;
-  line-height: 1;
-}
-
-.size-gauge .subhead {
-  margin-bottom: 6px;
-}
-
-.size-row {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 6ch;
-  align-items: center;
-  gap: 12px;
-}
-
-.size-grade {
-  display: grid;
-  place-items: center;
-  height: 30px;
-  border: 1px solid var(--rim-strong);
-  border-radius: 8px;
-  background: var(--raised);
-  font-family: var(--head);
-  font-size: 17px;
-  font-weight: 800;
-  cursor: help;
-}
-
-.size-track {
-  position: relative;
-  height: 10px;
-  border-radius: 5px;
-  background: rgb(255 255 255 / 0.1);
-}
-
-.size-band {
-  position: absolute;
-  inset-block: 0;
-  left: var(--from);
-  width: calc(var(--to) - var(--from));
-  border-radius: 5px;
-  background: color-mix(in oklab, var(--c) 60%, transparent);
-}
-
-.size-mark {
-  position: absolute;
-  top: 50%;
-  left: var(--at);
-  width: 18px;
-  height: 18px;
-  border: 3px solid var(--c);
-  border-radius: 50%;
-  background: var(--stock);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 0.4);
-  translate: -50% -50%;
-}
-
-.size-value {
-  font-family: var(--head);
-  font-size: 22px;
-  font-weight: 800;
-  text-align: right;
-}
-
-.size-scale {
-  display: flex;
-  justify-content: space-between;
-  margin: 3px calc(6ch + 12px) 0 48px;
-  color: var(--ink-dim);
-  font-size: 11px;
-}
-
-.sheet-stats {
-  grid-area: stats;
-}
-
-.stat-diamond {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.diamond-ring {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.14);
-}
-
-.diamond-ring:first-of-type {
-  fill: rgb(255 255 255 / 0.03);
-  stroke: rgb(255 255 255 / 0.24);
-}
-
-.diamond-axis {
-  stroke: rgb(255 255 255 / 0.1);
-}
-
-.diamond-shape {
-  fill: color-mix(in oklab, var(--c) 50%, transparent);
-  stroke: color-mix(in oklab, var(--c) 55%, white);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.diamond-dot {
-  fill: var(--stock);
-  stroke: var(--c);
-  stroke-width: 2;
-}
-
-.diamond-label {
-  fill: var(--ink-dim);
-  font-family: var(--head);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-.diamond-value {
-  fill: var(--ink);
-  font-family: var(--head);
-  font-size: 19px;
-  font-weight: 800;
-}
-
-.sheet-moves {
-  grid-area: moves;
-  display: grid;
-  gap: 10px;
-}
-
-.sheet-move {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 8px 12px;
-  border: 1px solid var(--rim);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.03);
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-.sheet-move p {
-  margin: 0;
-}
-
-.sheet-skill-name {
-  margin-left: 8px;
-  color: var(--ink);
-  letter-spacing: 0.04em;
-}
-
-.sheet-effects {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding-left: 16px;
-}
-
-.sheet-skill-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px 10px;
-}
-
-/* When the skill fires, drawn instead of told: a boss and a full bar, as plain marks. */
+/* When the skill order counts, drawn instead of told: a full bar and a boss, as plain marks. */
 .sheet-trigger {
   display: flex;
   align-items: center;
@@ -4235,19 +4586,12 @@
   box-shadow: 0 0 8px rgb(242 194 48 / 0.6);
 }
 
-.sheet-evolve {
-  grid-area: evolve;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 8px;
-}
-
-/* One evolution as a step up: chevrons toward the next form on its own lit floor, and a meter per
-   requirement. Until both fill, the form waits as a silhouette; ready, it steps out in color, the
-   chevrons run and the gold rim says it can be done now. */
+/* One evolution as a step up: the next form on its own lit floor and a meter per requirement.
+   Until both fill, the form waits as a silhouette; ready, it steps out in color and the gold rim
+   says it can be done now. */
 .evolve {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -4274,6 +4618,11 @@ button.evolve:disabled {
   cursor: default;
 }
 
+.lineage-branch .evolve {
+  flex: 0 1 300px;
+  width: auto;
+}
+
 .evolve[data-ready="true"] {
   border-color: var(--gold);
   box-shadow: 0 0 18px rgb(242 194 48 / 0.22);
@@ -4282,46 +4631,6 @@ button.evolve:disabled {
 button.evolve[data-ready="true"]:hover {
   translate: 0 -2px;
   box-shadow: 0 0 24px rgb(242 194 48 / 0.35);
-}
-
-.evolve-arrow {
-  display: flex;
-  color: var(--rim-strong);
-}
-
-.evolve-arrow i {
-  width: 10px;
-  height: 10px;
-  margin-left: -1px;
-  border-top: 3px solid currentcolor;
-  border-right: 3px solid currentcolor;
-  rotate: 45deg;
-}
-
-.evolve[data-ready="true"] .evolve-arrow {
-  color: var(--gold);
-}
-
-.evolve[data-ready="true"] .evolve-arrow i {
-  animation: chevron-run 1.2s ease-in-out infinite;
-}
-
-.evolve[data-ready="true"] .evolve-arrow i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.evolve[data-ready="true"] .evolve-arrow i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-@keyframes chevron-run {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  40% {
-    opacity: 1;
-  }
 }
 
 .evolve-art {
@@ -6449,7 +6758,7 @@ button.evolve[data-ready="true"]:hover {
   }
 
   /* The portrait is sized in pixels; the narrow rectangle shrinks it from the feet. */
-  .member-art .sprite {
+  .member:not(.sheet-face, .collection-peek-face) .member-art .sprite {
     scale: 0.66;
     transform-origin: 50% 100%;
   }
@@ -6512,9 +6821,28 @@ button.evolve[data-ready="true"]:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .team-cards,
   .team-tabs {
-    gap: 8px;
+    gap: 6px;
+  }
+
+  /* Three tabs across a phone: the portrait goes over the name. */
+  .team-tab {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .team-tab-text {
+    width: 100%;
+  }
+
+  .team-tab-name {
+    font-size: 13px;
+  }
+
+  .team-tab-level {
+    font-size: 12px;
   }
 
   .team-card {
@@ -6557,30 +6885,112 @@ button.evolve[data-ready="true"]:hover {
     flex-wrap: wrap;
   }
 
-  .team-pick-actions {
-    grid-template-columns: 1fr 1fr;
+  .team-pick .dock-action {
+    flex: 1;
+    flex-direction: row;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 16px;
   }
 
+  /* The sheet in one column: the framed Digimon beside its bars, then everything else. */
   .sheet {
     grid-template:
-      "hero" auto
-      "stats" auto
-      "moves" auto
-      "evolve" auto / minmax(0, 1fr);
+      "side" auto
+      "main" auto
+      "lineage" auto / minmax(0, 1fr);
     gap: 14px;
   }
 
-  .sheet-hero {
-    grid-template-columns: minmax(0, 1fr);
+  .sheet-side {
+    grid-template-columns: min(44%, 170px) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 14px;
+  }
+
+  .sheet-face {
+    grid-row: span 2;
+  }
+
+  .sheet-face .member-art .sprite {
+    scale: 0.7;
+    transform-origin: 50% 100%;
+  }
+
+  .sheet-tools {
+    align-self: start;
   }
 
   .sheet-name {
-    font-size: 32px;
+    font-size: 30px;
   }
 
-  .stat-diamond {
-    max-width: 300px;
-    margin-inline: auto;
+  .sheet-class > div {
+    grid-template:
+      "art" auto
+      "label" auto
+      "value" auto / minmax(0, 1fr);
+    justify-items: center;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .sheet-class dd {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .sheet-stats > div {
+    padding: 0 8px;
+  }
+
+  .sheet-stats dd {
+    font-size: 19px;
+  }
+
+  .sheet-move {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .sheet-move-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sheet-move-icon .art-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sheet-move-mark {
+    grid-column: 2;
+    justify-self: start;
+    font-size: 15px;
+  }
+
+  /* The line runs down the screen, each arrow pointing to the form under it. */
+  .lineage-path,
+  .lineage-branch {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .lineage-arrow {
+    justify-content: center;
+    padding: 0 0 4px;
+    rotate: 90deg;
+  }
+
+  .lineage-branch .evolve {
+    flex: none;
+  }
+
+  .lineage-branches {
+    gap: 14px;
   }
 }
 
@@ -8013,7 +8423,7 @@ button.evolve[data-ready="true"]:hover {
   font-weight: 800;
 }
 
-/* The affinity's icon over the grade, down the tile's right corner. */
+/* The affinity and the element over the grade, down the tile's right corner. */
 .collection-tile-marks {
   position: absolute;
   top: 5px;
@@ -8082,21 +8492,47 @@ button.evolve[data-ready="true"]:hover {
   background: linear-gradient(var(--raised), var(--raised-lo));
 }
 
-.collection-peek .digi-stage {
-  min-height: 214px;
+.collection-peek-face {
+  width: 178px;
+  justify-self: center;
+}
+
+/* The hero portrait is sized in pixels for the sheet's width; a narrower frame shrinks it from
+   the feet. */
+.collection-peek-face .member-art .sprite {
+  scale: 0.8;
+  transform-origin: 50% 100%;
 }
 
 .collection-peek-info {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 8px;
 }
 
-.collection-peek-info h3 {
+.collection-peek-info .digimon-kind-list {
+  justify-content: center;
+}
+
+/* Affinity, element and subspecies as three emblems with their names. */
+.class-marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
   margin: 0;
-  font-size: 28px;
-  line-height: 1;
-  text-transform: uppercase;
+  padding: 0;
+  list-style: none;
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.class-marks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .collection-peek-evolutions {
@@ -8111,9 +8547,8 @@ button.evolve[data-ready="true"]:hover {
   margin: 0;
 }
 
-/* In the narrow peek the step goes without chevrons and keeps the name to one line. */
+/* In the narrow peek the step keeps the name to one line. */
 .collection-peek .evolve {
-  grid-template-columns: auto minmax(0, 1fr);
   padding: 6px 12px 6px 6px;
 }
 

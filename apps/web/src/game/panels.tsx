@@ -1,4 +1,4 @@
-import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
+import { classification, fill, type IconArt, sprites, texts, world } from '@dmi/content'
 import {
   experienceToNext,
   MAX_DIGIMON_LEVEL,
@@ -13,6 +13,7 @@ import { isHunting, type NextAction } from '../battle/scene'
 import {
   ArtIcon,
   Bar,
+  Emblem,
   formatDuration,
   formatNumber,
   GradeGem,
@@ -459,15 +460,17 @@ export function NextCallout(props: { action: NextAction; onOpen: Open }) {
 }
 
 /**
- * A Digimon in the painted frame of its affinity: level, portrait, HP and XP in the window, name
- * and attributes on the panel below. The fan wraps it in a button; the sheet shows it as is.
+ * A Digimon in the painted frame of its affinity: level and portrait in the window, its element in
+ * the socket and its name on the plate. The hand adds HP, XP and attributes; `bare` leaves them
+ * to the sheet around it.
  */
-export function DigimonFace({ digimon }: { digimon: DigimonView }) {
+export function DigimonFace({ digimon, bare }: { digimon: DigimonView; bare?: boolean }) {
   const species = world.species[digimon.species]
   const stats = species
     ? naturalStats({ ...species, level: digimon.level, size: digimon.size })
     : null
   const name = texts.species[digimon.species] ?? digimon.species
+  const element = classification[digimon.species]?.element
   const fallen = digimon.hp === 0
   const toNext = experienceToNext(digimon.level)
   const capped = digimon.level >= MAX_DIGIMON_LEVEL
@@ -478,35 +481,52 @@ export function DigimonFace({ digimon }: { digimon: DigimonView }) {
           {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
         </span>
         <span className="member-art">
-          <Portrait species={digimon.species} height={104} animate={!fallen} />
+          <Portrait
+            species={digimon.species}
+            height={bare ? 176 : 104}
+            animate={!fallen}
+            {...(bare ? { art: 1.5 } : {})}
+          />
         </span>
-        <span className="member-meters">
-          <span className="member-meter">
-            <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
-            <Bar
-              value={digimon.hp}
-              max={digimon.maxHp}
-              label={fill(texts.ui.team.hp, { species: name })}
-            />
-            <span className="numeric">
-              {fallen
-                ? texts.ui.team.fallen
-                : `${formatNumber(digimon.hp)}/${formatNumber(digimon.maxHp)}`}
+        {bare ? null : (
+          <span className="member-meters">
+            <span className="member-meter">
+              <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
+              <Bar
+                value={digimon.hp}
+                max={digimon.maxHp}
+                label={fill(texts.ui.team.hp, { species: name })}
+              />
+              <span className="numeric">
+                {fallen
+                  ? texts.ui.team.fallen
+                  : `${formatNumber(digimon.hp)}/${formatNumber(digimon.maxHp)}`}
+              </span>
             </span>
-          </span>
-          <span className="member-meter">
-            <span className="member-meter-label">{texts.ui.tamer.xp}</span>
-            <Bar
-              value={capped ? toNext : digimon.xp}
-              max={toNext}
-              tone="xp"
-              label={fill(texts.ui.team.xp, { species: name })}
-            />
-            <span className="numeric">
-              {capped ? texts.ui.team.maxLevel : `${Math.floor((digimon.xp / toNext) * 100)}%`}
+            <span className="member-meter">
+              <span className="member-meter-label">{texts.ui.tamer.xp}</span>
+              <Bar
+                value={capped ? toNext : digimon.xp}
+                max={toNext}
+                tone="xp"
+                label={fill(texts.ui.team.xp, { species: name })}
+              />
+              <span className="numeric">
+                {capped ? texts.ui.team.maxLevel : `${Math.floor((digimon.xp / toNext) * 100)}%`}
+              </span>
             </span>
+            {stats ? (
+              <span className="member-stats">
+                {(['atk', 'ski', 'def'] as const).map((stat) => (
+                  <span key={stat}>
+                    {texts.ui.collection.statNames[stat]}
+                    <span className="numeric">{formatNumber(stats[stat])}</span>
+                  </span>
+                ))}
+              </span>
+            ) : null}
           </span>
-        </span>
+        )}
       </span>
       <img
         className="member-frame"
@@ -514,22 +534,19 @@ export function DigimonFace({ digimon }: { digimon: DigimonView }) {
         alt=""
         draggable={false}
       />
-      <span className="member-panel">
-        <span className="member-name">{name}</span>
-        {stats ? (
-          <span className="member-stats">
-            {(['atk', 'ski', 'def'] as const).map((stat) => (
-              <span key={stat}>
-                {texts.ui.collection.statNames[stat]}
-                <span className="numeric">{formatNumber(stats[stat])}</span>
-              </span>
-            ))}
-          </span>
-        ) : null}
+      {element ? (
+        <span className="member-element" title={texts.elements[element]}>
+          <Emblem kind="element" id={element} />
+        </span>
+      ) : null}
+      <span className="member-name" data-long={longestWord(name) > 11}>
+        {name}
       </span>
     </>
   )
 }
+
+const longestWord = (name: string) => Math.max(...name.split(' ').map((word) => word.length))
 
 // The frame of a Digimon tells its affinity at a glance.
 function affinityOf(digimon: Pick<DigimonView, 'species'>) {

@@ -572,6 +572,42 @@ test("the Digimon sheet reads its basic and its skill, by name, with the skill's
   )
 })
 
+test('the sheet tells what the form is: affinity, element and subspecies (GDD 4.2)', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+  await openSheet()
+  const kind = document.querySelector('.sheet-class') as HTMLElement
+  expect(within(kind).getByText(texts.ui.sheet.affinity).nextSibling?.textContent).toBe('Vaccine')
+  expect(within(kind).getByText(texts.ui.sheet.element).nextSibling?.textContent).toBe('Fogo')
+  expect(within(kind).getByText(texts.ui.sheet.subspecies).nextSibling?.textContent).toBe('Dragão')
+})
+
+test('the sheet leads each move with its number and leaves the boss marks out', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+  await openSheet()
+  const sheet = document.querySelector('.sheet') as HTMLElement
+  expect(within(sheet).getByText('100% ATK')).toBeDefined()
+  expect(within(sheet).getByText('250% SKI')).toBeDefined()
+  const trait = within(sheet).getByRole('region', { name: texts.ui.sheet.trait })
+  expect(within(trait).getByRole('heading').textContent).toContain('Fighting Spirit')
+  expect(within(trait).getByText('+10%')).toBeDefined()
+  expect(within(sheet).queryByText(texts.ui.sheet.bossOnly)).toBeNull()
+  expect(within(sheet).queryByText(texts.ui.sheet.fullBar)).toBeNull()
+})
+
+test('the sheet lays the whole line out, with the Tamer whose partner it is', async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+  await openSheet()
+  const lineage = screen.getByRole('region', { name: texts.ui.sheet.lineage })
+  expect(within(lineage).getByText('Agumon')).toBeDefined()
+  expect(
+    within(lineage).getByRole('button', {
+      name: new RegExp(fill(texts.ui.collection.evolve, { species: 'Greymon' })),
+    }),
+  ).toBeDefined()
+  expect(within(lineage).getByText('MetalGreymon')).toBeDefined()
+  expect(lineage.textContent).toContain(`${texts.ui.sheet.tamer}: Tai`)
+})
+
 test('the sheet of a 0.51 form reads its new rules and its place in the team', async () => {
   const state = sampleState()
   state.digimon = state.digimon.map((digimon) =>
