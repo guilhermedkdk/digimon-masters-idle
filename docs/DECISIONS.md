@@ -1,5 +1,36 @@
 # Decisões e aprendizados
 
+### 2026-12-15 — Batalha de farm no mapa real, em trechos
+
+**Escolha:** o caminho do mapa deixou de ser um chão liso sem fim com enfeites nas bordas e passou
+a ser o próprio mapa pintado do bioma, andado em trechos (`mapArt.stretches`); isso substitui as
+fileiras de enfeites da entrada de 2026-12-14. A Montanha saiu do bioma de caverna para o
+`windBiome`. O responsável decidiu no mock: mapa e Digimon na mesma escala, 1,00× no PC e 0,75× no
+celular, e a troca de trecho sem véu claro ("flashbang"): a caminhada da última parada dura 1,7 s
+e o trecho seguinte se dissolve por cima. Um palco maior que o recorte (1024 × 640) amplia, porque
+mostrar além dele pediria recortar mais chão para todo mundo.
+**Armadilhas:**
+
+- Árvore do mapa tem a sombra pintada no chão. Tirar só o objeto que cobre um lutador deixa a
+  sombra órfã; o certo é começar o trecho uma parada adiante. O preparo avisa quantos objetos
+  cada trecho deixou de fora ("left out"), e o número bom é zero.
+- A caixa de um objeto é metade vazia. Recortar cada desenho no que ele pinta cortou a memória dos
+  objetos pela metade (Montanha: de 16 para 8 MB no total) sem mudar nada na tela.
+- O trecho seguinte só carrega nos últimos 2,5 s da batalha (`AHEAD_MS`), e não na batalha
+  inteira: segurar dois trechos por uma luta toda levava o pico da Montanha a 34 MB.
+- A grade de 64 px que aparece no chão da Geleira com o contraste forçado é da arte original, não
+  emenda dos blocos de 256 px.
+- No celular o cabeçalho empilha em linhas sobre os inimigos; o centro da luta desce para 70% da
+  altura do palco, até onde o recorte do caminho ainda cobre a vista (`fieldOf`).
+- O tamanho por estágio (`stageScale`) é provisório e meu, não do game design (DEV-50). A altura
+  nativa do `especies.json` e a escala do `visual-configs.json` não servem de medida: o que bate
+  com o olho é o peso do desenho (raiz dos pixels opacos do quadro parado).
+- Para olhar uma luta longa sem mexer numa conta de verdade: conta de teste pelo admin, Digimon no
+  nível 60 e, na Hunt, uns 30 tickets (com poucos ela acaba em 10 s).
+  **Onde:** `packages/content/src/art.ts` (`mapArt`, `walkFrame`, `fightSpots`),
+  `tools/assets/src/maps.ts` (`prepareWalk`), `apps/web/src/battle/walk.ts`, `mapStage.ts`,
+  `life.ts`, `field.ts`, `game/stage-options.tsx`.
+
 ### 2026-12-14 — Batalha de chefe encenada com atraso, só no cliente
 
 **Escolha:** o chefe abre com um corte VS de 2,25 s, e o cliente só fica sabendo dele ~1,1 s antes

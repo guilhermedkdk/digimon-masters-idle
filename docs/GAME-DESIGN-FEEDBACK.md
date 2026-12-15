@@ -423,6 +423,19 @@ Cada item segue este formato:
 - **O que o jogo faz hoje:** 20% de referência e 40% de teto.
 - **Pergunta:** qual par vale?
 
+### DEV-50 · Tamanho na tela por estágio
+
+- **Origem:** batalha de farm no mapa real (`feat/visual-overhaul`), 2026-12-15.
+- **O que acontece:** a arte de cada espécie tem o tamanho que o artista deu, e nela um Agumon ocupa
+  quase a mesma tela que um Greymon; uma evolução não lê como maior que o Rookie dela.
+- **O que o GDD diz:** define o tamanho de nascimento de cada Digimon (BAL3), que escala o desenho, e
+  nada sobre o tamanho relativo entre espécies ou estágios.
+- **O que o jogo faz hoje:** puxa cada espécie em direção a um alvo do estágio, 60% do caminho e no
+  máximo 20% para cada lado; os alvos (54, 80 e 99) saíram da média medida da arte. O tamanho de
+  nascimento multiplica por cima.
+- **Pergunta:** o game design quer definir o tamanho na tela por estágio ou por espécie (por exemplo,
+  uma tabela de alturas), ou fica a regra provisória?
+
 ## Encerrados
 
 - **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.

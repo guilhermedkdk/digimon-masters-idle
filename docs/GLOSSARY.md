@@ -315,10 +315,15 @@ O que o farm rendeu no mapa atual desde que a equipe chegou nele: vitórias, bit
 ovos. Ir ao Hub e voltar ao mesmo mapa continua somando; trocar de mapa zera.
 _Evite_: sessão, registro do farm, saldo
 
-**Caminho do mapa** (`WalkGround`):
-O chão sem fim que a equipe percorre entre batalhas, com uma parada por batalha e objetos do bioma
-nas bordas.
+**Caminho do mapa** (`MapWalk`):
+O que a equipe percorre entre batalhas num mapa: os trechos dele, um depois do outro e de novo do
+primeiro, com uma parada por batalha.
 _Evite_: loop, scroll, rota
+
+**Trecho** (`MapStretch`):
+Um pedaço contínuo do mapa pintado do bioma, com as paradas em linha. No fim de um trecho o seguinte
+surge por cima dele enquanto a equipe caminha.
+_Evite_: cena, sala, fase, tela
 
 **Registro de batalha** (`BattleLog`):
 A sequência de acontecimentos de uma batalha no tempo.

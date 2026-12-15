@@ -121,6 +121,11 @@ espécie declara o `teamLimit` (1 quando falta; o Dracomon tem 2) e o par do Ví
   `attacks` do manifesto dizendo qual efeito, tamanho e duração cada um usa;
 - o fundo de cada mapa, um recorte de 1280 × 800 de um bioma de `assets/mapas/` pelo `mapArt`, em
   `apps/web/public/maps/`;
+- o caminho de cada mapa (`prepareWalk`, pelos trechos do `mapArt`): o chão que o palco pode ver ao
+  longo de cada trecho em blocos de 256 px (`maps/<mapa>/g/`), com os objetos baixos já pintados
+  neles, e cada objeto em pé recortado no próprio desenho (`maps/<mapa>/o/`). Objeto que cobriria um
+  lutador numa parada (`fightSpots`) fica fora do trecho. O `walks` do manifesto lista blocos e
+  objetos por trecho, e o `mass`, o peso do desenho de cada espécie;
 - um sprite de Tamer por Tamer, de frente;
 - os ícones pintados da interface, de `assets/icones/`, em WebP de 96 px em `apps/web/public/icons/`,
   pelo mapa `iconArt` de `packages/content/src/art.ts`;
@@ -178,6 +183,14 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
   fica no palco (`stageScene`: o chefe pode ser encenado até 2,25 s atrasado e segura o palco até
   acabar ali) e a fase de cada instante (`showAt`). `battle/field.ts` dá ao canvas e ao show o
   mesmo lugar de cada lutador.
+- A batalha acontece sobre o caminho do mapa. `battle/walk.ts` (puro e testado) diz em que trecho e
+  parada cada batalha cai e o que a câmera vê a cada instante, inclusive os dois trechos de uma
+  travessia; `battle/mapStage.ts` carrega e solta os blocos de chão e os objetos conforme entram e
+  saem da vista; `battle/life.ts` desenha poeira, sombra de nuvem e o que voa no ar, tudo função do
+  instante do servidor. `field.ts` dá a escala comum ao mapa e aos Digimon (`fieldOf`) e o tamanho
+  por estágio (`stageScale`). O recorte do caminho e o palco combinam pelo `walkFrame` e pelo
+  `fightSpots` do conteúdo. A engrenagem (`game/stage-options.tsx`) guarda no `localStorage` os
+  efeitos ligados e os passa ao `Battle`.
 - Leveza:
   - o carregador de sprites conta referências, carrega a textura quando um Digimon aparece e a destrói
     quando ninguém mais usa;

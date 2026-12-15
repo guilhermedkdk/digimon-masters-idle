@@ -430,6 +430,13 @@ Fundo `screen`, aro branco a 18% em volta, cantos de 18px, sombra funda e o bico
 ### Carimbo
 O resultado é carimbado na mesa: Display em caixa alta dentro de uma borda de 4px da cor do texto, cantos de 10px, inclinado em −6°, entrando de 160% de escala em 220ms. Vitória em `gold`, derrota em `hp-low`, impasse em `ink-dim`. Fica até o jogador seguir.
 
+### Batalha de farm
+A luta acontece sobre o mapa pintado do bioma, na escala da arte: 1,00× num palco de PC, 0,75× no celular, o mapa e os Digimon sempre juntos. Os inimigos ficam em cima à esquerda, de frente; a equipe embaixo à direita, de costas. Numa parada nenhum objeto em pé cobre um lutador; andando, a equipe passa por trás de árvores e pedras. Uma evolução lê maior que o Rookie dela, sem exagero (no máximo 20% fora da arte).
+
+A troca de trecho não tem véu nem clarão: a equipe segue andando por 1,7 s e o trecho novo se dissolve por cima do antigo. O que dá vida é discreto e some com movimento reduzido: o que voa no ar de cada mapa (folhas, névoa, neve, poeira de luz), a sombra de nuvem no chão, a poeira dos passos, o tremor curto e a poeira de cada golpe e o "!" sobre o inimigo da frente quando a equipe chega.
+
+**Engrenagem do palco:** botão redondo de 40px no canto inferior esquerdo do campo, o único canto sem lutador, com fundo escuro a 42% e a engrenagem pintada de 26px; gira 60° aberto. Abre para cima um painel do mesmo material das espiadas do cabeçalho, com dois interruptores verdes, "Impacto" e "Ambiente", cada um com uma linha do que desliga. Some durante o show do chefe.
+
 ### Batalha de chefe
 Três momentos sobre o campo, todos em HTML por cima do canvas e no relógio do servidor.
 

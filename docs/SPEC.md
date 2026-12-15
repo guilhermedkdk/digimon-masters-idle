@@ -330,8 +330,10 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - A conta tem no máximo um farm: a equipe num mapa aberto, lutando sem parar, uma batalha por vez.
 - O HP continua de uma batalha para a outra, e o intervalo entre batalhas é de 2 s (Digi-C11).
   No palco, a equipe vencedora caminha pelo mapa no último segundo desse intervalo: o chão anda até a
-  parada seguinte do caminho, onde os próximos inimigos já esperam parados. O caminho é um chão liso do
-  bioma que emenda em si mesmo e não acaba, com árvores, pedras ou cristais do bioma só nas bordas.
+  parada seguinte do caminho, onde os próximos inimigos já esperam parados. O caminho é o próprio mapa
+  pintado do bioma, percorrido em trechos, cada um com uma parada por batalha; os trechos se repetem em
+  ordem. Na última parada de um trecho a caminhada dura 1,7 s e o trecho seguinte surge aos poucos por
+  cima do anterior, sem clarão. Numa parada, nenhum objeto em pé cobre um lutador.
   **Poção automática** (ECO9, ECO10): o jogador liga ou desliga e escolhe o limiar de HP, de 10 em 10
   pontos, com 100% de padrão; não escolhe a poção. No intervalo, na ordem dos slots, cada Digimon vivo
   bebe até atingir o limiar ou acabar o estoque, e só então passa o próximo. Vai sempre a maior poção
@@ -605,7 +607,9 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   relance; no celular tudo funciona, com a batalha no topo e a navegação numa barra embaixo.
 - Telas: entrar; criar conta (grupo inicial, Tamer e apelido); e o jogo, com a batalha do farm sempre à
   vista e os painéis de Tamer e conta, recursos (bits, poções e proteções), equipe com HP,
-  rendimento do mapa, chefe a caminho, próxima ação e incubadora.
+  rendimento do mapa, chefe a caminho, próxima ação e incubadora. Uma engrenagem no canto do palco
+  desliga os efeitos de impacto (tremor e poeira dos golpes) e de ambiente (o que voa no ar e a sombra
+  das nuvens); a escolha fica no navegador.
 - Sob a batalha abrem as telas de equipe; trocar, com os presets; coleção, com a ficha do Digimon
   (atributos, tamanho, afinidade, evoluções e favorito) e a fusão; ovos (DNA em ovo ou energia,
   aprimoramento, favoritos, reciclagem e incubação); itens, com a poção automática, a loja, o DNA,
@@ -636,11 +640,16 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   64 formas e teto de 2,4 MB por espécie: 17 saem reduzidas, a menor escala é a do MegaSeadramon
   (0,61); a skill só carrega na batalha de chefe. A caminhada entre batalhas carrega só nos aliados,
   com teto próprio de 0,8 MB (média de 0,56 MB): quem passa dele perde nitidez só ao caminhar, e a
-  batalha fica como estava. O caminho de cada mapa é um quadrado de chão de 1024 px (4 MB; floresta e
-  montanha, 512 px) e até oito objetos. O chão do caminho aparece a 1,1× da arte no PC, para os
-  Digimon ficarem perto da proporção da arte diante das árvores e pedras. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três
-  Digimon de uma batalha de farm (uns 0,7 MB cada) e 2,3 MB na de chefe, com a skill; com a equipe no
-  Hub, o cache fica vazio.
+  batalha fica como estava. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três Digimon de
+  uma batalha de farm (uns 0,7 MB cada) e 2,3 MB na de chefe, com a skill; com a equipe no Hub, o
+  cache fica vazio.
+- O mapa e os Digimon aparecem na mesma escala: a arte no tamanho dela (1,00×) num palco de PC e a
+  0,75× no celular; um palco maior que o recorte do caminho (1024 × 640 px de arte) amplia em vez de
+  mostrar além dele. O caminho chega em blocos de chão de 256 px e em objetos recortados no próprio
+  desenho, e o palco segura só o que está à vista e uma margem. Medido no navegador a 1440 × 900, na
+  Montanha (o mapa mais pesado): de 7 a 10 MB de mapa dentro de um trecho e até uns 17 MB nos segundos
+  em que dois trechos se cruzam; na Geleira e na Floresta, menos. É mais que os 4 MB do chão liso de antes,
+  o preço de andar no mapa de verdade.
 - O ângulo de visão está em aberto no game design; o provisório é a diagonal.
 - Tamers sem sprite em `assets/img/tamer` usam um sprite genérico até a arte chegar (Lacunas).
 
@@ -698,6 +707,7 @@ o game design decidir.
 | Fusão                            | Um preset bloqueado guarda o Digimon consumido até a edição; o resultado nasce sem favorito                                                                                                                                                                                                                                                                                                    |
 | XP de conta e Tamer no Alpha     | XP-B por abate, a mesma da 0.53; só os Digimon passam à XP-Alpha (XP9, XP10, T12; DEV-47)                                                                                                                                                                                                                                                                                                      |
 | Reserva na Jogress               | A reserva de XP dos dois componentes vai somada para a do resultado, sem virar XP de progressão. A média nunca passa de C(100), porque cada componente para nele (J4, XP5; DEV-47)                                                                                                                                                                                                             |
+| Tamanho na tela por estágio      | O game design não define. Cada espécie é desenhada um pouco fora da própria arte para os estágios lerem como degraus: `(alvo do estágio ÷ peso do desenho)^0,6`, nunca além de 20% para mais ou para menos, com alvos 54, 80 e 99 para Rookie, Champion e Ultimate. O peso é a raiz dos pixels opacos do desenho parado. O tamanho de nascimento multiplica por cima (DEV-50)                  |
 | Requisito da Jogress             | Componentes no nível 75, o da baseline MVP, mesmo com o Ultimate convencional no 45 (J7; DEV-47)                                                                                                                                                                                                                                                                                               |
 | Digimon acima do 100             | A migration `0022_alpha_xp_reserve` leva ao nível 100 quem passou dele, com a experiência excedente na reserva e o HP cheio                                                                                                                                                                                                                                                                    |
 | Farm offline                     | Mantido no alfa por decisão do responsável (DEV-40). Offline começa 2 min depois da última requisição; a cota renova à meia-noite de Brasília; a metade é arredondada para baixo a cada acerto; a batalha começada antes do fim da cota termina e conta inteira; um acerto olha no máximo 3 dias para trás                                                                                     |
