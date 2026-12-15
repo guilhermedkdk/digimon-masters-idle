@@ -1,15 +1,7 @@
-import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
+import { fill, type HubPointId, type IconArt, texts, world } from '@dmi/content'
 import { type BattleLog, HUNT_LINK_MS } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
-import {
-  type CSSProperties,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { type Api, ApiError } from '../api'
 import {
@@ -21,7 +13,8 @@ import {
   isHunting,
   nextAction,
 } from '../battle/scene'
-import { ArtIcon, formatNumber, Portrait } from '../ui'
+import type { HubView } from '../hub/view'
+import { ArtIcon, formatNumber } from '../ui'
 import { HuntStatus } from './hunts'
 import {
   ChatPanel,
@@ -52,6 +45,14 @@ const RESULT_CLASS = {
 /** Runs a request and hands back the new state, or the player-facing reason it was refused. */
 export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
 
+// The screen each point of the Hub opens; the shop is the potions on top of Itens.
+const HUB_SCREEN: Record<HubPointId, ScreenId> = {
+  shop: 'items',
+  eggs: 'eggs',
+  hunts: 'hunts',
+  maps: 'maps',
+}
+
 const MENU: { id: ScreenId; icon: IconArt; label: string }[] = [
   { id: 'team', icon: 'team', label: texts.ui.nav.team },
   { id: 'eggs', icon: 'eggs', label: texts.ui.nav.eggs },
@@ -71,9 +72,10 @@ export function Game(props: {
   api: Api
   initial: GameState
   Battle: BattleView
+  Hub: HubView
   onSignedOut: () => void
 }) {
-  const { api, Battle, onSignedOut } = props
+  const { api, Battle, Hub, onSignedOut } = props
   const [state, setState] = useState(props.initial)
   const [offset, setOffset] = useState(props.initial.now - Date.now())
   const [defeated, setDefeated] = useState(() => defeatAfter(false, props.initial))
@@ -347,9 +349,10 @@ export function Game(props: {
           <div className="stage-view">
             <Battle scene={scene} serverNow={serverNow} onEnd={onEnd} />
             {!scene && state.farm.status === 'stopped' && !hunting ? (
-              <StageIdle
+              <StageHub
                 state={state}
                 defeated={defeated}
+                Hub={Hub}
                 onResume={() => void act(() => api.farm(state.farm.map))}
                 onOpen={onOpen}
               />
@@ -413,40 +416,36 @@ function bossClockAt(state: GameState, scene: BattleScene | null, now: number): 
   return settled + Math.max(0, now - scene.startsAt)
 }
 
-// The stopped farm on its own map: the team standing healed in the Hub, stamped after a defeat,
-// one click from farming the same map again.
-function StageIdle(props: {
+// The stopped farm: the Tamer walking the Hub's city with the team healed, stamped after a
+// defeat. Walking is never needed: farming again and every screen stay one click away.
+function StageHub(props: {
   state: GameState
   defeated: boolean
+  Hub: HubView
   onResume: () => void
   onOpen: Open
 }) {
-  const { state, defeated } = props
-  const ground = sprites.backgrounds[state.farm.map]
-  const team = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
+  const { state, defeated, Hub, onOpen } = props
+  const tamer = state.account.activeTamer
+  const onPoint = useCallback((point: HubPointId) => onOpen(HUB_SCREEN[point]), [onOpen])
   return (
-    <div
-      className={`stage-idle ${defeated ? 'stage-idle-defeat' : ''}`}
-      style={ground ? ({ '--battle-ground': `url("${ground}")` } as CSSProperties) : undefined}
-    >
+    <div className={`stage-hub ${defeated ? 'stage-hub-defeat' : ''}`}>
+      <Hub key={tamer} tamer={tamer} onPoint={onPoint} />
       {defeated ? <p className="stamp stamp-defeat">{texts.ui.battle.defeat}</p> : null}
-      <ul className="stage-team" aria-hidden="true">
-        {team.map((digimon) => (
-          <li key={digimon.id}>
-            <Portrait species={digimon.species} height={72} animate />
-          </li>
-        ))}
-      </ul>
-      <p className="stage-hint">
-        {defeated ? texts.ui.battle.defeatHint : texts.ui.battle.stoppedHint}
-      </p>
-      <div className="stage-idle-actions">
-        <button className="button button-primary" type="button" onClick={props.onResume}>
-          {texts.ui.battle.resume}
-        </button>
-        <button className="button" type="button" onClick={() => props.onOpen('maps')}>
-          {texts.ui.battle.otherMap}
-        </button>
+      <div className="stage-hub-foot">
+        <p className="stage-hub-hint">
+          {defeated ? texts.ui.battle.defeatHint : texts.ui.battle.stoppedHint}{' '}
+          <span className="stage-hub-keys">{texts.ui.hub.hint}</span>
+          <span className="stage-hub-touch">{texts.ui.hub.hintTouch}</span>
+        </p>
+        <div className="stage-hub-actions">
+          <button className="button button-primary" type="button" onClick={props.onResume}>
+            {texts.ui.battle.resume}
+          </button>
+          <button className="button" type="button" onClick={() => onOpen('maps')}>
+            {texts.ui.battle.otherMap}
+          </button>
+        </div>
       </div>
     </div>
   )
