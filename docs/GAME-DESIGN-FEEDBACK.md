@@ -423,6 +423,22 @@ Cada item segue este formato:
 - **O que o jogo faz hoje:** 20% de referência e 40% de teto.
 - **Pergunta:** qual par vale?
 
+### DEV-52 · O Tamer pode ficar no Hub enquanto a equipe farma?
+
+- **Origem:** Hub andável (`feat/hub`), 2026-12-15.
+- **O que acontece:** o Hub virou uma cidade onde o Tamer anda e fala com a Loja, os Ovos, as Hunts
+  e os Mapas, e é onde os jogadores devem se encontrar quando houver multiplayer. Hoje ir ao Hub
+  para o farm, então todo tempo passado na cidade não rende nada, e um jogador que quiser conversar
+  ou esperar alguém ali perde o farm.
+- **O que o GDD diz:** nada sobre o Hub além de curar e parar o farm.
+- **O que o jogo faz hoje:** ir ao Hub cura a equipe e para o farm; a cidade só aparece com o farm
+  parado.
+- **Pergunta:** o Tamer pode estar no Hub enquanto a equipe segue farmando? Se pode, a equipe
+  farma no mapa de antes, com as mesmas regras de HP e derrota, e o que cura passa a ser só a
+  chegada dela ao Hub?
+- **Sugestão do desenvolvimento:** separar o lugar do Tamer do da equipe resolveria o multiplayer
+  sem mexer no farm; fica a pergunta em aberto, por decisão do responsável.
+
 ## Encerrados
 
 - **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.

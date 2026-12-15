@@ -122,6 +122,11 @@ espécie declara o `teamLimit` (1 quando falta; o Dracomon tem 2) e o par do Ví
 - o fundo de cada mapa, um recorte de 1280 × 800 de um bioma de `assets/mapas/` pelo `mapArt`, em
   `apps/web/public/maps/`;
 - um sprite de Tamer por Tamer, de frente;
+- o Hub, com `pnpm assets -- --hub` para refazer só ele: o chão da cidade (`hub.map`) numa imagem,
+  a arte de cada objeto uma vez, a grade de andar, uma faixa por direção de cada Tamer (parado e
+  correndo) e uma de cada NPC, em `apps/web/public/hub/`, com o manifesto em
+  `packages/content/src/hub.json` (gerado, fora do Biome), lido como `hubArt`. Os pontos, a chegada e
+  a arte dos NPCs ficam em `packages/content/src/hub.ts`;
 - os ícones pintados da interface, de `assets/icones/`, em WebP de 96 px em `apps/web/public/icons/`,
   pelo mapa `iconArt` de `packages/content/src/art.ts`;
 - a moldura pintada de cada afinidade, de `assets/molduras/<afinidade>.png`, recortada no retângulo e
@@ -162,6 +167,10 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
 - React com Vite, sem biblioteca de estado: o `App` decide a tela pela resposta de `GET /api/me`
   (deslogado, fora da lista, criando conta ou jogo), e o `Game` guarda o `GameState`. Toda ação devolve
   o estado novo, que substitui o anterior.
+- O Hub também é injetado (`Hub`): `PixiHub` no navegador e, nos testes, um substituto ou nada. Ele
+  aparece no campo com o farm parado. O movimento é puro e testado (`hub/walk.ts`: grade, caminho e
+  passo de quem anda), feito para servir a qualquer Tamer, o do jogador hoje e o dos outros quando
+  houver multiplayer.
 - O site fala com o servidor só pela interface `Api` (`src/api.ts`): `httpApi` em produção, uma `Api`
   falsa nos testes.
 - PC e celular, sem scroll na página: no PC, barra de topo, menu e incubadora à esquerda, a batalha no
