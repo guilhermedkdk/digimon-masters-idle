@@ -423,9 +423,11 @@ async function prepareHubArt() {
 }
 
 async function main() {
-  // `--icons` redoes only the painted icons, the status glyphs, the eggs and the DNA vials.
+  // `--icons` redoes only the painted icons, the status glyphs, the eggs, the DNA vials, the
+  // emblems, the move icons and the card frames.
   if (process.argv.includes('--icons')) {
     await prepareIcons(ASSETS, PUBLIC)
+    await prepareCardFrames(ASSETS, PUBLIC)
     return
   }
   // `--hub` redoes only the Hub: its city, its Tamers and its NPCs.

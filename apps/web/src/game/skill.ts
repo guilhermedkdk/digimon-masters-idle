@@ -1,6 +1,8 @@
-import { fill, texts } from '@dmi/content'
+import { fill, type MoveKind, texts } from '@dmi/content'
 import {
+  type AllyTarget,
   type Effect,
+  type EnemyTarget,
   eln,
   linearIntensity,
   type Magnitude,
@@ -29,6 +31,73 @@ export function describeBasic(sheet: Sheet): string {
     percent: percent(sheet.basic.coefficient),
     energy: decimal.format(sheet.basic.energy / ENERGY_TENTHS),
   })
+}
+
+/** The basic's share of ATK, the number its row leads with. */
+export function basicMark(sheet: Sheet): string {
+  return fill(texts.ui.sheet.basicMark, { percent: percent(sheet.basic.coefficient) })
+}
+
+type SkillKind = Exclude<MoveKind, 'basic'>
+
+const KIND_BY_TARGET: Record<EnemyTarget | AllyTarget, SkillKind> = {
+  firstEnemy: 'single',
+  allEnemies: 'aoe',
+  priorityEnemy: 'single',
+  lowestEhp: 'single',
+  castingEnemy: 'single',
+  lastEnemy: 'single',
+  randomEnemy: 'single',
+  fastestEnemy: 'single',
+  firstAlly: 'special',
+  allAllies: 'special',
+  self: 'special',
+  lowestHpAlly: 'special',
+  lowestAbsoluteHpAlly: 'special',
+  otherAllies: 'special',
+}
+
+/** The icon a skill wears: one enemy, every enemy, or anything that aims elsewhere. */
+export function skillKind(sheet: Sheet): SkillKind {
+  const first = sheet.skill.effects[0]
+  return first && 'target' in first ? KIND_BY_TARGET[first.target] : 'special'
+}
+
+/** The main number of the skill's first effect at the executor's SKI; null when it has none. */
+export function skillMark(sheet: Sheet, executor: Executor): string | null {
+  const first = sheet.skill.effects[0]
+  const { skillMark: mark, propertyUp, propertyDown, properties } = texts.ui.sheet
+  switch (first?.kind) {
+    case 'damage':
+    case 'heal':
+    case 'shield':
+    case 'hot':
+    case 'bleed':
+      return fill(mark, { percent: percent(first.coefficient) })
+    case 'buff':
+    case 'debuff':
+      // Only a natural attribute is short enough to lead the row.
+      if (!(first.property in texts.ui.collection.statNames)) return null
+      return fill(first.kind === 'buff' ? propertyUp : propertyDown, {
+        property: properties[first.property],
+        percent: percent(magnitude(first.magnitude, executor).intensity),
+      })
+    default:
+      return null
+  }
+}
+
+/** The bonus a passive adds, when it is a single percentage; null otherwise. */
+export function traitMark(sheet: Sheet): string | null {
+  const { trait } = sheet
+  switch (trait?.kind) {
+    case 'basicDamageWhileHealthy':
+    case 'basicDamageWhileWounded':
+    case 'damageVsHealthy':
+      return fill(texts.ui.sheet.traitMark, { percent: percent(trait.factor - 1) })
+    default:
+      return null
+  }
 }
 
 /** When the skill's effects land and how long it holds the sequence. */

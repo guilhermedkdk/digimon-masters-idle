@@ -1,3 +1,5 @@
+import type { Element, Subspecies } from './classification'
+
 type Names = Readonly<Record<string, string>>
 
 const species: Names = {
@@ -98,6 +100,33 @@ const starterGroups: Names = {
   adventure02: 'Adventure 02',
   tamers: 'Tamers',
   light: 'Esperança e Luz',
+}
+
+const elements: Readonly<Record<Element, string>> = {
+  fire: 'Fogo',
+  light: 'Luz',
+  ice: 'Gelo',
+  wind: 'Vento',
+  lightning: 'Raio',
+  earth: 'Terra',
+  water: 'Água',
+  wood: 'Madeira',
+  steel: 'Aço',
+  neutral: 'Neutro',
+  darkness: 'Escuridão',
+}
+
+const subspecies: Readonly<Record<Subspecies, string>> = {
+  aquatic: 'Aquático',
+  devil: 'Demônio',
+  insect: 'Inseto',
+  celestial: 'Celestial',
+  beast: 'Besta',
+  dragon: 'Dragão',
+  plant: 'Planta',
+  rock: 'Pedra',
+  bird: 'Pássaro',
+  fire: 'Fogo',
 }
 
 const chips: Names = {
@@ -419,29 +448,43 @@ const ui = {
     stage: { rookie: 'Rookie', champion: 'Champion', ultimate: 'Ultimate' },
   },
   sheet: {
-    facts: 'Dados de {species}',
-    level: 'Nível',
     stage: 'Estágio',
-    line: 'Linha',
     affinity: 'Afinidade',
-    xp: 'Experiência',
+    element: 'Elemento',
+    subspecies: 'Subespécie',
+    classification: 'Classificação',
+    level: 'Nível {level}',
     maxLevel: 'Nível máximo',
     reserve: 'Reserva de XP: {xp}',
     size: 'Tamanho',
     grade: 'Grade do ovo de origem',
-    noGrade: '—',
-    stats: 'Atributos',
-    profile: 'Perfil de atributos: VIT {vit}%, ATK {atk}%, SKI {ski}%, DEF {def}% do maior do jogo',
+    stats: 'Atributos naturais',
+    moves: 'Golpes',
     basic: 'Básico',
+    basicName: 'Ataque básico',
     basicLine: 'A cada {seconds}, {percent}% do ATK no primeiro inimigo vivo e {energy} de energia',
+    basicMark: '{percent}% ATK',
     skill: 'Skill',
     skillUnnamed: 'Skill sem nome',
     skillHint:
       'Só nas batalhas de chefe, quando a barra de energia enche. Números no SKI natural, sem Tamer nem buffs.',
     skillTiming: 'Leva {execution}; o efeito sai em {application}',
+    skillMark: '{percent}% SKI',
+    propertyUp: '{property} +{percent}%',
+    propertyDown: '{property} −{percent}%',
+    traitMark: '+{percent}%',
+    // The order screen's header: when the skill order counts.
     bossOnly: 'Só contra chefe',
-    levelMark: 'Nv',
     fullBar: 'Barra cheia',
+    levelMark: 'Nv',
+    lineage: 'Linha evolutiva',
+    lineageGroup: 'Grupo {group}',
+    current: 'atual',
+    atLevel: 'Nv. {level}',
+    evolve: 'Evoluir',
+    jogress: 'Jogress com {partner}',
+    fromJogress: 'Jogress de {first} e {second}',
+    tamer: 'Tamer associado',
     effects: {
       damage: 'Dano de {percent}% do SKI {target}',
       chain:
@@ -994,6 +1037,8 @@ export const texts = {
   hunts,
   tamers,
   starterGroups,
+  elements,
+  subspecies,
   chips,
   passives,
   errors,

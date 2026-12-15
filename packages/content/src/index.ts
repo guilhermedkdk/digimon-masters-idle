@@ -1,11 +1,16 @@
 export {
   cardFrameArt,
+  type EmblemKind,
+  emblemArt,
   fightSpots,
   type IconArt,
   iconArt,
   lineArt,
   type MapArt,
+  type MoveKind,
   mapArt,
+  moveArt,
+  moveKinds,
   type StatusGlyph,
   type StretchArt,
   speciesArt,
@@ -15,6 +20,12 @@ export {
   walkFrame,
   walkStep,
 } from './art'
+export {
+  type Classification,
+  classification,
+  type Element,
+  type Subspecies,
+} from './classification'
 export {
   type FrameRun,
   type HubManifest,

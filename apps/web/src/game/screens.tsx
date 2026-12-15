@@ -1,4 +1,4 @@
-import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
+import { classification, fill, type IconArt, sprites, texts, world } from '@dmi/content'
 import {
   BITS_PER_EGG,
   breakChance,
@@ -23,6 +23,7 @@ import {
   ArtIcon,
   Bar,
   Confirm,
+  Emblem,
   formatDuration,
   formatLevels,
   formatNumber,
@@ -39,13 +40,7 @@ import { AdminScreen } from './admin'
 import type { Run } from './Game'
 import { HuntsScreen } from './hunts'
 import { DigimonFace, PotionsControl } from './panels'
-import {
-  describeBasic,
-  describeEffects,
-  describeTiming,
-  describeTrait,
-  describeTraits,
-} from './skill'
+import { DigimonSheet, EvolveStep } from './sheet'
 
 export type ScreenId =
   | 'team'
@@ -155,34 +150,27 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
   const digimon = team.find(({ id }) => id === selected) ?? team[0]
   return (
     <div className="screen-body team-screen">
-      <section className="screen-block team-pick" aria-label={texts.ui.team.title}>
-        <div className="team-cards">
-          <div className="team-tabs" role="tablist" aria-label={texts.ui.team.title}>
-            {team.map((each) => (
-              <button
-                key={each.id}
-                type="button"
-                role="tab"
-                className={`member team-card ${each.hp === 0 ? 'member-fallen' : ''}`}
-                data-affinity={world.species[each.species]?.affinity ?? 'free'}
-                aria-selected={each.id === digimon?.id}
-                onClick={() => setSelected(each.id)}
-              >
-                <DigimonFace digimon={each} />
-              </button>
-            ))}
-          </div>
+      <section className="team-pick" aria-label={texts.ui.team.title}>
+        <div className="team-tabs" role="tablist" aria-label={texts.ui.team.title}>
+          {team.map((each) => (
+            <TeamTab
+              key={each.id}
+              digimon={each}
+              selected={each.id === digimon?.id}
+              onPick={() => setSelected(each.id)}
+            />
+          ))}
           {slots.slice(team.length).map((_, index) => (
             <button
               // biome-ignore lint/suspicious/noArrayIndexKey: vacant slots have nothing else to key on.
               key={index}
               type="button"
-              className="member member-vacant team-card"
+              className="team-tab team-tab-vacant"
               aria-label={texts.ui.dock.vacant}
               disabled={locked}
               onClick={() => onOpen('swap')}
             >
-              <span>{texts.ui.team.empty}</span>
+              {texts.ui.team.empty}
             </button>
           ))}
         </div>
@@ -193,7 +181,7 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
             disabled={locked}
             onClick={() => onOpen('order')}
           >
-            <ArtIcon name="edit" size={32} />
+            <ArtIcon name="edit" size={26} />
             {texts.ui.dock.edit}
           </button>
           <button
@@ -202,7 +190,7 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
             disabled={locked}
             onClick={() => onOpen('swap')}
           >
-            <ArtIcon name="swap" size={32} />
+            <ArtIcon name="swap" size={26} />
             {texts.ui.dock.swap}
           </button>
         </div>
@@ -210,6 +198,38 @@ function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
       </section>
       {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
     </div>
+  )
+}
+
+// One of the team as a tab over its sheet: portrait on its affinity, name, level and HP.
+function TeamTab(props: { digimon: DigimonView; selected: boolean; onPick: () => void }) {
+  const { digimon } = props
+  const name = texts.species[digimon.species] ?? digimon.species
+  return (
+    <button
+      type="button"
+      role="tab"
+      className="team-tab"
+      data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
+      data-fallen={digimon.hp === 0}
+      aria-selected={props.selected}
+      onClick={props.onPick}
+    >
+      <span className="team-tab-art" aria-hidden="true">
+        <Portrait species={digimon.species} height={40} />
+      </span>
+      <span className="team-tab-text">
+        <span className="team-tab-name">{name}</span>
+        <Bar
+          value={digimon.hp}
+          max={digimon.maxHp}
+          label={fill(texts.ui.team.hp, { species: name })}
+        />
+        <span className="team-tab-level numeric">
+          {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
+        </span>
+      </span>
+    </button>
   )
 }
 
@@ -335,7 +355,7 @@ function SwapScreen({ state, api, act, run, onOpen }: ScreenProps) {
                     {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
                   </span>
                   <span className="collection-tile-marks">
-                    <ArtIcon name={`affinity-${affinity}`} size={22} />
+                    <Emblem kind="affinity" id={affinity} size={22} />
                     {slot >= 0 ? <span className="team-edit-slot numeric">{slot + 1}</span> : null}
                   </span>
                   <span className="collection-tile-art">
@@ -518,181 +538,24 @@ function OrderScreen({ state, api, act, run, onOpen }: ScreenProps) {
 
 const SIZE_MIN = Math.min(...Object.values(SIZE_RANGES).map(({ min }) => min))
 const SIZE_MAX = Math.max(...Object.values(SIZE_RANGES).map(({ max }) => max))
-const STATS = ['vit', 'atk', 'ski', 'def'] as const
-type Stat = (typeof STATS)[number]
-// The diamond walks its corners in order around the centre.
-const AROUND = ['vit', 'atk', 'def', 'ski'] as const satisfies readonly Stat[]
 
-// Each axis of the diamond reaches the rim at the largest share of that attribute in the world.
-const PEAK_SHARE = Object.fromEntries(
-  STATS.map((stat) => [
-    stat,
-    Math.max(...Object.values(world.species).map(({ distribution }) => distribution[stat])),
-  ]),
-) as Record<Stat, number>
-
-function sizeAt(size: number) {
-  return `${((size - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)) * 100}%`
-}
-
-// The size on the scale of every grade, with the band the origin egg allowed.
-function SizeGauge({ digimon }: { digimon: DigimonView }) {
-  const band = digimon.origin ? sizeRange(digimon.origin) : null
-  return (
-    <section className="size-gauge" aria-label={texts.ui.sheet.size}>
-      <h4 className="subhead">{texts.ui.sheet.size}</h4>
-      <div className="size-row">
-        <span className="size-grade" title={texts.ui.sheet.grade}>
-          {digimon.origin?.grade ?? texts.ui.sheet.noGrade}
-        </span>
-        <span className="size-track">
-          <meter
-            className="visually-hidden"
-            aria-label={texts.ui.sheet.size}
-            min={SIZE_MIN}
-            max={SIZE_MAX}
-            value={digimon.size}
-          />
-          {band ? (
-            <span
-              className="size-band"
-              style={{ '--from': sizeAt(band.min), '--to': sizeAt(band.max) } as CSSProperties}
-            />
-          ) : null}
-          <span className="size-mark" style={{ '--at': sizeAt(digimon.size) } as CSSProperties} />
-        </span>
-        <span className="size-value numeric">{formatSize(digimon.size)}</span>
-      </div>
-      <p className="size-scale numeric" aria-hidden="true">
-        <span>{SIZE_MIN}%</span>
-        <span>{SIZE_MAX}%</span>
-      </p>
-    </section>
-  )
-}
-
-// VIT up, ATK right, DEF down, SKI left: the shape is the species, apart from level and size; the
-// numbers at the tips are this Digimon's natural attributes.
-function StatDiamond({
-  distribution,
-  stats,
-}: {
-  distribution: Record<Stat, number>
-  stats: Record<Stat, number>
-}) {
-  const ratio = (stat: Stat) => Math.min(1, distribution[stat] / PEAK_SHARE[stat])
-  const cx = 130
-  const cy = 110
-  const radius = 78
-  const at = (stat: Stat, scale: number): [number, number] => {
-    const r = radius * scale
-    if (stat === 'vit') return [cx, cy - r]
-    if (stat === 'atk') return [cx + r, cy]
-    if (stat === 'def') return [cx, cy + r]
-    return [cx - r, cy]
-  }
-  const points = (scale: (stat: Stat) => number) =>
-    AROUND.map((stat) => at(stat, scale(stat)).join(',')).join(' ')
-  const label = fill(texts.ui.sheet.profile, {
-    vit: Math.round(ratio('vit') * 100),
-    atk: Math.round(ratio('atk') * 100),
-    ski: Math.round(ratio('ski') * 100),
-    def: Math.round(ratio('def') * 100),
-  })
-  const shape = (stat: Stat) => Math.max(0.08, ratio(stat))
-  const tip = (stat: Stat) => (
-    <>
-      <tspan className="diamond-label">{texts.ui.collection.statNames[stat]}</tspan>
-      <tspan className="diamond-value numeric" dx={6}>
-        {formatNumber(stats[stat])}
-      </tspan>
-    </>
-  )
-  return (
-    <svg className="stat-diamond" viewBox="0 0 260 220" role="img" aria-label={label}>
-      {[1, 2 / 3, 1 / 3].map((scale) => (
-        <polygon key={scale} className="diamond-ring" points={points(() => scale)} />
-      ))}
-      <line className="diamond-axis" x1={cx} y1={cy - radius} x2={cx} y2={cy + radius} />
-      <line className="diamond-axis" x1={cx - radius} y1={cy} x2={cx + radius} y2={cy} />
-      <polygon className="diamond-shape" points={points(shape)} />
-      {AROUND.map((stat) => {
-        const [x, y] = at(stat, shape(stat))
-        return <circle key={stat} className="diamond-dot" cx={x} cy={y} r={3.5} />
-      })}
-      <text x={cx} y={20} textAnchor="middle">
-        {tip('vit')}
-      </text>
-      <text x={cx} y={214} textAnchor="middle">
-        {tip('def')}
-      </text>
-      <text x={cx + radius + 10} y={cy - 4} textAnchor="start">
-        <tspan className="diamond-label">{texts.ui.collection.statNames.atk}</tspan>
-        <tspan className="diamond-value numeric" x={cx + radius + 10} dy={20}>
-          {formatNumber(stats.atk)}
-        </tspan>
-      </text>
-      <text x={cx - radius - 10} y={cy - 4} textAnchor="end">
-        <tspan className="diamond-label">{texts.ui.collection.statNames.ski}</tspan>
-        <tspan className="diamond-value numeric" x={cx - radius - 10} dy={20}>
-          {formatNumber(stats.ski)}
-        </tspan>
-      </text>
-    </svg>
-  )
-}
-
-// The Digimon large on a floor lit in its affinity's color, with its level and affinity on top.
-function DigimonStage({ digimon }: { digimon: DigimonView }) {
-  const affinity = world.species[digimon.species]?.affinity ?? 'free'
-  const fallen = digimon.hp === 0
-  return (
-    <div className="digi-stage" data-affinity={affinity} data-fallen={fallen} aria-hidden="true">
-      <span className="digi-stage-level numeric">
-        {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
-      </span>
-      <span className="digi-stage-affinity">
-        <ArtIcon name={`affinity-${affinity}`} size={40} />
-      </span>
-      <span className="digi-stage-art">
-        <Portrait species={digimon.species} height={150} animate={!fallen} />
-      </span>
-    </div>
-  )
-}
-
-// What the Digimon is, read as one line: its attribute, stage, egg line and grade.
-function DigimonKind(props: {
-  digimon: DigimonView
-  line?: boolean
-  size?: boolean
-  inTeam?: boolean
-}) {
-  const { digimon } = props
+// What sets this Digimon apart from others of its form, in one line: stage, size, egg and team.
+function DigimonKind({ digimon, inTeam }: { digimon: DigimonView; inTeam: boolean }) {
   const species = world.species[digimon.species]
   if (!species) return null
   return (
     <p className="digimon-kind">
       <span className="digimon-kind-list">
-        <span className="digimon-kind-item">{texts.ui.collection.affinity[species.affinity]}</span>
         <span className="digimon-kind-item">{texts.ui.collection.stage[species.stage]}</span>
-        {props.line ? (
-          <span className="digimon-kind-item">
-            <LineArt kind="eggs" line={species.line} size={22} />
-            {texts.species[species.line] ?? species.line}
-          </span>
-        ) : null}
-        {props.size ? (
-          <span className="digimon-kind-item numeric">
-            {texts.ui.sheet.size} {formatSize(digimon.size)}
-          </span>
-        ) : null}
+        <span className="digimon-kind-item numeric">
+          {texts.ui.sheet.size} {formatSize(digimon.size)}
+        </span>
         {digimon.origin ? (
           <span className="digimon-kind-item" title={texts.ui.sheet.grade}>
             <GradeGem grade={digimon.origin.grade} upgrade={digimon.origin.upgrade} />
           </span>
         ) : null}
-        {props.inTeam ? (
+        {inTeam ? (
           <span className="digimon-kind-item digimon-kind-team">{texts.ui.collection.inTeam}</span>
         ) : null}
       </span>
@@ -700,271 +563,35 @@ function DigimonKind(props: {
   )
 }
 
-type Evolution = (typeof world.evolutions)[number]
-
-// One requirement of an evolution as a meter that fills toward it, with the full sentence kept for
-// screen readers and for the button's name.
-function EvolveNeed(props: { mark: ReactNode; now: number; need: number; text: string }) {
-  const met = props.now >= props.need
-  const share = Math.min(1, props.now / props.need)
+// The three marks of what a form is: affinity, element and subspecies, each with its name.
+function ClassMarks({ species }: { species: string }) {
+  const entry = world.species[species]
+  const kind = classification[species]
+  if (!entry) return null
   return (
-    <span className="evolve-need" data-met={met}>
-      <span className="evolve-need-mark" aria-hidden="true">
-        {props.mark}
-      </span>
-      <span className="evolve-need-track" aria-hidden="true">
-        <span className="evolve-need-fill" style={{ '--share': share } as CSSProperties} />
-      </span>
-      <span className="evolve-need-count numeric" aria-hidden="true">
-        {formatNumber(Math.min(props.now, props.need))}/{formatNumber(props.need)}
-      </span>
-      <span className="visually-hidden">{props.text}</span>
-    </span>
-  )
-}
-
-// The next form on its own small stage, reached through a run of chevrons that light up once the
-// level and the chips are there.
-function EvolveStep(props: {
-  digimon: DigimonView
-  evolution: Evolution
-  have: number
-  title: string
-  chevrons?: boolean
-}) {
-  const { digimon, evolution, have } = props
-  const ready = digimon.level >= evolution.level && have >= evolution.chipCost
-  return (
-    <>
-      {props.chevrons === false ? null : (
-        <span className="evolve-arrow" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
-      <span className="evolve-art" aria-hidden="true">
-        <Portrait species={evolution.to} height={64} animate={ready} />
-      </span>
-      <span className="evolve-body">
-        <span className="evolve-title" data-long={props.title.length > 24}>
-          {props.title}
-        </span>
-        <EvolveNeed
-          mark={texts.ui.sheet.levelMark}
-          now={digimon.level}
-          need={evolution.level}
-          text={fill(texts.ui.team.level, { level: evolution.level })}
-        />
-        <EvolveNeed
-          mark={<ArtIcon name="items" size={22} />}
-          now={have}
-          need={evolution.chipCost}
-          text={fill(texts.ui.collection.evolveChips, {
-            have,
-            count: evolution.chipCost,
-            chip: texts.chips[evolution.chip] ?? evolution.chip,
-          })}
-        />
-      </span>
-    </>
-  )
-}
-
-function DigimonSheet({ digimon, state, api, act, run }: ScreenProps & { digimon: DigimonView }) {
-  const [notice, setNotice] = useState<string | null>(null)
-  const [removed, setRemoved] = useState<string[]>([])
-  const species = world.species[digimon.species]
-  if (!species) return null
-  const stats = naturalStats({ ...species, level: digimon.level, size: digimon.size })
-  const trait = describeTrait(species)
-  const inTeam = state.farm.team.includes(digimon.id)
-  const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
-  const name = texts.species[digimon.species] ?? digimon.species
-  const toNext = experienceToNext(digimon.level)
-  const capped = digimon.level >= MAX_DIGIMON_LEVEL
-  return (
-    <div className="sheet" data-affinity={species.affinity}>
-      <div className="sheet-hero">
-        <DigimonStage digimon={digimon} />
-        <div className="sheet-id">
-          <h3 className="sheet-name">{name}</h3>
-          <DigimonKind digimon={digimon} line inTeam={inTeam} />
-          <div className="sheet-meters">
-            <span className="sheet-meter">
-              <span className="sheet-meter-label">{texts.ui.collection.statNames.hp}</span>
-              <Bar
-                value={digimon.hp}
-                max={digimon.maxHp}
-                label={fill(texts.ui.team.hp, { species: name })}
-              />
-              <span className="numeric">
-                {formatNumber(digimon.hp)} / {formatNumber(digimon.maxHp)}
-              </span>
-            </span>
-            <span className="sheet-meter">
-              <span className="sheet-meter-label">{texts.ui.tamer.xp}</span>
-              <Bar
-                value={capped ? toNext : digimon.xp}
-                max={toNext}
-                tone="xp"
-                label={fill(texts.ui.team.xp, { species: name })}
-              />
-              <span className="numeric">
-                {capped
-                  ? texts.ui.sheet.maxLevel
-                  : `${formatNumber(digimon.xp)} / ${formatNumber(toNext)}`}
-              </span>
-            </span>
-            {digimon.reserve > 0 ? (
-              <span className="sheet-reserve muted small">
-                {fill(texts.ui.sheet.reserve, { xp: formatNumber(digimon.reserve) })}
-              </span>
-            ) : null}
-          </div>
-          <SizeGauge digimon={digimon} />
-          <div className="sheet-tools">
-            <button
-              className="button button-small"
-              type="button"
-              aria-pressed={digimon.favorite}
-              aria-label={fill(
-                digimon.favorite ? texts.ui.collection.favoriteOff : texts.ui.collection.favoriteOn,
-                { name },
-              )}
-              onClick={() => act(() => api.setDigimonFavorite(digimon.id, !digimon.favorite))}
-            >
-              <span className="favorite-star" aria-hidden="true">
-                {digimon.favorite ? '★' : '☆'}
-              </span>
-              {texts.ui.collection.favorite}
-            </button>
-            <button
-              className="button button-small button-quiet"
-              type="button"
-              onClick={() => setNotice(texts.ui.collection.releaseSoon)}
-            >
-              {texts.ui.collection.release}
-            </button>
-            {notice ? (
-              <p className="sheet-notice muted small" role="status">
-                {notice}
-              </p>
-            ) : null}
-          </div>
-        </div>
-      </div>
-      <section className="sheet-stats" aria-label={texts.ui.sheet.stats}>
-        <StatDiamond distribution={species.distribution} stats={stats} />
-        <dl className="visually-hidden">
-          {STATS.map((stat) => (
-            <div key={stat}>
-              <dt>{texts.ui.collection.statNames[stat]}</dt>
-              <dd>{formatNumber(stats[stat])}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <div className="sheet-moves">
-        <section className="sheet-move" aria-label={texts.ui.sheet.basic}>
-          <h4 className="subhead">{texts.ui.sheet.basic}</h4>
-          <p>{describeBasic(species)}</p>
-        </section>
-        <section className="sheet-move sheet-skill" aria-label={texts.ui.sheet.skill}>
-          <div className="sheet-skill-head">
-            <h4 className="subhead">
-              {texts.ui.sheet.skill}
-              <span className="sheet-skill-name">
-                {texts.skills[digimon.species] ?? texts.ui.sheet.skillUnnamed}
-              </span>
-            </h4>
-            <span className="sheet-trigger" title={texts.ui.sheet.skillHint}>
-              <span className="trigger-item">
-                <ArtIcon name="boss" size={20} />
-                {texts.ui.sheet.bossOnly}
-              </span>
-              <span className="trigger-item">
-                <span className="trigger-bar" aria-hidden="true" />
-                {texts.ui.sheet.fullBar}
-              </span>
-            </span>
-          </div>
-          <ul className="sheet-effects">
-            {describeEffects(species, { ski: stats.ski, level: digimon.level }).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          {describeTraits(species).map((line) => (
-            <p key={line} className="small">
-              {line}
-            </p>
-          ))}
-          <p className="muted small">{describeTiming(species)}.</p>
-        </section>
-        {trait ? (
-          <section className="sheet-move" aria-label={texts.ui.sheet.trait}>
-            <h4 className="subhead" title={texts.ui.sheet.traitHint}>
-              {texts.ui.sheet.trait}
-              <span className="sheet-skill-name">{texts.traits[digimon.species]}</span>
-            </h4>
-            <p>{trait}</p>
-          </section>
-        ) : null}
-      </div>
-      {evolutions.length ? (
-        <div className="sheet-evolve">
-          {evolutions.map((evolution) => {
-            const have = state.inventory.chips[evolution.chip] ?? 0
-            const levelMet = digimon.level >= evolution.level
-            const chipsMet = have >= evolution.chipCost
-            const title = fill(texts.ui.collection.evolve, {
-              species: texts.species[evolution.to] ?? evolution.to,
-            })
-            return (
-              <button
-                key={evolution.to}
-                className="evolve"
-                type="button"
-                data-affinity={world.species[evolution.to]?.affinity ?? 'free'}
-                data-ready={levelMet && chipsMet}
-                disabled={!levelMet || !chipsMet}
-                onClick={async () => {
-                  const response = await run(() => api.evolve(digimon.id, evolution.to))
-                  if (!response) return
-                  await act(async () => response.state)
-                  setRemoved(response.result.removed)
-                }}
-              >
-                <EvolveStep digimon={digimon} evolution={evolution} have={have} title={title} />
-              </button>
-            )
-          })}
-        </div>
+    <ul className="class-marks" aria-label={texts.ui.sheet.classification}>
+      <li title={texts.ui.sheet.affinity}>
+        <Emblem kind="affinity" id={entry.affinity} size={30} />
+        {texts.ui.collection.affinity[entry.affinity]}
+      </li>
+      {kind ? (
+        <>
+          <li title={texts.ui.sheet.element}>
+            <Emblem kind="element" id={kind.element} size={30} />
+            {texts.elements[kind.element]}
+          </li>
+          <li title={texts.ui.sheet.subspecies}>
+            <Emblem kind="subspecies" id={kind.subspecies} size={30} />
+            {texts.subspecies[kind.subspecies]}
+          </li>
+        </>
       ) : null}
-      {removed.length ? (
-        // INV13: the reason shows after the fact and waits for the player to close it.
-        <div className="notice" role="alertdialog" aria-label={texts.ui.teamScreen.removedTitle}>
-          <p>
-            {fill(texts.ui.teamScreen.removed, {
-              names: removed
-                .map(
-                  (id) =>
-                    texts.species[state.digimon.find((each) => each.id === id)?.species ?? ''],
-                )
-                .join(', '),
-            })}
-          </p>
-          <button className="button button-primary" type="button" onClick={() => setRemoved([])}>
-            {texts.ui.teamScreen.removedClose}
-          </button>
-        </div>
-      ) : null}
-    </div>
+    </ul>
   )
 }
 
-// The picked Digimon at a glance: on stage, its affinity, egg and size, its next step and the way
-// into the full sheet.
+// The picked Digimon at a glance: its framed portrait, what it is, its next step and the way into
+// the full sheet.
 function CollectionPeek(props: {
   id: string
   digimon: DigimonView
@@ -980,10 +607,12 @@ function CollectionPeek(props: {
   const evolutions = world.evolutions.filter(({ from }) => from === digimon.species)
   return (
     <article id={id} className="collection-peek" data-affinity={species.affinity} aria-label={name}>
-      <DigimonStage digimon={digimon} />
+      <span className={`member collection-peek-face ${digimon.hp === 0 ? 'member-fallen' : ''}`}>
+        <DigimonFace digimon={digimon} bare />
+      </span>
       <div className="collection-peek-info">
-        <h3>{name}</h3>
-        <DigimonKind digimon={digimon} size inTeam={state.farm.team.includes(digimon.id)} />
+        <ClassMarks species={digimon.species} />
+        <DigimonKind digimon={digimon} inTeam={state.farm.team.includes(digimon.id)} />
       </div>
       {evolutions.length ? (
         <ul className="collection-peek-evolutions">
@@ -1000,7 +629,6 @@ function CollectionPeek(props: {
                   digimon={digimon}
                   evolution={next}
                   have={have}
-                  chevrons={false}
                   title={fill(texts.ui.collection.next, {
                     species: texts.species[next.to] ?? next.to,
                   })}
@@ -1123,7 +751,7 @@ function CollectionScreen(props: ScreenProps) {
               aria-pressed={affinities.includes(id)}
               onClick={() => toggleAffinity(id)}
             >
-              <ArtIcon name={`affinity-${id}`} size={26} />
+              <Emblem kind="affinity" id={id} size={26} />
               {texts.ui.collection.affinity[id]}
               <span className="filter-count numeric" aria-hidden="true">
                 {countOf((entry) => entry.affinity === id)}
@@ -1143,6 +771,7 @@ function CollectionScreen(props: ScreenProps) {
                 const name = texts.species[each.species] ?? each.species
                 const picked = each.id === digimon?.id
                 const affinity = entryOf(each.species)?.affinity ?? 'free'
+                const element = classification[each.species]?.element
                 return (
                   <li key={each.id}>
                     <button
@@ -1156,7 +785,8 @@ function CollectionScreen(props: ScreenProps) {
                         {fill(texts.ui.team.level, { level: formatNumber(each.level) })}
                       </span>
                       <span className="collection-tile-marks">
-                        <ArtIcon name={`affinity-${affinity}`} size={22} />
+                        <Emblem kind="affinity" id={affinity} size={22} />
+                        {element ? <Emblem kind="element" id={element} size={22} /> : null}
                         {each.origin ? <GradeGem grade={each.origin.grade} /> : null}
                       </span>
                       <span className="collection-tile-art">
