@@ -161,6 +161,7 @@ const share = z.number().gt(0).max(1)
 const trait = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('basicDamageWhileHealthy'), share, factor: z.number().positive() }),
   z.object({ kind: z.literal('basicDamageWhileWounded'), share, factor: z.number().positive() }),
+  z.object({ kind: z.literal('basicDamageByMissingHp'), share, perMissing: z.number().positive() }),
   z.object({ kind: z.literal('damageVsHealthy'), share, factor: z.number().positive() }),
   z.object({
     kind: z.literal('basicDebuff'),
@@ -171,7 +172,11 @@ const trait = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('basicHeal'), every: z.number().int().min(1), share }),
   z.object({ kind: z.literal('energyWhileAllyWounded'), share, energy: z.number().int().min(0) }),
-  z.object({ kind: z.literal('slowedAttackerGuard'), factor: fraction }),
+  z.object({
+    kind: z.literal('debuffedAttackerGuard'),
+    debuffs: z.array(modifiable).min(1),
+    factor: fraction,
+  }),
   z.object({ kind: z.literal('shieldedGuard'), factor: fraction }),
 ])
 

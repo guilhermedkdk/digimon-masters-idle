@@ -115,8 +115,8 @@ test('the schema checks a passive: shares, chances and factors in range', () => 
   expect(worldSchema.safeParse(broken).success).toBe(false)
 })
 
-test('the eight starter Rookies have the passives of GDD 1.3 and their Alpha skills', () => {
-  // GDD 5.1.2: PAS3, one passive per form; formulas 4.1 for the numbers.
+test('the starter Rookies and their Champions have the Alpha passives and skills of GDD 1.5', () => {
+  // GDD 5.1.2 and 5.3.1: PAS3, one passive per form; formulas 4.1 and 4.2 for the numbers.
   const traits = Object.fromEntries(
     Object.entries(world.species).flatMap(([id, each]) => (each.trait ? [[id, each.trait]] : [])),
   )
@@ -130,14 +130,58 @@ test('the eight starter Rookies have the passives of GDD 1.3 and their Alpha ski
       durationMs: 4000,
     },
     veemon: { kind: 'damageVsHealthy', share: 0.7, factor: 1.1 },
-    wormmon: { kind: 'slowedAttackerGuard', factor: 0.92 },
+    wormmon: { kind: 'debuffedAttackerGuard', debuffs: ['basicRate'], factor: 0.92 },
     guilmon: { kind: 'basicDamageWhileWounded', share: 0.5, factor: 1.15 },
     terriermon: { kind: 'basicHeal', every: 3, share: 0.05 },
     patamon: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 190 },
     salamon: { kind: 'shieldedGuard', factor: 0.9 },
+    greymon: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.15 },
+    garurumon: {
+      kind: 'basicDebuff',
+      chance: 0.4,
+      property: 'def',
+      intensity: 0.12,
+      durationMs: 4000,
+    },
+    exveemon: { kind: 'damageVsHealthy', share: 0.7, factor: 1.15 },
+    stingmon: { kind: 'debuffedAttackerGuard', debuffs: ['basicRate', 'atk'], factor: 0.92 },
+    growlmon: { kind: 'basicDamageByMissingHp', share: 0.5, perMissing: 0.3 },
+    gargomon: { kind: 'basicHeal', every: 3, share: 0.06 },
+    angemon: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 200 },
+    gatomon: { kind: 'shieldedGuard', factor: 0.88 },
   })
 
-  // TT-A (H14-A), and the candidates GC01 to GC03 (GDD 5.1.3, DEV-44).
+  // CH01 to CH08 (GDD 5.3.1): Greymon, ExVeemon, Angemon and Gatomon keep their skills.
+  const linear = (base: number, perSki: number, cap: number, durationMs: number) =>
+    ({ scales: 'linear', intensity: { base, perSki, cap }, durationMs }) as const
+  expect(world.species.garurumon?.skill.effects).toEqual([
+    {
+      kind: 'debuff',
+      target: 'allEnemies',
+      property: 'def',
+      magnitude: linear(0.21, 0.00045, 0.6, 5000),
+    },
+  ])
+  expect(world.species.stingmon?.skill.effects).toEqual([
+    {
+      kind: 'debuff',
+      target: 'firstEnemy',
+      property: 'atk',
+      magnitude: linear(0.18, 0.0004, 0.6, 5000),
+    },
+  ])
+  expect(world.species.growlmon?.skill.effects).toEqual([
+    { kind: 'buff', target: 'self', property: 'atk', magnitude: linear(0.15, 0.00065, 0.4, 6000) },
+  ])
+  expect(world.species.gargomon?.skill.effects).toEqual([
+    { kind: 'control', target: 'firstEnemy', durationMs: 1500 },
+    { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },
+  ])
+  expect(world.species.greymon?.skill.effects).toEqual([
+    { kind: 'damage', target: 'allEnemies', coefficient: 1.8 },
+  ])
+
+  // TT-A (H14-A), and GC01 to GC03, approved in GDD 1.4 (GDD 5.1.3).
   expect(world.species.terriermon?.skill.effects).toEqual([
     { kind: 'control', target: 'firstEnemy', durationMs: 1200 },
     { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },

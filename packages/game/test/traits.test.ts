@@ -5,6 +5,7 @@ import {
   type Combatant,
   type Sheet,
   simulateBattle,
+  type Trait,
 } from '../src'
 import { createRandom } from '../src/random'
 import {
@@ -12,6 +13,7 @@ import {
   fighter,
   gabumon,
   guilmon,
+  inLine,
   patamon,
   quiet,
   salamon,
@@ -23,7 +25,8 @@ import {
   wormmon,
 } from './fixtures'
 
-// The passives of the eight starter Rookies (GDD 5.1.2, formulas 4.1).
+// The passives of the starter Rookies and their Champions (GDD 5.1.2, 5.3.1, formulas 4.1 and
+// 4.2).
 
 const ally = (slot: 1 | 2 | 3) => ({ side: 'ally', slot }) as const
 const enemy = (slot: 1 | 2 | 3) => ({ side: 'enemy', slot }) as const
@@ -221,8 +224,8 @@ test('Gentle Breeze: every third basic heals the ally with the lowest share of H
     { kind: 'heal', atMs: 3600, source: ally(1), target: ally(2), amount: 7, hp: 67 },
     { kind: 'heal', atMs: 7200, source: ally(1), target: ally(2), amount: 7, hp: 74 },
   ])
-  // T.K. raises skill heals only (T26).
-  expect(run(60, { kind: 'heal', bonus: 0.2 }).map(({ amount }) => amount)).toEqual([7, 7])
+  // T.K. raises passive heals in combat too (TK1): 6.5 × 1.2 = 7.8 → 8.
+  expect(run(60, { kind: 'heal', bonus: 0.2 }).map(({ amount }) => amount)).toEqual([8, 8])
   // Never past the missing HP; nothing to heal, nothing happens.
   expect(run(128)).toEqual([
     { kind: 'heal', atMs: 3600, source: ally(1), target: ally(2), amount: 2, hp: 130 },
@@ -287,6 +290,82 @@ test('Sacred Barrier: while Salamon lives, a shielded ally takes 10% less direct
     [8000, 34, 0],
   ])
   expect(run(quiet(salamon)).map(([, damage]) => damage)).toEqual([34, 34, 34, 34])
+})
+
+test('Unleashed Fury: Growlmon basics deal 30% of the missing HP share more, at 50% of its HP or less', () => {
+  // 65 × 0.5 (DEF 50) × 1.2 (Vaccine on Virus) = 39 of HP 130: at 65 HP, × 1.15 = 44.85 → 45; at
+  // 26 HP, × 1.24 = 48.36 → 48; above half, nothing.
+  const fury = withTrait(agumon, traits.growlmon)
+  expect(firstDamage(duel(fighter(fury, { hp: 65 })), 'ally')).toBe(45)
+  expect(firstDamage(duel(fighter(fury, { hp: 26 })), 'ally')).toBe(48)
+  expect(firstDamage(duel(fighter(fury, { hp: 66 })), 'ally')).toBe(39)
+})
+
+test('Stingmon guard: an attacker its side slowed or weakened deals 8% less with basics, once', () => {
+  // Agumon on Wormmon's sheet: 65 × 0.58 (DEF 35) = 37.7 → 38, slowed 34.7 → 35. The skill at
+  // 2.2 s halves its ATK: 18.85 → 19, and × 0.92 = 17.3 → 17, a single cut with Slow on too.
+  const halveAtk = {
+    kind: 'debuff',
+    target: 'firstEnemy',
+    property: 'atk',
+    magnitude: {
+      scales: 'linear',
+      intensity: { base: 0.5, perSki: 0, cap: 0.5 },
+      durationMs: 60_000,
+    },
+  } as const
+  const weakening: Sheet = { ...quiet(wormmon), skill: { ...wormmon.skill, effects: [halveAtk] } }
+  const both: Sheet = {
+    ...quiet(wormmon),
+    skill: { ...wormmon.skill, effects: [halveAtk, ...wormmon.skill.effects] },
+  }
+  const run = (sheet: Sheet) =>
+    hits(
+      simulateBattle({
+        mode: 'boss',
+        allies: [fighter(sheet)],
+        enemies: [fighter(brute)],
+        startEnergy: 900,
+      }),
+      'enemy',
+    )
+      .slice(0, 2)
+      .map(({ damage }) => damage)
+
+  expect(run(withTrait(weakening, traits.stingmon))).toEqual([38, 17])
+  expect(run(withTrait(both, traits.stingmon))).toEqual([38, 17])
+  expect(run(withTrait(quiet(wormmon), traits.stingmon))).toEqual([38, 35])
+  // Wormmon's guard reads Slow only.
+  expect(run(withTrait(weakening, traits.wormmon))).toEqual([38, 19])
+})
+
+test('PAS21: auras of one line never add up, the strongest eligible one counts', () => {
+  // Sacred Protection shields Salamon at 2.5 s; Agumon then deals 34.0 on it. With Salamon and
+  // Gatomon of one line, 12% alone: 34.0 × 0.88 = 29.9 → 30, not 31 (Salamon's 10%) nor 27.
+  const run = (allies: [Combatant, Combatant]) =>
+    hits(
+      simulateBattle({ mode: 'boss', allies, enemies: [fighter(brute)], startEnergy: 900 }),
+      'enemy',
+    )
+      .slice(0, 2)
+      .map(({ damage }) => damage)
+  const barrier = (trait: Trait, line: string) =>
+    fighter(inLine(withTrait(quiet(salamon), trait), line))
+
+  expect(run([barrier(traits.salamon, 'salamon'), barrier(traits.gatomon, 'salamon')])).toEqual([
+    34, 30,
+  ])
+  // The weaker one counts while the stronger holder is down.
+  expect(
+    run([
+      barrier(traits.salamon, 'salamon'),
+      fighter(inLine(withTrait(quiet(salamon), traits.gatomon), 'salamon'), { hp: 0 }),
+    ]),
+  ).toEqual([34, 31])
+  // Distinct lines both count, multiplied (provisional, DEV-48): 34.0 × 0.9 × 0.88 = 26.9 → 27.
+  expect(run([barrier(traits.salamon, 'salamon'), barrier(traits.gatomon, 'other')])).toEqual([
+    34, 27,
+  ])
 })
 
 test('an enemy has the passive of its form too (PAS17)', () => {

@@ -1,5 +1,16 @@
 # Decisões e aprendizados
 
+### 2026-12-15 — A ficha sabe a linha, e o game design só lê o feedback da main
+
+**Regra:** a PAS21 compara auras pela linha, então a `Sheet` tem `line` opcional; uma ficha sem
+linha (as dos testes) conta como linha própria. Entre linhas diferentes, auras do mesmo tipo se
+multiplicam, provisório (DEV-48). A guarda do Wormmon e a da Stingmon são o mesmo tipo,
+`debuffedAttackerGuard`, para a PAS21 poder compará-las.
+**Armadilha:** a revisão 1.5 diz que não responde nenhum DEV porque os DEV-43 a DEV-50 estavam só
+em branches locais (fase 12 e reforma visual). O game design lê o `GAME-DESIGN-FEEDBACK.md` da
+`main`; item que não chega lá não é visto.
+**Onde:** `packages/game/src/types.ts`, `packages/game/src/battle.ts`, `docs/GAME-DESIGN-FEEDBACK.md`.
+
 ### 2026-12-15 — Hub andável: só o Tamer, movimento puro, arte à parte
 
 **Escolha:** com o farm parado, o campo mostra a cidade `mainCity` inteira, e só o Tamer anda

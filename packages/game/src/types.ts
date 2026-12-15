@@ -306,15 +306,17 @@ export type Passive = {
 /**
  * A form's passive, apart from its skill and always on, for enemies too (PAS3, PAS17). An HP
  * share is HP over the max HP Fragmentation leaves (H23, H28). Own basics, or own basics and
- * skills against a target, deal `factor` times while the share holds (AG-C, GU-A, VE-E); a basic
- * that hits may debuff a surviving target (GA-C3); every `every` basics heal the ally with the
- * lowest share (TE-B); basics give `energy` while another ally is wounded (PA-B); and, while the
- * holder lives, its side takes `factor` times the basics of an attacker its side slowed (WO-B) or
+ * skills against a target, deal `factor` times while the share holds (AG-C, GU-A, VE-E), or
+ * `perMissing` times the missing share more (GRO-B); a basic that hits may debuff a surviving
+ * target (GA-C3); every `every` basics heal the ally with the lowest share (TE-B); basics give
+ * `energy` while another ally is wounded (PA-B); and, while the holder lives, its side takes
+ * `factor` times the basics of an attacker under one of `debuffs` from its side (WO-B, ST-A) or
  * the direct damage on a shielded ally (SA-C).
  */
 export type Trait =
   | { kind: 'basicDamageWhileHealthy'; share: number; factor: number }
   | { kind: 'basicDamageWhileWounded'; share: number; factor: number }
+  | { kind: 'basicDamageByMissingHp'; share: number; perMissing: number }
   | { kind: 'damageVsHealthy'; share: number; factor: number }
   | {
       kind: 'basicDebuff'
@@ -325,7 +327,7 @@ export type Trait =
     }
   | { kind: 'basicHeal'; every: number; share: number }
   | { kind: 'energyWhileAllyWounded'; share: number; energy: number }
-  | { kind: 'slowedAttackerGuard'; factor: number }
+  | { kind: 'debuffedAttackerGuard'; debuffs: readonly Modifiable[]; factor: number }
   | { kind: 'shieldedGuard'; factor: number }
 
 /**
@@ -341,6 +343,11 @@ export interface Skill {
 
 /** The part of a species that combat reads (the GDD's "ficha"). */
 export interface Sheet {
+  /**
+   * The evolutionary line, so passives of one line never add up (PAS21); a sheet without one
+   * stands apart.
+   */
+  line?: string
   stage: Stage
   affinity: Affinity
   /** Share of the budget per stat; the four add up to 1. */

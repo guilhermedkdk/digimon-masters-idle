@@ -112,7 +112,7 @@ const passives: Names = {
   skillSpeed: 'Skills {bonus}% mais rápidas',
   basicRate: '+{bonus}% de frequência de ataque básico',
   basicDamageReduction: '−{bonus}% de dano recebido de ataques básicos',
-  heal: '+{bonus}% de cura das skills',
+  heal: '+{bonus}% de cura das skills e das passivas em combate',
   shield: '+{bonus}% de escudo',
 }
 
@@ -484,6 +484,7 @@ const ui = {
       energyPerBasic: 'enquanto durar, cada básico deste Digimon dá {energy} de energia',
     },
     trait: 'Passiva',
+    or: ' ou ',
     traitHint: 'Sempre ativa, no farm e contra chefe, também nos inimigos da mesma forma.',
     // What each kind of passive does, filled with its numbers.
     traitEffects: {
@@ -491,6 +492,8 @@ const ui = {
         '+{percent}% de dano dos básicos com o próprio HP em {share}% ou mais',
       basicDamageWhileWounded:
         '+{percent}% de dano dos básicos com o próprio HP em {share}% ou menos',
+      basicDamageByMissingHp:
+        'De +{low}% a +{high}% de dano dos básicos com o próprio HP em {share}% ou menos, mais quanto menor o HP',
       damageVsHealthy:
         '+{percent}% de dano direto, básicos e skill, em alvos com {share}% do HP ou mais',
       basicDebuff:
@@ -498,8 +501,8 @@ const ui = {
       basicHeal: 'A cada {every} básicos, cura {percent}% do HP máximo do aliado com menos HP',
       energyWhileAllyWounded:
         'Cada básico dá {energy} de energia enquanto outro aliado vivo estiver com {share}% do HP ou menos',
-      slowedAttackerGuard:
-        'Enquanto este Digimon vive, a equipe leva {percent}% menos dano dos básicos de inimigos que ela deixou lentos',
+      debuffedAttackerGuard:
+        'Enquanto este Digimon vive, a equipe leva {percent}% menos dano dos básicos de inimigos em que ela reduziu {debuffs}',
       shieldedGuard:
         'Enquanto este Digimon vive, aliados com escudo levam {percent}% menos dano direto',
     },
@@ -890,7 +893,7 @@ const ui = {
   },
 } as const
 
-// Names of the forms' passives (GDD 5.1.2), keyed by species like the skills.
+// Names of the forms' passives (GDD 5.1.2, 5.3.1), keyed by species like the skills.
 const traits: Names = {
   agumon: 'Fighting Spirit',
   gabumon: 'Piercing Instinct',
@@ -900,6 +903,14 @@ const traits: Names = {
   terriermon: 'Gentle Breeze',
   patamon: 'Call of Hope',
   salamon: 'Sacred Barrier',
+  greymon: 'Fighting Spirit',
+  garurumon: 'Piercing Fangs',
+  exveemon: 'First Impact',
+  stingmon: 'Entangling Threads',
+  growlmon: 'Unleashed Fury',
+  gargomon: 'Gentle Breeze',
+  angemon: 'Call of Hope',
+  gatomon: 'Sacred Barrier',
 }
 
 // Skill names from the game design (GDD 0.53).

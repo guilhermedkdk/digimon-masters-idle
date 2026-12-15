@@ -472,19 +472,28 @@ export function simulateBattle(input: {
       (each) => each !== fighter && isAlive(each) && each.species === species,
     )
 
-  // The first living holder of a side's aura passive, the target included: one kind counts once,
-  // as formulas 4.1 leave stacking open (provisional, DEV-48).
-  function aura<K extends 'slowedAttackerGuard' | 'shieldedGuard'>(target: Fighter, kind: K) {
+  // A side's aura of one kind on an event: per line, only the strongest eligible living holder
+  // counts (PAS21); distinct lines multiply (provisional, DEV-48).
+  function auraFactor<K extends 'debuffedAttackerGuard' | 'shieldedGuard'>(
+    target: Fighter,
+    kind: K,
+    eligible: (trait: Extract<Trait, { kind: K }>) => boolean,
+  ) {
+    const strongest = new Map<unknown, number>()
     for (const each of sideOf(target).fighters) {
       const trait = isAlive(each) ? traitOf(each, kind) : undefined
-      if (trait) return trait
+      if (!trait || !eligible(trait)) continue
+      const line = each.sheet.line ?? each
+      strongest.set(line, Math.min(strongest.get(line) ?? 1, trait.factor))
     }
-    return undefined
+    return [...strongest.values()].reduce((product, factor) => product * factor, 1)
   }
 
-  // Entangling Threads: the attacker's Slow must come from the target's side (WO-B).
-  function slowedBySide(attacker: Fighter, side: Side) {
-    return strongestModifier(attacker, 'basicRate', 'debuff')?.source.ref.side === side
+  // The attacker carries one of these debuffs from that side (WO-B, ST-A).
+  function debuffedBySide(attacker: Fighter, side: Side, debuffs: readonly Modifiable[]) {
+    return debuffs.some(
+      (property) => strongestModifier(attacker, property, 'debuff')?.source.ref.side === side,
+    )
   }
 
   // Henry, a bond and Entangling Threads soften enemy basics only, after DEF and affinity and
@@ -492,8 +501,9 @@ export function simulateBattle(input: {
   function basicGuard(source: Fighter, target: Fighter) {
     const bond = target.sheet.bond
     const bonded = bond && standsWith(target, bond.partner) ? bond.basicDamageTaken : 1
-    const threads = aura(target, 'slowedAttackerGuard')
-    const entangled = threads && slowedBySide(source, target.ref.side) ? threads.factor : 1
+    const entangled = auraFactor(target, 'debuffedAttackerGuard', ({ debuffs }) =>
+      debuffedBySide(source, target.ref.side, debuffs),
+    )
     return (1 - bonus(target, 'basicDamageReduction')) * bonded * entangled
   }
 
@@ -501,15 +511,13 @@ export function simulateBattle(input: {
   // (H32, SA-C); with Henry and a bond they multiply (provisional, DEV-35).
   function guardOf(source: Fighter, target: Fighter, cause: Hit['cause']) {
     if (cause === 'dot' || cause === 'bleed') return 1
-    const barrier = aura(target, 'shieldedGuard')
-    const resisted =
-      (1 - strongest(target, 'directResistance', 'buff')) *
-      (barrier && shieldOf(target) > 0 ? barrier.factor : 1)
+    const barrier = auraFactor(target, 'shieldedGuard', () => shieldOf(target) > 0)
+    const resisted = (1 - strongest(target, 'directResistance', 'buff')) * barrier
     return cause === 'basic' ? basicGuard(source, target) * resisted : resisted
   }
 
   // The attacker's own passive on its direct damage, read from the HP of this instant (AG-C,
-  // GU-A, VE-E).
+  // GU-A, VE-E, GRO-B).
   function traitDamage(source: Fighter, target: Fighter, cause: Hit['cause']) {
     const { trait } = source.sheet
     if (!trait || cause === 'dot' || cause === 'bleed') return 1
@@ -518,6 +526,10 @@ export function simulateBattle(input: {
         return cause === 'basic' && hpShare(source) >= trait.share ? trait.factor : 1
       case 'basicDamageWhileWounded':
         return cause === 'basic' && hpShare(source) <= trait.share ? trait.factor : 1
+      case 'basicDamageByMissingHp':
+        return cause === 'basic' && hpShare(source) <= trait.share
+          ? 1 + trait.perMissing * (1 - hpShare(source))
+          : 1
       case 'damageVsHealthy':
         return hpShare(target) >= trait.share ? trait.factor : 1
       default:
@@ -1110,7 +1122,7 @@ export function simulateBattle(input: {
 
   // Heals over time due now, before anything else of the instant (C14), allies first. Each tick
   // reads the applicator's SKI of this instant, or its natural one once it fell (provisional,
-  // DEV-48, as H15 for DoT), and T.K.'s skill heal bonus (T26).
+  // DEV-48, as H15 for DoT), and T.K.'s heal bonus (T26, TK1).
   function tickHots() {
     for (const target of [...allies.fighters, ...enemies.fighters]) {
       for (const hot of target.hots) {
@@ -1140,9 +1152,12 @@ export function simulateBattle(input: {
         applyModifier(fighter, target, { property, direction: 'debuff', intensity }, durationMs)
       }
     } else if (trait.kind === 'basicHeal' && fighter.basics % trait.every === 0) {
-      // A share of the target's max HP, with no SKI and no T.K. (TE-B, PAS18.1).
+      // A share of the target's max HP, with no SKI, raised by T.K. (TE-B, PAS18.1, TK1).
       const [recipient] = allyTargets(fighter, 'lowestHpAlly')
-      if (recipient) restore(fighter, recipient, trait.share * availableMaxHp(recipient))
+      if (recipient) {
+        const offered = trait.share * availableMaxHp(recipient) * (1 + bonus(fighter, 'heal'))
+        restore(fighter, recipient, offered)
+      }
     }
   }
 

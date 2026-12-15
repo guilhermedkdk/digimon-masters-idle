@@ -240,13 +240,19 @@ function describeEffect(effect: Effect, executor: Executor): string {
 export function describeTrait(sheet: Sheet): string | null {
   const { trait } = sheet
   if (!trait) return null
-  const { traitEffects, properties } = texts.ui.sheet
+  const { traitEffects, properties, or } = texts.ui.sheet
   switch (trait.kind) {
     case 'basicDamageWhileHealthy':
     case 'basicDamageWhileWounded':
     case 'damageVsHealthy':
       return fill(traitEffects[trait.kind], {
         percent: percent(trait.factor - 1),
+        share: percent(trait.share),
+      })
+    case 'basicDamageByMissingHp':
+      return fill(traitEffects.basicDamageByMissingHp, {
+        low: percent(trait.perMissing * (1 - trait.share)),
+        high: percent(trait.perMissing),
         share: percent(trait.share),
       })
     case 'basicDebuff':
@@ -266,9 +272,13 @@ export function describeTrait(sheet: Sheet): string | null {
         energy: decimal.format(trait.energy / ENERGY_TENTHS),
         share: percent(trait.share),
       })
-    case 'slowedAttackerGuard':
+    case 'debuffedAttackerGuard':
+      return fill(traitEffects.debuffedAttackerGuard, {
+        percent: percent(1 - trait.factor),
+        debuffs: trait.debuffs.map((property) => properties[property]).join(or),
+      })
     case 'shieldedGuard':
-      return fill(traitEffects[trait.kind], { percent: percent(1 - trait.factor) })
+      return fill(traitEffects.shieldedGuard, { percent: percent(1 - trait.factor) })
     default: {
       const unknown: never = trait
       throw new Error(`Unknown passive ${String(unknown)}`)
