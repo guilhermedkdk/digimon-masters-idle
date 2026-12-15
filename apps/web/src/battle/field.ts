@@ -130,6 +130,71 @@ export function standAt(
   }
 }
 
+/** A plate's HP bar, in label pixels. */
+export const PLATE_BAR = { wide: 72, tall: 9 }
+// A plate's row of text over its bar, in label pixels.
+const NAME_TALL = 16
+// A bar floats this far over its fighter's head; a row of effects fits between the two.
+const PLATE_OVER_PX = 12
+const EFFECTS_ROOM_PX = 21
+
+/**
+ * How far above a fighter's feet its bar sits, in stage pixels. `effects` keeps room under the
+ * bar for the effects it carries in the battle, so the name holds still as they come and go.
+ */
+export function plateLift(field: Field, fighter: { tall: number; effects: boolean }): number {
+  return fighter.tall + PLATE_OVER_PX + (fighter.effects ? EFFECTS_ROOM_PX * field.labelScale : 0)
+}
+
+/** A plate on the stage: the top centre of its bar, and how wide its name is in label pixels. */
+export interface PlateSpot {
+  x: number
+  y: number
+  wide: number
+}
+
+const DROP_STEP = 4
+const MOST_DROPS = 12
+// Two plates may share this much of their width: the outline of a name is air.
+const SHARED = 3
+
+/**
+ * How far down each plate steps, in stage pixels, so that no name or bar lies over a neighbour's.
+ * A HUD pushes the plates of a row to one height, where names longer than the gap between two
+ * fighters would run into each other. An earlier plate holds its place against a later one.
+ */
+export function plateDrops(spots: readonly PlateSpot[], labelScale: number): number[] {
+  const boxes = (spot: PlateSpot, drop: number) => {
+    const y = spot.y + drop
+    const name = (spot.wide / 2) * labelScale
+    const bar = (PLATE_BAR.wide / 2 + 1) * labelScale
+    return [
+      { left: spot.x - name, right: spot.x + name, top: y - NAME_TALL * labelScale, bottom: y },
+      { left: spot.x - bar, right: spot.x + bar, top: y, bottom: y + PLATE_BAR.tall * labelScale },
+    ]
+  }
+  const shared = SHARED * labelScale
+  const placed: ReturnType<typeof boxes> = []
+  return spots.map((spot) => {
+    let drop = 0
+    for (let step = 0; step < MOST_DROPS; step += 1) {
+      const free = boxes(spot, drop).every((box) =>
+        placed.every(
+          (other) =>
+            box.right - shared <= other.left ||
+            box.left + shared >= other.right ||
+            box.bottom <= other.top ||
+            box.top >= other.bottom,
+        ),
+      )
+      if (free) break
+      drop += DROP_STEP * labelScale
+    }
+    placed.push(...boxes(spot, drop))
+    return drop
+  })
+}
+
 /** A close-up in its band: the frame's corner and scale, in the band's pixels. */
 export interface Closeup {
   left: number

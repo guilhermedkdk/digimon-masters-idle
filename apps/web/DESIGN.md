@@ -235,7 +235,7 @@ As quatro afinidades, tiradas das molduras pintadas (`apps/web/public/frames/`) 
 
 ### Tertiary
 Cores de estado, sempre num papel fixo.
-- **Verde Vida** (`hp`) e **Vermelho Vida Baixa** (`hp-low`): barra de HP, que fica vermelha abaixo de 30%; no canvas, o HP dos aliados (o do inimigo é `gold`). `hp-low` também tinge o carimbo de derrota.
+- **Verde Vida** (`hp`) e **Vermelho Vida Baixa** (`hp-low`): barra de HP, que fica vermelha abaixo de 30%; no canvas, o HP dos aliados (o do inimigo é `gold`). `hp-low` também tinge o carimbo de derrota do relatório da Hunt.
 - **Azul Experiência** (`xp`): barra de XP do Tamer e dos Digimon.
 - **Energia** (`energy`): energia da equipe e barras de progresso (Data e incubação); mesmo valor do dourado.
 - **Perigo** (`danger`): texto e borda de erro.
@@ -270,7 +270,8 @@ Cores de estado, sempre num papel fixo.
 **Character:** Uma família só, auto-hospedada por `@fontsource`. A versão condensada, pesada e em caixa alta, é a voz do jogo: nomes, números, botões e rótulos, densa o bastante para caber num leque de 190px. A Saira normal fica para as frases que o jogador lê.
 
 ### Hierarchy
-- **Display** (Condensed 800, 56px, 1.1, 0.06em, maiúsculas): o carimbo de resultado sobre o campo; 28px no carimbo de desfecho do ovo.
+- **Display** (Condensed 800, 56px, 1.1, 0.06em, maiúsculas): o carimbo do relatório da Hunt; 28px no carimbo de desfecho do ovo.
+- **Letreiro** (Saira 900 itálica, maiúsculas): só o resultado de uma batalha sobre o campo (ver Letreiro). 52px parado no Hub e na Hunt (44px no celular); 10,4% da largura do campo na vitória do chefe e 9,4% na derrota.
 - **Headline** (Condensed 800, 28px, 1, maiúsculas): título da janela flutuante e nome do mapa sobre o campo (este com sombra de texto de 6px a 40%); 22px no chat, nos mapas e no celular.
 - **Title** (Condensed 800, 18px, 1, 0.02em, maiúsculas): nome de Digimon, de grupo e de Tamer em lista; 19px no retângulo da mão, 16px em abas e na coleção.
 - **Numeric** (Condensed 800, 24px, 1.05, tabular): apelido do jogador (19px na placa); 20px nos bits da placa, 17px no ganho da sessão, 22px na quantidade de item; 19px nos valores das pontas do losango da ficha (que perdeu o título próprio: o nome está no retângulo); no retângulo, o tamanho acompanha a largura dele (unidades de container).
@@ -280,7 +281,7 @@ Cores de estado, sempre num papel fixo.
 - **Caption** (Saira 600, 13px): chips, subtítulo do ganho, nome do Tamer, avisos curtos; 12px em `.small`.
 
 ### Named Rules
-**The One Family Rule.** Saira Condensed para nome, número, rótulo e botão; Saira para frase. Nenhuma outra família entra, nem no canvas.
+**The One Family Rule.** Saira Condensed para nome, número, rótulo e botão; Saira para frase. Nenhuma outra família entra, nem no canvas. O peso 900 itálico da Saira é do Letreiro e de mais nada.
 
 **The Tabular Rule.** Todo número que muda (recursos, HP, XP, totais, atributos) usa algarismos tabulares.
 
@@ -358,7 +359,7 @@ Peças elevadas e macias, em caixa alta condensada.
 A assinatura do mundo. Três retângulos retos lado a lado, sem se sobrepor, cada um com até 176px de largura (um terço da faixa menos os vãos de 10px) na proporção da moldura, 926 × 1370; com o ponteiro ou o foco, o retângulo sobe 12px (180ms, `ease-out` da casa). Cada retângulo é a moldura pintada da afinidade (`/frames/<afinidade>.webp`, com o selo da afinidade no canto de cima à direita e sombra própria) sobre duas camadas: na janela, o fundo radial do branco para a afinidade, o selo de nível na cor da afinidade no canto de cima à esquerda, o retrato de 104px e, numa faixa de papel, os medidores de HP e XP (barras de 6px); no painel claro de baixo, o nome em maiúsculas e ATK, SKI e DEF. As fontes de dentro crescem com a largura do retângulo. Digimon caído fica cinza a 60%. Espaço vazio é um retângulo tracejado com "Vago" na mesma proporção. No celular: até 128px de largura, 6px de vão, retrato reduzido a 66% a partir dos pés.
 
 ### Barras
-Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`); o preenchimento cresce da esquerda em 240ms. O tom diz o que é: HP (`hp`, `hp-low` abaixo de 30%), XP (`xp`), energia e progresso (`energy`). No canvas, o HP flutua sobre cada Digimon em 56px com trilho `canvas-track`; a energia do chefe não é do canvas: fica nas placas do show (ver Batalha de chefe).
+Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`); o preenchimento cresce da esquerda em 240ms. O tom diz o que é: HP (`hp`, `hp-low` abaixo de 30%), XP (`xp`), energia e progresso (`energy`). No canvas, o HP flutua sobre cada Digimon numa placa própria (ver Placa do Digimon); a energia do chefe não é do canvas: fica nas placas do show (ver Batalha de chefe).
 
 ### Recursos e ganhos
 Os bits são o único contador à vista: uma linha da placa do jogador, com a moeda pintada de 30px e o valor Numeric de 20px; cada aumento sobe como "+N" em `gold-hi` e some em 1,8s. Poções e proteções ficam só na Mochila (Itens). O ganho da sessão é uma pílula no cabeçalho do campo, ao lado de "Farmando": fundo escuro a 60%, ícone de 26px, total em `gold` Condensed 17px e o subtítulo na mesma linha; com ganho não visto, o aro fica dourado. Clicar abre o registro do farm.
@@ -428,7 +429,23 @@ Página própria em `/privacidade`, aberta sem sessão: o logo e "Voltar ao jogo
 Fundo `screen`, aro branco a 18% em volta, cantos de 18px, sombra funda e o bico de 18px na borda esquerda. Cabeçalho com ícone pintado, título Headline e botão de fechar de 40px; o miolo rola.
 
 ### Carimbo
-O resultado é carimbado na mesa: Display em caixa alta dentro de uma borda de 4px da cor do texto, cantos de 10px, inclinado em −6°, entrando de 160% de escala em 220ms. Vitória em `gold`, derrota em `hp-low`, impasse em `ink-dim`. Fica até o jogador seguir.
+O resultado de um relatório é carimbado na mesa: Display em caixa alta dentro de uma borda de 4px da cor do texto, cantos de 10px, inclinado em −6°, entrando de 160% de escala em 220ms. Vitória em `gold`, derrota em `hp-low`, impasse em `ink-dim`. Fica até o jogador seguir. Vale para o relatório da Hunt e o desfecho do ovo; o resultado de uma batalha sobre o campo é o Letreiro.
+
+### Letreiro
+O resultado de uma batalha, escrito como o logo do jogo (escolhido no mock de 2026-12-15, no lugar do carimbo amarelo): a palavra em Saira 900 itálica, caixa alta, com a face em degradê de cima para baixo, um contorno escuro que desce 6 unidades sob as letras, um fio claro em volta de tudo e um brilho fino no topo. É um desenho SVG (`OutcomeWord`) que cresce inteiro com o tamanho da palavra; o texto de verdade fica ao lado, só para leitor de tela. Entra como o carimbo, de 160% em 220ms, inclinado em −5°.
+
+- **Vitória** ("Vitória!"): face `#fff7a8` → `#ffc81e` → `#ff7a12`, contorno `#061a4d`, fio `#59d0ff`.
+- **Derrota:** face de aço, branco → `#c9d3e0` → `#6f819b`, contorno `#2a0812`, fio `hp-low`.
+- **Impasse:** face `ink` → `ink-dim` → `grade-d`, contorno `felt-deep`, fio `free`.
+
+O amarelo do letreiro é o da vitória e só dela; não é o `gold` de ação e não vai para botão nem selo.
+
+### Placa do Digimon
+Sobre cada lutador, no canvas (`plates.ts`), em pixels de rótulo que encolhem com o campo estreito: o nome em Condensed 700 de 14px, branco com contorno `#0b1118`; no inimigo, o nível antes dele em 11px `gold-hi`. Embaixo, a barra de 72 × 9px: poço `canvas-track` com aro branco a 22%, a vida em `hp` (aliado), `gold` (inimigo) ou `hp-low` (abaixo de 30%), o que acabou de sair ainda em creme por um instante, brilho fino no topo e três marcas escuras nos quartos. O escudo deita listrado em azul claro (`#6db8ff` e `#bfe3ff`) depois da vida que ele guarda, e o aro da barra fica azul enquanto ele dura.
+
+**Efeitos:** embaixo da barra, um ícone de 18px por efeito em curso, até cinco, com 2px entre eles. A moldura de 1,5px diz o lado: **azul** `#4aa3ff` ajuda quem carrega (aumento de atributo, escudo, cura contínua, Berserk), **vermelho** `hp-low` atrapalha (redução, atordoado, dano contínuo, sangramento, provocado) e **branco** `ink` é imunidade. Dentro, o desenho de 13px diz o quê (`statusArt` em `packages/content`, numa fileira só em `/icons/status.webp`); uma seta no canto de cima diz se o atributo sobe ou desce; o pé de 2px, da cor da moldura, encolhe com o tempo que falta. O mesmo efeito aplicado de novo aparece uma vez, no tempo do que acaba por último. Quem recebe algum efeito na batalha tem a placa 21px mais alta do começo ao fim, para o nome não pular quando o ícone entra.
+
+**Vizinhos:** quando o cabeçalho de um chefe ou de uma Hunt empurra as placas de uma fileira para a mesma altura e um nome passaria por cima do vizinho, a placa de baixo desce até ficar livre (`plateDrops`), e fica lá a batalha inteira, mesmo depois que o vizinho cai.
 
 ### Batalha de farm
 A luta acontece sobre o mapa pintado do bioma, na escala da arte: 1,00× num palco de PC, 0,75× no celular, o mapa e os Digimon sempre juntos. Os inimigos ficam em cima à esquerda, de frente; a equipe embaixo à direita, de costas. Numa parada nenhum objeto em pé cobre um lutador; andando, a equipe passa por trás de árvores e pedras. Uma evolução lê maior que o Rookie dela, sem exagero (no máximo 20% fora da arte).
@@ -444,12 +461,12 @@ Três momentos sobre o campo, todos em HTML por cima do canvas e no relógio do 
 
 **Placas de energia** (durante a luta, logo abaixo do cabeçalho do campo): uma por lado, correndo para o meio; a do chefe em `ember`, a da equipe em `gold`. Cada uma tem a barra de 10 gomos de 18px, o número em Condensed 800 e os Digimon na ordem das skills, em quadradinhos de 34px com aro da afinidade. Cada básico manda uma faísca de quem bateu até a ponta da barra, e o ganho acende branco antes de assentar. Cheia, a barra estoura em branco e esvazia; quem está usando a skill cresce e ganha aro, os outros apagam, e o nome da skill aparece numa etiqueta sobre o lutador. No celular a ordem desce para baixo da barra só durante a sequência, mostra só quem está usando e diz o nome da skill na própria placa.
 
-**Desfecho** (só no chefe de farm, 1 s depois do último golpe, por 3 s): volta sozinha a faixa de quem venceu e o carimbo cai nela. Na vitória, raios dourados giram devagar, o carimbo solta bits dourados, a equipe pula no campo e os ganhos do chefe contam em pílulas com aro `gold-deep`. Na derrota o campo perde a cor sob a vinheta vinho, o chefe cresce de leve na faixa e o Campo parado entra em seguida sem carimbar de novo. Na Hunt o resultado de cada batalha é só o carimbo.
+**Desfecho** (só no chefe de farm, 1 s depois do último golpe, por 3 s): volta sozinha a faixa de quem venceu, com um fio claro de 3px ao longo das duas bordas inclinadas, e o Letreiro cai nela, na inclinação da faixa, sob uma chapa pequena e enviesada que diz o que houve ("Chefe derrotado", "A equipe caiu"). Na vitória a faixa é o azul da equipe (`#1f5bb8` → `#0a1d4a`, fio `#59d0ff`), raios azul-claros giram devagar, a palavra solta bits quadrados em ciano, branco e amarelo, a equipe pula no campo e os ganhos do chefe contam em pílulas com aro `gold-deep`. Na derrota a faixa é vinho (`#7a1730` → `#2a0812`, fio `#ff8a5c`), o campo perde a cor sob a vinheta vinho, o chefe cresce de leve na faixa e o Campo parado entra em seguida sem repetir a entrada da palavra. Na Hunt o resultado de cada batalha é só o Letreiro.
 
-Com movimento reduzido nada desliza nem pisca: as faixas e o carimbo aparecem e somem, sem faíscas, pulos ou bits.
+Com movimento reduzido nada desliza nem pisca: as faixas e o Letreiro aparecem e somem, sem faíscas, pulos ou bits.
 
 ### Campo parado
-Com o farm parado, o campo mostra o próprio mapa escurecido (brilho a 62%) sob uma vinheta, a equipe de pé e curada em retratos de 72px, a frase do estado e dois botões: "Voltar a farmar" (primário, volta ao mesmo mapa num clique) e "Escolher outro mapa". Depois de uma derrota vista nesta sessão, o mapa perde a cor (saturação a 30%), a vinheta puxa para o vinho e o carimbo "Derrota" entra por cima. Com um painel aberto, só o carimbo e os botões ficam.
+Com o farm parado, o campo mostra o próprio mapa escurecido (brilho a 62%) sob uma vinheta, a equipe de pé e curada em retratos de 72px, a frase do estado e dois botões: "Voltar a farmar" (primário, volta ao mesmo mapa num clique) e "Escolher outro mapa". Depois de uma derrota vista nesta sessão, o mapa perde a cor (saturação a 30%), a vinheta puxa para o vinho e o Letreiro "Derrota" entra por cima. Com um painel aberto, só o Letreiro e os botões ficam. No celular o cabeçalho empilha sobre o campo: o conteúdo começa 118px abaixo e, depois de uma derrota, o Letreiro fica no lugar dos retratos.
 
 ### Aviso no campo
 O que uma janela fechada acabou de fazer no campo vira uma placa no pé do campo, centrada: fundo quase preto a 92%, aro `gold-deep`, sombra funda, cantos de 12px, texto de 14px. Sobe, fica 3,5s e some; com movimento reduzido ela só aparece e sai.
@@ -458,7 +475,7 @@ O que uma janela fechada acabou de fazer no campo vira uma placa no pé do campo
 Cada evolução é um degrau: três chevrons apontando para o destino num quadro escuro de 72px, com o chão aceso na cor da afinidade dele, "Evoluir para …" em Title de 17px e um medidor por requisito (o nível e o ícone do chip, cada um com a trilha enchendo em `xp` e "tem/precisa" em Condensed; verde quando cumprido). Até cumprir tudo, o destino espera em silhueta com um fio de luz da afinidade; pronto, ele aparece em cor e anima, os chevrons correm em `gold` e o degrau ganha aro `gold`. Na ficha o degrau inteiro é o botão; na prévia da coleção ele é só leitura, sem chevrons e com o nome numa linha.
 
 ### Ícones
-Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/icones` pelo `pnpm assets`, 96px de origem, `iconArt` em `packages/content`) para menu, recursos, ganhos, ações da mão, incubadora e cabeçalho de painel, sempre decorativos e com sombra suave. **Ícones de linha** do pixelarticons (voltar, fechar, entrar, sair, menos, mais), em máscara na cor do texto e 20px, só para utilidades.
+Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/icones` pelo `pnpm assets`, 96px de origem, `iconArt` em `packages/content`) para menu, recursos, ganhos, ações da mão, incubadora e cabeçalho de painel, sempre decorativos e com sombra suave. Os **ícones de efeito** das placas da batalha saem da mesma arte, numa fileira só (`/icons/status.webp`, células de 26px, `statusArt`). **Ícones de linha** do pixelarticons (voltar, fechar, entrar, sair, menos, mais), em máscara na cor do texto e 20px, só para utilidades.
 
 ## Do's and Don'ts
 

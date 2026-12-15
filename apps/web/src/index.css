@@ -1,5 +1,6 @@
 @import "@fontsource/saira/400.css";
 @import "@fontsource/saira/600.css";
+@import "@fontsource/saira/900-italic.css";
 @import "@fontsource/saira-condensed/700.css";
 @import "@fontsource/saira-condensed/800.css";
 
@@ -352,6 +353,86 @@ input[type="range"] {
     scale: 1.6;
     opacity: 0;
   }
+}
+
+/* A battle's result, lettered like the logo: `--word` is the height of its capitals' line. */
+.outcome-word {
+  --word: 52px;
+  --face-top: #fff7a8;
+  --face-mid: #ffc81e;
+  --face-low: #ff7a12;
+  --outline: #061a4d;
+  --glow: #59d0ff;
+  display: block;
+  justify-self: center;
+  rotate: -5deg;
+  animation: stamp-in 220ms var(--ease-out);
+}
+
+.outcome-word[data-outcome="defeat"] {
+  --face-top: #ffffff;
+  --face-mid: #c9d3e0;
+  --face-low: #6f819b;
+  --outline: #2a0812;
+  --glow: #ff5f6d;
+}
+
+.outcome-word[data-outcome="impasse"] {
+  --face-top: #f4f1e8;
+  --face-mid: #b5bdc8;
+  --face-low: #7d8899;
+  --outline: #18222e;
+  --glow: #627390;
+}
+
+.outcome-word svg {
+  display: block;
+  width: auto;
+  height: calc(var(--word) * 1.5);
+  overflow: visible;
+}
+
+/* Sizes in the drawing's own units: the box scales them with the word. On the letters and not
+   on the box, whose height may be told in em. */
+.outcome-word text {
+  font-family: var(--text);
+  font-size: 84px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 1px;
+  stroke-linejoin: round;
+  text-anchor: middle;
+}
+
+.outcome-face-top {
+  stop-color: var(--face-top);
+}
+
+.outcome-face-mid {
+  stop-color: var(--face-mid);
+}
+
+.outcome-face-low {
+  stop-color: var(--face-low);
+}
+
+.outcome-glow {
+  fill: var(--glow);
+  stroke: var(--glow);
+  stroke-width: 23px;
+}
+
+.outcome-outline {
+  fill: var(--outline);
+  stroke: var(--outline);
+  stroke-width: 14px;
+}
+
+.outcome-shine {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.55;
+  stroke-width: 1.5px;
 }
 
 @media (prefers-reduced-motion: reduce) {

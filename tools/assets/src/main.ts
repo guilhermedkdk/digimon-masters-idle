@@ -413,6 +413,11 @@ async function measureMass(manifest: SpriteManifest) {
 }
 
 async function main() {
+  // `--icons` redoes only the painted icons, the status glyphs, the eggs and the DNA vials.
+  if (process.argv.includes('--icons')) {
+    await prepareIcons(ASSETS, PUBLIC)
+    return
+  }
   // `--maps` redoes only the battle grounds, keeping every sprite of the manifest as it is.
   if (process.argv.includes('--maps')) {
     const { species, tamers, effects, attacks } = JSON.parse(

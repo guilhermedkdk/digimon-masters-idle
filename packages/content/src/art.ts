@@ -1,3 +1,5 @@
+import type { Modifiable } from '@dmi/game'
+
 /**
  * The id of each species in assets/shared/especies.json and assets/img, where it differs from
  * the content id: the data swapped some ids (docs/DECISIONS.md).
@@ -76,6 +78,37 @@ export const iconArt = {
 } as const
 
 export type IconArt = keyof typeof iconArt
+
+/**
+ * The glyph of each effect a fighter carries in battle, as a path in assets/icones without its
+ * extension: the property a buff or a debuff changes, or an effect that is not a property.
+ * `pnpm assets` packs them in this order into one row of square cells (`statusSheet`).
+ */
+export const statusArt = {
+  atk: 'boost-dano',
+  ski: 'glifos/shiny',
+  def: 'boost-defesa',
+  basicRate: 'speed',
+  energyGain: 'glifos/raio',
+  healReceived: 'glifos/vinculo',
+  directResistance: 'glifos/escudo',
+  shield: 'protecao-ovo',
+  hot: 'glifos/mais',
+  conversion: 'glifos/explosao',
+  immunity: 'glifos/cadeado-fechado',
+  control: 'glifos/alerta',
+  dot: 'glifos/fogo',
+  bleed: 'glifos/caveira',
+  taunt: 'glifos/alvo',
+} as const satisfies Record<Modifiable, string> & Record<string, string>
+
+export type StatusGlyph = keyof typeof statusArt
+
+/**
+ * Where the status glyphs are served and how wide each cell is: twice the 13 px they are drawn
+ * at, so a 1x screen halves them cleanly.
+ */
+export const statusSheet = { file: '/icons/status.webp', cell: 26 } as const
 
 /**
  * The painted egg and DNA vial of each line, as paths in assets/icones without the extension.

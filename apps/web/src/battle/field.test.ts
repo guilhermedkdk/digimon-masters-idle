@@ -1,6 +1,6 @@
 import { fightSpots, sprites, walkFrame, world } from '@dmi/content'
 import { expect, test } from 'vitest'
-import { fieldOf, speciesLook, stageScale, standAt } from './field'
+import { fieldOf, plateDrops, speciesLook, stageScale, standAt } from './field'
 
 test('the art is drawn at its own size on a PC stage and at three quarters on a phone', () => {
   expect(fieldOf(770, 552).zoom).toBe(1)
@@ -86,4 +86,51 @@ test('every species has its drawing weighed, and each evolution reads larger tha
       expect(onScreen(after), `${before} → ${after}`).toBeGreaterThan(onScreen(before))
     }
   }
+})
+
+test('plates in one row step down until no name lies over a neighbour', () => {
+  // Far enough apart, or on different heights: nothing moves.
+  expect(
+    plateDrops(
+      [
+        { x: 100, y: 50, wide: 60 },
+        { x: 180, y: 50, wide: 60 },
+      ],
+      1,
+    ),
+  ).toEqual([0, 0])
+  expect(
+    plateDrops(
+      [
+        { x: 100, y: 50, wide: 90 },
+        { x: 180, y: 90, wide: 90 },
+      ],
+      1,
+    ),
+  ).toEqual([0, 0])
+
+  // Names wider than the gap: the first holds, the second clears its name row.
+  const [first, second, third] = plateDrops(
+    [
+      { x: 100, y: 50, wide: 90 },
+      { x: 180, y: 50, wide: 90 },
+      { x: 260, y: 50, wide: 90 },
+    ],
+    1,
+  )
+  expect(first).toBe(0)
+  expect(second).toBe(16)
+  // The third is clear of the first, and the second is no longer on its row.
+  expect(third).toBe(0)
+
+  // A name long enough to reach the neighbour's bar goes under the bar as well.
+  expect(
+    plateDrops(
+      [
+        { x: 100, y: 50, wide: 90 },
+        { x: 180, y: 50, wide: 140 },
+      ],
+      1,
+    )[1],
+  ).toBeGreaterThanOrEqual(25)
 })

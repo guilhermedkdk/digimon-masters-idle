@@ -2,7 +2,8 @@ import { fill, type SpriteStrip, sprites, texts, world } from '@dmi/content'
 import type { Side } from '@dmi/game'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { ArtIcon, formatNumber, LineArt } from '../ui'
-import { closeups, fieldOf, speciesLook, standAt } from './field'
+import { closeups, fieldOf, plateLift, speciesLook, standAt } from './field'
+import { OutcomeWord } from './OutcomeWord'
 import { type BattleScene, type BossBill, type BossSpoils, refKey } from './scene'
 import { outroAt, showAt } from './show'
 import {
@@ -11,6 +12,7 @@ import {
   energyAt,
   energySparks,
   GAIN_MS,
+  markedIn,
   SPARK_MS,
   sequenceAt,
 } from './staging'
@@ -31,7 +33,7 @@ const NAMES_UNDER_PX = { wide: 60, narrow: 58 }
 const SLANT = 0.09
 const FACES = 0.58
 const WIN_FACES = 0.54
-// The spoils count up one after the other once the stamp has landed.
+// The spoils count up one after the other once the result has landed.
 const SPOILS_AT_MS = 760
 const SPOIL_STAGGER_MS = 110
 const SPOIL_COUNT_MS = 500
@@ -105,7 +107,7 @@ function Closeups(props: { species: readonly string[]; band: Band; flip: boolean
   )
 }
 
-// The gold bits the victory stamp throws, each on its own way out.
+// The bits a victory throws, each on its own way out.
 const BITS = Array.from({ length: 16 }, (_, index) => {
   const angle = (index / 16) * Math.PI * 2 + (index % 3) * 0.2
   const reach = 90 + ((index * 37) % 70)
@@ -114,7 +116,7 @@ const BITS = Array.from({ length: 16 }, (_, index) => {
     '--y': `${Math.round(Math.sin(angle) * reach * 0.7 + 40)}px`,
     '--r': `${(index % 2 ? 1 : -1) * (120 + index * 20)}deg`,
     '--s': `${5 + (index % 3) * 2}px`,
-    '--c': ['var(--gold)', 'var(--gold-hi)', 'var(--gold-deep)', '#fff'][index % 4],
+    '--c': ['#59d0ff', '#bfeeff', '#ffd23f', '#fff'][index % 4],
   } as CSSProperties
 })
 
@@ -240,6 +242,7 @@ export function BossShow(props: {
       defeats,
       casts,
       sparks: energySparks(scene.log),
+      marked: new Set(markedIn(scene.log).map(refKey)),
     }
   }, [scene])
 
@@ -400,7 +403,12 @@ export function BossShow(props: {
         const age = sinceStart - cast.atMs
         if (node.textContent !== fighter.skill) node.textContent = fighter.skill
         flag(node, 'side', fighter.side)
-        const nameTop = stand.y + Math.max(-stand.tall - 12, labelMin - stand.y)
+        const nameTop =
+          stand.y +
+          Math.max(
+            -plateLift(field, { tall: stand.tall, effects: model.marked.has(cast.key) }),
+            labelMin - stand.y,
+          )
         const pop = still ? 1 : 0.7 + 0.3 * Math.min(1, age / 140) ** 0.5
         node.style.display = ''
         node.style.opacity = String(Math.min(1, age / 100, (cast.until - sinceStart) / 150))
@@ -565,28 +573,29 @@ export function BossShow(props: {
         <div className="boss-outro">
           {won ? <div className="boss-rays" aria-hidden="true" /> : null}
           {outcome === 'impasse' ? null : (
-            <div className="boss-band boss-band-win" aria-hidden="true">
-              <div className="boss-lines" />
-              <Closeups
-                species={won ? teamSpecies : bossSpecies}
-                flip={won}
-                band={{
-                  top: height * 0.29,
-                  width,
-                  height: height * 0.4,
-                  box: winBox,
-                  cut: (across) => ({ top: slant * (1 - across), bottom: slant * across }),
-                }}
-              />
+            <div className="boss-band-edge" aria-hidden="true">
+              <div className="boss-band boss-band-win">
+                <div className="boss-lines" />
+                <Closeups
+                  species={won ? teamSpecies : bossSpecies}
+                  flip={won}
+                  band={{
+                    top: height * 0.29,
+                    width,
+                    height: height * 0.4,
+                    box: winBox,
+                    cut: (across) => ({ top: slant * (1 - across), bottom: slant * across }),
+                  }}
+                />
+              </div>
             </div>
           )}
-          <p
-            className={`stamp boss-stamp${
-              won ? '' : outcome === 'defeat' ? ' stamp-defeat' : ' stamp-quiet'
-            }`}
-          >
-            {texts.ui.battle[outcome]}
-          </p>
+          <div className="boss-title">
+            {outcome === 'impasse' ? null : (
+              <span className="boss-kicker">{texts.ui.battle.kicker[outcome]}</span>
+            )}
+            <OutcomeWord outcome={outcome} text={texts.ui.battle[outcome]} />
+          </div>
           {won ? (
             <div className="boss-bits" aria-hidden="true">
               {BITS.map((style, index) => (

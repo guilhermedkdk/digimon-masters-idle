@@ -5,6 +5,7 @@ import {
   type AttackLook,
   type Direction,
   type EffectStrip,
+  fill,
   mapArt,
   type SpriteStrip,
   sprites,
@@ -12,26 +13,17 @@ import {
   world,
 } from '@dmi/content'
 import { type Affinity, affinity } from '@dmi/game'
-import {
-  Application,
-  Assets,
-  Container,
-  Graphics,
-  Rectangle,
-  Sprite,
-  Text,
-  type TextStyleOptions,
-  Texture,
-} from 'pixi.js'
+import { Application, Assets, Container, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { BossShow } from './BossShow'
-import { fieldOf, speciesLook, standAt } from './field'
+import { fieldOf, plateDrops, plateLift, speciesLook, standAt } from './field'
 import { createLife, type Life } from './life'
 import { createMapStage, type MapStage } from './mapStage'
+import { createPlate, FONT, loadStatusGlyphs, type Plate } from './plates'
 import { type BattleScene, type BattleView, refKey, type StageEffects } from './scene'
 import { outroAt, showAt, walkWindow } from './show'
 import { createSpriteCache } from './sprites'
-import { type Float, frameAt, type Mark, type Pose, type Pulse, type Strike } from './staging'
+import { type Float, frameAt, markedIn, type Pose, type Pulse, type Strike } from './staging'
 import { placeOf, shotAhead, shotsAt, spotOf, walkAt, walkMsTo } from './walk'
 
 const MAX_FPS = 30
@@ -64,17 +56,6 @@ const HOP_LEAD_MS = 500
 const HOP_STAGGER_MS = 110
 const HOP_MS = 380
 const HOP_ART_PX = 16
-// The table's dark well, under every bar the canvas draws.
-const TRACK = 0x141c26
-const FONT = 'Saira Condensed'
-const NAME_STYLE: TextStyleOptions = {
-  fontFamily: FONT,
-  fontSize: 14,
-  fontWeight: '700',
-  fill: 0xffffff,
-  stroke: { color: 0x0b1118, width: 3 },
-  letterSpacing: 0.3,
-}
 // A blow that lands shakes the stage for an instant: harder when the team's own blow lands.
 const SHAKE_MS = 150
 const SHAKE_ART_PX = { dealt: 3.2, taken: 1.4, most: 4 }
@@ -124,8 +105,9 @@ interface Actor {
   body: Sprite
   // An additive copy of the body: the white flash of a hit.
   flash: Sprite
-  label: Container
-  hp: Graphics
+  plate: Plate
+  // Whether an effect lands on it in this battle: its plate keeps room for the chips throughout.
+  marked: boolean
 }
 
 // Numbers stay white; the outline tells damage, heal and shield apart. An effective blow is
@@ -143,18 +125,6 @@ const TAG_STYLE = {
   resisted: { fill: 0xb8c4d0, stroke: 0x1d2630 },
 } as const
 
-const MARK_COLOR: Record<Mark, number> = {
-  buff: 0x4fd98a,
-  debuff: 0xff5f6d,
-  shield: 0x3d8bfd,
-  hot: 0x5dff8f,
-  control: 0xf2c230,
-  dot: 0x9a6ad6,
-  conversion: 0xf0883e,
-  immunity: 0x8fe8ff,
-  bleed: 0xc0182a,
-  taunt: 0xff7ad9,
-}
 const PULSE_COLOR: Record<Pulse['kind'], number> = {
   heal: 0x5dff8f,
   shield: 0x5aa8ff,
@@ -163,25 +133,6 @@ const PULSE_COLOR: Record<Pulse['kind'], number> = {
   control: 0xffd84a,
   dot: 0xb57dff,
   conversion: 0xff9a3d,
-}
-
-// A 6px glyph per running effect, so each reads by shape as well as by color.
-function drawMark(graphics: Graphics, mark: Mark, x: number, y: number) {
-  const color = MARK_COLOR[mark]
-  if (mark === 'buff' || mark === 'conversion') graphics.poly([x, y + 6, x + 3, y, x + 6, y + 6])
-  else if (mark === 'debuff') graphics.poly([x, y, x + 6, y, x + 3, y + 6])
-  else if (mark === 'shield') graphics.poly([x + 3, y, x + 6, y + 3, x + 3, y + 6, x, y + 3])
-  else if (mark === 'hot') {
-    graphics
-      .circle(x + 1.5, y + 2, 1.5)
-      .circle(x + 4.5, y + 2, 1.5)
-      .poly([x, y + 2.5, x + 6, y + 2.5, x + 3, y + 6])
-  } else if (mark === 'dot') graphics.circle(x + 3, y + 3, 3)
-  else if (mark === 'bleed') graphics.poly([x + 3, y, x + 6, y + 4, x + 3, y + 6, x, y + 4])
-  else if (mark === 'immunity') graphics.rect(x + 2, y, 2, 6).rect(x, y + 2, 6, 2)
-  else if (mark === 'taunt') graphics.rect(x + 2, y, 2, 4).rect(x + 2, y + 5, 2, 1)
-  else graphics.rect(x, y, 6, 6)
-  graphics.fill({ color })
 }
 
 // A soft white disc, tinted and scaled for sparks, auras and pulses.
@@ -419,7 +370,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
       field,
     })
   } else ready.map.clear()
-  // For checking the walk from the console.
+  // For checking the walk and the plates from the console.
   if (import.meta.env.DEV) {
     Object.assign(window, {
       __dmiWalk: {
@@ -427,6 +378,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
         shots,
         key: current.key,
         battleMs: now - current.startsAt,
+        marks: frame.fighters.flatMap(({ marks }) => marks.map(({ kind }) => kind)),
       },
     })
   }
@@ -473,6 +425,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     { x: number; y: number; tall: number; wide: number; foot: number }
   >()
   const feet: { x: number; y: number; slot: number }[] = []
+  const plates: { plate: Plate; x: number; y: number }[] = []
 
   for (const actor of refs.actors) {
     const staged = frame.fighters.find(({ ref }) => refKey(ref) === actor.key)
@@ -487,8 +440,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const { y, artScale, tall: idleTall, wide: idleWide } = stand
     if (!staged) {
       actor.root.visible = false
-      actor.label.visible = false
-      actor.hp.visible = false
+      actor.plate.view.visible = false
       continue
     }
     const enemy = actor.side === 'enemy'
@@ -555,7 +507,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     }
 
     // Name and bar float above the idle height, so they hold still through the actions.
-    const top = Math.max(-idleTall - 12, labelMin - y)
+    const top = Math.max(-plateLift(field, { tall: idleTall, effects: actor.marked }), labelMin - y)
     chest.set(actor.key, {
       x,
       y: drawnY - idleTall * 0.5,
@@ -564,38 +516,15 @@ function drawFrame(app: Application, refs: FrameRefs) {
       foot: drawnY,
     })
     if (walking) feet.push({ x, y: drawnY, slot: actor.slot })
-    const barWidth = 64
-    const ratio = staged.maxHp > 0 ? staged.hp / staged.maxHp : 0
-    const trail = staged.maxHp > 0 ? staged.trailHp / staged.maxHp : 0
     // An enemy on its way in shows its name and bar only as it arrives.
     const shownTag = presence * (1 - coming) ** 3 * unveiled
-    actor.hp.visible = shownTag > 0
-    actor.label.visible = shownTag > 0
-    actor.hp.alpha = shownTag
-    actor.label.alpha = shownTag
-    actor.hp.position.set(x, drawnY + top)
-    actor.hp.scale.set(labelScale)
-    actor.label.scale.set(labelScale)
-    actor.label.position.set(x, drawnY + top - 3 * labelScale)
-    actor.hp.clear()
-    actor.hp.roundRect(-barWidth / 2 - 1, -1, barWidth + 2, 9, 4).fill({ color: TRACK })
-    if (trail > ratio) {
-      actor.hp
-        .roundRect(-barWidth / 2, 0, Math.max(6, barWidth * trail), 7, 3)
-        .fill({ color: 0xfff1c9, alpha: 0.85 })
-    }
-    if (ratio > 0) {
-      actor.hp
-        .roundRect(-barWidth / 2, 0, Math.max(6, barWidth * ratio), 7, 3)
-        .fill({ color: ratio < 0.3 ? 0xff5f6d : actor.side === 'ally' ? 0x4fd98a : 0xf2c230 })
-      actor.hp.rect(-barWidth / 2 + 2, 1, Math.max(2, barWidth * ratio - 4), 2).fill({
-        color: 0xffffff,
-        alpha: 0.25,
-      })
-    }
-    staged.marks.forEach((mark, index) => {
-      drawMark(actor.hp, mark, -barWidth / 2 + index * 9, 10)
-    })
+    const { view } = actor.plate
+    view.visible = shownTag > 0
+    view.alpha = shownTag
+    view.scale.set(labelScale)
+    if (view.visible) actor.plate.draw(staged)
+    // A fallen fighter keeps its place in the row, so its neighbours' plates hold still.
+    plates.push({ plate: actor.plate, x, y: drawnY + top })
 
     // A skill gathers light around its user.
     if (staged.pose === 'skill') {
@@ -610,6 +539,16 @@ function drawFrame(app: Application, refs: FrameRefs) {
       }
     }
   }
+
+  // The higher plate holds its place; the one below it steps down, clear of its name.
+  plates.sort((a, b) => a.y - b.y)
+  const drops = plateDrops(
+    plates.map(({ plate, x, y }) => ({ x, y, wide: plate.wide })),
+    labelScale,
+  )
+  plates.forEach(({ plate, x, y }, index) => {
+    plate.view.position.set(x, y + (drops[index] ?? 0))
+  })
 
   const attackLook = (strike: Strike): AttackLook | undefined => {
     const attacker = byKey.get(refKey(strike.source))
@@ -796,6 +735,7 @@ export const PixiBattle: BattleView = ({
   const actorsRef = useRef<Actor[]>([])
   const effectsRef = useRef<Map<string, LoadedEffect>>(new Map())
   const glowRef = useRef<Texture | null>(null)
+  const glyphsRef = useRef<ReadonlyMap<string, Texture> | null>(null)
   const ended = useRef<string | null>(null)
   const veil = useRef(0)
   // Where the boss HUD ends, which it measures and the frames read.
@@ -834,7 +774,9 @@ export const PixiBattle: BattleView = ({
         resolution: window.devicePixelRatio,
       }),
       fonts,
-    ]).then(() => {
+      // Without its sheet a chip still tells help from harm by its frame.
+      loadStatusGlyphs().catch(() => null),
+    ]).then(([, , glyphs]) => {
       if (disposed) {
         app.destroy(true)
         return
@@ -850,6 +792,7 @@ export const PixiBattle: BattleView = ({
       const glowLayer = new Container()
       const glow = glowTexture()
       glowRef.current = glow
+      glyphsRef.current = glyphs
       const map = createMapStage({ ground: groundLayer, standing: actors, cache })
       const life = createLife({ dust: dustLayer, shade: shadeLayer, air: airLayer, glow })
       const glows = Array.from({ length: GLOWS }, () => {
@@ -996,6 +939,7 @@ export const PixiBattle: BattleView = ({
         })),
       ]
       const boss = scene.mode === 'boss'
+      const marked = new Set(markedIn(scene.log).map(refKey))
       const animations: Animation[] = boss
         ? ['idle', 'hit', 'skill', 'fall']
         : ['idle', 'hit', 'fall']
@@ -1026,15 +970,15 @@ export const PixiBattle: BattleView = ({
           flash.alpha = 0
           root.addChild(contact, shadow, body, flash)
 
-          const label = new Container()
-          const name = new Text({
-            text: texts.species[fighter.species] ?? fighter.species,
-            style: NAME_STYLE,
+          const plate = createPlate({
+            name: texts.species[fighter.species] ?? fighter.species,
+            level:
+              fighter.side === 'enemy' && fighter.level
+                ? fill(texts.ui.tamer.level, { level: fighter.level })
+                : null,
+            ally: fighter.side === 'ally',
+            glyphs: glyphsRef.current,
           })
-          name.anchor.set(0.5, 1)
-          name.position.set(0, 2)
-          label.addChild(name)
-          const hp = new Graphics()
           return {
             key: refKey(fighter),
             side: fighter.side,
@@ -1049,8 +993,8 @@ export const PixiBattle: BattleView = ({
             shadow,
             body,
             flash,
-            label,
-            hp,
+            plate,
+            marked: marked.has(refKey(fighter)),
           }
         }),
       )
@@ -1083,7 +1027,7 @@ export const PixiBattle: BattleView = ({
       }
       for (const actor of actors) {
         layers.current.actors.addChild(actor.root)
-        layers.current.overlay.addChild(actor.hp, actor.label)
+        layers.current.overlay.addChild(actor.plate.view)
       }
       actorsRef.current = actors
       effectsRef.current = effects
@@ -1092,8 +1036,7 @@ export const PixiBattle: BattleView = ({
     void build().then(() => {
       for (const actor of previous) {
         actor.root.destroy({ children: true })
-        actor.hp.destroy()
-        actor.label.destroy({ children: true })
+        actor.plate.view.destroy({ children: true })
         freeActor(actor)
       }
       if (effectsRef.current !== previousEffects) {

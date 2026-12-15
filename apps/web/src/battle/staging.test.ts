@@ -1,7 +1,15 @@
 import { world } from '@dmi/content'
 import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
-import { castOrder, energyAt, energySparks, frameAt, sequenceAt } from './staging'
+import {
+  castOrder,
+  energyAt,
+  energySparks,
+  frameAt,
+  markedIn,
+  type StagedFighter,
+  sequenceAt,
+} from './staging'
 
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
@@ -18,6 +26,7 @@ const duel = simulateBattle({
 })
 const ally = { side: 'ally', slot: 1 } as const
 const enemy = { side: 'enemy', slot: 1 } as const
+const kindsOf = (fighter: Pick<StagedFighter, 'marks'>) => fighter.marks.map(({ kind }) => kind)
 
 test('before anything happens every fighter idles at full HP', () => {
   const frame = frameAt({ log: duel, atMs: 500 })
@@ -31,6 +40,7 @@ test('before anything happens every fighter idles at full HP', () => {
       poseStartedAt: 0,
       poseEndsAt: null,
       marks: [],
+      shield: 0,
       trailHp: 65,
       hurtAge: null,
     },
@@ -42,6 +52,7 @@ test('before anything happens every fighter idles at full HP', () => {
       poseStartedAt: 0,
       poseEndsAt: null,
       marks: [],
+      shield: 0,
       trailHp: 60,
       hurtAge: null,
     },
@@ -203,7 +214,7 @@ test('each effect marks its fighter while it lasts, and a shield until it is spe
       hp: 95,
     },
   ])
-  const marks = (atMs: number) => frameAt({ log, atMs }).fighters.map((fighter) => fighter.marks)
+  const marks = (atMs: number) => frameAt({ log, atMs }).fighters.map(kindsOf)
 
   expect(marks(800)).toEqual([
     ['buff', 'shield', 'conversion'],
@@ -225,6 +236,74 @@ test('each effect marks its fighter while it lasts, and a shield until it is spe
     { target: enemy, kind: 'control', age: 200 },
     { target: ally, kind: 'shield', age: 100 },
   ])
+})
+
+test('a mark tells its property and the share of its time left, and a shield its points', () => {
+  const modifier = (atMs: number, direction: 'buff' | 'debuff', property: 'atk' | 'def') =>
+    ({
+      kind: 'modifier',
+      atMs,
+      source: ally,
+      target: ally,
+      property,
+      direction,
+      intensity: 0.2,
+      untilMs: atMs + 2000,
+    }) as const
+  const log = logOf([
+    modifier(1000, 'buff', 'atk'),
+    modifier(1000, 'debuff', 'def'),
+    { kind: 'immunity', atMs: 1000, source: ally, target: ally, property: 'def', untilMs: 5000 },
+    { kind: 'shield', atMs: 1000, source: ally, target: ally, amount: 40, untilMs: 3000 },
+    // The same buff again: one mark, on the time of the one that ends last.
+    modifier(2000, 'buff', 'atk'),
+    {
+      kind: 'hit',
+      atMs: 2000,
+      source: enemy,
+      target: ally,
+      cause: 'basic',
+      damage: 15,
+      absorbed: 15,
+      hp: 100,
+    },
+  ])
+  const carrier = (atMs: number) => frameAt({ log, atMs }).fighters[0]
+
+  expect(carrier(1500)).toMatchObject({
+    shield: 40,
+    marks: [
+      { kind: 'buff', property: 'atk', left: 0.75 },
+      { kind: 'debuff', property: 'def', left: 0.75 },
+      { kind: 'shield', left: 0.75 },
+      { kind: 'immunity', property: 'def', left: 0.875 },
+    ],
+  })
+  expect(carrier(2500)).toMatchObject({
+    shield: 25,
+    marks: [
+      { kind: 'buff', property: 'atk', left: 0.75 },
+      { kind: 'debuff', property: 'def', left: 0.25 },
+      { kind: 'shield', left: 0.25 },
+      { kind: 'immunity', property: 'def', left: 0.625 },
+    ],
+  })
+  expect(carrier(3500)).toMatchObject({ shield: 0 })
+  expect(kindsOf(frameAt({ log, atMs: 3500 }).fighters[0] ?? { marks: [] })).toEqual([
+    'buff',
+    'immunity',
+  ])
+})
+
+test('the fighters an effect lands on at any point of the battle are told once each', () => {
+  const log = logOf([
+    { kind: 'hit', atMs: 500, source: ally, target: enemy, cause: 'basic', damage: 10, hp: 90 },
+    { kind: 'dot', atMs: 500, source: ally, target: enemy, untilMs: 1500 },
+    { kind: 'control', atMs: 600, source: ally, target: enemy, untilMs: 900 },
+  ])
+
+  expect(markedIn(log)).toEqual([enemy])
+  expect(markedIn(logOf(log.events.slice(0, 1)))).toEqual([])
 })
 
 test('a hit fully absorbed by a shield does not flinch and leaves no trail', () => {
@@ -275,7 +354,10 @@ test('a cleanse lifts the debuff mark of its property and leaves the others', ()
     { kind: 'cleanse', atMs: 1000, source: ally, target: ally, property: 'def' },
     debuff(2000, 'def'),
   ])
-  const marks = (log: BattleLog, atMs: number) => frameAt({ log, atMs }).fighters[0]?.marks
+  const marks = (log: BattleLog, atMs: number) => {
+    const fighter = frameAt({ log, atMs }).fighters[0]
+    return fighter && kindsOf(fighter)
+  }
 
   expect(marks(defOnly, 900)).toEqual(['debuff'])
   expect(marks(defOnly, 1100)).toEqual([])
@@ -297,7 +379,7 @@ test('a Bleed, an immunity and a taunt each mark their target while they last', 
     { kind: 'hit', atMs: 1500, source: ally, target: enemy, cause: 'bleed', damage: 12, hp: 88 },
     { kind: 'defeat', atMs: 3500, fighter: ally },
   ])
-  const marks = (atMs: number) => frameAt({ log, atMs }).fighters.map((fighter) => fighter.marks)
+  const marks = (atMs: number) => frameAt({ log, atMs }).fighters.map(kindsOf)
 
   expect(marks(1000)).toEqual([['immunity'], ['bleed', 'taunt']])
   expect(marks(2500)).toEqual([[], ['bleed', 'taunt']])
@@ -331,7 +413,7 @@ test('a heal over time marks its target while it lasts, pulses as a heal and flo
   const at = (atMs: number) => frameAt({ log, atMs })
 
   expect(at(600).pulses).toEqual([{ target: ally, kind: 'heal', age: 100 }])
-  expect(at(1600).fighters.map((fighter) => fighter.marks)).toEqual([['hot'], ['debuff']])
+  expect(at(1600).fighters.map(kindsOf)).toEqual([['hot'], ['debuff']])
   expect(at(1600).floats).toEqual([{ target: ally, amount: 8, kind: 'heal', age: 100 }])
   expect(at(3600).fighters[0]?.marks).toEqual([])
 })

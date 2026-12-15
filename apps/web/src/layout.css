@@ -1808,10 +1808,8 @@
   background: radial-gradient(ellipse at 50% 58%, rgb(70 10 22 / 0.2), rgb(36 6 14 / 0.85));
 }
 
-.stage-idle .stamp {
+.stage-idle .outcome-word {
   margin-bottom: 4px;
-  background: rgb(20 8 12 / 0.55);
-  text-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
 }
 
 .stage-team {
@@ -1844,14 +1842,30 @@
   gap: 10px;
 }
 
-/* After a boss's outcome played over the field, the Hub comes in quietly: its stamp already
+/* After a boss's outcome played over the field, the Hub comes in quietly: its result already
    landed there. */
 .stage-idle-settled {
   animation: boss-fade-in 360ms linear;
 }
 
-.stage-idle-settled .stamp {
+.stage-idle-settled .outcome-word {
   animation: none;
+}
+
+/* On a phone the head stacks in rows over the field: the Hub starts under them, and after a
+   defeat the result stands where the team would. */
+@media (max-width: 560px) {
+  .stage-idle {
+    padding-top: 118px;
+  }
+
+  .stage-idle-defeat .stage-team {
+    display: none;
+  }
+
+  .stage-idle .outcome-word {
+    --word: 44px;
+  }
 }
 
 @keyframes boss-fade-in {
@@ -2194,19 +2208,50 @@
 .boss-band-win {
   top: 29%;
   height: 40%;
-  border-block: 3px solid var(--accent);
   clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
 }
 
-.boss-band-boss,
-.boss-show[data-outcome="defeat"] .boss-band-win {
+.boss-band-boss {
   --accent: var(--ember-hi);
   background: linear-gradient(100deg, #5b1626, #2c0b15 72%);
 }
 
-.boss-band-team,
-.boss-show[data-outcome="victory"] .boss-band-win {
+.boss-band-team {
   background: linear-gradient(260deg, #2b4a69, #16283a 72%);
+}
+
+/* The outcome's own colours: the team's blue for a victory, the boss's wine for a defeat. */
+.boss-show[data-outcome="victory"] .boss-outro {
+  --edge: #59d0ff;
+  --bit: #bfeeff;
+  --bit-warm: #ffd23f;
+  --kicker-plate: #0a1d4a;
+  --kicker-ink: #bfeeff;
+  --kicker-rim: #59d0ff;
+}
+
+.boss-show[data-outcome="defeat"] .boss-outro {
+  --edge: #ff8a5c;
+  --bit: #c9d3e0;
+  --bit-warm: #ff5f6d;
+  --kicker-plate: #2a0812;
+  --kicker-ink: #ffd9dc;
+  --kicker-rim: #ff5f6d;
+}
+
+.boss-show[data-outcome="victory"] .boss-band-win {
+  background: linear-gradient(260deg, #1f5bb8, #0a1d4a 74%);
+}
+
+.boss-show[data-outcome="defeat"] .boss-band-win {
+  background: linear-gradient(100deg, #7a1730, #2a0812 74%);
+}
+
+/* A bright line along both slanted edges: the band's cut shape, shifted up and down. */
+.boss-band-edge {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 3px 0 var(--edge)) drop-shadow(0 -3px 0 var(--edge));
 }
 
 /* Streaks rushing past, each row at its own pace. */
@@ -2555,14 +2600,14 @@
   }
 }
 
-/* The outcome: the winner's band comes back alone and the stamp lands on it. */
+/* The outcome: the winner's band comes back alone and the result lands on it. */
 .boss-rays {
   position: absolute;
   top: 49%;
   left: 50%;
   width: 170%;
   aspect-ratio: 1;
-  background: repeating-conic-gradient(rgb(247 211 94 / 0.15) 0 7deg, transparent 7deg 18deg);
+  background: repeating-conic-gradient(rgb(150 215 255 / 0.14) 0 7deg, transparent 7deg 18deg);
   mask: radial-gradient(closest-side, #000 18%, transparent 72%);
   opacity: 0;
   translate: -50% -50%;
@@ -2590,26 +2635,77 @@
   }
 }
 
-.boss-stamp {
+/* The result and the line over it, along the band's slant; its size is the word's. */
+.boss-title {
   position: absolute;
   top: 49%;
   left: 50%;
-  margin: 0;
-  padding: 0.04em 0.34em;
-  background: rgb(14 20 28 / 0.5);
-  font-size: clamp(34px, 8.4cqw, 64px);
-  text-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
-  white-space: nowrap;
+  display: grid;
+  justify-items: center;
+  font-size: clamp(34px, 10.4cqw, 92px);
   translate: -50% -50%;
+}
+
+.boss-show[data-outcome="victory"] .boss-title {
+  left: 27%;
+  rotate: -5.14deg;
+}
+
+/* Wider letters than the victory's, in the same half of the band. */
+.boss-show[data-outcome="defeat"] .boss-title {
+  left: 73.5%;
+  font-size: clamp(30px, 9.4cqw, 84px);
+  rotate: -5.14deg;
+}
+
+.boss-title .outcome-word {
+  --word: 1em;
+  rotate: none;
   animation: none;
 }
 
-.boss-show[data-outcome="victory"] .boss-stamp {
-  left: 27%;
+.boss-kicker {
+  padding: 0.15em 0.9em 0.1em;
+  border: 2px solid var(--kicker-rim);
+  border-radius: 4px;
+  background: var(--kicker-plate);
+  color: var(--kicker-ink);
+  font-family: var(--head);
+  font-size: max(11px, 0.19em);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skewX(-10deg);
 }
 
-.boss-show[data-outcome="defeat"] .boss-stamp {
-  left: 72%;
+/* Square bits breaking off the word, like the logo's plate. */
+.boss-title::before,
+.boss-title::after {
+  content: "";
+  position: absolute;
+  width: 0.13em;
+  height: 0.13em;
+  background: var(--edge, transparent);
+}
+
+.boss-title::before {
+  top: 52%;
+  left: -0.16em;
+  box-shadow:
+    0.2em 0.26em 0 -0.02em var(--bit, transparent),
+    -0.13em 0.42em 0 -0.02em var(--edge, transparent),
+    0.34em -0.14em 0 -0.035em var(--bit-warm, transparent);
+}
+
+.boss-title::after {
+  top: 16%;
+  right: -0.18em;
+  box-shadow:
+    0.2em 0.2em 0 -0.03em var(--bit, transparent),
+    -0.08em 0.36em 0 -0.035em var(--bit-warm, transparent),
+    0.32em -0.08em 0 -0.04em var(--edge, transparent);
 }
 
 .boss-show[data-outro="in"] .boss-outro {
@@ -2635,7 +2731,7 @@
     boss-loom 2400ms 400ms linear both;
 }
 
-.boss-show[data-outro="in"] .boss-stamp {
+.boss-show[data-outro="in"] .boss-title {
   animation: boss-stamp-in 220ms 260ms var(--ease-out) both;
 }
 
@@ -2672,7 +2768,7 @@
   }
 }
 
-/* Gold data bits thrown by the victory stamp. */
+/* Data bits thrown by a victory. */
 .boss-bits {
   position: absolute;
   top: 49%;
@@ -2772,7 +2868,7 @@
   animation: boss-rise-in 300ms 760ms var(--ease-out) both;
 }
 
-.boss-show[data-outro="out"] .boss-stamp,
+.boss-show[data-outro="out"] .boss-title,
 .boss-show[data-outro="out"] .boss-spoils,
 .boss-show[data-outro="out"] .boss-hint {
   animation: boss-fade-out 200ms linear both;

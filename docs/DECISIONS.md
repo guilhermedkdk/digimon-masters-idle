@@ -1,5 +1,40 @@
 # Decisões e aprendizados
 
+### 2026-12-15 — Letreiro no resultado da batalha e placa do Digimon com efeitos
+
+**Escolha:** o responsável escolheu, num mock com três opções de cada, o Letreiro A para vitória e
+derrota, a placa "Barra viva" e a imunidade em branco. O resultado de batalha deixou de ser o
+Carimbo: é uma palavra em SVG (`OutcomeWord`), Saira 900 itálico com face em degradê e dois
+contornos, na faixa do chefe, no resultado de cada batalha de Hunt e na derrota do Hub. O Carimbo
+ficou só no relatório da Hunt e no desfecho do ovo. Nome, barra de HP e efeitos de cada lutador
+viraram uma placa do canvas (`plates.ts`): moldura azul ajuda, vermelha atrapalha, branca é
+imunidade; o desenho dentro diz o quê.
+
+**Armadilhas:**
+
+- `font-size` no `<svg>` muda o `em` dele: com `--word: 1em` resolvido ali, a palavra saía do
+  tamanho da fonte do SVG e não da faixa. As propriedades de fonte ficam no `text`.
+- A palavra é desenhada cinco vezes no SVG, todas fora da árvore de acessibilidade; o texto de
+  verdade vai num `visually-hidden`, que é também o que os testes leem.
+- Batalha de farm também tem efeito (um Betamon reduz DEF). O lugar dos ícones é reservado por
+  lutador, com `markedIn(log)`, e não pelo modo da cena.
+- O nível antes do nome alargou a placa do inimigo. Na Hunt o cabeçalho empurra as placas de uma
+  fileira para a mesma altura, e um nome cobria o outro; nomes longos já colidiam antes. A placa
+  de baixo desce (`plateDrops`), contando também o vizinho caído, para nada pular quando ele some.
+- Os ícones de efeito saem de `pnpm --filter @dmi/assets sprites --icons`, numa fileira só
+  (`/icons/status.webp`, célula de 26px); `statusArt` em `packages/content` diz qual é qual.
+- No celular, depois de uma derrota, o aviso "A equipe está parada no Hub" do cabeçalho cobria o
+  resultado. Abaixo de 560px o Hub começa mais embaixo e os retratos da equipe saem.
+- Para conferir no navegador: o ticker do PixiJS segura o `drawFrame` antigo depois de um HMR, então
+  recarregue a página. Congelar `Date.now` segura o palco para uma captura, mas cada resposta do
+  servidor reacerta o relógio e o palco anda; numa Hunt, que consulta mais, copie o nó em vez de
+  congelar.
+
+**Onde:** `apps/web/src/battle/OutcomeWord.tsx`, `plates.ts`, `field.ts` (`plateLift`,
+`plateDrops`), `staging.ts` (`effectsOn`, `markedIn`), `BossShow.tsx`, `index.css`
+(`.outcome-word`), `layout.css` (`.boss-title`), `tools/assets/src/icons.ts`
+(`writeStatusSheet`), `packages/content/src/art.ts` (`statusArt`).
+
 ### 2026-12-15 — Relógio do chefe liso, palco que espera o desfecho e espólio que chega antes de contar
 
 **Escolha:** três acertos de encenação pedidos pelo responsável, todos só no cliente.

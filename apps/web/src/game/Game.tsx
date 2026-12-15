@@ -12,6 +12,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import { type Api, ApiError } from '../api'
+import { OutcomeWord } from '../battle/OutcomeWord'
 import {
   type BattleScene,
   type BattleView,
@@ -44,17 +45,11 @@ const POLL_MS = 30_000
 const HUNT_POLL_MS = HUNT_LINK_MS / 2
 const AFTER_BATTLE_MS = 800
 const RETRY_MS = 4000
-// A Hunt battle's stamp: shorter than the rest before the next battle, which already shows behind it.
+// A Hunt battle's result: shorter than the rest before the next battle, which already shows behind it.
 const BOSS_RESULT_MS = 2500
-// The Hub that follows a boss's outcome within this long comes in quietly, already stamped.
+// The Hub that follows a boss's outcome within this long comes in quietly, its result already up.
 const AFTER_OUTRO_MS = 1500
 const TOAST_MS = 3500
-
-const RESULT_CLASS = {
-  victory: 'stamp',
-  defeat: 'stamp stamp-defeat',
-  impasse: 'stamp stamp-quiet',
-} as const satisfies Record<BattleLog['outcome'], string>
 
 const walkMs = (map: string, index: number) => walkMsTo(sprites.walks[map], index)
 
@@ -438,9 +433,10 @@ export function Game(props: {
             ) : null}
             {bossResult && now < bossResult.until ? (
               <div className="stage-result">
-                <p className={RESULT_CLASS[bossResult.outcome]}>
-                  {texts.ui.battle[bossResult.outcome]}
-                </p>
+                <OutcomeWord
+                  outcome={bossResult.outcome}
+                  text={texts.ui.battle[bossResult.outcome]}
+                />
               </div>
             ) : null}
             {toast ? (
@@ -509,7 +505,7 @@ function StageIdle(props: {
   onOpen: Open
 }) {
   const { state, defeated } = props
-  // As it was when the Hub came in: dropping the class later would land the stamp again.
+  // As it was when the Hub came in: dropping the class later would land the result again.
   const [settled] = useState(props.settled)
   const ground = sprites.backgrounds[state.farm.map]
   const team = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
@@ -518,7 +514,7 @@ function StageIdle(props: {
       className={`stage-idle${defeated ? ' stage-idle-defeat' : ''}${settled ? ' stage-idle-settled' : ''}`}
       style={ground ? ({ '--battle-ground': `url("${ground}")` } as CSSProperties) : undefined}
     >
-      {defeated ? <p className="stamp stamp-defeat">{texts.ui.battle.defeat}</p> : null}
+      {defeated ? <OutcomeWord outcome="defeat" text={texts.ui.battle.defeat} /> : null}
       <ul className="stage-team" aria-hidden="true">
         {team.map((digimon) => (
           <li key={digimon.id}>
