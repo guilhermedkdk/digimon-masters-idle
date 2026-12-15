@@ -1,9 +1,11 @@
 import {
   type BattleEvent,
   type BattleLog,
+  ENERGY_CAPACITY,
   type FighterRef,
   type Modifiable,
   REST_MS,
+  type Side,
 } from '@dmi/game'
 
 /** What a fighter is doing in the frame. */
@@ -308,6 +310,124 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
   return { fighters, energy, floats, strikes, pulses, over: atMs >= log.endMs }
 }
 
+/** How long what a basic added to a bar stays lit before it settles. */
+export const GAIN_MS = 380
+/** How long a full bar flares as it is spent. */
+export const BURST_MS = 420
+/** How long a spark flies from the Digimon that struck to the bar it feeds. */
+export const SPARK_MS = 320
+
+/** A side's energy bar at one instant of a boss fight. */
+export interface EnergyBar {
+  /** What the bar holds, in tenths of a point. */
+  value: number
+  /** The gain still settling: what the bar held before it and the time since. */
+  gain: { from: number; age: number } | null
+  /** Milliseconds since the full bar was spent, while it flares; null otherwise. */
+  burstAge: number | null
+}
+
+/** The bar of `side` at `atMs`, read from the log's energy events. */
+export function energyAt(input: { log: BattleLog; side: Side; atMs: number }): EnergyBar {
+  const { log, side, atMs } = input
+  let value = 0
+  let gain: { from: number; atMs: number } | null = null
+  let burstAt: number | null = null
+  for (const event of log.events) {
+    if (event.atMs > atMs) break
+    if (event.kind !== 'energy' || event.side !== side) continue
+    // The charge a fight starts with is no gain.
+    if (event.energy > value && event.atMs > 0) gain = { from: value, atMs: event.atMs }
+    if (event.energy === 0 && value >= ENERGY_CAPACITY) burstAt = event.atMs
+    value = event.energy
+  }
+  return {
+    value,
+    gain: gain && atMs - gain.atMs < GAIN_MS ? { from: gain.from, age: atMs - gain.atMs } : null,
+    burstAge: burstAt !== null && atMs - burstAt < BURST_MS ? atMs - burstAt : null,
+  }
+}
+
+/** A skill of a sequence: who casts it and its window. */
+export type SkillCast = Extract<BattleEvent, { kind: 'skillStart' }>
+
+/**
+ * The sequence of skills the last full bar of `side` set off, while it runs: every cast in order,
+ * the ones still to come included. Null between sequences.
+ */
+export function sequenceAt(input: {
+  log: BattleLog
+  side: Side
+  atMs: number
+}): SkillCast[] | null {
+  const { log, side, atMs } = input
+  let burstAt: number | null = null
+  let value = 0
+  for (const event of log.events) {
+    if (event.atMs > atMs) break
+    if (event.kind !== 'energy' || event.side !== side) continue
+    if (event.energy === 0 && value >= ENERGY_CAPACITY) burstAt = event.atMs
+    value = event.energy
+  }
+  if (burstAt === null) return null
+  // Each skill starts as the one before it ends (D13).
+  const run: SkillCast[] = []
+  let next = burstAt
+  for (const event of log.events) {
+    if (event.kind !== 'skillStart' || event.fighter.side !== side || event.atMs !== next) continue
+    run.push(event)
+    next = event.endsAtMs
+  }
+  const last = run.at(-1)
+  return last && atMs < last.endsAtMs ? run : null
+}
+
+/**
+ * The slots of `side` in the order their skills run, as the battle's sequences show it; whoever
+ * never casts comes last, in slot order.
+ */
+export function castOrder(log: BattleLog, side: Side, count: number): number[] {
+  const order: number[] = []
+  for (const event of log.events) {
+    if (event.kind !== 'skillStart' || event.fighter.side !== side) continue
+    if (!order.includes(event.fighter.slot)) order.push(event.fighter.slot)
+  }
+  for (let slot = 1; slot <= count; slot++) if (!order.includes(slot)) order.push(slot)
+  return order
+}
+
+/** A basic's share of energy on its way to the bar. */
+export interface EnergySpark {
+  side: Side
+  source: FighterRef
+  /** Battle time the bar gains it. */
+  landsAt: number
+  /** What the bar holds once it lands, in tenths. */
+  to: number
+}
+
+/** Every basic of the battle that fed a bar, in order. */
+export function energySparks(log: BattleLog): EnergySpark[] {
+  const sparks: EnergySpark[] = []
+  const held = { ally: 0, enemy: 0 }
+  log.events.forEach((event, index) => {
+    if (event.kind !== 'energy') return
+    const before = held[event.side]
+    held[event.side] = event.energy
+    if (event.atMs === 0 || event.energy <= before) return
+    // The basic that paid it is logged right before, at the same instant.
+    for (let back = index - 1; back >= 0; back--) {
+      const hit = log.events[back]
+      if (!hit || hit.atMs !== event.atMs) break
+      if (hit.kind === 'hit' && hit.cause === 'basic' && hit.source.side === event.side) {
+        sparks.push({ side: event.side, source: hit.source, landsAt: event.atMs, to: event.energy })
+        break
+      }
+    }
+  })
+  return sparks
+}
+
 function slotOf(index: number): 1 | 2 | 3 {
   return index === 0 ? 1 : index === 1 ? 2 : 3
 }
@@ -321,19 +441,28 @@ const WALK_MS = 1000
  * on the same clock, since the next one starts `REST_MS` after it ends. `now` is server time.
  */
 export function walkAt(
-  scene: { index: number; startsAt: number; log: BattleLog },
+  scene: {
+    index: number
+    startsAt: number
+    log: BattleLog
+    /** When the walk in ends, if before the start: a boss's intro covers the wait. */
+    arrivesAt?: number
+    /** When the walk on ends, if not a rest after the battle: a boss's outcome holds the team. */
+    leavesAt?: number
+  },
   now: number,
 ): { stop: number; walking: boolean } {
-  const ahead = scene.startsAt - now
-  if (ahead > 0) {
+  if (now < scene.startsAt) {
+    const ahead = Math.max(0, (scene.arrivesAt ?? scene.startsAt) - now)
     const left = Math.min(1, ahead / WALK_MS)
     return { stop: scene.index - left, walking: left > 0 && left < 1 }
   }
-  const sinceEnd = now - scene.startsAt - scene.log.endMs
-  if (scene.log.outcome !== 'victory' || sinceEnd <= REST_MS - WALK_MS) {
+  const leavesAt = scene.leavesAt ?? scene.startsAt + scene.log.endMs + REST_MS
+  const walked = now - (leavesAt - WALK_MS)
+  if (scene.log.outcome !== 'victory' || walked <= 0) {
     return { stop: scene.index, walking: false }
   }
-  const done = Math.min(1, (sinceEnd - (REST_MS - WALK_MS)) / WALK_MS)
+  const done = Math.min(1, walked / WALK_MS)
   return { stop: scene.index + done, walking: done < 1 }
 }
 

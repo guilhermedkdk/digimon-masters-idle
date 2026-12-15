@@ -1,7 +1,16 @@
 import { world } from '@dmi/content'
 import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
-import { frameAt, walkAt, walkDecor, walkDetails } from './staging'
+import {
+  castOrder,
+  energyAt,
+  energySparks,
+  frameAt,
+  sequenceAt,
+  walkAt,
+  walkDecor,
+  walkDetails,
+} from './staging'
 
 function fighter(species: string, hp?: number): Combatant {
   const sheet = world.species[species]
@@ -464,4 +473,73 @@ test('small details lie all over the ground, the same ones on every pass', () =>
     const under = Math.abs(item.x - tree.item.x) < 240 && item.y > -1350 && item.y < -860
     expect(under).toBe(false)
   }
+})
+
+// A boss fight by hand: the allies' bar starts at 60 points, two basics fill it, and the full bar
+// sets off the skills of slots 1 and 2, one after the other.
+const charged = logOf([
+  { kind: 'energy', atMs: 0, side: 'ally', energy: 600 },
+  { kind: 'energy', atMs: 0, side: 'enemy', energy: 600 },
+  { kind: 'hit', atMs: 1000, source: ally, target: enemy, cause: 'basic', damage: 5, hp: 95 },
+  { kind: 'energy', atMs: 1000, side: 'ally', energy: 800 },
+  { kind: 'hit', atMs: 2000, source: ally, target: enemy, cause: 'basic', damage: 5, hp: 90 },
+  { kind: 'energy', atMs: 2000, side: 'ally', energy: 1000 },
+  { kind: 'energy', atMs: 2000, side: 'ally', energy: 0 },
+  { kind: 'skillStart', atMs: 2000, fighter: ally, endsAtMs: 3000 },
+  { kind: 'skillStart', atMs: 3000, fighter: { side: 'ally', slot: 2 }, endsAtMs: 4200 },
+  { kind: 'hit', atMs: 3500, source: ally, target: enemy, cause: 'skill', damage: 9, hp: 81 },
+])
+
+test("a bar holds its side's last energy, and what a basic just added settles for a moment", () => {
+  expect(energyAt({ log: charged, side: 'ally', atMs: 500 })).toEqual({
+    value: 600,
+    gain: null,
+    burstAge: null,
+  })
+  expect(energyAt({ log: charged, side: 'ally', atMs: 1100 })).toEqual({
+    value: 800,
+    gain: { from: 600, age: 100 },
+    burstAge: null,
+  })
+  expect(energyAt({ log: charged, side: 'ally', atMs: 1900 }).gain).toBeNull()
+  expect(energyAt({ log: charged, side: 'enemy', atMs: 1100 }).value).toBe(600)
+})
+
+test('a full bar is spent at once and flares for a moment', () => {
+  expect(energyAt({ log: charged, side: 'ally', atMs: 2100 })).toMatchObject({
+    value: 0,
+    burstAge: 100,
+  })
+  expect(energyAt({ log: charged, side: 'ally', atMs: 2600 }).burstAge).toBeNull()
+  // The bars a boss fight starts with are no gain to show.
+  expect(energyAt({ log: charged, side: 'ally', atMs: 0 }).gain).toBeNull()
+})
+
+test('the skills a full bar set off run in a row until the last one ends', () => {
+  expect(sequenceAt({ log: charged, side: 'ally', atMs: 1500 })).toBeNull()
+  const run = sequenceAt({ log: charged, side: 'ally', atMs: 2500 })
+  expect(run?.map(({ fighter, atMs }) => [fighter.slot, atMs])).toEqual([
+    [1, 2000],
+    [2, 3000],
+  ])
+  expect(sequenceAt({ log: charged, side: 'ally', atMs: 4100 })).toHaveLength(2)
+  expect(sequenceAt({ log: charged, side: 'ally', atMs: 4200 })).toBeNull()
+  expect(sequenceAt({ log: charged, side: 'enemy', atMs: 2500 })).toBeNull()
+})
+
+test('each basic that feeds a bar sends it a spark, landing as the bar gains', () => {
+  expect(energySparks(charged)).toEqual([
+    { side: 'ally', source: ally, landsAt: 1000, to: 800 },
+    { side: 'ally', source: ally, landsAt: 2000, to: 1000 },
+  ])
+})
+
+test('the skill order of a side is read from its sequences, whoever never casts last', () => {
+  const log = logOf([
+    { kind: 'skillStart', atMs: 2000, fighter: { side: 'ally', slot: 3 }, endsAtMs: 3000 },
+    { kind: 'skillStart', atMs: 3000, fighter: ally, endsAtMs: 4000 },
+    { kind: 'skillStart', atMs: 5000, fighter: { side: 'ally', slot: 3 }, endsAtMs: 6000 },
+  ])
+  expect(castOrder(log, 'ally', 3)).toEqual([3, 1, 2])
+  expect(castOrder(log, 'enemy', 2)).toEqual([1, 2])
 })

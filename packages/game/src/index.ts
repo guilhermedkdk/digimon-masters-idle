@@ -5,6 +5,7 @@ export {
   DNA_PER_EGG,
   DROP_SCALE,
   EGG_LIMIT,
+  ENERGY_CAPACITY,
   experienceToNext,
   HUNT_CHIP_ODDS,
   HUNT_LINK_MS,
