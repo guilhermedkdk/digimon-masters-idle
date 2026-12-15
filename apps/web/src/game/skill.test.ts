@@ -58,11 +58,20 @@ test("each starter Rookie's passive reads with its numbers", () => {
   expect(describeTrait(sheet('patamon'))).toBe(
     'Cada básico dá 19 de energia enquanto outro aliado vivo estiver com 50% do HP ou menos',
   )
-  expect(describeTrait(sheet('wormmon'))).toMatch(/^Enquanto este Digimon vive, .* 8% menos/)
+  expect(describeTrait(sheet('wormmon'))).toBe(
+    'Enquanto este Digimon vive, a equipe leva 8% menos dano dos básicos de inimigos em que ela reduziu Frequência dos básicos',
+  )
+  expect(describeTrait(sheet('stingmon'))).toBe(
+    'Enquanto este Digimon vive, a equipe leva 8% menos dano dos básicos de inimigos em que ela reduziu Frequência dos básicos ou ATK',
+  )
+  // GRO-B: 15% at half HP, up to 30% near zero.
+  expect(describeTrait(sheet('growlmon'))).toBe(
+    'De +15% a +30% de dano dos básicos com o próprio HP em 50% ou menos, mais quanto menor o HP',
+  )
   expect(describeTrait(sheet('salamon'))).toMatch(/aliados com escudo levam 10% menos dano direto$/)
   expect(describeTrait(sheet('veemon'))).toMatch(/^\+10% de dano direto/)
   expect(describeTrait(sheet('guilmon'))).toMatch(/^\+15% .* 50% ou menos$/)
-  expect(describeTrait(sheet('greymon'))).toBeNull()
+  expect(describeTrait(sheet('metalgreymon'))).toBeNull()
 })
 
 test('the timing says how long the skill holds the sequence and when it lands', () => {

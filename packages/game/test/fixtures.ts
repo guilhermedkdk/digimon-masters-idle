@@ -137,17 +137,28 @@ export const salamon: Sheet = {
   },
 }
 
-/** The eight passives of the starter Rookies (GDD 5.1.2), kept off the sheets above. */
+/**
+ * The passives of the starter Rookies (GDD 5.1.2) and of their Champions (GDD 5.3.1), kept off
+ * the sheets above.
+ */
 export const traits = {
   agumon: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.1 },
   gabumon: { kind: 'basicDebuff', chance: 0.4, property: 'def', intensity: 0.1, durationMs: 4000 },
   vmon: { kind: 'damageVsHealthy', share: 0.7, factor: 1.1 },
-  wormmon: { kind: 'slowedAttackerGuard', factor: 0.92 },
+  wormmon: { kind: 'debuffedAttackerGuard', debuffs: ['basicRate'], factor: 0.92 },
   guilmon: { kind: 'basicDamageWhileWounded', share: 0.5, factor: 1.15 },
   terriermon: { kind: 'basicHeal', every: 3, share: 0.05 },
   patamon: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 190 },
   salamon: { kind: 'shieldedGuard', factor: 0.9 },
+  stingmon: { kind: 'debuffedAttackerGuard', debuffs: ['basicRate', 'atk'], factor: 0.92 },
+  growlmon: { kind: 'basicDamageByMissingHp', share: 0.5, perMissing: 0.3 },
+  gatomon: { kind: 'shieldedGuard', factor: 0.88 },
 } as const satisfies Record<string, Trait>
+
+/** A copy of a sheet in an evolutionary line, which PAS21 reads. */
+export function inLine(sheet: Sheet, line: string): Sheet {
+  return { ...sheet, line }
+}
 
 /** A copy of a sheet with its passive. */
 export function withTrait(sheet: Sheet, trait: Trait): Sheet {

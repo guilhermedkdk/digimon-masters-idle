@@ -92,8 +92,8 @@ const points = (vit: number, atk: number, ski: number, def: number): Points => (
 })
 
 const speciesList = {
-  // Rookie, approved (GDD 12.41). The starters carry the Alpha passives of GDD 5.1.2 (PAS3);
-  // Gabumon, Wormmon and Guilmon run the candidate skills GC01 to GC03 (provisional, DEV-44).
+  // Rookie, approved (GDD 12.41). The starters carry the Alpha passives and skills of GDD 5.1.2
+  // and 5.1.3 (PAS3, GC01 to GC03).
 
   // Pepper Breath: 250% SKI on the first enemy. Fighting Spirit (AG-C, approved).
   agumon: species({
@@ -154,7 +154,7 @@ const speciesList = {
         durationMs: 4000,
       },
     }),
-    trait: { kind: 'slowedAttackerGuard', factor: 0.92 },
+    trait: { kind: 'debuffedAttackerGuard', debuffs: ['basicRate'], factor: 0.92 },
     state: 'approved',
   }),
   // Digital Hazard (GC03, D21): part of natural DEF into ATK for 6 s. Bloodlust (GU-A, approved).
@@ -219,9 +219,10 @@ const speciesList = {
     state: 'approved',
   }),
 
-  // Champion, approved (GDD 12.41 to 12.43): 300 points.
+  // Champion, approved (GDD 12.41 to 12.43): 300 points. The starters' Champions carry the
+  // Alpha skills and passives of GDD 5.3.1 (CH01 to CH08).
 
-  // Mega Flame: 180% SKI on every enemy.
+  // Mega Flame: 180% SKI on every enemy. Fighting Spirit (GR-A).
   greymon: species({
     line: 'agumon',
     stage: 'champion',
@@ -229,9 +230,10 @@ const speciesList = {
     points: points(100, 95, 55, 50),
     basic: { intervalMs: 2100, energy: 100 },
     skill: skill(1700, 1100, { kind: 'damage', target: 'allEnemies', coefficient: 1.8 }),
+    trait: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.15 },
     state: 'approved',
   }),
-  // Fox Fire: DEF −25% on every enemy for 4.5 s at the reference SKI.
+  // Fox Fire: DEF↓ on every enemy for 5 s. Piercing Fangs (GAR-A).
   garurumon: species({
     line: 'gabumon',
     stage: 'champion',
@@ -242,11 +244,16 @@ const speciesList = {
       kind: 'debuff',
       target: 'allEnemies',
       property: 'def',
-      magnitude: { scales: 'duration', intensity: 0.25, durationMs: { reference: 4500, k0: 100 } },
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.21, perSki: 0.00045, cap: 0.6 },
+        durationMs: 5000,
+      },
     }),
+    trait: { kind: 'basicDebuff', chance: 0.4, property: 'def', intensity: 0.12, durationMs: 4000 },
     state: 'approved',
   }),
-  // Vee Laser: 220% SKI on the first enemy.
+  // Vee Laser: 220% SKI on the first enemy. First Impact (EX-A).
   exveemon: species({
     line: 'veemon',
     stage: 'champion',
@@ -254,9 +261,10 @@ const speciesList = {
     points: points(85, 85, 75, 55),
     basic: { intervalMs: 1800, energy: 120 },
     skill: skill(1500, 1000, { kind: 'damage', target: 'firstEnemy', coefficient: 2.2 }),
+    trait: { kind: 'damageVsHealthy', share: 0.7, factor: 1.15 },
     state: 'approved',
   }),
-  // Spiking Strike: ATK −30% on the first enemy at the reference SKI, for 5 s.
+  // Spiking Strike: ATK↓ on the first enemy for 5 s. Entangling Threads (ST-A), for Slow or ATK↓.
   stingmon: species({
     line: 'wormmon',
     stage: 'champion',
@@ -267,11 +275,16 @@ const speciesList = {
       kind: 'debuff',
       target: 'firstEnemy',
       property: 'atk',
-      magnitude: { scales: 'intensity', intensity: { reference: 0.3, k0: 110 }, durationMs: 5000 },
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.18, perSki: 0.0004, cap: 0.6 },
+        durationMs: 5000,
+      },
     }),
+    trait: { kind: 'debuffedAttackerGuard', debuffs: ['basicRate', 'atk'], factor: 0.92 },
     state: 'approved',
   }),
-  // Crimson Roar (D46): its own ATK +20% at the reference SKI, for 6 s.
+  // Crimson Roar: its own ATK↑ for 6 s, with no DEF conversion. Unleashed Fury (GRO-B).
   growlmon: species({
     line: 'guilmon',
     stage: 'champion',
@@ -282,26 +295,34 @@ const speciesList = {
       kind: 'buff',
       target: 'self',
       property: 'atk',
-      magnitude: { scales: 'intensity', intensity: { reference: 0.2, k0: 45 }, durationMs: 6000 },
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.15, perSki: 0.00065, cap: 0.4 },
+        durationMs: 6000,
+      },
     }),
+    trait: { kind: 'basicDamageByMissingHp', share: 0.5, perMissing: 0.3 },
     state: 'approved',
   }),
-  // Dumdum Uppercut: stuns the first enemy for 1.3 s at the reference SKI.
+  // Dumdum Uppercut: stuns the first enemy for 1.5 s and heals the most wounded ally 3 × 15% SKI
+  // over 3 s, as TT-A. Gentle Breeze (GARG-A).
   gargomon: species({
     line: 'terriermon',
     stage: 'champion',
     affinity: 'vaccine',
     points: points(80, 60, 85, 75),
     basic: { intervalMs: 1200, energy: 120 },
-    skill: skill(1300, 700, {
-      kind: 'control',
-      target: 'firstEnemy',
-      durationMs: { reference: 1300, k0: 85 },
-    }),
+    skill: skill(
+      1300,
+      700,
+      { kind: 'control', target: 'firstEnemy', durationMs: 1500 },
+      { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },
+    ),
+    trait: { kind: 'basicHeal', every: 3, share: 0.06 },
     state: 'approved',
   }),
   // Heaven's Knuckle (D47, D62): 100% SKI on the first enemy, then 52.5% SKI of healing on every
-  // ally.
+  // ally. Call of Hope (AN-A): 20 energy instead of 16.
   angemon: species({
     line: 'patamon',
     stage: 'champion',
@@ -314,10 +335,11 @@ const speciesList = {
       { kind: 'damage', target: 'firstEnemy', coefficient: 1 },
       { kind: 'heal', target: 'allAllies', coefficient: 0.525 },
     ),
+    trait: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 200 },
     state: 'approved',
   }),
   // Lightning Paw (D47, D62): 120% SKI on the first enemy, then a shield of 52.5% SKI on every
-  // ally.
+  // ally. Sacred Barrier (GAT-A).
   gatomon: species({
     line: 'salamon',
     stage: 'champion',
@@ -330,6 +352,7 @@ const speciesList = {
       { kind: 'damage', target: 'firstEnemy', coefficient: 1.2 },
       { kind: 'shield', target: 'allAllies', coefficient: 0.525, durationMs: 5000 },
     ),
+    trait: { kind: 'shieldedGuard', factor: 0.88 },
     state: 'approved',
   }),
 
