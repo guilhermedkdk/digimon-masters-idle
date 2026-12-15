@@ -89,11 +89,26 @@ _Evite_: excedente, overflow, XP extra
 
 **Linha** (`Line`):
 A família de evolução que começa num Rookie e leva o nome dele. Ovos e DNA são de uma linha.
-_Evite_: árvore, cadeia, família (no GDD, família é a da energia)
+_Evite_: árvore, cadeia, linhagem (o GDD usa as duas), família (no GDD, família é a da energia)
 
 **Estágio** (`Stage`):
 Rookie, Champion ou Ultimate.
 _Evite_: nível (é outro), forma, tier
+
+**Classificação** (`Classification`):
+O elemento e a subespécie de uma espécie, à parte da afinidade. Diz o que ela é e pode mudar na
+evolução; não muda combate, ficha nem economia.
+_Evite_: tipo, categoria, classe
+
+**Elemento** (`Element`):
+Do que a espécie é feita: Fogo, Luz, Gelo, Vento, Raio, Terra, Água, Madeira, Aço, Neutro ou
+Escuridão.
+_Evite_: afinidade (é outra), atributo, natureza, tipo
+
+**Subespécie** (`Subspecies`):
+A criatura que a espécie é: Aquático, Demônio, Inseto, Celestial, Besta, Dragão, Planta, Pedra,
+Pássaro ou Fogo. Fogo é também um elemento; os dois não se confundem.
+_Evite_: sub-raça, raça, família, tipo
 
 **Gabumon Black** (`gabumonblack`):
 A linha Virus de Gabumon Black, Garurumon Black e WereGarurumon Black, à parte da do Gabumon, com DNA
@@ -142,7 +157,7 @@ _Evite_: SKP, spAtk, magia
 
 **Afinidade** (`Affinity`):
 Vaccine, Data, Virus ou Free. Muda só o dano entre um atacante e um alvo.
-_Evite_: atributo (é o nome na franquia e nos dados), tipo, elemento
+_Evite_: atributo (é o nome na franquia e nos dados), tipo, elemento (é outro termo)
 
 **Valor natural** (`natural`):
 O atributo que vem só do Digimon: orçamento, nível, estágio e tamanho.

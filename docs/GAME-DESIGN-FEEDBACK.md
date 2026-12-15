@@ -449,10 +449,23 @@ Cada item segue este formato:
   tabela, o jogo não sabe a classificação de nenhuma forma além das sete decisões do §4.2. Os
   emblemas chegaram em `docs/game-design/art/emblems/`.
 - **O que o GDD diz:** §4.2 e Fórmulas, Digi-AF5 (Alpha 1.5).
-- **O que o jogo faz hoje:** não mostra elemento nem subespécie.
+- **O que o jogo faz hoje:** mostra elemento e subespécie na ficha, na mão e na coleção, com um
+  cadastro provisório (`packages/content/src/classification.ts`): `elemento` e `tipo` de
+  `assets/shared/especies.json`, com as CLASS01 a CLASS07 por cima. Nove formas não tinham
+  subespécie entre as dez e foram escolha do desenvolvimento: Stingmon (Vento, Inseto), Goblimon e
+  Ogremon (Neutro, Besta), Meteormon (Terra, Pedra), Silphymon (Vento, Pássaro), Monodramon
+  (Neutro, Dragão), Strikedramon (Fogo, Dragão), Cyberdramon (Aço, Dragão) e Coredramon Verde
+  (Neutro, Dragão). Nenhuma forma usa a subespécie Fogo.
 - **Pergunta:** o cadastro pode entrar no repositório, em `docs/game-design/`? E a família do ovo de
   cada linha (DEV-43) pode ser a subespécie do Rookie dela? A lista é quase a mesma, mas a 1.5 põe o
   Patamon em Besta, e o jogo o pinta como pássaro.
+- **Kit da ficha (2026-12-15):** o kit de referência (molduras, emblemas, exemplo do Agumon) chegou
+  por fora do repositório e está em uso; o anexo da classificação não veio nele. Três pontos da
+  arte: os emblemas de Gelo e Água quase não se distinguem em 22 px (ladrilho da coleção); os de
+  subespécie têm 384 px, um terço dos outros; e as molduras `variable`, `unknown` e `no_data` não
+  têm uso no jogo hoje. O retrato ilustrado da referência só existe para o Agumon: a ficha usa o
+  sprite de batalha das 64 formas. O papel ("DPS Bruiser") da referência ficou fora, porque o GDD só
+  o define para parte das formas.
 
 ### DEV-52 · O Tamer pode ficar no Hub enquanto a equipe farma?
 

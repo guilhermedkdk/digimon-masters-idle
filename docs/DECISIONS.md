@@ -1,5 +1,24 @@
 # Decisões e aprendizados
 
+### 2026-12-15 — Ficha do Digimon no tom Digital, classificação só no conteúdo
+
+**Escolha:** a ficha segue a ficha de referência do game design (Alpha 1.5) e é a única tela no tom
+Digital (fio ciano, chanfro, grade fina), por decisão do responsável sobre o mock; o resto da casa
+continua na Mesa (`apps/web/DESIGN.md`). Elemento e subespécie ficam num mapa de
+`packages/content` (`classification`), não na `SpeciesDef`: nenhuma regra os lê (GDD 4.2), e pôr no
+motor obrigaria todo teste que monta uma espécie a inventar os dois. O cadastro é provisório
+(DEV-51). As marcas "Só contra chefe" e "Barra cheia" saíram da ficha a pedido do responsável e
+ficaram só na tela de ordem das skills.
+**Armadilha:** a moldura do kit tem outra geometria (975 × 1448, placa de nome escura, encaixe do
+elemento); janela, encaixe e placa são porcentagens do recorte de `card-frames.ts`, e mudar o
+recorte desalinha os três. O retrato tem altura em pixels: dentro de uma grade com linha `auto`,
+um retrato mais alto que a janela vaza por baixo e perde os pés, por isso `.member-art` tem uma
+linha `minmax(0, 1fr)`. O nome na UI é "Linha evolutiva" (glossário: Linha), não "linhagem".
+**Onde:** `apps/web/src/game/sheet.tsx`, `lineage.ts`, `skill.ts` (`skillKind`, `skillMark`),
+`panels.tsx` (`DigimonFace`), `layout.css` (`.sheet`, `.member`),
+`packages/content/src/classification.ts` e `art.ts` (`emblemArt`, `moveArt`),
+`tools/assets/src/card-frames.ts` e `icons.ts`.
+
 ### 2026-12-15 — A ficha sabe a linha, e o game design só lê o feedback da main
 
 **Regra:** a PAS21 compara auras pela linha, então a `Sheet` tem `line` opcional; uma ficha sem

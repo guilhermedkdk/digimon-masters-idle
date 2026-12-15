@@ -147,7 +147,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Champion iniciais da 1.4: skills e passivas CH01 a CH08, em aliados e inimigos (GDD 5.3.1)                                                                          | 13   | `traits.test.ts` (jogo), `world.test.ts` (conteúdo), `skill.test.ts`                                                                |
 | [x] | T.K. amplia também a cura das passivas em combate (TK1)                                                                                                             | 13   | `traits.test.ts` (jogo)                                                                                                             |
 | [x] | Auras de passiva da mesma linha não somam: vale a mais forte elegível (PAS21)                                                                                       | 13   | `traits.test.ts` (jogo)                                                                                                             |
-| [ ] | Elemento e subespécie das 64 formas, com os emblemas (CLASS01 a CLASS07)                                                                                            | 13   | falta o cadastro do game design (DEV-51)                                                                                            |
+| [x] | Elemento e subespécie das 64 formas, com os emblemas (CLASS01 a CLASS07)                                                                                            | 13   | cadastro provisório até o anexo do game design (DEV-51)                                                                             |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 14   |                                                                                                                                     |
 
 ## Conta e acesso
@@ -749,7 +749,7 @@ o game design decidir.
 | Reações das passivas             | A reação a um básico (DEF↓ do Piercing Instinct, cura do Gentle Breeze) sai logo depois do dano e da energia desse básico, na ordem da C14 (aliados primeiro, depois a frequência e o slot); não sai se a batalha acabou nesse básico nem se o dono caiu. As condições de HP leem o HP do momento em que o dano se resolve (DEV-48)                                                            |
 | Auras das passivas               | Na mesma linha vale a mais forte (PAS21). Auras do mesmo tipo de linhas diferentes se multiplicam, e com Henry, Vínculo e resistência a dano direto (DEV-48, DEV-35)                                                                                                                                                                                                                           |
 | Cura das passivas                | Cura contínua e cura de passiva arredondam como a de skill; sem HP faltante, não registram cura. A anticura com apropriação (D64) desvia a parte impedida delas também, já com o bônus do T.K. de quem cura; a transferência não recebe outro bônus (TK1, DEV-48)                                                                                                                              |
-| Elemento e subespécie            | A 1.5 aprova a classificação das 64 formas (CLASS01 a CLASS07), mas o cadastro dela não veio; o jogo ainda não mostra elemento nem subespécie (DEV-51)                                                                                                                                                                                                                                         |
+| Elemento e subespécie            | A 1.5 aprova a classificação das 64 formas (CLASS01 a CLASS07), mas o cadastro dela não veio. A tabela do jogo (`classification.ts`) parte de `assets/shared/especies.json`, com as sete decisões por cima e nove formas escolhidas pelo desenvolvimento; troca pelo anexo quando ele chegar (DEV-51)                                                                                          |
 
 ## Fases de construção
 
@@ -783,7 +783,7 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
     dos Rookie iniciais, a TT-A e as skills candidatas GC01 a GC03 da 1.2 e da 1.3.
 13. **Conformidade com o GDD 1.5:** GC01 a GC03 aprovados, as skills e passivas dos Champion
     iniciais (CH01 a CH08), o T.K. nas curas de passiva (TK1) e as auras por linha (PAS21) da 1.4; a
-    classificação por elemento e subespécie da 1.5 espera o cadastro (DEV-51).
+    classificação por elemento e subespécie da 1.5 entra na ficha com um cadastro provisório (DEV-51).
 14. **Alfa 1:** hospedagem e os testers jogando.
 
 ## Roteiro depois do MVP
