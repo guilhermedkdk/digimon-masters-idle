@@ -259,26 +259,28 @@ test('over the field the map shows only its name, its earnings and the boss, eac
   expect(within(boss).getByText(texts.ui.boss.howItWorks)).toBeDefined()
 })
 
-test('the boss result stays on the stage after the farm moves on to the next battle', async () => {
-  const boss = sampleState()
-  boss.farm.bossClocks = { [boss.farm.map]: 10 * 60_000 }
-  const outcome = farmScene(boss, world)?.log.outcome
-  const after = sampleState()
-  after.farm = {
-    ...after.farm,
-    battleIndex: 1,
-    nextBattleAt: NOW + 3000,
-    bossClocks: {},
-  }
-  const me = vi.fn<Api['me']>().mockResolvedValueOnce(boss).mockResolvedValue(after)
-  render(<App api={fakeApi({ me })} Battle={Instant} />)
+test('a farm boss holds the stage through its outcome, then the farm that moved on takes it', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const boss = sampleState()
+    boss.farm.bossClocks = { [boss.farm.map]: 10 * 60_000 }
+    // The fight ended on the server half a second ago: the next answer already moved on.
+    const endMs = farmScene(boss, world)?.log.endMs ?? 0
+    boss.farm.nextBattleAt = NOW - endMs - 500
+    const after = sampleState()
+    after.farm = { ...after.farm, battleIndex: 1, nextBattleAt: NOW + 1500, bossClocks: {} }
+    const me = vi.fn<Api['me']>().mockResolvedValueOnce(boss).mockResolvedValue(after)
+    render(<App api={fakeApi({ me })} Battle={Instant} />)
 
-  expect(await screen.findByTestId('battle')).toHaveProperty('textContent', 'boss')
-  await waitFor(() => expect(screen.getByTestId('battle').textContent).toBe('farm'), {
-    timeout: 3000,
-  })
-  expect(outcome).toBeDefined()
-  expect(screen.getByText(texts.ui.battle[outcome ?? 'victory'])).toBeDefined()
+    expect(await screen.findByTestId('battle')).toHaveProperty('textContent', 'boss')
+    await act(() => vi.advanceTimersByTimeAsync(1500))
+    expect(me).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId('battle').textContent).toBe('boss')
+    await act(() => vi.advanceTimersByTimeAsync(4000))
+    expect(screen.getByTestId('battle').textContent).toBe('farm')
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('a battle that ends while the last retry still waits asks for the next one at once', async () => {

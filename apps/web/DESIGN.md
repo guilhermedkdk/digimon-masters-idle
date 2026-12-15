@@ -251,7 +251,7 @@ Cores de estado, sempre num papel fixo.
 - **Papel** (`stock`), **Tinta no Papel** (`stock-ink`), **Papel Apagado** (`stock-dim`) e **Régua do Papel** (`stock-rule`): o corpo claro dos retângulos de Digimon e das escolhas da criação de conta; texto, rótulo e borda sobre ele. Os trilhos e réguas internos do papel usam tons vizinhos de `stock-rule` (trilho de barra `#e2ddd0`, linha tracejada `#d4cebd`).
 
 ### Canvas da batalha
-- **Trilho do Canvas** (`canvas-track`): o poço sob toda barra desenhada no PixiJS e os vãos de 1px da barra de energia segmentada.
+- **Trilho do Canvas** (`canvas-track`): o poço sob toda barra desenhada no PixiJS.
 - **Número de Dano** (`float-damage`): contorno de 5px dos números de dano. Todo número flutuante é branco, em Saira Condensed 800 de 24px; só o contorno muda (dano, cura em `float-heal`, escudo em `float-shield`).
 - **Pisos** (`floor-forest`, `floor-wind`, `floor-earth`, `floor-cave`, `floor-default`): o tom do campo impresso no feltro, uma elipse a 10% e outra interna a 22%, dentro de um anel branco a 16%.
 
@@ -358,7 +358,7 @@ Peças elevadas e macias, em caixa alta condensada.
 A assinatura do mundo. Três retângulos retos lado a lado, sem se sobrepor, cada um com até 176px de largura (um terço da faixa menos os vãos de 10px) na proporção da moldura, 926 × 1370; com o ponteiro ou o foco, o retângulo sobe 12px (180ms, `ease-out` da casa). Cada retângulo é a moldura pintada da afinidade (`/frames/<afinidade>.webp`, com o selo da afinidade no canto de cima à direita e sombra própria) sobre duas camadas: na janela, o fundo radial do branco para a afinidade, o selo de nível na cor da afinidade no canto de cima à esquerda, o retrato de 104px e, numa faixa de papel, os medidores de HP e XP (barras de 6px); no painel claro de baixo, o nome em maiúsculas e ATK, SKI e DEF. As fontes de dentro crescem com a largura do retângulo. Digimon caído fica cinza a 60%. Espaço vazio é um retângulo tracejado com "Vago" na mesma proporção. No celular: até 128px de largura, 6px de vão, retrato reduzido a 66% a partir dos pés.
 
 ### Barras
-Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`); o preenchimento cresce da esquerda em 240ms. O tom diz o que é: HP (`hp`, `hp-low` abaixo de 30%), XP (`xp`), energia e progresso (`energy`). No canvas, o HP flutua sobre cada Digimon em 56px com trilho `canvas-track`; no boss, as barras de energia das equipes são segmentadas, 7px de preenchimento para 1px de vão.
+Trilho de 8px com cantos de 4px (branco a 10%, ou trilho de papel sobre `stock`); o preenchimento cresce da esquerda em 240ms. O tom diz o que é: HP (`hp`, `hp-low` abaixo de 30%), XP (`xp`), energia e progresso (`energy`). No canvas, o HP flutua sobre cada Digimon em 56px com trilho `canvas-track`; a energia do chefe não é do canvas: fica nas placas do show (ver Batalha de chefe).
 
 ### Recursos e ganhos
 Os bits são o único contador à vista: uma linha da placa do jogador, com a moeda pintada de 30px e o valor Numeric de 20px; cada aumento sobe como "+N" em `gold-hi` e some em 1,8s. Poções e proteções ficam só na Mochila (Itens). O ganho da sessão é uma pílula no cabeçalho do campo, ao lado de "Farmando": fundo escuro a 60%, ícone de 26px, total em `gold` Condensed 17px e o subtítulo na mesma linha; com ganho não visto, o aro fica dourado. Clicar abre o registro do farm.
@@ -429,6 +429,17 @@ Fundo `screen`, aro branco a 18% em volta, cantos de 18px, sombra funda e o bico
 
 ### Carimbo
 O resultado é carimbado na mesa: Display em caixa alta dentro de uma borda de 4px da cor do texto, cantos de 10px, inclinado em −6°, entrando de 160% de escala em 220ms. Vitória em `gold`, derrota em `hp-low`, impasse em `ink-dim`. Fica até o jogador seguir.
+
+### Batalha de chefe
+Três momentos sobre o campo, todos em HTML por cima do canvas e no relógio do servidor.
+
+**Corte VS** (2,25 s, antes do primeiro golpe): duas faixas inclinadas em 9% entram pelos lados e batem no meio. Em cima, a do chefe, vinho com fio `ember` (#f0883e), vinda da esquerda; embaixo, a da equipe, azul-ardósia com fio `gold`, vinda da direita, como ficam no campo. Cada faixa traz os Digimon de corpo inteiro, tão grandes quanto ela deixa (pixels nítidos, a borda leva os pés), e o texto do lado oposto: "Chefe · mapa" com nomes e nível, ou o apelido com os nomes e o Tamer. O "VS" em Display inclinado cai com um clarão e um tranco; as faixas saem para cima e para baixo. O campo fica escuro (brilho a 36%) e sem lutadores até elas abrirem. Uma Hunt só tem o corte na primeira batalha.
+
+**Placas de energia** (durante a luta, logo abaixo do cabeçalho do campo): uma por lado, correndo para o meio; a do chefe em `ember`, a da equipe em `gold`. Cada uma tem a barra de 10 gomos de 18px, o número em Condensed 800 e os Digimon na ordem das skills, em quadradinhos de 34px com aro da afinidade. Cada básico manda uma faísca de quem bateu até a ponta da barra, e o ganho acende branco antes de assentar. Cheia, a barra estoura em branco e esvazia; quem está usando a skill cresce e ganha aro, os outros apagam, e o nome da skill aparece numa etiqueta sobre o lutador. No celular a ordem desce para baixo da barra só durante a sequência, mostra só quem está usando e diz o nome da skill na própria placa.
+
+**Desfecho** (só no chefe de farm, 1 s depois do último golpe, por 3 s): volta sozinha a faixa de quem venceu e o carimbo cai nela. Na vitória, raios dourados giram devagar, o carimbo solta bits dourados, a equipe pula no campo e os ganhos do chefe contam em pílulas com aro `gold-deep`. Na derrota o campo perde a cor sob a vinheta vinho, o chefe cresce de leve na faixa e o Campo parado entra em seguida sem carimbar de novo. Na Hunt o resultado de cada batalha é só o carimbo.
+
+Com movimento reduzido nada desliza nem pisca: as faixas e o carimbo aparecem e somem, sem faíscas, pulos ou bits.
 
 ### Campo parado
 Com o farm parado, o campo mostra o próprio mapa escurecido (brilho a 62%) sob uma vinheta, a equipe de pé e curada em retratos de 72px, a frase do estado e dois botões: "Voltar a farmar" (primário, volta ao mesmo mapa num clique) e "Escolher outro mapa". Depois de uma derrota vista nesta sessão, o mapa perde a cor (saturação a 30%), a vinheta puxa para o vinho e o carimbo "Derrota" entra por cima. Com um painel aberto, só o carimbo e os botões ficam.

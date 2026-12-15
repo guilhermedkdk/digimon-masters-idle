@@ -1,5 +1,25 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — Batalha de chefe encenada com atraso, só no cliente
+
+**Escolha:** o chefe abre com um corte VS de 2,25 s, e o cliente só fica sabendo dele ~1,1 s antes
+do começo (o estado chega 0,8 s depois do fim da batalha anterior, e o descanso é de 2 s). Em vez
+de mexer no descanso, que é regra aprovada, o palco encena a luta atrasada: `stageScene` soma o
+atraso ao `startsAt` da cena e o servidor segue decidindo tudo no relógio dele. Depois da luta o
+chefe de farm segura o palco pelo desfecho (4,4 s) mesmo com o estado já adiante; as batalhas
+comuns que o farm lutou nesse meio são pegas em andamento. Uma Hunt leva o mesmo atraso por
+todas as batalhas dela (só a primeira tem corte) e o relatório espera a última sair do palco.
+**Armadilha:** estado que muda antes do fim real da luta é ação do jogador (parar, trocar de
+mapa, desistir) e toma o palco na hora; segurar a cena aí mostraria uma luta fantasma. O laço
+que pede a próxima batalha compara com a cena do estado, não com a do palco, senão para de pedir
+enquanto o palco segura o chefe. Os ganhos do desfecho saem do `sinceLastVisit` da resposta que
+acerta o chefe. A ordem das skills nas placas é lida das sequências do próprio registro
+(`castOrder`), porque os slots do registro contam só quem está vivo e não batem com os da equipe.
+O `ResizeObserver` não existe no jsdom: o show mora dentro do `PixiBattle`, atrás da mesma
+costura `Battle` que os testes trocam.
+**Onde:** `apps/web/src/battle/show.ts` (`stageScene`, `showAt`), `BossShow.tsx`, `field.ts`,
+`staging.ts` (`energyAt`, `sequenceAt`, `energySparks`), `game/Game.tsx`.
+
 ### 2026-12-14 — Enfeites do caminho em fileiras, peças soltas de verdade
 
 **Escolha:** cada lado do caminho tem duas fileiras, e nenhum objeto cobre outro: na mesma

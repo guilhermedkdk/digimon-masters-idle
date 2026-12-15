@@ -1728,6 +1728,1048 @@
   gap: 10px;
 }
 
+/* After a boss's outcome played over the field, the Hub comes in quietly: its stamp already
+   landed there. */
+.stage-idle-settled {
+  animation: boss-fade-in 360ms linear;
+}
+
+.stage-idle-settled .stamp {
+  animation: none;
+}
+
+@keyframes boss-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- a boss fight's show: the VS cut, the energy plates and the outcome ---------- */
+
+.boss-show {
+  --ember: #f0883e;
+  --ember-hi: #ffa568;
+  --boss-ease-in: cubic-bezier(0.6, 0, 0.9, 0.4);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container: boss / inline-size;
+  isolation: isolate;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The field takes the show's mood: dark behind the cut, drained of colour by a defeat. */
+.stage-view:has(> .boss-show) .battle-canvas {
+  transition: filter 220ms linear;
+}
+
+.stage-view:has(> .boss-show[data-mood="vs"]) .battle-canvas {
+  filter: brightness(0.36) saturate(0.7);
+}
+
+.stage-view:has(> .boss-show[data-mood="victory"]) .battle-canvas {
+  filter: brightness(0.72);
+}
+
+.stage-view:has(> .boss-show[data-mood="defeat"]) .battle-canvas {
+  filter: brightness(0.5) saturate(0.3);
+  transition-duration: 700ms;
+}
+
+.boss-show::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 58%, rgb(70 10 22 / 0.2), rgb(36 6 14 / 0.85));
+  opacity: 0;
+  transition: opacity 600ms linear;
+}
+
+.boss-show[data-mood="defeat"]::before {
+  opacity: 1;
+}
+
+/* Two plates racing to the middle: the boss's from the left, the team's from the right. */
+.boss-hud {
+  position: absolute;
+  top: var(--boss-top, 60px);
+  right: 20px;
+  left: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 26px;
+}
+
+.boss-plate {
+  --side: var(--gold);
+  --side-hi: var(--gold-hi);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgb(16 23 32 / 0.84);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  opacity: 0;
+  translate: 0 -10px;
+  transition:
+    opacity 220ms linear,
+    translate 260ms var(--ease-out);
+}
+
+.boss-plate-enemy {
+  --side: var(--ember);
+  --side-hi: var(--ember-hi);
+}
+
+.boss-show[data-hud="on"] .boss-plate {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.boss-meter {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+}
+
+.boss-segments {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+}
+
+.boss-plate-ally .boss-segments {
+  flex-direction: row-reverse;
+}
+
+.boss-segment {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #0b1118;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+
+.boss-segment i,
+.boss-segment u {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+}
+
+.boss-segment i {
+  background: linear-gradient(to bottom, var(--side-hi), var(--side) 55%);
+}
+
+/* What a basic just added, white before it settles into the bar's colour. */
+.boss-segment u {
+  background: #fff;
+  opacity: var(--gain, 0);
+}
+
+.boss-plate-ally .boss-segment i,
+.boss-plate-ally .boss-segment u {
+  transform-origin: right;
+}
+
+.boss-flash {
+  position: absolute;
+  inset: -3px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 0 18px 4px var(--side-hi);
+  opacity: 0;
+}
+
+.boss-readout {
+  flex: none;
+  width: 38px;
+  font-family: var(--head);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+}
+
+.boss-readout b {
+  display: inline-block;
+  font-weight: inherit;
+}
+
+.boss-plate.is-near .boss-readout {
+  color: var(--side-hi);
+}
+
+.boss-order {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.boss-chips {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+/* On a narrow field the plate names the skill; a wide one names it over whoever casts it. */
+.boss-skill {
+  display: none;
+  overflow: hidden;
+  color: var(--side-hi);
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Each Digimon in the order its skill runs, in its affinity's frame. */
+.boss-chip {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 2px solid var(--c, var(--free));
+  border-radius: 9px;
+  background: var(--stock);
+  transition:
+    scale 160ms var(--ease-out),
+    translate 160ms var(--ease-out),
+    opacity 160ms linear,
+    box-shadow 160ms linear;
+}
+
+.boss-cut {
+  position: absolute;
+  background-repeat: no-repeat;
+}
+
+.boss-chip b {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: 12px;
+  padding: 0 2px;
+  border-top-left-radius: 5px;
+  background: #101720;
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
+}
+
+.boss-chip[data-state="casting"] {
+  z-index: 1;
+  scale: 1.22;
+  translate: 0 3px;
+  box-shadow:
+    0 0 0 2px var(--side-hi),
+    0 8px 14px rgb(0 0 0 / 0.4);
+}
+
+.boss-chip[data-state="waiting"],
+.boss-chip[data-state="done"] {
+  opacity: 0.5;
+}
+
+.boss-chip[data-state="fallen"] {
+  filter: grayscale(1);
+  opacity: 0.32;
+}
+
+.boss-callouts,
+.boss-sparks {
+  position: absolute;
+  inset: 0;
+}
+
+.boss-callout,
+.boss-spark {
+  --side-hi: var(--gold-hi);
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.boss-callout[data-side="enemy"],
+.boss-spark[data-side="enemy"] {
+  --side-hi: var(--ember-hi);
+}
+
+/* The skill's name over whoever casts it. */
+.boss-callout {
+  padding: 3px 10px 2px;
+  border: 1px solid var(--side-hi);
+  border-radius: 6px;
+  background: rgb(11 17 24 / 0.9);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.3);
+  color: var(--side-hi);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* A basic's share of energy, flying from who struck to the bar. */
+.boss-spark {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, var(--side-hi) 55%, transparent 72%);
+}
+
+.boss-vs,
+.boss-outro {
+  --slant: 9cqw;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  visibility: hidden;
+}
+
+.boss-show[data-vs] .boss-vs,
+.boss-show[data-outro] .boss-outro {
+  visibility: visible;
+}
+
+.boss-band {
+  --accent: var(--gold-hi);
+  position: absolute;
+  right: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+.boss-band-boss {
+  top: 11%;
+  height: 36%;
+  border-top: 3px solid var(--ember);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+}
+
+.boss-band-team {
+  top: calc(53% - var(--slant));
+  height: calc(36% + var(--slant));
+  border-bottom: 3px solid var(--gold);
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+}
+
+.boss-band-win {
+  top: 29%;
+  height: 40%;
+  border-block: 3px solid var(--accent);
+  clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+}
+
+.boss-band-boss,
+.boss-show[data-outcome="defeat"] .boss-band-win {
+  --accent: var(--ember-hi);
+  background: linear-gradient(100deg, #5b1626, #2c0b15 72%);
+}
+
+.boss-band-team,
+.boss-show[data-outcome="victory"] .boss-band-win {
+  background: linear-gradient(260deg, #2b4a69, #16283a 72%);
+}
+
+/* Streaks rushing past, each row at its own pace. */
+.boss-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, transparent 0 20%, rgb(255 255 255 / 0.12) 20% 62%, transparent 62%),
+    linear-gradient(90deg, transparent 0 55%, rgb(255 255 255 / 0.08) 55% 96%, transparent 96%),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 0 34%, transparent 34%),
+    linear-gradient(90deg, transparent 0 10%, rgb(255 255 255 / 0.1) 10% 48%, transparent 48%),
+    linear-gradient(90deg, transparent 0 40%, rgb(255 255 255 / 0.07) 40% 88%, transparent 88%),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 26%, transparent 26%);
+  background-repeat: repeat-x;
+  background-position:
+    0 12%,
+    0 27%,
+    0 44%,
+    0 60%,
+    0 76%,
+    0 91%;
+  background-size:
+    420px 3px,
+    560px 2px,
+    300px 6px,
+    380px 2px,
+    520px 4px,
+    340px 2px;
+}
+
+.boss-show[data-vs] .boss-vs .boss-lines,
+.boss-show[data-outro] .boss-outro .boss-lines {
+  animation: boss-streaks 700ms linear infinite;
+}
+
+.boss-show[data-vs] .boss-band-team .boss-lines,
+.boss-show[data-outro][data-outcome="victory"] .boss-outro .boss-lines {
+  animation-direction: reverse;
+}
+
+@keyframes boss-streaks {
+  to {
+    background-position:
+      -840px 12%,
+      -560px 27%,
+      -900px 44%,
+      -760px 60%,
+      -520px 76%,
+      -680px 91%;
+  }
+}
+
+/* The close-ups: each team whole, as large as its band lets it stand. */
+.boss-faces {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.boss-face {
+  position: absolute;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.45));
+  image-rendering: pixelated;
+}
+
+.boss-face-flip {
+  scale: -1 1;
+}
+
+.boss-text {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6cqw;
+  min-width: 0;
+  padding: 0 3.4cqw;
+}
+
+.boss-band-boss .boss-text {
+  right: 0;
+  left: 58%;
+  align-items: flex-end;
+  padding-bottom: var(--slant);
+  text-align: right;
+}
+
+.boss-band-team .boss-text {
+  right: 58%;
+  left: 0;
+  padding-top: var(--slant);
+}
+
+.boss-text strong {
+  font-family: var(--head);
+  font-size: clamp(22px, 5.6cqw, 44px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.boss-text > span {
+  color: var(--accent);
+  font-family: var(--head);
+  font-size: clamp(13px, 2.5cqw, 20px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.boss-text > .boss-tamer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.boss-tamer-face {
+  position: relative;
+  flex: none;
+  width: clamp(22px, 4cqw, 30px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--stock);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+/* The gold rule between the two bands: atan(9%) of tilt, the bands' own. */
+.boss-seam {
+  position: absolute;
+  top: calc(50% - 2px);
+  left: -6%;
+  width: 112%;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, var(--gold-hi) 18% 82%, transparent);
+  rotate: -5.14deg;
+}
+
+.boss-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.boss-mark span {
+  display: block;
+  color: #fff;
+  font-family: var(--head);
+  font-size: clamp(64px, 18cqw, 138px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.8;
+  transform: skewX(-10deg);
+  -webkit-text-stroke: clamp(8px, 1.8cqw, 14px) #0b1118;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.5));
+}
+
+.boss-white {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+}
+
+.boss-show[data-vs="in"] .boss-vs {
+  animation: boss-shake 240ms 540ms linear;
+}
+
+.boss-show[data-vs="in"] .boss-band-boss {
+  animation: boss-from-left 340ms var(--ease-out) both;
+}
+
+.boss-show[data-vs="in"] .boss-band-team {
+  animation: boss-from-right 340ms 40ms var(--ease-out) both;
+}
+
+.boss-show[data-vs="in"] .boss-band-boss .boss-faces {
+  animation:
+    boss-faces-left 620ms var(--ease-out) both,
+    boss-drift-right 1500ms 620ms linear both;
+}
+
+.boss-show[data-vs="in"] .boss-band-team .boss-faces {
+  animation:
+    boss-faces-right 620ms 40ms var(--ease-out) both,
+    boss-drift-left 1500ms 660ms linear both;
+}
+
+.boss-show[data-vs="in"] .boss-vs .boss-text {
+  animation: boss-rise-in 420ms 180ms var(--ease-out) both;
+}
+
+.boss-show[data-vs="in"] .boss-seam {
+  animation: boss-seam-in 220ms 360ms var(--ease-out) both;
+}
+
+.boss-show[data-vs="in"] .boss-mark {
+  animation: boss-mark-in 170ms 380ms var(--boss-ease-in) both;
+}
+
+.boss-show[data-vs="in"] .boss-white {
+  animation: boss-white 280ms 540ms linear forwards;
+}
+
+.boss-show[data-vs="out"] .boss-band-boss {
+  animation: boss-out-up 280ms var(--boss-ease-in) both;
+}
+
+.boss-show[data-vs="out"] .boss-band-team {
+  animation: boss-out-down 280ms var(--boss-ease-in) both;
+}
+
+.boss-show[data-vs="out"] .boss-mark {
+  animation: boss-mark-out 200ms linear both;
+}
+
+.boss-show[data-vs="out"] .boss-seam {
+  animation: boss-fade-out 160ms linear both;
+}
+
+@keyframes boss-from-left {
+  from {
+    transform: translateX(-104%);
+  }
+}
+
+@keyframes boss-from-right {
+  from {
+    transform: translateX(104%);
+  }
+}
+
+@keyframes boss-faces-left {
+  from {
+    transform: translateX(-28%);
+  }
+}
+
+@keyframes boss-faces-right {
+  from {
+    transform: translateX(28%);
+  }
+}
+
+@keyframes boss-drift-right {
+  to {
+    transform: translateX(2.2%);
+  }
+}
+
+@keyframes boss-drift-left {
+  to {
+    transform: translateX(-2.2%);
+  }
+}
+
+@keyframes boss-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes boss-seam-in {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes boss-mark-in {
+  from {
+    opacity: 0;
+    scale: 2.6;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes boss-mark-out {
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
+@keyframes boss-white {
+  from {
+    opacity: 0.85;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes boss-shake {
+  0% {
+    translate: 0 0;
+  }
+
+  20% {
+    translate: -7px 4px;
+  }
+
+  40% {
+    translate: 6px -4px;
+  }
+
+  60% {
+    translate: -4px 2px;
+  }
+
+  80% {
+    translate: 2px -1px;
+  }
+
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes boss-out-up {
+  to {
+    transform: translate(-12%, -150%);
+  }
+}
+
+@keyframes boss-out-down {
+  to {
+    transform: translate(12%, 150%);
+  }
+}
+
+@keyframes boss-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The outcome: the winner's band comes back alone and the stamp lands on it. */
+.boss-rays {
+  position: absolute;
+  top: 49%;
+  left: 50%;
+  width: 170%;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(rgb(247 211 94 / 0.15) 0 7deg, transparent 7deg 18deg);
+  mask: radial-gradient(closest-side, #000 18%, transparent 72%);
+  opacity: 0;
+  translate: -50% -50%;
+}
+
+.boss-show[data-outro] .boss-rays {
+  animation:
+    boss-rays-in 500ms 200ms linear both,
+    boss-spin 16s linear infinite;
+}
+
+.boss-show[data-outro="out"] .boss-rays {
+  animation: boss-fade-out 200ms linear both;
+}
+
+@keyframes boss-rays-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes boss-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.boss-stamp {
+  position: absolute;
+  top: 49%;
+  left: 50%;
+  margin: 0;
+  padding: 0.04em 0.34em;
+  background: rgb(14 20 28 / 0.5);
+  font-size: clamp(34px, 8.4cqw, 64px);
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
+  white-space: nowrap;
+  translate: -50% -50%;
+  animation: none;
+}
+
+.boss-show[data-outcome="victory"] .boss-stamp {
+  left: 27%;
+}
+
+.boss-show[data-outcome="defeat"] .boss-stamp {
+  left: 72%;
+}
+
+.boss-show[data-outro="in"] .boss-outro {
+  animation: boss-shake 260ms 470ms linear;
+}
+
+.boss-show[data-outro="in"][data-outcome="victory"] .boss-band-win {
+  animation: boss-from-right 360ms var(--ease-out) both;
+}
+
+.boss-show[data-outro="in"][data-outcome="defeat"] .boss-band-win {
+  animation: boss-from-left 360ms var(--ease-out) both;
+}
+
+.boss-show[data-outro="in"][data-outcome="victory"] .boss-band-win .boss-faces {
+  animation: boss-faces-right 640ms var(--ease-out) both;
+}
+
+/* The boss that won looms a little closer while its band holds. */
+.boss-show[data-outro="in"][data-outcome="defeat"] .boss-band-win .boss-faces {
+  animation:
+    boss-faces-left 640ms var(--ease-out) both,
+    boss-loom 2400ms 400ms linear both;
+}
+
+.boss-show[data-outro="in"] .boss-stamp {
+  animation: boss-stamp-in 220ms 260ms var(--ease-out) both;
+}
+
+.boss-show[data-outro="out"][data-outcome="victory"] .boss-band-win {
+  animation: boss-to-right 260ms var(--boss-ease-in) both;
+}
+
+.boss-show[data-outro="out"][data-outcome="defeat"] .boss-band-win {
+  animation: boss-to-left 260ms var(--boss-ease-in) both;
+}
+
+@keyframes boss-stamp-in {
+  from {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+
+@keyframes boss-loom {
+  to {
+    scale: 1.07;
+  }
+}
+
+@keyframes boss-to-right {
+  to {
+    transform: translateX(104%);
+  }
+}
+
+@keyframes boss-to-left {
+  to {
+    transform: translateX(-104%);
+  }
+}
+
+/* Gold data bits thrown by the victory stamp. */
+.boss-bits {
+  position: absolute;
+  top: 49%;
+  left: 27%;
+}
+
+.boss-bit {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2);
+  background: var(--c);
+  opacity: 0;
+}
+
+.boss-show[data-outro="in"] .boss-bit {
+  animation: boss-bit 900ms 480ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes boss-bit {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+}
+
+/* What the boss paid, counted under the band. */
+.boss-spoils {
+  position: absolute;
+  top: 73%;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+}
+
+.boss-spoils li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 999px;
+  background: rgb(16 23 32 / 0.92);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.3);
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.boss-spoils .art-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.boss-spoils small {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.boss-show[data-outro="in"] .boss-spoils li {
+  animation: boss-rise-in 300ms calc(760ms + var(--i) * 110ms) var(--ease-out) both;
+}
+
+.boss-hint {
+  position: absolute;
+  top: 74%;
+  right: 16px;
+  left: 16px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 0.7);
+}
+
+.boss-show[data-outro="in"] .boss-hint {
+  animation: boss-rise-in 300ms 760ms var(--ease-out) both;
+}
+
+.boss-show[data-outro="out"] .boss-stamp,
+.boss-show[data-outro="out"] .boss-spoils,
+.boss-show[data-outro="out"] .boss-hint {
+  animation: boss-fade-out 200ms linear both;
+}
+
+/* A narrow field, the phone's: no room for the skill order beside the bar, so it drops under it
+   while a sequence runs and shows only who casts now. */
+@container boss (max-width: 520px) {
+  .boss-hud {
+    right: 8px;
+    left: 8px;
+    gap: 8px;
+  }
+
+  .boss-plate {
+    flex-wrap: wrap;
+    gap: 0 6px;
+    padding: 5px 6px;
+  }
+
+  .boss-meter {
+    height: 14px;
+  }
+
+  .boss-readout {
+    width: 26px;
+    font-size: 20px;
+  }
+
+  .boss-plate-enemy .boss-order {
+    order: 3;
+  }
+
+  .boss-order {
+    flex: 1 0 100%;
+    height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      height 180ms var(--ease-out),
+      opacity 160ms linear;
+  }
+
+  .boss-plate-ally .boss-order {
+    justify-content: flex-end;
+  }
+
+  .boss-plate.is-casting .boss-order {
+    height: 36px;
+    padding: 7px 2px 3px;
+    overflow: visible;
+    opacity: 1;
+  }
+
+  .boss-skill {
+    display: block;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .boss-plate-ally .boss-skill {
+    text-align: right;
+  }
+
+  .boss-plate.is-casting .boss-chip:not([data-state="casting"]) {
+    display: none;
+  }
+
+  .boss-callout {
+    visibility: hidden;
+  }
+
+  .boss-chip {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  .boss-text {
+    padding: 0 10px;
+  }
+
+  .boss-spoils li {
+    padding: 3px 9px 3px 5px;
+    font-size: 14px;
+  }
+
+  .boss-spoils .art-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .boss-spoils small {
+    font-size: 12px;
+  }
+}
+
+/* With every duration zeroed the cut and the outcome just appear and go; what loops stands still. */
+@media (prefers-reduced-motion: reduce) {
+  .boss-show .boss-lines,
+  .boss-show .boss-rays {
+    animation: none;
+  }
+
+  .boss-show[data-outro="in"] .boss-rays {
+    opacity: 1;
+  }
+
+  .boss-show .boss-bits {
+    display: none;
+  }
+}
+
 .next-callout {
   display: flex;
   align-items: center;

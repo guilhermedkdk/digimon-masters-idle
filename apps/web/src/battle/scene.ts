@@ -11,11 +11,26 @@ import {
   type World,
 } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 export interface SceneFighter {
   species: string
   size: number
+  /** Told for the enemies, whose level the stage announces. */
+  level?: number
+}
+
+/**
+ * How the client stages a boss fight around its log. The server's clock decides the battle; the
+ * stage may only show it a little late, to fit the VS cut before it.
+ */
+export interface BossStaging {
+  /** How late the battle is staged: `startsAt` already counts it. */
+  lagMs: number
+  /** Server time the VS cut begins; null when the battle is joined without one. */
+  introAt: number | null
+  /** Whether the outcome plays in full after the battle, or only stamps the field. */
+  outro: boolean
 }
 
 /** A battle ready to stage: its log, when it started on the server clock and who fights. */
@@ -24,12 +39,33 @@ export interface BattleScene {
   key: string
   /** The battle's place in its farm or Hunt: also its stop on the map's path. */
   index: number
+  /** What the battle belongs to: the farm of a map or a Hunt. */
+  kind: 'farm' | 'hunt'
   mode: 'farm' | 'boss'
   map: string
   log: BattleLog
   startsAt: number
   allies: SceneFighter[]
   enemies: SceneFighter[]
+  /** Set on a boss fight once it is staged (`stageScene`). */
+  staging?: BossStaging
+}
+
+/** What a farm boss paid, counted as it is beaten. */
+export interface BossSpoils {
+  bits: number
+  dna: Record<string, number>
+  tickets: number
+  eggs: { line: string }[]
+}
+
+/** What a boss fight's show names besides the scene: who fights, and what the win paid. */
+export interface BossBill {
+  /** The stage's head, which the energy plates sit under. */
+  head: RefObject<HTMLElement | null>
+  title: string
+  team: { name: string; tamer: string; tamerLine: string }
+  spoils: BossSpoils | null
 }
 
 /** The component that draws a scene: PixiJS in the browser, a stand-in in tests. */
@@ -37,6 +73,8 @@ export type BattleView = (props: {
   scene: BattleScene | null
   serverNow: () => number
   onEnd: (key: string) => void
+  /** What a staged boss fight shows around the battle. */
+  bill?: BossBill
 }) => ReactNode
 
 export const refKey = (ref: Pick<FighterRef, 'side'> & { slot: number }) =>
@@ -115,12 +153,13 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
   return {
     key: `farm-${state.farm.id}-${battle.index}`,
     index: battle.index,
+    kind: 'farm',
     mode: battle.mode,
     map: state.farm.map,
     log: battle.log,
     startsAt: battle.startsAt,
     allies,
-    enemies: battle.enemies.map(({ species, size }) => ({ species, size })),
+    enemies: battle.enemies.map(({ species, size, level }) => ({ species, size, level })),
   }
 }
 
@@ -163,12 +202,13 @@ export function huntScene(state: GameState, world: World): BattleScene | null {
   return {
     key: `hunt-${hunt.id}-${battle.index}`,
     index: battle.index,
+    kind: 'hunt',
     mode: 'boss',
     map: HUNT_GROUND,
     log: battle.log,
     startsAt: battle.startsAt,
     allies,
-    enemies: battle.enemies.map(({ species, size }) => ({ species, size })),
+    enemies: battle.enemies.map(({ species, size, level }) => ({ species, size, level })),
   }
 }
 

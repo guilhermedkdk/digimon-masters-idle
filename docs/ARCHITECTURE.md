@@ -173,6 +173,11 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
   mesma semente a batalha que o servidor vai acertar, de farm ou de chefe. A cada quadro, o `PixiBattle` pede a `frameAt` (lógica pura e testada) a pose, o HP, a
   energia e os efeitos de cada lutador no instante do servidor. Todo tempo vem do registro, como o
   fim da janela de cada skill, e o cliente não recalcula nada pela ficha.
+- Uma batalha de chefe ganha um show em volta, em HTML sobre o canvas (`battle/BossShow.tsx`): o
+  corte VS, as placas de energia e o desfecho. `battle/show.ts` (puro e testado) decide a cena que
+  fica no palco (`stageScene`: o chefe pode ser encenado até 2,25 s atrasado e segura o palco até
+  acabar ali) e a fase de cada instante (`showAt`). `battle/field.ts` dá ao canvas e ao show o
+  mesmo lugar de cada lutador.
 - Leveza:
   - o carregador de sprites conta referências, carrega a textura quando um Digimon aparece e a destrói
     quando ninguém mais usa;

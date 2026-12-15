@@ -286,6 +286,14 @@ const ui = {
     impasse: 'Impasse',
     effective: 'Super efetivo!',
     resisted: 'Pouco efetivo',
+    versus: 'VS',
+    spoils: {
+      bits: 'Bits',
+      dna: 'DNA {species}',
+      ticket: 'Ticket',
+      tickets: 'Tickets',
+      egg: 'Ovo de chefe',
+    },
   },
   confirm: { cancel: 'Cancelar', wait: '{label} ({seconds})' },
   mapEarnings: {

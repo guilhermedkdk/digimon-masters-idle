@@ -15,12 +15,14 @@ import { type Api, ApiError } from '../api'
 import {
   type BattleScene,
   type BattleView,
+  type BossSpoils,
   defeatAfter,
   farmScene,
   huntScene,
   isHunting,
   nextAction,
 } from '../battle/scene'
+import { heldUntil, stageScene } from '../battle/show'
 import { ArtIcon, formatNumber, Portrait } from '../ui'
 import { HuntStatus } from './hunts'
 import {
@@ -39,8 +41,10 @@ const POLL_MS = 30_000
 const HUNT_POLL_MS = HUNT_LINK_MS / 2
 const AFTER_BATTLE_MS = 800
 const RETRY_MS = 4000
-// Shorter than the rest before the next battle, which already shows behind it.
+// A Hunt battle's stamp: shorter than the rest before the next battle, which already shows behind it.
 const BOSS_RESULT_MS = 2500
+// The Hub that follows a boss's outcome within this long comes in quietly, already stamped.
+const AFTER_OUTRO_MS = 1500
 const TOAST_MS = 3500
 
 const RESULT_CLASS = {
@@ -84,10 +88,21 @@ export function Game(props: {
 
   const serverNow = useCallback(() => Date.now() + offset, [offset])
 
+  // The boss fight on the stage, for what a response says it paid.
+  const stagedRef = useRef<BattleScene | null>(null)
+  const [spoils, setSpoils] = useState<(BossSpoils & { key: string }) | null>(null)
+
   const apply = useCallback((next: GameState) => {
     setState(next)
     setOffset(next.now - Date.now())
     setDefeated((current) => defeatAfter(current, next))
+    const earned = next.sinceLastVisit
+    const boss = stagedRef.current
+    // The response that settles a staged farm boss tells its spoils, for the outcome to count.
+    if (boss?.staging?.outro && earned.bossVictories > 0) {
+      const { bits, dna, tickets, eggs } = earned
+      setSpoils({ key: boss.key, bits, dna, tickets, eggs })
+    }
   }, [])
 
   const run: Run = useCallback(
@@ -142,30 +157,49 @@ export function Game(props: {
     return () => window.clearInterval(interval)
   }, [hunting, refresh])
 
-  // A Hunt that ends while the player watches opens its report.
+  const live = useMemo(() => huntScene(state, world) ?? farmScene(state, world), [state])
+  const liveRef = useRef<BattleScene | null>(null)
+  liveRef.current = live
+  // What the stage shows: a boss fight a little late, and held there until it is over on it.
+  const scene = stageScene({ shown: stagedRef.current, live, now: serverNow() })
+  stagedRef.current = scene
+  const held = scene !== null && scene.key !== live?.key
+  const heldKey = held ? scene.key : null
+  useEffect(() => {
+    const boss = stagedRef.current
+    if (heldKey === null || !boss) return
+    const timer = window.setTimeout(
+      () => setTick((tick) => tick + 1),
+      Math.max(0, heldUntil(boss) - serverNow()) + 30,
+    )
+    return () => window.clearTimeout(timer)
+  }, [heldKey, serverNow])
+  const outroSeenAt = useRef(Number.NEGATIVE_INFINITY)
+  if (scene?.staging?.outro) outroSeenAt.current = serverNow()
+
+  // A Hunt that ends while the player watches opens its report, once its last battle has played.
   const huntWas = useRef(state.hunt?.status)
   useEffect(() => {
+    if (held) return
     const was = huntWas.current
     huntWas.current = state.hunt?.status
     if (was === 'hunting' && state.hunt?.status === 'ended') {
       setOpen({ screen: 'hunts', focus: 'report' })
     }
-  }, [state.hunt?.status])
+  }, [state.hunt?.status, held])
 
-  const scene = useMemo(() => huntScene(state, world) ?? farmScene(state, world), [state])
-
-  const sceneRef = useRef<BattleScene | null>(null)
-  sceneRef.current = scene
   const [bossResult, setBossResult] = useState<{
     outcome: BattleLog['outcome']
     until: number
   } | null>(null)
   const farmTimer = useRef<number | null>(null)
+  const headRef = useRef<HTMLDivElement>(null)
   const onEnd = useCallback(
     (key: string) => {
       // The next state stages the next battle at once, so the boss outcome is kept apart.
-      const ended = sceneRef.current
-      if (ended?.key === key && ended.mode === 'boss') {
+      // A farm boss plays its own outcome; a Hunt battle only stamps the field.
+      const ended = stagedRef.current?.key === key ? stagedRef.current : null
+      if (ended?.mode === 'boss' && !ended.staging?.outro) {
         const until = ended.startsAt + ended.log.endMs + BOSS_RESULT_MS
         setBossResult({ outcome: ended.log.outcome, until })
       }
@@ -177,12 +211,13 @@ export function Game(props: {
       const settle = (delay: number) => {
         farmTimer.current = window.setTimeout(() => {
           farmTimer.current = null
-          if (sceneRef.current?.key !== key) return
+          if (liveRef.current?.key !== key) return
           void refresh()
           settle(RETRY_MS)
         }, delay)
       }
-      settle(AFTER_BATTLE_MS)
+      // A battle staged late was settled that long ago.
+      settle(Math.max(0, AFTER_BATTLE_MS - (ended?.staging?.lagMs ?? 0)))
     },
     [refresh],
   )
@@ -285,8 +320,16 @@ export function Game(props: {
     eggs: next.kind === 'convert' || next.kind === 'incubate' || state.bossEggs.length > 0,
     maps: next.kind === 'resume',
   }
-  const huntName = state.hunt && hunting ? (texts.hunts[state.hunt.hunt] ?? '') : null
+  // A Hunt's last battle may still be on the stage after the Hunt ended.
+  const huntName =
+    state.hunt && (hunting || scene?.kind === 'hunt') ? (texts.hunts[state.hunt.hunt] ?? '') : null
   const mapName = huntName ?? texts.maps[scene?.map ?? state.farm.map] ?? ''
+  const stageTitle =
+    scene?.mode === 'boss' && scene.kind === 'farm'
+      ? `${texts.ui.battle.boss} · ${mapName}`
+      : mapName
+  const bossShown = scene?.mode === 'boss'
+  const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   const mapDef = hunting
     ? undefined
     : world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
@@ -328,28 +371,42 @@ export function Game(props: {
 
       <main className="game-center">
         <section className="stage" aria-label={mapName}>
-          <div className="stage-head">
-            <h2 className="stage-map">
-              {scene?.mode === 'boss' && !hunting
-                ? `${texts.ui.battle.boss} · ${mapName}`
-                : mapName}
-            </h2>
+          <div className="stage-head" ref={headRef}>
+            <h2 className="stage-map">{stageTitle}</h2>
             {state.hunt && hunting ? (
               <HuntStatus state={state} hunt={state.hunt} api={api} act={act} />
             ) : (
               <MapEarningsPeek map={state.farm.map} earnings={state.farm.earnings} />
             )}
-            {mapDef?.boss?.length ? (
+            {/* A boss fight keeps the head to one line: its energy plates sit right under it. */}
+            {mapDef?.boss?.length && !bossShown ? (
               <BossComing map={mapDef.id} clockMs={bossClockAt(state, scene, now)} />
             ) : null}
-            <NextCallout action={next} onOpen={onOpen} />
+            {bossShown ? null : <NextCallout action={next} onOpen={onOpen} />}
           </div>
           <div className="stage-view">
-            <Battle scene={scene} serverNow={serverNow} onEnd={onEnd} />
+            <Battle
+              scene={scene}
+              serverNow={serverNow}
+              onEnd={onEnd}
+              bill={{
+                head: headRef,
+                title: stageTitle,
+                team: {
+                  name: state.account.nickname,
+                  tamer: state.account.activeTamer,
+                  tamerLine: tamer
+                    ? `${texts.tamers[tamer.id] ?? ''} · ${fill(texts.ui.tamer.tamerLevel, { level: tamer.level })}`
+                    : '',
+                },
+                spoils: spoils?.key === scene?.key ? spoils : null,
+              }}
+            />
             {!scene && state.farm.status === 'stopped' && !hunting ? (
               <StageIdle
                 state={state}
                 defeated={defeated}
+                settled={now - outroSeenAt.current < AFTER_OUTRO_MS}
                 onResume={() => void act(() => api.farm(state.farm.map))}
                 onOpen={onOpen}
               />
@@ -418,15 +475,19 @@ function bossClockAt(state: GameState, scene: BattleScene | null, now: number): 
 function StageIdle(props: {
   state: GameState
   defeated: boolean
+  /** Whether a boss's outcome has just played over the field. */
+  settled: boolean
   onResume: () => void
   onOpen: Open
 }) {
   const { state, defeated } = props
+  // As it was when the Hub came in: dropping the class later would land the stamp again.
+  const [settled] = useState(props.settled)
   const ground = sprites.backgrounds[state.farm.map]
   const team = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
   return (
     <div
-      className={`stage-idle ${defeated ? 'stage-idle-defeat' : ''}`}
+      className={`stage-idle${defeated ? ' stage-idle-defeat' : ''}${settled ? ' stage-idle-settled' : ''}`}
       style={ground ? ({ '--battle-ground': `url("${ground}")` } as CSSProperties) : undefined}
     >
       {defeated ? <p className="stamp stamp-defeat">{texts.ui.battle.defeat}</p> : null}

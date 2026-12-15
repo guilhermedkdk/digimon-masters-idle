@@ -25,7 +25,10 @@ import {
   TilingSprite,
 } from 'pixi.js'
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { BossShow } from './BossShow'
+import { fieldOf, standAt } from './field'
 import { type BattleScene, type BattleView, refKey } from './scene'
+import { outroAt, showAt, walkWindow } from './show'
 import { createSpriteCache } from './sprites'
 import {
   type Float,
@@ -44,11 +47,6 @@ const FLOATS = 12
 const TAGS = 6
 const EFFECTS = 16
 const GLOWS = 16
-// Art pixels the stage's height spans: a rookie of ~80 px stands a little under a quarter of it.
-const STAGE_IN_ART_PX = 357
-// The widest idle art drawn at full size (Seadramon); longer serpents shrink to it so three allies
-// still fit the field.
-const MAX_ART_WIDE = 220
 const FLASH_MS = 160
 // A projectile flies this long before it lands (staging shows strikes 360 ms ahead).
 const FLIGHT_MS = 320
@@ -65,6 +63,15 @@ const CONTACT_ALPHA = 0.55
 // Below the stage head, so no number or name runs into the map's title.
 const HEAD_PX = 124
 const LABEL_MIN_PX = 64
+// Under a boss HUD the numbers start this far below the names' line.
+const FLOOR_TO_FLOATS_PX = 30
+// The VS cut takes the fighters away and gives them back over this long.
+const VEIL_MS = 180
+// A won boss fight: each ally hops twice, one slot after the other.
+const HOP_LEAD_MS = 500
+const HOP_STAGGER_MS = 110
+const HOP_MS = 380
+const HOP_ART_PX = 16
 // The table's dark well, under every bar the canvas draws.
 const TRACK = 0x141c26
 const FONT = 'Saira Condensed'
@@ -115,24 +122,6 @@ interface Actor {
   flash: Sprite
   label: Container
   hp: Graphics
-}
-
-// Battle positions as fractions of the stage, slot 1 in front. Allies stand lower right, their
-// backs to the camera; enemies upper left, facing it, low enough that the back row's name clears
-// the stage head.
-// Width over height of the field the spots are laid on: the stage of a closed table.
-const FIELD_ASPECT = 1.9
-const SPOTS: Record<'ally' | 'enemy', [number, number][]> = {
-  ally: [
-    [0.6, 0.84],
-    [0.77, 0.73],
-    [0.83, 0.95],
-  ],
-  enemy: [
-    [0.36, 0.6],
-    [0.2, 0.53],
-    [0.17, 0.74],
-  ],
 }
 
 // Numbers stay white; the outline tells damage, heal and shield apart. An effective blow is
@@ -189,12 +178,6 @@ function drawMark(graphics: Graphics, mark: Mark, x: number, y: number) {
   else if (mark === 'taunt') graphics.rect(x + 2, y, 2, 4).rect(x + 2, y + 5, 2, 1)
   else graphics.rect(x, y, 6, 6)
   graphics.fill({ color })
-}
-
-// The energy bar's rhythm: 7px of fill, then a 1px gap.
-function segment(graphics: Graphics, x: number, y: number, width: number, height: number) {
-  for (let gap = x + 7; gap < x + width; gap += 8) graphics.rect(gap, y, 1, height)
-  graphics.fill({ color: TRACK })
 }
 
 // A soft white disc, tinted and scaled for sparks, auras and pulses.
@@ -278,7 +261,6 @@ interface Layers {
   overlay: Container
   floats: Text[]
   tags: Text[]
-  energy: Graphics
 }
 
 interface LoadedGround {
@@ -295,7 +277,13 @@ interface FrameRefs {
   actors: Actor[]
   effects: Map<string, LoadedEffect>
   ended: { current: string | null }
-  callbacks: { serverNow: () => number; onEnd: (key: string) => void }
+  // How far the VS cut has taken the fighters away, from 0 to 1.
+  veil: { current: number }
+  callbacks: {
+    serverNow: () => number
+    onEnd: (key: string) => void
+    floor: { readonly current: number | null } | undefined
+  }
 }
 
 // Hands out pooled display objects for one frame; the rest stay hidden.
@@ -506,7 +494,6 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const nextEffect = pool(ready.effects)
   const nextGlow = pool(ready.glows)
   if (!current) {
-    ready.energy.clear()
     drawGround(ready, null, 0, width, height)
     return
   }
@@ -515,7 +502,8 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const battleTime = Math.max(0, now - current.startsAt)
   const frame = frameAt({ log: current.log, atMs: battleTime })
   // Between battles the team walks along the map's path to the stop where the next enemies wait.
-  const walk = walkAt(current, now)
+  const phase = current.staging ? showAt(current, now) : null
+  const walk = walkAt(current.staging ? { ...current, ...walkWindow(current) } : current, now)
   const ahead = walk.stop - current.index
   const step = drawGround(ready, refs.ground, walk.stop, width, height)
   if (frame.over && refs.ended.current !== current.key) {
@@ -523,28 +511,32 @@ function drawFrame(app: Application, refs: FrameRefs) {
     refs.callbacks.onEnd(current.key)
   }
 
-  // A short stage (a panel open below) draws its fighters up to a fifth larger: the field's spare
-  // rows above the back line absorb it.
-  const boost = 1 + 0.2 * Math.min(1, Math.max(0, (320 - height) / 120))
-  const unit = (height / STAGE_IN_ART_PX) * boost
-  // The fighters stand on a field no wider than the stage's usual shape, centred: on the short
-  // stage above an open panel they shrink with the height and must close ranks too.
-  const field = Math.min(width, height * FIELD_ASPECT)
-  const fieldLeft = (width - field) / 2
-  // Names and bars shrink a little on a narrow field, so neighbours do not overlap.
-  const labelScale = Math.min(1, Math.max(0.78, field / 560))
+  const field = fieldOf(width, height)
+  const { unit, labelScale } = field
   const byKey = new Map(refs.actors.map((actor) => [actor.key, actor]))
-  const spotOf = (side: 'ally' | 'enemy', slot: number) => {
-    const spot = SPOTS[side][slot - 1] ?? [0.5, 0.5]
-    return { x: fieldLeft + spot[0] * field, y: spot[1] * height }
-  }
+  // A boss HUD pushes the names and the numbers down, clear of its plates.
+  const floor = refs.callbacks.floor?.current ?? null
+  const labelMin = floor ?? LABEL_MIN_PX
+  const floatMin = floor === null ? HEAD_PX : floor + FLOOR_TO_FLOATS_PX
+  const veilStep = app.ticker.deltaMS / VEIL_MS
+  refs.veil.current = Math.min(
+    1,
+    Math.max(0, refs.veil.current + (phase?.veiled ? veilStep : -veilStep)),
+  )
+  const unveiled = 1 - refs.veil.current
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const hopping =
+    current.staging?.outro && current.log.outcome === 'victory' && !still
+      ? now - outroAt(current) + HOP_LEAD_MS
+      : -1
   // Where each fighter's chest is this frame, for effects to land on.
   const chest = new Map<string, { x: number; y: number; tall: number; wide: number }>()
 
   for (const actor of refs.actors) {
     const staged = frame.fighters.find(({ ref }) => refKey(ref) === actor.key)
-    const spot = spotOf(actor.side, actor.slot)
-    const { y } = spot
+    const idle = actor.strips.idle?.strip
+    const stand = standAt(field, { side: actor.side, slot: actor.slot, size: actor.size, idle })
+    const { y, artScale, tall: idleTall, wide: idleWide } = stand
     actor.root.zIndex = Math.round(y)
     if (!staged) {
       actor.root.visible = false
@@ -552,20 +544,15 @@ function drawFrame(app: Application, refs: FrameRefs) {
       actor.hp.visible = false
       continue
     }
-    const idle = actor.strips.idle?.strip
-    const artWide = idle ? idle.frameWidth / idle.scale : 70
-    const artScale = unit * (actor.size / 100) * Math.min(1, MAX_ART_WIDE / artWide)
-    // A wide body near the edge slides in so none of it leaves the stage.
-    const half = (artWide * artScale) / 2
-    const placed = half * 2 < width ? Math.min(Math.max(spot.x, half), width - half) : width / 2
     // The next enemies come in from up-left, ahead of the team that walks toward them.
     // The enemies stand on their own stop of the path: still up the way while the team walks
     // there, left behind once it walks on.
     const shift = actor.side === 'enemy' ? ahead : 0
     const coming = Math.max(0, -shift)
-    const x = placed + shift * step.x
+    const x = stand.x + shift * step.x
     const drawnY = y + shift * step.y
     actor.root.position.set(x, drawnY)
+    actor.root.alpha = unveiled
     const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
     const walking =
       walk.walking && actor.side === 'ally' && staged.pose === 'idle' && actor.strips.walk
@@ -590,9 +577,14 @@ function drawFrame(app: Application, refs: FrameRefs) {
         ? 0.75 * (1 - staged.hurtAge / FLASH_MS) * presence
         : 0
 
-    const idleTall = (idle ? idle.anchor.y / idle.scale : 70) * artScale
-    const idleWide = artWide * artScale
     if (shown) ground(actor, shown, artScale, idleTall, presence)
+    const since = hopping - (actor.slot - 1) * HOP_STAGGER_MS
+    const hop =
+      actor.side === 'ally' && staged.pose === 'idle' && !walking && since > 0 && since < HOP_MS * 2
+        ? Math.abs(Math.sin((since / HOP_MS) * Math.PI)) * HOP_ART_PX * unit
+        : 0
+    actor.body.y = -hop
+    actor.flash.y = -hop
 
     if (deleting >= 0 && deleting < DELETE_MS) {
       const effect = refs.effects.get('defeat')
@@ -617,13 +609,13 @@ function drawFrame(app: Application, refs: FrameRefs) {
     }
 
     // Name and bar float above the idle height, so they hold still through the actions.
-    const top = Math.max(-idleTall - 12, LABEL_MIN_PX - y)
+    const top = Math.max(-idleTall - 12, labelMin - y)
     chest.set(actor.key, { x, y: drawnY - idleTall * 0.5, tall: idleTall, wide: idleWide })
     const barWidth = 64
     const ratio = staged.maxHp > 0 ? staged.hp / staged.maxHp : 0
     const trail = staged.maxHp > 0 ? staged.trailHp / staged.maxHp : 0
     // An enemy on its way in shows its name and bar only as it arrives.
-    const shownTag = presence * (1 - coming) ** 3
+    const shownTag = presence * (1 - coming) ** 3 * unveiled
     actor.hp.visible = shownTag > 0
     actor.label.visible = shownTag > 0
     actor.hp.alpha = shownTag
@@ -761,7 +753,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     // Numbers rise beside the body at chest height, towards the open side of the field, so they
     // never land on a name.
     const side = actor.side === 'enemy' ? 1 : -1
-    const top = Math.max(anchor.y, HEAD_PX)
+    const top = Math.max(anchor.y, floatMin)
     // Newest first: each older number is pushed above the one after it, so hits close together
     // stack instead of overlapping.
     let ceiling = Number.POSITIVE_INFINITY
@@ -803,25 +795,10 @@ function drawFrame(app: Application, refs: FrameRefs) {
         }
       })
   }
-
-  const { energy } = ready
-  energy.clear()
-  if (current.mode === 'boss') {
-    const drawBar = (x: number, value: number, color: number) => {
-      energy
-        .roundRect(x, 12, 160, 10, 3)
-        .fill({ color: TRACK })
-        .stroke({ width: 1, color: 0x3a4a5c })
-      energy.rect(x + 1, 13, 158 * Math.min(1, value / 1000), 8).fill({ color })
-      segment(energy, x + 1, 13, 158, 8)
-    }
-    drawBar(12, frame.energy.enemy, 0xf0883e)
-    drawBar(width - 172, frame.energy.ally, 0xf2c230)
-  }
 }
 
 /** The battle display, drawn with PixiJS from the scene's log on the server clock. */
-export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
+export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
   const host = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const layers = useRef<Layers | null>(null)
@@ -831,10 +808,13 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
   const glowRef = useRef<Texture | null>(null)
   const groundRef = useRef<LoadedGround | null>(null)
   const ended = useRef<string | null>(null)
+  const veil = useRef(0)
+  // Where the boss HUD ends, which it measures and the frames read.
+  const floor = useRef<number | null>(null)
   // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
   const [ready, setReady] = useState(false)
-  const callbacks = useRef({ serverNow, onEnd })
-  callbacks.current = { serverNow, onEnd }
+  const callbacks = useRef({ serverNow, onEnd, floor })
+  callbacks.current = { serverNow, onEnd, floor }
   sceneRef.current = scene
 
   // One PixiJS application for the life of the component.
@@ -954,8 +934,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
         textLayer.addChild(text)
         return text
       })
-      const energy = new Graphics()
-      app.stage.addChild(groundLayer, actors, effectLayer, glowLayer, overlay, textLayer, energy)
+      app.stage.addChild(groundLayer, actors, effectLayer, glowLayer, overlay, textLayer)
       layers.current = {
         ground,
         details,
@@ -967,7 +946,6 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
         overlay,
         floats,
         tags,
-        energy,
       }
       appRef.current = app
       setReady(true)
@@ -979,6 +957,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
           actors: actorsRef.current,
           effects: effectsRef.current,
           ended,
+          veil,
           callbacks: callbacks.current,
         }),
       )
@@ -1176,10 +1155,15 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     ? ({ '--battle-ground': `url("${background}")` } as CSSProperties)
     : undefined
   return (
-    <div
-      className={`battle-canvas${background ? ' battle-ground' : ''}`}
-      style={style}
-      ref={host}
-    />
+    <>
+      <div
+        className={`battle-canvas${background ? ' battle-ground' : ''}`}
+        style={style}
+        ref={host}
+      />
+      {scene?.staging && bill ? (
+        <BossShow scene={scene} serverNow={serverNow} floor={floor} bill={bill} />
+      ) : null}
+    </>
   )
 }
