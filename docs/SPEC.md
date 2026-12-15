@@ -41,7 +41,7 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 **provisório** e está nas Lacunas. Furo, ambiguidade ou valor que falta vira item em
 `docs/GAME-DESIGN-FEEDBACK.md`, que o game design responde numa revisão.
 
-**Revisão seguida:** GDD e fórmulas 1.3, conferidas na fase 12 (2026-12-14), passando pela 0.54.
+**Revisão seguida:** GDD e fórmulas 1.5, conferidas na fase 13 (2026-12-15), passando pela 1.4.
 
 **Numeração do game design** (desde a 1.3): 0.x é o MVP do game design, congelado na 0.54, e 1.x é o
 Alpha/Beta. O Alfa 1 deste projeto segue o **Alpha** do GDD, a série 1.x, por decisão do responsável
@@ -141,9 +141,13 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Tela das Hunts, com a confirmação, a batalha e o relatório (HUNT12)                                                                                                 | 12   | `App.test.tsx`, `scene.test.ts`; conferida no navegador                                                                             |
 | [x] | Passivas dos oito Rookie iniciais da 1.3, em aliados e inimigos, no farm e contra chefe (PAS3, PAS16 a PAS20, GDD 5.1.2)                                            | 12   | `traits.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                                 |
 | [x] | Terrier Tornado TT-A: Stun fixo e cura contínua de três ticks (H14-A)                                                                                               | 12   | `aln.test.ts`, `effects.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                 |
-| [x] | Blue Blaster, Sticky Net e Digital Hazard pela ALN, com os candidatos GC01 a GC03 (provisório, DEV-44)                                                              | 12   | `aln.test.ts`, `effects.test.ts`, `battle.test.ts` (jogo), `world.test.ts` (conteúdo)                                               |
+| [x] | Blue Blaster, Sticky Net e Digital Hazard pela ALN, com GC01 a GC03 (aprovados na 1.4)                                                                              | 12   | `aln.test.ts`, `effects.test.ts`, `battle.test.ts` (jogo), `world.test.ts` (conteúdo)                                               |
 | [ ] | Passiva na ficha do Digimon; cura contínua e DEF↓ da passiva na encenação                                                                                           | 12   | `skill.test.ts`, `staging.test.ts`; ficha conferida no navegador, falta a encenação                                                 |
-| [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 13   |                                                                                                                                     |
+| [x] | Champion iniciais da 1.4: skills e passivas CH01 a CH08, em aliados e inimigos (GDD 5.3.1)                                                                          | 13   | `traits.test.ts` (jogo), `world.test.ts` (conteúdo), `skill.test.ts`                                                                |
+| [x] | T.K. amplia também a cura das passivas em combate (TK1)                                                                                                             | 13   | `traits.test.ts` (jogo)                                                                                                             |
+| [x] | Auras de passiva da mesma linha não somam: vale a mais forte elegível (PAS21)                                                                                       | 13   | `traits.test.ts` (jogo)                                                                                                             |
+| [ ] | Elemento e subespécie das 64 formas, com os emblemas (CLASS01 a CLASS07)                                                                                            | 13   | falta o cadastro do game design (DEV-51)                                                                                            |
+| [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 14   |                                                                                                                                     |
 
 ## Conta e acesso
 
@@ -185,12 +189,12 @@ Regras do game design (GDD 12.18 a 12.26; fórmulas 3.5):
 
 Grupos iniciais, as quatro duplas do GDD 12.30, com as passivas fechadas na 12.35:
 
-| Digimon              | Tamers         | Passivas                                                                                                 |
-| -------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
-| Agumon + Gabumon     | Tai / Matt     | Tai: +8% de ATK da equipe. Matt: +20% de dano contra alvo com debuff de propriedade (T24)                |
-| V-mon + Wormmon      | Davis / Ken    | Davis: +5% de dano da equipe. Ken: −20% no tempo de execução e de aplicação das skills                   |
-| Guilmon + Terriermon | Takato / Henry | Takato: +5% de frequência de básicos, sem mais energia. Henry: −10% de dano recebido de básicos inimigos |
-| Patamon + Salamon    | T.K. / Kari    | T.K.: +20% de cura das skills, sem bônus nas poções. Kari: +20% de escudo                                |
+| Digimon              | Tamers         | Passivas                                                                                                  |
+| -------------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
+| Agumon + Gabumon     | Tai / Matt     | Tai: +8% de ATK da equipe. Matt: +20% de dano contra alvo com debuff de propriedade (T24)                 |
+| V-mon + Wormmon      | Davis / Ken    | Davis: +5% de dano da equipe. Ken: −20% no tempo de execução e de aplicação das skills                    |
+| Guilmon + Terriermon | Takato / Henry | Takato: +5% de frequência de básicos, sem mais energia. Henry: −10% de dano recebido de básicos inimigos  |
+| Patamon + Salamon    | T.K. / Kari    | T.K.: +20% de cura das skills e das passivas em combate, sem bônus nas poções (TK1). Kari: +20% de escudo |
 
 ## Digimon e coleção
 
@@ -270,17 +274,20 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   `min(I_max, I_0 + k × SKI efetiva)`, duração fixa, sem normalizar por nível nem tamanho. Os
   Rookie iniciais já estão nela: Blue Blaster DEF↓ `min(60; 18,256 + 0,065028 × SKI)` por 4,5 s
   (GC01), Sticky Net Slow `min(60; 18,698 + 0,062988 × SKI)` por 4 s (GC02) e Digital Hazard
-  `min(85; 29,419 + 0,165759 × SKI)`% da DEF natural em ATK por 6 s (GC03), três candidatos ainda
-  sem ratificação (provisório, DEV-44). As outras formas seguem a ficha herdada até o game design
-  migrá-las: SKI escala só a intensidade ou só a duração, pela ELN (H13, fórmulas 3.22):
+  `min(85; 29,419 + 0,165759 × SKI)`% da DEF natural em ATK por 6 s (GC03), aprovados na 1.4. Os
+  Champion iniciais também (CH01 a CH08): Fox Fire DEF↓ `min(60; 21 + 0,045 × SKI)` em todos por
+  5 s, Spiking Strike ATK↓ `min(60; 18 + 0,04 × SKI)` por 5 s e Crimson Roar ATK↑ próprio
+  `min(40; 15 + 0,065 × SKI)` por 6 s, sem conversão de DEF. As outras 48 formas seguem a ficha
+  herdada até o game design migrá-las (DEV-44): SKI escala só a intensidade ou só a duração, pela ELN (H13, fórmulas 3.22):
   `V = V_ref × F(r)`, com `r = SKI / (K0 × G(N)) × [1 + 0,10 × (1 − 1/G(N))]`, `F(r) = r` até 1,8 e
   teto suave abaixo de 2 depois disso.
 - Terrier Tornado (TT-A, H14-A): Stun fixo de 1,2 s no primeiro inimigo vivo e cura contínua no
   aliado vivo de menor % de HP, o executor incluído, escolhido na aplicação. Três ticks, a 1, 2 e
-  3 s da aplicação, de 15% do SKI efetivo cada, × 1,20 com o T.K. (T26), sob anticura e até o HP
-  que falta, sem reviver; acaba com a batalha.
+  3 s da aplicação, de 15% do SKI efetivo cada, × 1,20 com o T.K. (T26, TK1), sob anticura e até o
+  HP que falta, sem reviver; acaba com a batalha. A Dumdum Uppercut (Gargomon, CH06) é igual, com
+  Stun fixo de 1,5 s.
 - Passivas (PAS3): uma por forma, num campo próprio, separado da skill; por ora só os oito Rookie
-  iniciais têm. Valem no farm e contra chefe, e nos inimigos da mesma forma (PAS17). O % de HP das
+  iniciais e os Champion deles têm. Valem no farm e contra chefe, e nos inimigos da mesma forma (PAS17). O % de HP das
   condições é sobre o HP máximo depois da Fragmentação (H23, H28).
   - Fighting Spirit (Agumon): básicos +10% com o próprio HP em 70% ou mais.
   - Piercing Instinct (Gabumon): cada básico que acerta sorteia 40%; no sucesso, o alvo que
@@ -292,12 +299,22 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
     atacante sob Slow aplicado por ela.
   - Bloodlust (Guilmon): básicos +15% com o próprio HP em 50% ou menos.
   - Gentle Breeze (Terriermon): a cada três básicos concluídos na batalha, cura 5% do HP máximo do
-    aliado vivo de menor % de HP, o executor incluído; sem SKI e sem T.K., com anticura, até o HP
-    que falta.
+    aliado vivo de menor % de HP, o executor incluído; sem SKI, × 1,20 com o T.K. (TK1: 6%), com
+    anticura, até o HP que falta.
   - Call of Hope (Patamon): 19 de energia por básico, no lugar de 16, enquanto outro aliado vivo
     tiver 50% do HP ou menos; a supressão vale sobre esse valor. Só em batalha com energia.
   - Sacred Barrier (Salamon): com ela viva, o aliado com escudo ativo leva 10% menos dano direto,
     na posição da H32 (depois da mitigação e da afinidade, antes do escudo); DoT e Sangramento fora.
+  - Champion iniciais (GDD 5.3.1): Fighting Spirit (Greymon) e First Impact (ExVeemon) com +15%;
+    Piercing Fangs (Garurumon) com DEF −12% por 4 s; Gentle Breeze (Gargomon) com 6% (7,2% com o
+    T.K.); Call of Hope (Angemon) com 20 de energia; Sacred Barrier (Gatomon) com 12%.
+  - Entangling Threads (Stingmon): como a do Wormmon, com o atacante sob Slow ou ATK↓ aplicado pela
+    equipe; uma redução só, mesmo com os dois.
+  - Unleashed Fury (Growlmon): com o próprio HP em 50% ou menos, básicos × (1 + 0,30 × (1 − H)):
+    +15% no limiar, perto de +30% com o HP perto de zero.
+  - Auras da mesma linha não somam (PAS21): entre as Entangling Threads, ou entre as Sacred Barrier,
+    de formas da mesma linha, vale só o dono vivo mais forte cuja condição vale no evento (Salamon e
+    Gatomon com escudo: 12%, nem 22% nem 20,8%); o mais fraco volta quando o mais forte deixa de valer.
 - A anticura corta também a cura das passivas e a cura contínua; poção e recuperação entre as
   batalhas não (H17, PAS16).
 - Buff ou debuff da mesma propriedade e direção não soma: o mais forte apaga o mais fraco, mesmo que
@@ -698,11 +715,12 @@ o game design decidir.
 | Pontos de partida                | Iniciais no nível 5 e grade C, com aprimoramento +0 (DEV-18)                                                                                                                                                                                                                                                                                                                                   |
 | Forma repetida na equipe         | Quem sai abre a vaga no fim e os de trás sobem uma posição (DEV-19)                                                                                                                                                                                                                                                                                                                            |
 | Limite na equipe                 | Na borda do limite, empate total tira todos os empatados: com Dracomon de nível 22, 20 e 20, saem os dois de 20 (H24)                                                                                                                                                                                                                                                                          |
-| Skills candidatas                | Blue Blaster, Sticky Net e Digital Hazard usam os candidatos GC01 a GC03 do GDD 5.1.3, ainda sem ratificação; as outras 56 formas seguem com a ELN herdada (DEV-44)                                                                                                                                                                                                                            |
+| Formas sem ficha Alpha           | As 48 formas fora dos Rookie e Champion iniciais seguem com a ELN herdada até o game design migrá-las (DEV-44)                                                                                                                                                                                                                                                                                 |
 | Cura contínua da TT-A            | Cada tick lê a SKI efetiva do aplicador vivo e, depois da derrota dele, a SKI natural escalada, sem modificador temporário, como o DoT da Digi-H9. Uma nova TT-A do mesmo Terriermon no mesmo alvo substitui a anterior, com três ticks novos. Os ticks do instante vêm antes de tudo, com as curas, aliados primeiro (DEV-48)                                                                 |
 | Reações das passivas             | A reação a um básico (DEF↓ do Piercing Instinct, cura do Gentle Breeze) sai logo depois do dano e da energia desse básico, na ordem da C14 (aliados primeiro, depois a frequência e o slot); não sai se a batalha acabou nesse básico nem se o dono caiu. As condições de HP leem o HP do momento em que o dano se resolve (DEV-48)                                                            |
-| Auras das passivas               | Entangling Threads e Sacred Barrier contam uma vez por equipe, mesmo com dois donos vivos, e se multiplicam com Henry, Vínculo e resistência a dano direto (DEV-48, DEV-35)                                                                                                                                                                                                                    |
-| Cura das passivas                | Cura contínua e cura de passiva arredondam como a de skill; sem HP faltante, não registram cura. A anticura com apropriação (D64) desvia a parte impedida delas também (DEV-48)                                                                                                                                                                                                                |
+| Auras das passivas               | Na mesma linha vale a mais forte (PAS21). Auras do mesmo tipo de linhas diferentes se multiplicam, e com Henry, Vínculo e resistência a dano direto (DEV-48, DEV-35)                                                                                                                                                                                                                           |
+| Cura das passivas                | Cura contínua e cura de passiva arredondam como a de skill; sem HP faltante, não registram cura. A anticura com apropriação (D64) desvia a parte impedida delas também, já com o bônus do T.K. de quem cura; a transferência não recebe outro bônus (TK1, DEV-48)                                                                                                                              |
+| Elemento e subespécie            | A 1.5 aprova a classificação das 64 formas (CLASS01 a CLASS07), mas o cadastro dela não veio; o jogo ainda não mostra elemento nem subespécie (DEV-51)                                                                                                                                                                                                                                         |
 
 ## Fases de construção
 
@@ -734,7 +752,10 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
 12. **Conformidade com o GDD 1.3:** Hunts por ticket da 0.54 no lugar da caverna; progressão Alpha
     da 1.1 (nível máximo 100, reserva de XP, XP-Alpha e evolução no 20 e no 45); as oito passivas
     dos Rookie iniciais, a TT-A e as skills candidatas GC01 a GC03 da 1.2 e da 1.3.
-13. **Alfa 1:** hospedagem e os testers jogando.
+13. **Conformidade com o GDD 1.5:** GC01 a GC03 aprovados, as skills e passivas dos Champion
+    iniciais (CH01 a CH08), o T.K. nas curas de passiva (TK1) e as auras por linha (PAS21) da 1.4; a
+    classificação por elemento e subespécie da 1.5 espera o cadastro (DEV-51).
+14. **Alfa 1:** hospedagem e os testers jogando.
 
 ## Roteiro depois do MVP
 

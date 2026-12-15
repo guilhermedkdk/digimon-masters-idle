@@ -350,14 +350,14 @@ Cada item segue este formato:
 - **Origem:** conferência da 1.3 (PR #32), 2026-12-14. O Alfa 1 segue o Alpha do GDD, por decisão
   do responsável.
 - **O que acontece:** a 1.2 troca a ELN pela ALN (H13 substituída) e pede para não misturar as duas
-  em produção, mas só os oito Rookie iniciais têm configuração Alpha. Três skills deles (GC01 a GC03)
-  ainda são candidatas, e as outras 56 formas continuam como referência herdada, com a ELN.
-- **O que o GDD diz:** ALN1 a ALN7, H13, §5.1.2 e §5.1.3, e a convenção de leitura das Fórmulas §4.
-- **O que o jogo faz hoje (provisório):** Blue Blaster, Sticky Net e Digital Hazard usam os
-  candidatos GC01 a GC03, a Terrier Tornado segue a TT-A, e as skills preservadas (250%, 180%, 90% e
-  105% de SKI) já são ALN. As demais 56 formas seguem com a ELN até ter ficha.
-- **Pergunta:** quais são os parâmetros ALN de cada forma, e a mistura vale como transição até
-  lá? Os coeficientes de GC01 a GC03 podem ser ratificados?
+  em produção. A 1.4 ratificou GC01 a GC03 e os oito Champion iniciais (CH01 a CH08), e aplicamos
+  isso na fase 13: são 16 formas com configuração Alpha. As outras 48 continuam como referência
+  herdada, com a ELN, e a 1.5 diz que a migração começa pelos Ultimate iniciais.
+- **O que o GDD diz:** ALN1 a ALN7, H13, §5.1.2, §5.1.3, §5.3.1 e §12 (pendências 1.5).
+- **O que o jogo faz hoje (provisório):** as 16 formas iniciais pela ALN; as demais 48 pela ELN
+  herdada, até ter ficha.
+- **Pergunta:** a mistura vale como transição até as 48 fichas chegarem? Em que ordem e com que
+  prazo elas chegam?
 
 ### DEV-45 · LC5 a LC13 sem definição
 
@@ -404,15 +404,20 @@ Cada item segue este formato:
 ### DEV-48 · HoT da TT-A e ordem das passivas
 
 - **Origem:** conformidade com a 1.3 (fase 12), 2026-12-14.
-- **O que acontece:** a TT-A deixa a homologar a reaplicação do HoT, a SKI do aplicador entre os
-  ticks e depois da derrota, e as interações simultâneas. A PAS20 e a C14 deixam pendente a
-  prioridade entre reações passivas no mesmo instante, e o §4.1 das Fórmulas, o empilhamento de
-  auras entre estágios. Também não dizem se a reação a um básico sai quando esse básico encerra a
-  batalha ou quando o dono da passiva cai no mesmo instante, nem se a apropriação da Lillymon (D64)
-  vale para a cura contínua e a cura de passiva.
-- **O que o GDD diz:** TT-A, H14-A, PAS20, C14 e §4.1 das Fórmulas.
-- **O que o jogo faz hoje (provisório):** os valores ficam nas Lacunas da SPEC.
-- **Pergunta:** que regras valem para o HoT e para a ordem das reações passivas?
+- **O que acontece:** a TT-A e a Dumdum Uppercut (CH06) deixam a homologar a reaplicação do HoT, a
+  SKI do aplicador entre os ticks e depois da derrota, e as interações simultâneas. A PAS20 e a C14
+  deixam pendente a prioridade entre reações passivas no mesmo instante. Também não dizem se a
+  reação a um básico sai quando esse básico encerra a batalha ou quando o dono da passiva cai no
+  mesmo instante, nem se a apropriação da Lillymon (D64) vale para a cura contínua e a cura de
+  passiva. A PAS21 da 1.4 respondeu as auras da mesma linha (vale a mais forte, aplicado na fase
+  13), mas deixa a homologar a combinação de auras do mesmo tipo de linhas diferentes, a das
+  linhas de Jogress e a interação do TK1 com a D64.
+- **O que o GDD diz:** TT-A, H14-A, CH06, PAS20, PAS21, TK1, C14 e §4.1 e §4.2 das Fórmulas.
+- **O que o jogo faz hoje (provisório):** os valores ficam nas Lacunas da SPEC. Auras do mesmo tipo
+  de linhas diferentes se multiplicam (hoje nenhuma forma do elenco cria esse caso), e a parte da
+  cura que a D64 desvia já leva o bônus do T.K. de quem cura, sem outro bônus na transferência.
+- **Pergunta:** que regras valem para o HoT, para a ordem das reações passivas e para auras de
+  linhas diferentes?
 
 ### DEV-49 · D74: 20/40 ou 25/50
 
@@ -422,6 +427,19 @@ Cada item segue este formato:
 - **O que o GDD diz:** D74 e §12.
 - **O que o jogo faz hoje:** 20% de referência e 40% de teto.
 - **Pergunta:** qual par vale?
+
+### DEV-51 · Cadastro da classificação por elemento e subespécie
+
+- **Origem:** conferência da 1.5 (PR #33), 2026-12-15.
+- **O que acontece:** a 1.5 aprova o elemento e a subespécie das 64 formas (CLASS01 a CLASS07) e
+  cita o anexo `DMI_Classificacao_Digimon_rev_1.5.md` e o CSV dele, que não vieram no PR. Sem a
+  tabela, o jogo não sabe a classificação de nenhuma forma além das sete decisões do §4.2. Os
+  emblemas chegaram em `docs/game-design/art/emblems/`.
+- **O que o GDD diz:** §4.2 e Fórmulas, Digi-AF5 (Alpha 1.5).
+- **O que o jogo faz hoje:** não mostra elemento nem subespécie.
+- **Pergunta:** o cadastro pode entrar no repositório, em `docs/game-design/`? E a família do ovo de
+  cada linha (DEV-43) pode ser a subespécie do Rookie dela? A lista é quase a mesma, mas a 1.5 põe o
+  Patamon em Besta, e o jogo o pinta como pássaro.
 
 ## Encerrados
 
