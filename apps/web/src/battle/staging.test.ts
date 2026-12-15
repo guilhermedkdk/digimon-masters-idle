@@ -398,52 +398,53 @@ test('the walk is lined with the same objects every time it passes a stretch, ne
   expect(later.some((item) => near.some((each) => each.x === item.x))).toBe(false)
 })
 
-test('objects of one row along the walk never stand on each other', () => {
+test('no object of the walk covers another, in its own row or another', () => {
   const lanes = {
     up: [
-      [200, 260],
-      [450, 520],
+      [200, 240],
+      [380, 420],
     ],
     down: [
-      [320, 380],
-      [570, 640],
+      [320, 360],
+      [500, 540],
     ],
   } as const
   const sizes = [
     { width: 120, height: 100 },
     { width: 480, height: 400 },
-    { width: 250, height: 250 },
+    { width: 250, height: 300 },
   ]
-  // Far along the walk and across a block's edge, as well as near its start.
+  // Near a block's start, across a block's edge and far along the walk.
   for (const along of [0, 1700, 90000]) {
     const items = walkDecor(along, 1200, sizes, lanes)
-    const foot = (item: (typeof items)[number]) => {
+    expect(items.length).toBeGreaterThan(4)
+    // What each covers on screen, trimmed a little where foliage and rock thin out.
+    const box = (item: (typeof items)[number]) => {
       const size = sizes[item.kind] ?? { width: 0, height: 0 }
-      const across = (item.x - 2 * item.y) / Math.sqrt(5)
-      // Down-left a taller object stands further out; take that back to find its row.
-      const rise = across < 0 ? (size.height * item.scale * 2) / Math.sqrt(5) : 0
-      return { across: across + rise, half: (size.width * item.scale) / 2 }
+      const half = (size.width * item.scale * 0.75) / 2
+      return {
+        left: item.x - half,
+        right: item.x + half,
+        top: item.y - size.height * item.scale * 0.85,
+        bottom: item.y,
+      }
     }
     for (const [index, one] of items.entries()) {
       for (const other of items.slice(index + 1)) {
-        const a = foot(one)
-        const b = foot(other)
-        // Feet more than a row apart across the walk stand one behind the other, not on it.
-        if (Math.abs(a.across - b.across) > 150) continue
-        // Up the way, each one's trimmed half width (2a / root 5 across the screen) stays clear.
-        const way = (item: typeof one) => -(2 * item.x + item.y) / Math.sqrt(5)
-        const clear = ((0.7 * Math.sqrt(5)) / 2) * (a.half + b.half)
-        expect(Math.abs(way(one) - way(other))).toBeGreaterThanOrEqual(clear - 1e-6)
+        const a = box(one)
+        const b = box(other)
+        const touch = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+        expect(touch).toBe(false)
       }
     }
   }
 })
 
 test('small details lie all over the ground, the same ones on every pass', () => {
-  const here = walkDetails(2000, 600, 500, 4)
-  expect(walkDetails(2000, 600, 500, 4)).toEqual(here)
-  // About half the squares of the 1200 by 1000 ground around the point hold one.
-  expect(here.length).toBeGreaterThan(15)
+  const here = walkDetails(2000, 600, 500, 4, [])
+  expect(walkDetails(2000, 600, 500, 4, [])).toEqual(here)
+  // About a third of the squares of the 1200 by 1000 ground around the point hold one.
+  expect(here.length).toBeGreaterThan(10)
   for (const item of here) {
     const way = -(2 * item.x + item.y) / Math.sqrt(5)
     const across = (item.x - 2 * item.y) / Math.sqrt(5)
@@ -451,5 +452,16 @@ test('small details lie all over the ground, the same ones on every pass', () =>
     expect(Math.abs(across)).toBeLessThanOrEqual(500 + 150)
     expect(item.kind).toBeLessThan(4)
   }
-  expect(walkDetails(2000, 600, 500, 0)).toEqual([])
+  expect(walkDetails(2000, 600, 500, 0, [])).toEqual([])
+  // None lies under an object of the walk, where it would seem to hold it up.
+  const tree = {
+    item: { kind: 0, x: -1800, y: -900, flip: false, scale: 1 },
+    size: { width: 600, height: 500 },
+  }
+  const around = walkDetails(2000, 600, 500, 4, [tree])
+  expect(around.length).toBeLessThan(here.length)
+  for (const item of around) {
+    const under = Math.abs(item.x - tree.item.x) < 240 && item.y > -1350 && item.y < -860
+    expect(under).toBe(false)
+  }
 })

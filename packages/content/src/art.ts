@@ -165,17 +165,8 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
       x: 0,
       y: 6656,
       size: 512,
-      decor: [
-        'mx_pil_08',
-        'mx_wood_1',
-        'mx_wood_2',
-        'mx_wood3',
-        'mx_mm',
-        'mx_074_38',
-        'mx_074_39',
-        'mx_074_42',
-      ],
-      details: ['0001204', 'mx_075-풀01', 'mx_vwo25', '0001016', '0001018', '0000079'],
+      decor: ['mx_pil_08', 'mx_wood_1', 'mx_wood_2', 'mx_wood3', 'mx_mm', 'mx_074_42'],
+      details: ['0001204', 'mx_075-풀01', '0001016', '0001018'],
     },
   },
   mountain: {
@@ -204,7 +195,7 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
         'mx_075-바지03',
         'mx_075-바02',
       ],
-      details: ['0000079', '0001006', 'mx_vwo25'],
+      details: ['0001204', 'mx_vwo25'],
     },
   },
   glacier: {
@@ -215,7 +206,6 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
       x: 6144,
       y: 6240,
       decor: ['0001049', 'mx_obj_r_01', 'mx_obj_r_02', 'mx_obj_r_03', 'mx_obj_r_04', 'mx_obj_r_05'],
-      details: ['mx_obj_r_04'],
     },
   },
   // The old resource map's window, left for the Hunts' backdrop.

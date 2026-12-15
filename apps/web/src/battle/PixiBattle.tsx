@@ -339,18 +339,17 @@ function releaseWalk(walk: WalkGround) {
 const VIEW = { width: 800, height: 500 }
 // One battle's walk, in ground pixels: up-left along the art's 2:1 diagonal.
 const STEP = { x: 150, y: 75 }
-// The rows of the walk's objects, in screen pixels from the line through the stage's centre, from
-// near it to the stage's edge; the fighters crowd its down-left side, so that side keeps a wider berth.
+// The rows of the walk's objects, in screen pixels from the line through the stage's centre: one
+// near it, one toward the stage's edge; the fighters crowd its down-left side, so that side keeps a
+// wider berth.
 const LANES_PX = {
   up: [
     [165, 205],
-    [290, 330],
-    [415, 455],
+    [340, 380],
   ],
   down: [
     [265, 305],
-    [390, 430],
-    [515, 555],
+    [440, 480],
   ],
 } as const
 const STEP_LENGTH = Math.hypot(STEP.x, STEP.y)
@@ -383,9 +382,16 @@ function drawGround(
   tiling.tileScale.set(scale)
   tiling.tilePosition.set(width / 2 - cameraX * scale, height / 2 - cameraY * scale)
 
+  const toGround = ([from, to]: readonly [number, number]) => [from / scale, to / scale] as const
+  const lanes = { up: LANES_PX.up.map(toGround), down: LANES_PX.down.map(toGround) }
+  const items = walkDecor(stop * STEP_LENGTH, DECOR_REACH / scale, ground.walk.decor, lanes)
   // Half the stage's diagonal, in ground pixels, and a little more: the details it can show.
   const seen = Math.hypot(width, height) / 2 / scale + 60
-  const lying = walkDetails(stop * STEP_LENGTH, seen, seen, ground.details.length)
+  const objects = items.map((item) => ({
+    item,
+    size: ground.walk.decor[item.kind] ?? { width: 0, height: 0 },
+  }))
+  const lying = walkDetails(stop * STEP_LENGTH, seen, seen, ground.details.length, objects)
   details.forEach((sprite, index) => {
     const item = lying[index]
     const texture = item ? ground.details[item.kind] : undefined
@@ -401,9 +407,6 @@ function drawGround(
     )
   })
 
-  const toGround = ([from, to]: readonly [number, number]) => [from / scale, to / scale] as const
-  const lanes = { up: LANES_PX.up.map(toGround), down: LANES_PX.down.map(toGround) }
-  const items = walkDecor(stop * STEP_LENGTH, DECOR_REACH / scale, ground.walk.decor, lanes)
   decor.forEach((sprite, index) => {
     const item = items[index]
     const texture = item ? ground.decor[item.kind] : undefined

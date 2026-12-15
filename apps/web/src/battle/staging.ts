@@ -359,57 +359,99 @@ export interface WalkLanes {
   down: readonly WalkLane[]
 }
 
+/** One object of the walk: which kind, where its foot stands in ground pixels, how it is drawn. */
+export interface WalkItem {
+  kind: number
+  x: number
+  y: number
+  flip: boolean
+  scale: number
+}
+
+type Size = { width: number; height: number }
+
+// The ground an object covers on screen, trimmed at the sides and top where foliage and rock thin
+// out: from its foot up most of its height, a little below it for its shadow.
+function cover(item: WalkItem, size: Size) {
+  const half = (size.width * item.scale * 0.8) / 2
+  return {
+    left: item.x - half,
+    right: item.x + half,
+    top: item.y - size.height * item.scale * 0.9,
+    bottom: item.y + size.height * item.scale * 0.08,
+  }
+}
+
+function overlaps(a: ReturnType<typeof cover>, b: ReturnType<typeof cover>) {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
+// Every object one block's rows draw, before any gives way.
+function blockItems(block: number, sizes: readonly Size[], lanes: WalkLanes): WalkItem[] {
+  const root = Math.sqrt(5)
+  const rows = [
+    ...lanes.up.map((lane) => ({ side: 1, lane })),
+    ...lanes.down.map((lane) => ({ side: -1, lane })),
+  ]
+  const items: WalkItem[] = []
+  rows.forEach(({ side, lane: [from, to] }, row) => {
+    let cursor = (block + scatter(block, row, 999) * 0.11) * WALK_BLOCK
+    for (let slot = 0; ; slot++) {
+      const draw = (n: number) => scatter(block, row * 3 + side, n + slot * 8)
+      const kind = Math.floor(draw(3) * sizes.length)
+      const size = sizes[kind] ?? { width: 0, height: 0 }
+      const scale = 0.85 + draw(5) * 0.3
+      // Going a way up the walk moves 2a / root 5 across the screen: half the object's width is
+      // this far along.
+      const half = (size.width * scale * 0.8 * root) / 4
+      const at = cursor + half
+      cursor = at + half + 30 + draw(1) * 110
+      if (cursor > (block + 1) * WALK_BLOCK) break
+      // Rising by h moves a point 2h / root 5 across the line, toward the up-right side.
+      const rise = side < 0 ? (size.height * scale * 2) / root : 0
+      const off = side * (from + rise + draw(2) * Math.max(0, to - from))
+      items.push({
+        kind,
+        // Up the way is (-2, -1) and across it (1, -2), both over the root of 5.
+        x: (-2 * at + off) / root,
+        y: (-at - 2 * off) / root,
+        flip: draw(4) < 0.5,
+        scale,
+      })
+    }
+  })
+  return items
+}
+
 /**
- * The objects lining the walk within `reach` of the point `along` ground pixels up the way: which
- * of the kinds (`sizes` gives each one's width and height), where its foot stands in ground pixels
- * (the way runs up-left at 2:1 from the origin), and how it is drawn. Each row stands its objects
- * one after the other, each clear of the last, so none covers another. Down-left of the line a
+ * The objects lining the walk within `reach` of the point `along` ground pixels up the way, in the
+ * rows `lanes` gives (`sizes` gives each kind's width and height). No object covers another: one
+ * that would, in its own row or another, gives way to the one laid first. Down-left of the line a
  * taller object stands further out, so its top never rises into the fight. Every pass over a
  * stretch gets the same ones.
  */
 export function walkDecor(
   along: number,
   reach: number,
-  sizes: readonly { width: number; height: number }[],
+  sizes: readonly Size[],
   lanes: WalkLanes,
-): { kind: number; x: number; y: number; flip: boolean; scale: number }[] {
+): WalkItem[] {
   if (sizes.length <= 0) return []
   const root = Math.sqrt(5)
-  const rows = [
-    ...lanes.up.map((lane) => ({ side: 1, lane })),
-    ...lanes.down.map((lane) => ({ side: -1, lane })),
-  ]
-  const items: { kind: number; x: number; y: number; flip: boolean; scale: number }[] = []
+  const size = (item: WalkItem) => sizes[item.kind] ?? { width: 0, height: 0 }
+  const items: WalkItem[] = []
   const first = Math.floor((along - reach) / WALK_BLOCK)
   const last = Math.floor((along + reach) / WALK_BLOCK)
   for (let block = first; block <= last; block++) {
-    rows.forEach(({ side, lane: [from, to] }, row) => {
-      let cursor = (block + scatter(block, row, 999) * 0.11) * WALK_BLOCK
-      for (let slot = 0; ; slot++) {
-        const draw = (n: number) => scatter(block, row * 3 + side, n + slot * 8)
-        const kind = Math.floor(draw(3) * sizes.length)
-        const size = sizes[kind] ?? { width: 0, height: 0 }
-        const scale = 0.85 + draw(5) * 0.3
-        // Going a way up the walk moves 2a / root 5 across the screen: half the object's width,
-        // trimmed where foliage and rock thin out, is this far along.
-        const half = (size.width * scale * 0.7 * root) / 4
-        const at = cursor + half
-        cursor = at + half + 5 + draw(1) * 45
-        if (cursor > (block + 1) * WALK_BLOCK) break
-        if (Math.abs(at - along) > reach) continue
-        // Rising by h moves a point 2h / root 5 across the line, toward the up-right side.
-        const rise = side < 0 ? (size.height * scale * 2) / root : 0
-        const off = side * (from + rise + draw(2) * Math.max(0, to - from))
-        items.push({
-          kind,
-          // Up the way is (-2, -1) and across it (1, -2), both over the root of 5.
-          x: (-2 * at + off) / root,
-          y: (-at - 2 * off) / root,
-          flip: draw(4) < 0.5,
-          scale,
-        })
-      }
-    })
+    // The block before is laid out whole, so where two blocks meet the result never depends on
+    // how far the caller looks: an object yields to any of it that it would touch.
+    const kept = blockItems(block - 1, sizes, lanes).map((item) => cover(item, size(item)))
+    for (const item of blockItems(block, sizes, lanes)) {
+      const box = cover(item, size(item))
+      if (kept.some((other) => overlaps(box, other))) continue
+      kept.push(box)
+      if (Math.abs(-(2 * item.x + item.y) / root - along) <= reach) items.push(item)
+    }
   }
   return items
 }
@@ -420,17 +462,20 @@ const DETAIL_CELL = 150
 /**
  * The small things lying flat on the walk's ground within `reach` of the point `along` ground
  * pixels up the way and `across` either side of it: which of `kinds`, where in ground pixels, and
- * how it is drawn. They lie under the fighters, so they may fall anywhere, even on the way.
+ * how it is drawn. They lie under the fighters, so they may fall on the way, but never under one
+ * of the walk's `objects`.
  */
 export function walkDetails(
   along: number,
   reach: number,
   across: number,
   kinds: number,
-): { kind: number; x: number; y: number; flip: boolean; scale: number }[] {
+  objects: readonly { item: WalkItem; size: Size }[],
+): WalkItem[] {
   if (kinds <= 0) return []
   const root = Math.sqrt(5)
-  const items: { kind: number; x: number; y: number; flip: boolean; scale: number }[] = []
+  const covered = objects.map(({ item, size }) => cover(item, size))
+  const items: WalkItem[] = []
   const reachCells = Math.ceil(across / DETAIL_CELL)
   const first = Math.floor((along - reach) / DETAIL_CELL)
   const last = Math.floor((along + reach) / DETAIL_CELL)
@@ -438,13 +483,21 @@ export function walkDetails(
     for (let side = -reachCells; side < reachCells; side++) {
       // The cell's own numbers, apart from those of the objects lining the walk.
       const draw = (n: number) => scatter(cell, side + 1000, n)
-      if (draw(0) < 0.45) continue
+      if (draw(0) < 0.7) continue
       const at = (cell + draw(1)) * DETAIL_CELL
       const off = (side + draw(2)) * DETAIL_CELL
+      const x = (-2 * at + off) / root
+      const y = (-at - 2 * off) / root
+      // None lies under an object, where it would seem to hold the object up.
+      if (
+        covered.some((box) => x > box.left && x < box.right && y > box.top && y < box.bottom + 30)
+      ) {
+        continue
+      }
       items.push({
         kind: Math.floor(draw(3) * kinds),
-        x: (-2 * at + off) / root,
-        y: (-at - 2 * off) / root,
+        x,
+        y,
         flip: draw(4) < 0.5,
         scale: 0.8 + draw(5) * 0.4,
       })
