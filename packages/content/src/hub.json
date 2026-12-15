@@ -1,0 +1,2274 @@
+{
+  "ground": {
+    "file": "/hub/ground.webp",
+    "width": 1664,
+    "height": 1344,
+    "bytes": 8945664
+  },
+  "art": [
+    {
+      "file": "/hub/objects/0.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 65536
+    },
+    {
+      "file": "/hub/objects/1.webp",
+      "width": 320,
+      "height": 320,
+      "bytes": 409600
+    },
+    {
+      "file": "/hub/objects/2.webp",
+      "width": 640,
+      "height": 591,
+      "bytes": 1512960
+    },
+    {
+      "file": "/hub/objects/3.webp",
+      "width": 448,
+      "height": 384,
+      "bytes": 688128
+    },
+    {
+      "file": "/hub/objects/4.webp",
+      "width": 256,
+      "height": 320,
+      "bytes": 327680
+    },
+    {
+      "file": "/hub/objects/5.webp",
+      "width": 512,
+      "height": 640,
+      "bytes": 1310720
+    },
+    {
+      "file": "/hub/objects/6.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 65536
+    },
+    {
+      "file": "/hub/objects/7.webp",
+      "width": 512,
+      "height": 608,
+      "bytes": 1245184
+    },
+    {
+      "file": "/hub/objects/8.webp",
+      "width": 192,
+      "height": 128,
+      "bytes": 98304
+    },
+    {
+      "file": "/hub/objects/9.webp",
+      "width": 128,
+      "height": 192,
+      "bytes": 98304
+    },
+    {
+      "file": "/hub/objects/10.webp",
+      "width": 128,
+      "height": 96,
+      "bytes": 49152
+    },
+    {
+      "file": "/hub/objects/11.webp",
+      "width": 96,
+      "height": 96,
+      "bytes": 36864
+    },
+    {
+      "file": "/hub/objects/12.webp",
+      "width": 96,
+      "height": 96,
+      "bytes": 36864
+    },
+    {
+      "file": "/hub/objects/13.webp",
+      "width": 192,
+      "height": 128,
+      "bytes": 98304
+    },
+    {
+      "file": "/hub/objects/14.webp",
+      "width": 192,
+      "height": 128,
+      "bytes": 98304
+    }
+  ],
+  "objects": [
+    {
+      "art": 0,
+      "x": 1056,
+      "y": -32,
+      "width": 32,
+      "height": 128,
+      "depth": 76,
+      "sliceLeft": 96
+    },
+    {
+      "art": 0,
+      "x": 960,
+      "y": -32,
+      "width": 32,
+      "height": 128,
+      "depth": 85,
+      "sliceLeft": 0
+    },
+    {
+      "art": 0,
+      "x": 1024,
+      "y": -32,
+      "width": 32,
+      "height": 128,
+      "depth": 85,
+      "sliceLeft": 64
+    },
+    {
+      "art": 1,
+      "x": 1536,
+      "y": -192,
+      "width": 320,
+      "height": 320,
+      "depth": 90
+    },
+    {
+      "art": 0,
+      "x": 992,
+      "y": -32,
+      "width": 32,
+      "height": 128,
+      "depth": 92,
+      "sliceLeft": 32
+    },
+    {
+      "art": 2,
+      "x": 1024,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 153,
+      "sliceLeft": 0
+    },
+    {
+      "art": 3,
+      "x": 704,
+      "y": -192,
+      "width": 448,
+      "height": 384,
+      "depth": 154
+    },
+    {
+      "art": 3,
+      "x": 832,
+      "y": -192,
+      "width": 448,
+      "height": 384,
+      "depth": 154
+    },
+    {
+      "art": 5,
+      "x": 896,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 161,
+      "sliceLeft": 448
+    },
+    {
+      "art": 2,
+      "x": 1056,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 168,
+      "sliceLeft": 32
+    },
+    {
+      "art": 5,
+      "x": 864,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 171,
+      "sliceLeft": 416
+    },
+    {
+      "art": 2,
+      "x": 1088,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 184,
+      "sliceLeft": 64
+    },
+    {
+      "art": 4,
+      "x": 832,
+      "y": -96,
+      "width": 256,
+      "height": 320,
+      "depth": 184
+    },
+    {
+      "art": 1,
+      "x": 256,
+      "y": -96,
+      "width": 320,
+      "height": 320,
+      "depth": 186
+    },
+    {
+      "art": 1,
+      "x": 384,
+      "y": -96,
+      "width": 320,
+      "height": 320,
+      "depth": 186
+    },
+    {
+      "art": 5,
+      "x": 832,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 187,
+      "sliceLeft": 384
+    },
+    {
+      "art": 2,
+      "x": 1120,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 200,
+      "sliceLeft": 96
+    },
+    {
+      "art": 5,
+      "x": 800,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 203,
+      "sliceLeft": 352
+    },
+    {
+      "art": 2,
+      "x": 1152,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 216,
+      "sliceLeft": 128
+    },
+    {
+      "art": 1,
+      "x": -64,
+      "y": -64,
+      "width": 320,
+      "height": 320,
+      "depth": 218
+    },
+    {
+      "art": 5,
+      "x": 768,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 219,
+      "sliceLeft": 320
+    },
+    {
+      "art": 2,
+      "x": 1184,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 232,
+      "sliceLeft": 160
+    },
+    {
+      "art": 5,
+      "x": 736,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 235,
+      "sliceLeft": 288
+    },
+    {
+      "art": 2,
+      "x": 1216,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 248,
+      "sliceLeft": 192
+    },
+    {
+      "art": 1,
+      "x": 192,
+      "y": -32,
+      "width": 320,
+      "height": 320,
+      "depth": 250
+    },
+    {
+      "art": 5,
+      "x": 704,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 251,
+      "sliceLeft": 256
+    },
+    {
+      "art": 2,
+      "x": 1248,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 264,
+      "sliceLeft": 224
+    },
+    {
+      "art": 5,
+      "x": 672,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 267,
+      "sliceLeft": 224
+    },
+    {
+      "art": 2,
+      "x": 1280,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 280,
+      "sliceLeft": 256
+    },
+    {
+      "art": 1,
+      "x": 64,
+      "y": 0,
+      "width": 320,
+      "height": 320,
+      "depth": 282
+    },
+    {
+      "art": 5,
+      "x": 640,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 283,
+      "sliceLeft": 192
+    },
+    {
+      "art": 2,
+      "x": 1312,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 296,
+      "sliceLeft": 288
+    },
+    {
+      "art": 5,
+      "x": 608,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 299,
+      "sliceLeft": 160
+    },
+    {
+      "art": 2,
+      "x": 1344,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 312,
+      "sliceLeft": 320
+    },
+    {
+      "art": 5,
+      "x": 576,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 315,
+      "sliceLeft": 128
+    },
+    {
+      "art": 2,
+      "x": 1376,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 328,
+      "sliceLeft": 352
+    },
+    {
+      "art": 5,
+      "x": 544,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 331,
+      "sliceLeft": 96
+    },
+    {
+      "art": 2,
+      "x": 1408,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 344,
+      "sliceLeft": 384
+    },
+    {
+      "art": 5,
+      "x": 512,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 347,
+      "sliceLeft": 64
+    },
+    {
+      "art": 2,
+      "x": 1440,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 360,
+      "sliceLeft": 416
+    },
+    {
+      "art": 5,
+      "x": 480,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 363,
+      "sliceLeft": 32
+    },
+    {
+      "art": 5,
+      "x": 448,
+      "y": -256,
+      "width": 32,
+      "height": 640,
+      "depth": 367,
+      "sliceLeft": 0
+    },
+    {
+      "art": 2,
+      "x": 1632,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 370,
+      "sliceLeft": 608
+    },
+    {
+      "art": 2,
+      "x": 1600,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 375,
+      "sliceLeft": 576
+    },
+    {
+      "art": 7,
+      "x": -64,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 375,
+      "sliceLeft": 0
+    },
+    {
+      "art": 2,
+      "x": 1472,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 376,
+      "sliceLeft": 448
+    },
+    {
+      "art": 2,
+      "x": 1568,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 381,
+      "sliceLeft": 544
+    },
+    {
+      "art": 7,
+      "x": -32,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 384,
+      "sliceLeft": 32
+    },
+    {
+      "art": 7,
+      "x": 416,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 391,
+      "sliceLeft": 480
+    },
+    {
+      "art": 2,
+      "x": 1504,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 392,
+      "sliceLeft": 480
+    },
+    {
+      "art": 2,
+      "x": 1536,
+      "y": -192,
+      "width": 32,
+      "height": 591,
+      "depth": 396,
+      "sliceLeft": 512
+    },
+    {
+      "art": 7,
+      "x": 0,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 400,
+      "sliceLeft": 64
+    },
+    {
+      "art": 7,
+      "x": 384,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 407,
+      "sliceLeft": 448
+    },
+    {
+      "art": 7,
+      "x": 32,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 416,
+      "sliceLeft": 96
+    },
+    {
+      "art": 7,
+      "x": 352,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 423,
+      "sliceLeft": 416
+    },
+    {
+      "art": 7,
+      "x": 64,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 432,
+      "sliceLeft": 128
+    },
+    {
+      "art": 7,
+      "x": 320,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 439,
+      "sliceLeft": 384
+    },
+    {
+      "art": 1,
+      "x": 0,
+      "y": 160,
+      "width": 320,
+      "height": 320,
+      "depth": 442
+    },
+    {
+      "art": 7,
+      "x": 96,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 448,
+      "sliceLeft": 160
+    },
+    {
+      "art": 7,
+      "x": 288,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 455,
+      "sliceLeft": 352
+    },
+    {
+      "art": 7,
+      "x": 128,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 464,
+      "sliceLeft": 192
+    },
+    {
+      "art": 7,
+      "x": 256,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 471,
+      "sliceLeft": 320
+    },
+    {
+      "art": 6,
+      "x": 1536,
+      "y": 352,
+      "width": 32,
+      "height": 128,
+      "depth": 474,
+      "sliceLeft": 0
+    },
+    {
+      "art": 6,
+      "x": 1600,
+      "y": 352,
+      "width": 32,
+      "height": 128,
+      "depth": 475,
+      "sliceLeft": 64
+    },
+    {
+      "art": 6,
+      "x": 1568,
+      "y": 352,
+      "width": 32,
+      "height": 128,
+      "depth": 478,
+      "sliceLeft": 32
+    },
+    {
+      "art": 7,
+      "x": 160,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 480,
+      "sliceLeft": 224
+    },
+    {
+      "art": 7,
+      "x": 224,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 486,
+      "sliceLeft": 288
+    },
+    {
+      "art": 7,
+      "x": 192,
+      "y": -96,
+      "width": 32,
+      "height": 608,
+      "depth": 493,
+      "sliceLeft": 256
+    },
+    {
+      "art": 4,
+      "x": 1600,
+      "y": 224,
+      "width": 256,
+      "height": 320,
+      "depth": 504
+    },
+    {
+      "art": 6,
+      "x": 64,
+      "y": 480,
+      "width": 32,
+      "height": 128,
+      "depth": 602,
+      "sliceLeft": 0
+    },
+    {
+      "art": 6,
+      "x": 128,
+      "y": 480,
+      "width": 32,
+      "height": 128,
+      "depth": 603,
+      "sliceLeft": 64
+    },
+    {
+      "art": 6,
+      "x": 96,
+      "y": 480,
+      "width": 32,
+      "height": 128,
+      "depth": 606,
+      "sliceLeft": 32
+    },
+    {
+      "art": 1,
+      "x": -64,
+      "y": 352,
+      "width": 320,
+      "height": 320,
+      "depth": 634
+    },
+    {
+      "art": 8,
+      "x": 0,
+      "y": 608,
+      "width": 32,
+      "height": 128,
+      "depth": 710,
+      "sliceLeft": 128
+    },
+    {
+      "art": 8,
+      "x": -128,
+      "y": 608,
+      "width": 32,
+      "height": 128,
+      "depth": 718,
+      "sliceLeft": 0
+    },
+    {
+      "art": 8,
+      "x": -32,
+      "y": 608,
+      "width": 32,
+      "height": 128,
+      "depth": 721,
+      "sliceLeft": 96
+    },
+    {
+      "art": 8,
+      "x": -64,
+      "y": 608,
+      "width": 32,
+      "height": 128,
+      "depth": 728,
+      "sliceLeft": 64
+    },
+    {
+      "art": 8,
+      "x": -96,
+      "y": 608,
+      "width": 32,
+      "height": 128,
+      "depth": 731,
+      "sliceLeft": 32
+    },
+    {
+      "art": 8,
+      "x": 192,
+      "y": 640,
+      "width": 32,
+      "height": 128,
+      "depth": 742,
+      "sliceLeft": 128
+    },
+    {
+      "art": 8,
+      "x": 64,
+      "y": 640,
+      "width": 32,
+      "height": 128,
+      "depth": 750,
+      "sliceLeft": 0
+    },
+    {
+      "art": 8,
+      "x": 160,
+      "y": 640,
+      "width": 32,
+      "height": 128,
+      "depth": 753,
+      "sliceLeft": 96
+    },
+    {
+      "art": 8,
+      "x": 128,
+      "y": 640,
+      "width": 32,
+      "height": 128,
+      "depth": 760,
+      "sliceLeft": 64
+    },
+    {
+      "art": 8,
+      "x": 96,
+      "y": 640,
+      "width": 32,
+      "height": 128,
+      "depth": 763,
+      "sliceLeft": 32
+    },
+    {
+      "art": 0,
+      "x": 992,
+      "y": 704,
+      "width": 32,
+      "height": 128,
+      "depth": 812,
+      "sliceLeft": 96
+    },
+    {
+      "art": 0,
+      "x": 896,
+      "y": 704,
+      "width": 32,
+      "height": 128,
+      "depth": 821,
+      "sliceLeft": 0
+    },
+    {
+      "art": 0,
+      "x": 960,
+      "y": 704,
+      "width": 32,
+      "height": 128,
+      "depth": 821,
+      "sliceLeft": 64
+    },
+    {
+      "art": 9,
+      "x": 896,
+      "y": 704,
+      "width": 128,
+      "height": 192,
+      "depth": 821
+    },
+    {
+      "art": 4,
+      "x": 128,
+      "y": 544,
+      "width": 256,
+      "height": 320,
+      "depth": 824
+    },
+    {
+      "art": 0,
+      "x": 928,
+      "y": 704,
+      "width": 32,
+      "height": 128,
+      "depth": 828,
+      "sliceLeft": 32
+    },
+    {
+      "art": 6,
+      "x": 448,
+      "y": 736,
+      "width": 32,
+      "height": 128,
+      "depth": 858,
+      "sliceLeft": 0
+    },
+    {
+      "art": 6,
+      "x": 512,
+      "y": 736,
+      "width": 32,
+      "height": 128,
+      "depth": 859,
+      "sliceLeft": 64
+    },
+    {
+      "art": 6,
+      "x": 480,
+      "y": 736,
+      "width": 32,
+      "height": 128,
+      "depth": 862,
+      "sliceLeft": 32
+    },
+    {
+      "art": 10,
+      "x": 1007,
+      "y": 810,
+      "width": 128,
+      "height": 96,
+      "depth": 905
+    },
+    {
+      "art": 11,
+      "x": 836,
+      "y": 812,
+      "width": 96,
+      "height": 96,
+      "depth": 905
+    },
+    {
+      "art": 12,
+      "x": 961,
+      "y": 839,
+      "width": 96,
+      "height": 96,
+      "depth": 934
+    },
+    {
+      "art": 9,
+      "x": 640,
+      "y": 832,
+      "width": 128,
+      "height": 192,
+      "depth": 949
+    },
+    {
+      "art": 1,
+      "x": -64,
+      "y": 672,
+      "width": 320,
+      "height": 320,
+      "depth": 954
+    },
+    {
+      "art": 10,
+      "x": 887,
+      "y": 868,
+      "width": 128,
+      "height": 96,
+      "depth": 963
+    },
+    {
+      "art": 12,
+      "x": 844,
+      "y": 895,
+      "width": 96,
+      "height": 96,
+      "depth": 990
+    },
+    {
+      "art": 13,
+      "x": 1408,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 995,
+      "sliceLeft": 0
+    },
+    {
+      "art": 13,
+      "x": 1536,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 1004,
+      "sliceLeft": 128
+    },
+    {
+      "art": 0,
+      "x": 672,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 1004,
+      "sliceLeft": 96
+    },
+    {
+      "art": 13,
+      "x": 1440,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 1011,
+      "sliceLeft": 32
+    },
+    {
+      "art": 13,
+      "x": 1504,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 1011,
+      "sliceLeft": 96
+    },
+    {
+      "art": 0,
+      "x": 576,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 1013,
+      "sliceLeft": 0
+    },
+    {
+      "art": 0,
+      "x": 640,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 1013,
+      "sliceLeft": 64
+    },
+    {
+      "art": 9,
+      "x": 1280,
+      "y": 896,
+      "width": 128,
+      "height": 192,
+      "depth": 1013
+    },
+    {
+      "art": 4,
+      "x": 64,
+      "y": 736,
+      "width": 256,
+      "height": 320,
+      "depth": 1016
+    },
+    {
+      "art": 0,
+      "x": 608,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 1020,
+      "sliceLeft": 32
+    },
+    {
+      "art": 13,
+      "x": 1472,
+      "y": 896,
+      "width": 32,
+      "height": 128,
+      "depth": 1021,
+      "sliceLeft": 64
+    },
+    {
+      "art": 9,
+      "x": 1024,
+      "y": 1024,
+      "width": 128,
+      "height": 192,
+      "depth": 1141
+    },
+    {
+      "art": 6,
+      "x": 192,
+      "y": 1024,
+      "width": 32,
+      "height": 128,
+      "depth": 1146,
+      "sliceLeft": 0
+    },
+    {
+      "art": 6,
+      "x": 256,
+      "y": 1024,
+      "width": 32,
+      "height": 128,
+      "depth": 1147,
+      "sliceLeft": 64
+    },
+    {
+      "art": 6,
+      "x": 224,
+      "y": 1024,
+      "width": 32,
+      "height": 128,
+      "depth": 1150,
+      "sliceLeft": 32
+    },
+    {
+      "art": 1,
+      "x": -64,
+      "y": 896,
+      "width": 320,
+      "height": 320,
+      "depth": 1178
+    },
+    {
+      "art": 3,
+      "x": 0,
+      "y": 832,
+      "width": 448,
+      "height": 384,
+      "depth": 1178
+    },
+    {
+      "art": 0,
+      "x": 992,
+      "y": 1120,
+      "width": 32,
+      "height": 128,
+      "depth": 1228,
+      "sliceLeft": 96
+    },
+    {
+      "art": 0,
+      "x": 896,
+      "y": 1120,
+      "width": 32,
+      "height": 128,
+      "depth": 1237,
+      "sliceLeft": 0
+    },
+    {
+      "art": 0,
+      "x": 960,
+      "y": 1120,
+      "width": 32,
+      "height": 128,
+      "depth": 1237,
+      "sliceLeft": 64
+    },
+    {
+      "art": 0,
+      "x": 928,
+      "y": 1120,
+      "width": 32,
+      "height": 128,
+      "depth": 1244,
+      "sliceLeft": 32
+    },
+    {
+      "art": 0,
+      "x": 928,
+      "y": 1152,
+      "width": 32,
+      "height": 128,
+      "depth": 1260,
+      "sliceLeft": 96
+    },
+    {
+      "art": 0,
+      "x": 832,
+      "y": 1152,
+      "width": 32,
+      "height": 128,
+      "depth": 1269,
+      "sliceLeft": 0
+    },
+    {
+      "art": 0,
+      "x": 896,
+      "y": 1152,
+      "width": 32,
+      "height": 128,
+      "depth": 1269,
+      "sliceLeft": 64
+    },
+    {
+      "art": 0,
+      "x": 864,
+      "y": 1152,
+      "width": 32,
+      "height": 128,
+      "depth": 1276,
+      "sliceLeft": 32
+    },
+    {
+      "art": 14,
+      "x": 960,
+      "y": 1184,
+      "width": 32,
+      "height": 128,
+      "depth": 1286,
+      "sliceLeft": 128
+    },
+    {
+      "art": 14,
+      "x": 832,
+      "y": 1184,
+      "width": 32,
+      "height": 128,
+      "depth": 1294,
+      "sliceLeft": 0
+    },
+    {
+      "art": 14,
+      "x": 928,
+      "y": 1184,
+      "width": 32,
+      "height": 128,
+      "depth": 1297,
+      "sliceLeft": 96
+    },
+    {
+      "art": 14,
+      "x": 896,
+      "y": 1184,
+      "width": 32,
+      "height": 128,
+      "depth": 1304,
+      "sliceLeft": 64
+    },
+    {
+      "art": 14,
+      "x": 864,
+      "y": 1184,
+      "width": 32,
+      "height": 128,
+      "depth": 1307,
+      "sliceLeft": 32
+    }
+  ],
+  "grid": {
+    "cell": {
+      "width": 64,
+      "height": 32
+    },
+    "rows": [
+      "##########################",
+      "##########################",
+      "##########################",
+      "##########################",
+      "#################.########",
+      "################..########",
+      "##############..#.#..#####",
+      "##############.......#####",
+      "#############........#####",
+      "###########.........##.###",
+      "###########............###",
+      "#########..............###",
+      "########...............##.",
+      ".######.................#.",
+      ".#####..................#.",
+      "...##.....................",
+      "##..................######",
+      "###................#######",
+      "##................##.##...",
+      "##................#.######",
+      "##..............##########",
+      "##.............##.########",
+      "###............#.#########",
+      "####...........###########",
+      "####...#.......###########",
+      "####...#.......###########",
+      "###....#.......###########",
+      "##..............##########",
+      "#.........##..#.#########.",
+      "#........####.##########..",
+      ".........#..#########.##..",
+      "........##...########.##..",
+      ".......##...#######.#.....",
+      "...#...#...###.###.......#",
+      "...#.############........#",
+      "######.##########.........",
+      "####..###########.........",
+      "####.############.........",
+      "#################.........",
+      "##.#########.####.........",
+      "#################.........",
+      "#################........."
+    ]
+  },
+  "tamers": {
+    "tai": {
+      "facings": [
+        {
+          "file": "/hub/tamers/tai-0.webp",
+          "frameWidth": 86,
+          "frameHeight": 124,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 41,
+            "y": 122
+          },
+          "scale": 1,
+          "bytes": 511872
+        },
+        {
+          "file": "/hub/tamers/tai-1.webp",
+          "frameWidth": 71,
+          "frameHeight": 121,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 35,
+            "y": 119
+          },
+          "scale": 1,
+          "bytes": 412368
+        },
+        {
+          "file": "/hub/tamers/tai-2.webp",
+          "frameWidth": 54,
+          "frameHeight": 123,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 29,
+            "y": 116
+          },
+          "scale": 1,
+          "bytes": 318816
+        },
+        {
+          "file": "/hub/tamers/tai-3.webp",
+          "frameWidth": 76,
+          "frameHeight": 120,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 42,
+            "y": 118
+          },
+          "scale": 1,
+          "bytes": 437760
+        },
+        {
+          "file": "/hub/tamers/tai-4.webp",
+          "frameWidth": 87,
+          "frameHeight": 119,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 45,
+            "y": 117
+          },
+          "scale": 1,
+          "bytes": 496944
+        },
+        {
+          "file": "/hub/tamers/tai-5.webp",
+          "frameWidth": 71,
+          "frameHeight": 126,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 34,
+            "y": 121
+          },
+          "scale": 1,
+          "bytes": 429408
+        },
+        {
+          "file": "/hub/tamers/tai-6.webp",
+          "frameWidth": 53,
+          "frameHeight": 127,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 24,
+            "y": 121
+          },
+          "scale": 1,
+          "bytes": 323088
+        },
+        {
+          "file": "/hub/tamers/tai-7.webp",
+          "frameWidth": 77,
+          "frameHeight": 121,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 37,
+            "y": 119
+          },
+          "scale": 1,
+          "bytes": 447216
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "matt": {
+      "facings": [
+        {
+          "file": "/hub/tamers/matt-0.webp",
+          "frameWidth": 92,
+          "frameHeight": 121,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 43,
+            "y": 119
+          },
+          "scale": 1,
+          "bytes": 534336
+        },
+        {
+          "file": "/hub/tamers/matt-1.webp",
+          "frameWidth": 81,
+          "frameHeight": 126,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 37,
+            "y": 122
+          },
+          "scale": 1,
+          "bytes": 489888
+        },
+        {
+          "file": "/hub/tamers/matt-2.webp",
+          "frameWidth": 58,
+          "frameHeight": 130,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 29,
+            "y": 120
+          },
+          "scale": 1,
+          "bytes": 361920
+        },
+        {
+          "file": "/hub/tamers/matt-3.webp",
+          "frameWidth": 72,
+          "frameHeight": 127,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 40,
+            "y": 119
+          },
+          "scale": 1,
+          "bytes": 438912
+        },
+        {
+          "file": "/hub/tamers/matt-4.webp",
+          "frameWidth": 92,
+          "frameHeight": 124,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 49,
+            "y": 122
+          },
+          "scale": 1,
+          "bytes": 547584
+        },
+        {
+          "file": "/hub/tamers/matt-5.webp",
+          "frameWidth": 80,
+          "frameHeight": 128,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 41,
+            "y": 126
+          },
+          "scale": 1,
+          "bytes": 491520
+        },
+        {
+          "file": "/hub/tamers/matt-6.webp",
+          "frameWidth": 58,
+          "frameHeight": 133,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 29,
+            "y": 128
+          },
+          "scale": 1,
+          "bytes": 370272
+        },
+        {
+          "file": "/hub/tamers/matt-7.webp",
+          "frameWidth": 71,
+          "frameHeight": 128,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 35,
+            "y": 123
+          },
+          "scale": 1,
+          "bytes": 436224
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "tk": {
+      "facings": [
+        {
+          "file": "/hub/tamers/tk-0.webp",
+          "frameWidth": 58,
+          "frameHeight": 77,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 30,
+            "y": 75
+          },
+          "scale": 1,
+          "bytes": 214368
+        },
+        {
+          "file": "/hub/tamers/tk-1.webp",
+          "frameWidth": 53,
+          "frameHeight": 77,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 26,
+            "y": 75
+          },
+          "scale": 1,
+          "bytes": 195888
+        },
+        {
+          "file": "/hub/tamers/tk-2.webp",
+          "frameWidth": 42,
+          "frameHeight": 76,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 22,
+            "y": 74
+          },
+          "scale": 1,
+          "bytes": 153216
+        },
+        {
+          "file": "/hub/tamers/tk-3.webp",
+          "frameWidth": 54,
+          "frameHeight": 78,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 28,
+            "y": 76
+          },
+          "scale": 1,
+          "bytes": 202176
+        },
+        {
+          "file": "/hub/tamers/tk-4.webp",
+          "frameWidth": 59,
+          "frameHeight": 75,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 29,
+            "y": 73
+          },
+          "scale": 1,
+          "bytes": 212400
+        },
+        {
+          "file": "/hub/tamers/tk-5.webp",
+          "frameWidth": 54,
+          "frameHeight": 75,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 27,
+            "y": 70
+          },
+          "scale": 1,
+          "bytes": 194400
+        },
+        {
+          "file": "/hub/tamers/tk-6.webp",
+          "frameWidth": 42,
+          "frameHeight": 77,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 21,
+            "y": 70
+          },
+          "scale": 1,
+          "bytes": 155232
+        },
+        {
+          "file": "/hub/tamers/tk-7.webp",
+          "frameWidth": 54,
+          "frameHeight": 75,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 27,
+            "y": 70
+          },
+          "scale": 1,
+          "bytes": 194400
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "kari": {
+      "facings": [
+        {
+          "file": "/hub/tamers/kari-0.webp",
+          "frameWidth": 62,
+          "frameHeight": 86,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 32,
+            "y": 84
+          },
+          "scale": 1,
+          "bytes": 255936
+        },
+        {
+          "file": "/hub/tamers/kari-1.webp",
+          "frameWidth": 52,
+          "frameHeight": 85,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 24,
+            "y": 83
+          },
+          "scale": 1,
+          "bytes": 212160
+        },
+        {
+          "file": "/hub/tamers/kari-2.webp",
+          "frameWidth": 39,
+          "frameHeight": 87,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 20,
+            "y": 85
+          },
+          "scale": 1,
+          "bytes": 162864
+        },
+        {
+          "file": "/hub/tamers/kari-3.webp",
+          "frameWidth": 54,
+          "frameHeight": 90,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 27,
+            "y": 88
+          },
+          "scale": 1,
+          "bytes": 233280
+        },
+        {
+          "file": "/hub/tamers/kari-4.webp",
+          "frameWidth": 62,
+          "frameHeight": 89,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 87
+          },
+          "scale": 1,
+          "bytes": 264864
+        },
+        {
+          "file": "/hub/tamers/kari-5.webp",
+          "frameWidth": 53,
+          "frameHeight": 91,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 27,
+            "y": 86
+          },
+          "scale": 1,
+          "bytes": 231504
+        },
+        {
+          "file": "/hub/tamers/kari-6.webp",
+          "frameWidth": 38,
+          "frameHeight": 93,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 19,
+            "y": 85
+          },
+          "scale": 1,
+          "bytes": 169632
+        },
+        {
+          "file": "/hub/tamers/kari-7.webp",
+          "frameWidth": 56,
+          "frameHeight": 87,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 29,
+            "y": 85
+          },
+          "scale": 1,
+          "bytes": 233856
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "takato": {
+      "facings": [
+        {
+          "file": "/hub/tamers/takato-0.webp",
+          "frameWidth": 88,
+          "frameHeight": 108,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 34,
+            "y": 106
+          },
+          "scale": 1,
+          "bytes": 456192
+        },
+        {
+          "file": "/hub/tamers/takato-1.webp",
+          "frameWidth": 76,
+          "frameHeight": 113,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 30,
+            "y": 106
+          },
+          "scale": 1,
+          "bytes": 412224
+        },
+        {
+          "file": "/hub/tamers/takato-2.webp",
+          "frameWidth": 47,
+          "frameHeight": 117,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 24,
+            "y": 107
+          },
+          "scale": 1,
+          "bytes": 263952
+        },
+        {
+          "file": "/hub/tamers/takato-3.webp",
+          "frameWidth": 78,
+          "frameHeight": 114,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 48,
+            "y": 111
+          },
+          "scale": 1,
+          "bytes": 426816
+        },
+        {
+          "file": "/hub/tamers/takato-4.webp",
+          "frameWidth": 87,
+          "frameHeight": 110,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 54,
+            "y": 108
+          },
+          "scale": 1,
+          "bytes": 459360
+        },
+        {
+          "file": "/hub/tamers/takato-5.webp",
+          "frameWidth": 74,
+          "frameHeight": 120,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 43,
+            "y": 112
+          },
+          "scale": 1,
+          "bytes": 426240
+        },
+        {
+          "file": "/hub/tamers/takato-6.webp",
+          "frameWidth": 44,
+          "frameHeight": 122,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 22,
+            "y": 114
+          },
+          "scale": 1,
+          "bytes": 257664
+        },
+        {
+          "file": "/hub/tamers/takato-7.webp",
+          "frameWidth": 75,
+          "frameHeight": 117,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 112
+          },
+          "scale": 1,
+          "bytes": 421200
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "henry": {
+      "facings": [
+        {
+          "file": "/hub/tamers/henry-0.webp",
+          "frameWidth": 86,
+          "frameHeight": 105,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 34,
+            "y": 103
+          },
+          "scale": 1,
+          "bytes": 433440
+        },
+        {
+          "file": "/hub/tamers/henry-1.webp",
+          "frameWidth": 73,
+          "frameHeight": 111,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 30,
+            "y": 104
+          },
+          "scale": 1,
+          "bytes": 388944
+        },
+        {
+          "file": "/hub/tamers/henry-2.webp",
+          "frameWidth": 46,
+          "frameHeight": 114,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 23,
+            "y": 104
+          },
+          "scale": 1,
+          "bytes": 251712
+        },
+        {
+          "file": "/hub/tamers/henry-3.webp",
+          "frameWidth": 76,
+          "frameHeight": 110,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 46,
+            "y": 107
+          },
+          "scale": 1,
+          "bytes": 401280
+        },
+        {
+          "file": "/hub/tamers/henry-4.webp",
+          "frameWidth": 86,
+          "frameHeight": 105,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 53,
+            "y": 103
+          },
+          "scale": 1,
+          "bytes": 433440
+        },
+        {
+          "file": "/hub/tamers/henry-5.webp",
+          "frameWidth": 71,
+          "frameHeight": 115,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 40,
+            "y": 107
+          },
+          "scale": 1,
+          "bytes": 391920
+        },
+        {
+          "file": "/hub/tamers/henry-6.webp",
+          "frameWidth": 44,
+          "frameHeight": 119,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 22,
+            "y": 111
+          },
+          "scale": 1,
+          "bytes": 251328
+        },
+        {
+          "file": "/hub/tamers/henry-7.webp",
+          "frameWidth": 73,
+          "frameHeight": 114,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 109
+          },
+          "scale": 1,
+          "bytes": 399456
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "davis": {
+      "facings": [
+        {
+          "file": "/hub/tamers/davis-0.webp",
+          "frameWidth": 89,
+          "frameHeight": 109,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 35,
+            "y": 107
+          },
+          "scale": 1,
+          "bytes": 465648
+        },
+        {
+          "file": "/hub/tamers/davis-1.webp",
+          "frameWidth": 77,
+          "frameHeight": 113,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 107
+          },
+          "scale": 1,
+          "bytes": 417648
+        },
+        {
+          "file": "/hub/tamers/davis-2.webp",
+          "frameWidth": 47,
+          "frameHeight": 117,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 24,
+            "y": 108
+          },
+          "scale": 1,
+          "bytes": 263952
+        },
+        {
+          "file": "/hub/tamers/davis-3.webp",
+          "frameWidth": 78,
+          "frameHeight": 114,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 48,
+            "y": 111
+          },
+          "scale": 1,
+          "bytes": 426816
+        },
+        {
+          "file": "/hub/tamers/davis-4.webp",
+          "frameWidth": 89,
+          "frameHeight": 110,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 54,
+            "y": 108
+          },
+          "scale": 1,
+          "bytes": 469920
+        },
+        {
+          "file": "/hub/tamers/davis-5.webp",
+          "frameWidth": 75,
+          "frameHeight": 120,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 43,
+            "y": 112
+          },
+          "scale": 1,
+          "bytes": 432000
+        },
+        {
+          "file": "/hub/tamers/davis-6.webp",
+          "frameWidth": 44,
+          "frameHeight": 122,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 22,
+            "y": 114
+          },
+          "scale": 1,
+          "bytes": 257664
+        },
+        {
+          "file": "/hub/tamers/davis-7.webp",
+          "frameWidth": 75,
+          "frameHeight": 118,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 112
+          },
+          "scale": 1,
+          "bytes": 424800
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "ken": {
+      "facings": [
+        {
+          "file": "/hub/tamers/ken-0.webp",
+          "frameWidth": 83,
+          "frameHeight": 103,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 101
+          },
+          "scale": 1,
+          "bytes": 410352
+        },
+        {
+          "file": "/hub/tamers/ken-1.webp",
+          "frameWidth": 70,
+          "frameHeight": 108,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 27,
+            "y": 100
+          },
+          "scale": 1,
+          "bytes": 362880
+        },
+        {
+          "file": "/hub/tamers/ken-2.webp",
+          "frameWidth": 44,
+          "frameHeight": 111,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 22,
+            "y": 100
+          },
+          "scale": 1,
+          "bytes": 234432
+        },
+        {
+          "file": "/hub/tamers/ken-3.webp",
+          "frameWidth": 72,
+          "frameHeight": 107,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 45,
+            "y": 103
+          },
+          "scale": 1,
+          "bytes": 369792
+        },
+        {
+          "file": "/hub/tamers/ken-4.webp",
+          "frameWidth": 83,
+          "frameHeight": 102,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 52,
+            "y": 100
+          },
+          "scale": 1,
+          "bytes": 406368
+        },
+        {
+          "file": "/hub/tamers/ken-5.webp",
+          "frameWidth": 68,
+          "frameHeight": 113,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 40,
+            "y": 105
+          },
+          "scale": 1,
+          "bytes": 368832
+        },
+        {
+          "file": "/hub/tamers/ken-6.webp",
+          "frameWidth": 44,
+          "frameHeight": 116,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 22,
+            "y": 108
+          },
+          "scale": 1,
+          "bytes": 244992
+        },
+        {
+          "file": "/hub/tamers/ken-7.webp",
+          "frameWidth": 70,
+          "frameHeight": 112,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 28,
+            "y": 107
+          },
+          "scale": 1,
+          "bytes": 376320
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    }
+  },
+  "npcs": {
+    "jijimon": {
+      "file": "/hub/npcs/jijimon.webp",
+      "frameWidth": 81,
+      "frameHeight": 85,
+      "frames": 8,
+      "fps": 7,
+      "anchor": {
+        "x": 44,
+        "y": 83
+      },
+      "scale": 1,
+      "bytes": 220320
+    },
+    "elecmon": {
+      "file": "/hub/npcs/elecmon.webp",
+      "frameWidth": 96,
+      "frameHeight": 116,
+      "frames": 8,
+      "fps": 7,
+      "anchor": {
+        "x": 48,
+        "y": 114
+      },
+      "scale": 1,
+      "bytes": 356352
+    },
+    "leomon": {
+      "file": "/hub/npcs/leomon.webp",
+      "frameWidth": 120,
+      "frameHeight": 162,
+      "frames": 8,
+      "fps": 7,
+      "anchor": {
+        "x": 66,
+        "y": 160
+      },
+      "scale": 1,
+      "bytes": 622080
+    }
+  }
+}
