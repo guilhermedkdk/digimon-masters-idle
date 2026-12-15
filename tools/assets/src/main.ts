@@ -47,7 +47,7 @@ const BACKGROUND = { width: 1280, height: 800 }
 // The walk between battles: a square of ground that joins itself, and the objects lining the way.
 const WALK_TILE = 1024
 const DECOR_MAX = 520
-const DECOR_FOREIGN_MAX = 360
+const DECOR_FOREIGN_MAX = 300
 
 // Walk sheets hold 8 directions; skill and fall sheets only the two the battle uses.
 const COLUMNS: Record<Direction, { walk: number; action: number }> = {
@@ -348,6 +348,7 @@ async function prepareBackgrounds(manifest: SpriteManifest) {
       names: art.walk.decor,
       maxSize: DECOR_MAX,
       foreignMax: DECOR_FOREIGN_MAX,
+      ...(art.walk.tint ? { tint: art.walk.tint } : {}),
       ...(art.brightness ? { brightness: art.brightness } : {}),
       outputDir: join(PUBLIC, 'maps'),
       prefix: id,

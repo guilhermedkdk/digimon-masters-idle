@@ -1,5 +1,18 @@
 # Decisões e aprendizados
 
+### 2026-12-14 — Enfeites do caminho em fileiras, peças soltas de verdade
+
+**Escolha:** cada lado do caminho tem duas fileiras (perto e ao fundo), e numa fileira cada
+objeto só começa onde o anterior termina; o sorteio solto por trecho punha toco sobre pedra. O
+leiaute recomeça a cada bloco de 1760 px de chão, para qualquer ponto sair rápido e igual. Objeto
+de outro bioma pode ser recolorido no tom do mapa (`walk.tint`).
+**Armadilha:** peça de bioma em `assets/mapas/objetos` pode ser pedaço de um muro que se encaixa
+nos vizinhos (`aco_mi_04`, `07`, `10`): sozinha vira caixa de borda reta. Antes de usar uma peça,
+olhe ela sozinha numa folha de contato. Nomes com hangul não servem em URL; o arquivo sai
+numerado (`<mapa>-decor-<n>.webp`).
+**Onde:** `apps/web/src/battle/staging.ts` (`walkDecor`), `PixiBattle.tsx` (`LANES_PX`),
+`packages/content/src/art.ts`, `tools/assets/src/maps.ts` (`prepareDecor`).
+
 ### 2026-12-14 — Ação do admin que acontece no campo fecha a janela
 
 **Escolha:** chamar o chefe, voltar da ausência e chocar agora fecham o painel e avisam numa placa

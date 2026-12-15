@@ -141,9 +141,10 @@ export interface MapArt {
   /**
    * The walk between battles: the top-left corner of a flat square of the biome's ground (1024 px
    * unless `size` says less), made endless, and the objects that line the way, by their name in
-   * assets/mapas/objetos: the biome's own at its size, others at theirs up to a cap.
+   * assets/mapas/objetos: the biome's own at its size, others at theirs up to a cap, recoloured to
+   * `tint` when it is given.
    */
-  walk: { x: number; y: number; size?: number; decor: readonly string[] }
+  walk: { x: number; y: number; size?: number; decor: readonly string[]; tint?: string }
 }
 
 /** The stretch of biome painted behind each map's battles; `pnpm assets` writes /maps/<id>.webp. */
@@ -173,19 +174,27 @@ export const mapArt: Readonly<Record<string, MapArt>> = {
     biome: 'steelBiome',
     x: 2400,
     y: 5150,
-    // One plain stone tile: the wider squares all hold a wall, a pit or a stair.
+    // One plain stone tile: the wider squares all hold a wall, a pit or a stair. Only the whole
+    // walls and pillars of the biome stand alone; the rocks and ruins come from other biomes.
     walk: {
       x: 8192,
       y: 2048,
       size: 512,
+      tint: '#a9acc8',
       decor: [
         'aco_mi_01',
         'aco_mi_02',
-        'aco_mi_04',
-        'aco_mi_07',
         'aco_mi_08',
         'aco_mi_09',
-        'aco_mi_10',
+        'mx_mm_2',
+        'mx_074_36',
+        'mx_075-돌01',
+        '0001002',
+        '0000079',
+        '0001003',
+        'mx_075-인02',
+        'mx_075-바지03',
+        'mx_075-바02',
       ],
     },
   },

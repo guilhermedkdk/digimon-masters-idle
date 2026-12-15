@@ -31713,52 +31713,52 @@
       },
       "decor": [
         {
-          "file": "/maps/forest-mx_pil_08.webp",
+          "file": "/maps/forest-decor-0.webp",
           "width": 492,
           "height": 399,
           "bytes": 785232
         },
         {
-          "file": "/maps/forest-mx_wood_1.webp",
+          "file": "/maps/forest-decor-1.webp",
           "width": 320,
           "height": 320,
           "bytes": 409600
         },
         {
-          "file": "/maps/forest-mx_wood_2.webp",
+          "file": "/maps/forest-decor-2.webp",
           "width": 448,
           "height": 384,
           "bytes": 688128
         },
         {
-          "file": "/maps/forest-mx_wood3.webp",
+          "file": "/maps/forest-decor-3.webp",
           "width": 256,
           "height": 192,
           "bytes": 196608
         },
         {
-          "file": "/maps/forest-mx_mm.webp",
+          "file": "/maps/forest-decor-4.webp",
           "width": 192,
           "height": 128,
           "bytes": 98304
         },
         {
-          "file": "/maps/forest-mx_074_38.webp",
+          "file": "/maps/forest-decor-5.webp",
           "width": 128,
           "height": 96,
           "bytes": 49152
         },
         {
-          "file": "/maps/forest-mx_074_39.webp",
+          "file": "/maps/forest-decor-6.webp",
           "width": 256,
           "height": 224,
           "bytes": 229376
         },
         {
-          "file": "/maps/forest-mx_074_42.webp",
-          "width": 320,
-          "height": 352,
-          "bytes": 450560
+          "file": "/maps/forest-decor-7.webp",
+          "width": 273,
+          "height": 300,
+          "bytes": 327600
         }
       ]
     },
@@ -31770,46 +31770,82 @@
       },
       "decor": [
         {
-          "file": "/maps/mountain-aco_mi_01.webp",
-          "width": 257,
-          "height": 360,
-          "bytes": 370080
+          "file": "/maps/mountain-decor-0.webp",
+          "width": 214,
+          "height": 300,
+          "bytes": 256800
         },
         {
-          "file": "/maps/mountain-aco_mi_02.webp",
-          "width": 257,
-          "height": 360,
-          "bytes": 370080
+          "file": "/maps/mountain-decor-1.webp",
+          "width": 214,
+          "height": 300,
+          "bytes": 256800
         },
         {
-          "file": "/maps/mountain-aco_mi_04.webp",
-          "width": 180,
-          "height": 360,
-          "bytes": 259200
-        },
-        {
-          "file": "/maps/mountain-aco_mi_07.webp",
-          "width": 256,
-          "height": 257,
-          "bytes": 263168
-        },
-        {
-          "file": "/maps/mountain-aco_mi_08.webp",
+          "file": "/maps/mountain-decor-2.webp",
           "width": 256,
           "height": 320,
           "bytes": 327680
         },
         {
-          "file": "/maps/mountain-aco_mi_09.webp",
+          "file": "/maps/mountain-decor-3.webp",
           "width": 192,
           "height": 256,
           "bytes": 196608
         },
         {
-          "file": "/maps/mountain-aco_mi_10.webp",
+          "file": "/maps/mountain-decor-4.webp",
+          "width": 192,
+          "height": 128,
+          "bytes": 98304
+        },
+        {
+          "file": "/maps/mountain-decor-5.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 147456
+        },
+        {
+          "file": "/maps/mountain-decor-6.webp",
+          "width": 156,
+          "height": 115,
+          "bytes": 71760
+        },
+        {
+          "file": "/maps/mountain-decor-7.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 147456
+        },
+        {
+          "file": "/maps/mountain-decor-8.webp",
+          "width": 128,
+          "height": 128,
+          "bytes": 65536
+        },
+        {
+          "file": "/maps/mountain-decor-9.webp",
+          "width": 128,
+          "height": 192,
+          "bytes": 98304
+        },
+        {
+          "file": "/maps/mountain-decor-10.webp",
+          "width": 300,
+          "height": 180,
+          "bytes": 216000
+        },
+        {
+          "file": "/maps/mountain-decor-11.webp",
           "width": 256,
-          "height": 287,
-          "bytes": 293888
+          "height": 160,
+          "bytes": 163840
+        },
+        {
+          "file": "/maps/mountain-decor-12.webp",
+          "width": 192,
+          "height": 160,
+          "bytes": 122880
         }
       ]
     },
@@ -31821,40 +31857,40 @@
       },
       "decor": [
         {
-          "file": "/maps/glacier-0001049.webp",
+          "file": "/maps/glacier-decor-0.webp",
           "width": 192,
           "height": 256,
           "bytes": 196608
         },
         {
-          "file": "/maps/glacier-mx_obj_r_01.webp",
-          "width": 360,
-          "height": 360,
-          "bytes": 518400
+          "file": "/maps/glacier-decor-1.webp",
+          "width": 300,
+          "height": 300,
+          "bytes": 360000
         },
         {
-          "file": "/maps/glacier-mx_obj_r_02.webp",
-          "width": 360,
-          "height": 360,
-          "bytes": 518400
+          "file": "/maps/glacier-decor-2.webp",
+          "width": 300,
+          "height": 300,
+          "bytes": 360000
         },
         {
-          "file": "/maps/glacier-mx_obj_r_03.webp",
-          "width": 360,
-          "height": 360,
-          "bytes": 518400
+          "file": "/maps/glacier-decor-3.webp",
+          "width": 300,
+          "height": 300,
+          "bytes": 360000
         },
         {
-          "file": "/maps/glacier-mx_obj_r_04.webp",
-          "width": 360,
-          "height": 360,
-          "bytes": 518400
+          "file": "/maps/glacier-decor-4.webp",
+          "width": 300,
+          "height": 300,
+          "bytes": 360000
         },
         {
-          "file": "/maps/glacier-mx_obj_r_05.webp",
-          "width": 360,
-          "height": 360,
-          "bytes": 518400
+          "file": "/maps/glacier-decor-5.webp",
+          "width": 300,
+          "height": 300,
+          "bytes": 360000
         }
       ]
     },
@@ -31866,37 +31902,37 @@
       },
       "decor": [
         {
-          "file": "/maps/cave-0000104.webp",
+          "file": "/maps/cave-decor-0.webp",
           "width": 512,
           "height": 512,
           "bytes": 1048576
         },
         {
-          "file": "/maps/cave-0000111.webp",
+          "file": "/maps/cave-decor-1.webp",
           "width": 512,
           "height": 512,
           "bytes": 1048576
         },
         {
-          "file": "/maps/cave-0001243.webp",
+          "file": "/maps/cave-decor-2.webp",
           "width": 512,
           "height": 512,
           "bytes": 1048576
         },
         {
-          "file": "/maps/cave-0001230.webp",
+          "file": "/maps/cave-decor-3.webp",
           "width": 512,
           "height": 512,
           "bytes": 1048576
         },
         {
-          "file": "/maps/cave-0001229.webp",
+          "file": "/maps/cave-decor-4.webp",
           "width": 512,
           "height": 512,
           "bytes": 1048576
         },
         {
-          "file": "/maps/cave-0000748.webp",
+          "file": "/maps/cave-decor-5.webp",
           "width": 512,
           "height": 512,
           "bytes": 1048576

@@ -337,11 +337,10 @@ export function walkAt(
   return { stop: scene.index + done, walking: done < 1 }
 }
 
-// Each stretch of this length gets a couple of objects on either side.
-const WALK_STRETCH = 220
-const PER_SIDE = 3
+// The walk is laid out a block at a time, so any stretch of it is quick to work out.
+const WALK_BLOCK = 1760
 
-// A number in [0, 1) that is always the same for the same stretch, side and draw.
+// A number in [0, 1) that is always the same for the same block, row and draw.
 function scatter(stretch: number, side: number, draw: number): number {
   let hash = Math.imul(stretch ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(side + 7, 0xc2b2ae35) ^ draw
   hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d)
@@ -349,44 +348,57 @@ function scatter(stretch: number, side: number, draw: number): number {
   return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296
 }
 
-/** How far from the walk's line its objects may stand on either side, in ground pixels. */
+/** One row of the walk's objects: how far from its line they stand, from and to. */
+export type WalkLane = readonly [number, number]
+
+/** Where the walk's objects stand on either side, in ground pixels: a row near it, one further out. */
 export interface WalkLanes {
-  /** Up-right of the line: from, to. */
-  up: readonly [number, number]
-  /** Down-left of the line, where the fighters stand further out: from, to. */
-  down: readonly [number, number]
+  /** Up-right of the line. */
+  up: readonly WalkLane[]
+  /** Down-left of the line, where the fighters stand further out. */
+  down: readonly WalkLane[]
 }
 
 /**
  * The objects lining the walk within `reach` of the point `along` ground pixels up the way: which
- * of the kinds (`heights` gives each one's height), where its foot stands in ground pixels (the
- * way runs up-left at 2:1 from the origin), and how it is drawn. Down-left of the line a taller
- * object stands further out, so its top never rises into the fight. Every pass over a stretch gets
- * the same ones.
+ * of the kinds (`sizes` gives each one's width and height), where its foot stands in ground pixels
+ * (the way runs up-left at 2:1 from the origin), and how it is drawn. Each row stands its objects
+ * one after the other, each clear of the last, so none covers another. Down-left of the line a
+ * taller object stands further out, so its top never rises into the fight. Every pass over a
+ * stretch gets the same ones.
  */
 export function walkDecor(
   along: number,
   reach: number,
-  heights: readonly number[],
+  sizes: readonly { width: number; height: number }[],
   lanes: WalkLanes,
 ): { kind: number; x: number; y: number; flip: boolean; scale: number }[] {
-  const kinds = heights.length
-  if (kinds <= 0) return []
+  if (sizes.length <= 0) return []
   const root = Math.sqrt(5)
+  const rows = [
+    ...lanes.up.map((lane) => ({ side: 1, lane })),
+    ...lanes.down.map((lane) => ({ side: -1, lane })),
+  ]
   const items: { kind: number; x: number; y: number; flip: boolean; scale: number }[] = []
-  const first = Math.floor((along - reach) / WALK_STRETCH)
-  const last = Math.floor((along + reach) / WALK_STRETCH)
-  for (let stretch = first; stretch <= last; stretch++) {
-    for (const side of [1, -1]) {
-      for (let slot = 0; slot < PER_SIDE; slot++) {
-        // Each slot draws its own numbers, so a stretch holds a few unlike objects.
-        const draw = (n: number) => scatter(stretch, side, n + slot * 8)
-        const at = (stretch + draw(1)) * WALK_STRETCH
-        const kind = Math.floor(draw(3) * kinds)
+  const first = Math.floor((along - reach) / WALK_BLOCK)
+  const last = Math.floor((along + reach) / WALK_BLOCK)
+  for (let block = first; block <= last; block++) {
+    rows.forEach(({ side, lane: [from, to] }, row) => {
+      let cursor = (block + scatter(block, row, 999) * 0.11) * WALK_BLOCK
+      for (let slot = 0; ; slot++) {
+        const draw = (n: number) => scatter(block, row * 3 + side, n + slot * 8)
+        const kind = Math.floor(draw(3) * sizes.length)
+        const size = sizes[kind] ?? { width: 0, height: 0 }
         const scale = 0.85 + draw(5) * 0.3
+        // Going a way up the walk moves 2a / root 5 across the screen: half the object's width,
+        // trimmed where foliage and rock thin out, is this far along.
+        const half = (size.width * scale * 0.7 * root) / 4
+        const at = cursor + half
+        cursor = at + half + 10 + draw(1) * 120
+        if (cursor > (block + 1) * WALK_BLOCK) break
+        if (Math.abs(at - along) > reach) continue
         // Rising by h moves a point 2h / root 5 across the line, toward the up-right side.
-        const rise = side < 0 ? ((heights[kind] ?? 0) * scale * 2) / root : 0
-        const [from, to] = side > 0 ? lanes.up : lanes.down
+        const rise = side < 0 ? (size.height * scale * 2) / root : 0
         const off = side * (from + rise + draw(2) * Math.max(0, to - from))
         items.push({
           kind,
@@ -397,7 +409,7 @@ export function walkDecor(
           scale,
         })
       }
-    }
+    })
   }
   return items
 }

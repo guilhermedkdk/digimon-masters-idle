@@ -207,8 +207,8 @@ export interface Decor {
 
 /**
  * The named objects, each written at the size the biome's map draws it (the first whole placement
- * no larger than `maxSize`) or, if the biome never places it, at its own size up to `foreignMax`:
- * the trees, rocks and crystals the walk passes by.
+ * no larger than `maxSize`) or, if the biome never places it, at its own size up to `foreignMax`
+ * and recoloured to `tint` if one is given: the trees, rocks and crystals the walk passes by.
  */
 export async function prepareDecor(input: {
   mapsDir: string
@@ -216,6 +216,7 @@ export async function prepareDecor(input: {
   names: readonly string[]
   maxSize: number
   foreignMax: number
+  tint?: string
   brightness?: number
   outputDir: string
   prefix: string
@@ -224,7 +225,7 @@ export async function prepareDecor(input: {
   const map = mapData.parse(JSON.parse(await readFile(join(folder, 'mapa.json'), 'utf8')))
   await mkdir(input.outputDir, { recursive: true })
   const decor: Decor[] = []
-  for (const name of input.names) {
+  for (const [index, name] of input.names.entries()) {
     const placed = map.objetos.find(
       (object) =>
         object[0] === name &&
@@ -237,8 +238,15 @@ export async function prepareDecor(input: {
     const fit = Math.min(1, input.foreignMax / Math.max(own.width ?? 1, own.height ?? 1))
     const width = placed ? placed[3] : Math.round((own.width ?? 0) * fit)
     const height = placed ? placed[4] : Math.round((own.height ?? 0) * fit)
-    const file = `${input.prefix}-${name}.webp`
-    await sharp(join(input.mapsDir, 'objetos', `${name}.webp`))
+    // Numbered, since some names are not safe in a URL.
+    const file = `${input.prefix}-decor-${index}.webp`
+    const source = join(input.mapsDir, 'objetos', `${name}.webp`)
+    // An object from another biome takes on this one's tone, so it does not stand out.
+    const art =
+      input.tint && !placed
+        ? sharp(await sharp(source).modulate({ saturation: 0.2 }).tint(input.tint).toBuffer())
+        : sharp(source)
+    await art
       .resize(width, height, { fit: 'fill' })
       .modulate({ brightness: input.brightness ?? 1 })
       .webp({ quality: 85, effort: 5 })

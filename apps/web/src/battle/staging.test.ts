@@ -363,24 +363,78 @@ test('a team that lost does not walk on', () => {
 })
 
 test('the walk is lined with the same objects every time it passes a stretch, never on the way', () => {
-  const lanes = { up: [200, 500], down: [320, 600] } as const
-  const heights = [100, 400, 250]
-  const near = walkDecor(1000, 900, heights, lanes)
-  expect(walkDecor(1000, 900, heights, lanes)).toEqual(near)
-  expect(near.length).toBeGreaterThan(4)
+  const lanes = {
+    up: [
+      [200, 260],
+      [450, 520],
+    ],
+    down: [
+      [320, 380],
+      [570, 640],
+    ],
+  } as const
+  const sizes = [
+    { width: 120, height: 100 },
+    { width: 360, height: 400 },
+    { width: 250, height: 250 },
+  ]
+  const near = walkDecor(1000, 900, sizes, lanes)
+  expect(walkDecor(1000, 900, sizes, lanes)).toEqual(near)
+  expect(near.length).toBeGreaterThan(8)
   for (const item of near) {
-    // Off to either side of the line the team walks along, up-left at 2:1, in its lane.
+    // Off to either side of the line the team walks along, up-left at 2:1, in one of its rows.
     const across = (item.x - 2 * item.y) / Math.sqrt(5)
     expect(item.kind).toBeLessThan(3)
     if (across > 0) {
-      expect(across).toBeGreaterThanOrEqual(lanes.up[0] - 1e-6)
+      expect(across).toBeGreaterThanOrEqual(lanes.up[0][0] - 1e-6)
       continue
     }
     // Down-left, even the object's top stays out of the fight.
-    const top = across + ((heights[item.kind] ?? 0) * item.scale * 2) / Math.sqrt(5)
-    expect(-top).toBeGreaterThanOrEqual(lanes.down[0] - 1e-6)
+    const top = across + ((sizes[item.kind]?.height ?? 0) * item.scale * 2) / Math.sqrt(5)
+    expect(-top).toBeGreaterThanOrEqual(lanes.down[0][0] - 1e-6)
   }
   // Walking on brings new stretches and leaves the old ones behind.
-  const later = walkDecor(5000, 900, heights, lanes)
+  const later = walkDecor(5000, 900, sizes, lanes)
   expect(later.some((item) => near.some((each) => each.x === item.x))).toBe(false)
+})
+
+test('objects of one row along the walk never stand on each other', () => {
+  const lanes = {
+    up: [
+      [200, 260],
+      [450, 520],
+    ],
+    down: [
+      [320, 380],
+      [570, 640],
+    ],
+  } as const
+  const sizes = [
+    { width: 120, height: 100 },
+    { width: 480, height: 400 },
+    { width: 250, height: 250 },
+  ]
+  // Far along the walk and across a block's edge, as well as near its start.
+  for (const along of [0, 1700, 90000]) {
+    const items = walkDecor(along, 1200, sizes, lanes)
+    const foot = (item: (typeof items)[number]) => {
+      const size = sizes[item.kind] ?? { width: 0, height: 0 }
+      const across = (item.x - 2 * item.y) / Math.sqrt(5)
+      // Down-left a taller object stands further out; take that back to find its row.
+      const rise = across < 0 ? (size.height * item.scale * 2) / Math.sqrt(5) : 0
+      return { across: across + rise, half: (size.width * item.scale) / 2 }
+    }
+    for (const [index, one] of items.entries()) {
+      for (const other of items.slice(index + 1)) {
+        const a = foot(one)
+        const b = foot(other)
+        // Feet more than a row apart across the walk stand one behind the other, not on it.
+        if (Math.abs(a.across - b.across) > 150) continue
+        // Up the way, each one's trimmed half width (2a / root 5 across the screen) stays clear.
+        const way = (item: typeof one) => -(2 * item.x + item.y) / Math.sqrt(5)
+        const clear = ((0.7 * Math.sqrt(5)) / 2) * (a.half + b.half)
+        expect(Math.abs(way(one) - way(other))).toBeGreaterThanOrEqual(clear - 1e-6)
+      }
+    }
+  }
 })

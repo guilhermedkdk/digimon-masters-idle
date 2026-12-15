@@ -334,9 +334,18 @@ function releaseWalk(walk: WalkGround) {
 const VIEW = { width: 800, height: 500 }
 // One battle's walk, in ground pixels: up-left along the art's 2:1 diagonal.
 const STEP = { x: 150, y: 75 }
-// Where the walk's objects may stand, in screen pixels from the line through the stage's centre:
-// the fighters crowd its down-left side, so that side keeps a wider berth.
-const LANES_PX = { up: [170, 360], down: [270, 420] } as const
+// The rows of the walk's objects, in screen pixels from the line through the stage's centre: one
+// near it, one well behind; the fighters crowd its down-left side, so that side keeps a wider berth.
+const LANES_PX = {
+  up: [
+    [170, 236],
+    [423, 500],
+  ],
+  down: [
+    [270, 336],
+    [523, 600],
+  ],
+} as const
 const STEP_LENGTH = Math.hypot(STEP.x, STEP.y)
 // Objects as far as this from the stage's centre are laid out, so none pops in at the edge.
 const DECOR_REACH = 1100
@@ -367,12 +376,9 @@ function drawGround(
   tiling.tileScale.set(scale)
   tiling.tilePosition.set(width / 2 - cameraX * scale, height / 2 - cameraY * scale)
 
-  const lanes = {
-    up: [LANES_PX.up[0] / scale, LANES_PX.up[1] / scale],
-    down: [LANES_PX.down[0] / scale, LANES_PX.down[1] / scale],
-  } as const
-  const heights = ground.walk.decor.map(({ height }) => height)
-  const items = walkDecor(stop * STEP_LENGTH, DECOR_REACH / scale, heights, lanes)
+  const toGround = ([from, to]: readonly [number, number]) => [from / scale, to / scale] as const
+  const lanes = { up: LANES_PX.up.map(toGround), down: LANES_PX.down.map(toGround) }
+  const items = walkDecor(stop * STEP_LENGTH, DECOR_REACH / scale, ground.walk.decor, lanes)
   decor.forEach((sprite, index) => {
     const item = items[index]
     const texture = item ? ground.decor[item.kind] : undefined
