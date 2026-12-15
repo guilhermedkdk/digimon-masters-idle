@@ -5,10 +5,10 @@ import {
   type AttackLook,
   type Direction,
   type EffectStrip,
+  mapArt,
   type SpriteStrip,
   sprites,
   texts,
-  type WalkGround,
   world,
 } from '@dmi/content'
 import { type Affinity, affinity } from '@dmi/game'
@@ -22,25 +22,17 @@ import {
   Text,
   type TextStyleOptions,
   Texture,
-  TilingSprite,
 } from 'pixi.js'
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { BossShow } from './BossShow'
-import { fieldOf, standAt } from './field'
-import { type BattleScene, type BattleView, refKey } from './scene'
+import { fieldOf, speciesLook, standAt } from './field'
+import { createLife, type Life } from './life'
+import { createMapStage, type MapStage } from './mapStage'
+import { type BattleScene, type BattleView, refKey, type StageEffects } from './scene'
 import { outroAt, showAt, walkWindow } from './show'
 import { createSpriteCache } from './sprites'
-import {
-  type Float,
-  frameAt,
-  type Mark,
-  type Pose,
-  type Pulse,
-  type Strike,
-  walkAt,
-  walkDecor,
-  walkDetails,
-} from './staging'
+import { type Float, frameAt, type Mark, type Pose, type Pulse, type Strike } from './staging'
+import { placeOf, shotAhead, shotsAt, spotOf, walkAt, walkMsTo } from './walk'
 
 const MAX_FPS = 30
 const FLOATS = 12
@@ -83,6 +75,16 @@ const NAME_STYLE: TextStyleOptions = {
   stroke: { color: 0x0b1118, width: 3 },
   letterSpacing: 0.3,
 }
+// A blow that lands shakes the stage for an instant: harder when the team's own blow lands.
+const SHAKE_MS = 150
+const SHAKE_ART_PX = { dealt: 3.2, taken: 1.4, most: 4 }
+// The next stretch's art comes in this long before the battle ends: early enough to be there for
+// the walk into it, late enough that a whole battle does not hold two stretches.
+const AHEAD_MS = 2500
+// The enemies notice the team as it arrives: a mark over the one in front.
+const ALERT_MS = 620
+
+const ALL_EFFECTS: StageEffects = { impact: true, ambient: true }
 
 const cache = createSpriteCache<Texture>({
   load: (url) => Assets.load<Texture>(url),
@@ -111,6 +113,8 @@ interface Actor {
   side: 'ally' | 'enemy'
   slot: number
   size: number
+  // How much its species is drawn off its art (`stageScale`).
+  look: number
   species: string
   affinity: Affinity
   strips: Partial<Record<Animation | 'walk', LoadedStrip>>
@@ -248,13 +252,10 @@ function freeActor(actor: Actor) {
 }
 
 interface Layers {
-  // The map's endless ground under everything, and the objects lining the walk on it.
-  ground: TilingSprite
-  // The small things lying flat on it, under everything else.
-  details: Sprite[]
-  // The objects stand among the fighters, nearer ones in front; their shadows lie on the ground.
-  decor: Sprite[]
-  decorShadows: Sprite[]
+  // The painted map: its ground under everything, its objects among the fighters.
+  map: MapStage
+  life: Life
+  alert: Text
   actors: Container
   effects: Sprite[]
   glows: Sprite[]
@@ -263,16 +264,8 @@ interface Layers {
   tags: Text[]
 }
 
-interface LoadedGround {
-  walk: WalkGround
-  tile: Texture
-  decor: Texture[]
-  details: Texture[]
-}
-
 interface FrameRefs {
   layers: Layers | null
-  ground: LoadedGround | null
   scene: BattleScene | null
   actors: Actor[]
   effects: Map<string, LoadedEffect>
@@ -283,6 +276,7 @@ interface FrameRefs {
     serverNow: () => number
     onEnd: (key: string) => void
     floor: { readonly current: number | null } | undefined
+    effects: StageEffects
   }
 }
 
@@ -310,114 +304,6 @@ function floatLook(float: Float, attackerOf: (key: string) => Actor | undefined,
 interface Shown {
   strip: SpriteStrip
   texture: Texture
-}
-
-// Pooled sprites for the walk's objects and details; the stretches in reach never need more.
-const DECOR_SPRITES = 64
-const DETAIL_SPRITES = 64
-
-// Frees every texture of a walk; the cache ignores one it never handed out.
-function releaseWalk(walk: WalkGround) {
-  cache.release(walk.tile.file)
-  for (const { file } of [...walk.decor, ...walk.details]) cache.release(file)
-}
-
-// The ground the stage covers, in its pixels: close enough that the Digimon keep near the art's
-// own proportion to the trees and stones around them.
-const VIEW = { width: 800, height: 500 }
-// One battle's walk, in ground pixels: up-left along the art's 2:1 diagonal.
-const STEP = { x: 150, y: 75 }
-// The rows of the walk's objects, in screen pixels from the line through the stage's centre: one
-// near it, one toward the stage's edge; the fighters crowd its down-left side, so that side keeps a
-// wider berth.
-const LANES_PX = {
-  up: [
-    [165, 205],
-    [340, 380],
-  ],
-  down: [
-    [265, 305],
-    [440, 480],
-  ],
-} as const
-const STEP_LENGTH = Math.hypot(STEP.x, STEP.y)
-// Objects as far as this from the stage's centre are laid out, so none pops in at the edge.
-const DECOR_REACH = 1100
-
-// Rolls the endless ground to `stop` and stands the walk's objects on it; returns one stop's
-// length on screen, for the fighters that stand on a stop of their own.
-function drawGround(
-  layers: Pick<Layers, 'ground' | 'details' | 'decor' | 'decorShadows'>,
-  ground: LoadedGround | null,
-  stop: number,
-  width: number,
-  height: number,
-): { x: number; y: number } {
-  const { ground: tiling, details, decor, decorShadows } = layers
-  if (!ground) {
-    tiling.visible = false
-    for (const sprite of [...details, ...decor, ...decorShadows]) sprite.visible = false
-    return { x: 0, y: 0 }
-  }
-  const scale = Math.max(width / VIEW.width, height / VIEW.height)
-  // The camera's point of the ground, which the stage's centre shows.
-  const cameraX = -stop * STEP.x
-  const cameraY = -stop * STEP.y
-  tiling.visible = true
-  tiling.texture = ground.tile
-  tiling.width = width
-  tiling.height = height
-  tiling.tileScale.set(scale)
-  tiling.tilePosition.set(width / 2 - cameraX * scale, height / 2 - cameraY * scale)
-
-  const toGround = ([from, to]: readonly [number, number]) => [from / scale, to / scale] as const
-  const lanes = { up: LANES_PX.up.map(toGround), down: LANES_PX.down.map(toGround) }
-  const items = walkDecor(stop * STEP_LENGTH, DECOR_REACH / scale, ground.walk.decor, lanes)
-  // Half the stage's diagonal, in ground pixels, and a little more: the details it can show.
-  const seen = Math.hypot(width, height) / 2 / scale + 60
-  const objects = items.map((item) => ({
-    item,
-    size: ground.walk.decor[item.kind] ?? { width: 0, height: 0 },
-  }))
-  const lying = walkDetails(stop * STEP_LENGTH, seen, seen, ground.details.length, objects)
-  details.forEach((sprite, index) => {
-    const item = lying[index]
-    const texture = item ? ground.details[item.kind] : undefined
-    sprite.visible = item !== undefined && texture !== undefined
-    if (!item || !texture) return
-    sprite.texture = texture
-    sprite.anchor.set(0.5, 0.8)
-    const size = scale * item.scale
-    sprite.scale.set(size * (item.flip ? -1 : 1), size)
-    sprite.position.set(
-      width / 2 + (item.x - cameraX) * scale,
-      height / 2 + (item.y - cameraY) * scale,
-    )
-  })
-
-  decor.forEach((sprite, index) => {
-    const item = items[index]
-    const texture = item ? ground.decor[item.kind] : undefined
-    const shadow = decorShadows[index]
-    sprite.visible = item !== undefined && texture !== undefined
-    if (shadow) shadow.visible = sprite.visible
-    if (!item || !texture) return
-    sprite.texture = texture
-    sprite.anchor.set(0.5, 0.92)
-    const size = scale * item.scale
-    sprite.scale.set(size * (item.flip ? -1 : 1), size)
-    const x = width / 2 + (item.x - cameraX) * scale
-    const y = height / 2 + (item.y - cameraY) * scale
-    sprite.position.set(x, y)
-    sprite.zIndex = Math.round(y)
-    if (shadow) {
-      // The ground the biome painted kept no shadow, so each object casts a soft one of its own.
-      const wide = texture.width * size * 0.6
-      shadow.position.set(x, y)
-      shadow.scale.set(wide / 64, (wide * 0.32) / 64)
-    }
-  })
-  return { x: STEP.x * scale, y: STEP.y * scale }
 }
 
 // The frame of `pose` at `atMs`. Idle and the walk loop on the clock; an action plays whole
@@ -493,8 +379,12 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const nextTag = pool(ready.tags)
   const nextEffect = pool(ready.effects)
   const nextGlow = pool(ready.glows)
+  ready.alert.visible = false
   if (!current) {
-    drawGround(ready, null, 0, width, height)
+    // With no battle on, nothing of the map stays in memory (docs/SPEC.md, Arte e leveza).
+    ready.map.clear()
+    ready.life.hide()
+    app.stage.position.set(0, 0)
     return
   }
 
@@ -503,16 +393,48 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const frame = frameAt({ log: current.log, atMs: battleTime })
   // Between battles the team walks along the map's path to the stop where the next enemies wait.
   const phase = current.staging ? showAt(current, now) : null
-  const walk = walkAt(current.staging ? { ...current, ...walkWindow(current) } : current, now)
-  const ahead = walk.stop - current.index
-  const step = drawGround(ready, refs.ground, walk.stop, width, height)
+  const route = sprites.walks[current.map]
+  const pace = { in: walkMsTo(route, current.index), out: walkMsTo(route, current.index + 1) }
+  const walk = walkAt(current.staging ? { ...current, ...walkWindow(current) } : current, now, pace)
+  const field = fieldOf(width, height)
+  const { zoom, labelScale } = field
+  // The stretches under the team, and the enemies' own stop on theirs: still up the way while
+  // the team walks there, left behind once it walks on.
+  const shots = route ? shotsAt(route, walk.stop) : []
+  const place = route ? placeOf(route, current.index) : null
+  const own = place ? shots.find(({ run }) => run === place.run) : undefined
+  const spot = route && place ? spotOf(route, place) : null
+  const lead =
+    own && spot ? { x: (spot.x - own.x) * zoom, y: (spot.y - own.y) * zoom } : { x: 0, y: 0 }
+  // While two stretches dissolve the enemies fade with the one they stand on.
+  const over = shots.length > 1 ? (shots.at(-1)?.alpha ?? 1) : 1
+  const ownSolid =
+    route && !own ? 0 : shots.length > 1 ? (own === shots.at(-1) ? over : 1 - over) : 1
+  if (route) {
+    ready.map.show({
+      map: current.map,
+      walk: route,
+      shots,
+      ahead: battleTime > current.log.endMs - AHEAD_MS ? shotAhead(route, current.index) : null,
+      field,
+    })
+  } else ready.map.clear()
+  // For checking the walk from the console.
+  if (import.meta.env.DEV) {
+    Object.assign(window, {
+      __dmiWalk: {
+        stop: walk.stop,
+        shots,
+        key: current.key,
+        battleMs: now - current.startsAt,
+      },
+    })
+  }
   if (frame.over && refs.ended.current !== current.key) {
     refs.ended.current = current.key
     refs.callbacks.onEnd(current.key)
   }
 
-  const field = fieldOf(width, height)
-  const { unit, labelScale } = field
   const byKey = new Map(refs.actors.map((actor) => [actor.key, actor]))
   // A boss HUD pushes the names and the numbers down, clear of its plates.
   const floor = refs.callbacks.floor?.current ?? null
@@ -524,34 +446,58 @@ function drawFrame(app: Application, refs: FrameRefs) {
     Math.max(0, refs.veil.current + (phase?.veiled ? veilStep : -veilStep)),
   )
   const unveiled = 1 - refs.veil.current
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  const { effects } = refs.callbacks
+  let shakeX = 0
+  let shakeY = 0
+  if (effects.impact && !still) {
+    for (const strike of frame.strikes) {
+      if (strike.cause === 'dot' || strike.age < 0 || strike.age > SHAKE_MS) continue
+      const power =
+        (strike.target.side === 'enemy' ? SHAKE_ART_PX.dealt : SHAKE_ART_PX.taken) *
+        (1 - strike.age / SHAKE_MS)
+      shakeX += Math.sin(strike.age * 0.19) * power
+      shakeY += Math.cos(strike.age * 0.23) * power * 0.6
+    }
+  }
+  const hold = (value: number) =>
+    Math.round(Math.min(SHAKE_ART_PX.most, Math.max(-SHAKE_ART_PX.most, value)) * zoom)
+  app.stage.position.set(hold(shakeX), hold(shakeY))
   const hopping =
     current.staging?.outro && current.log.outcome === 'victory' && !still
       ? now - outroAt(current) + HOP_LEAD_MS
       : -1
   // Where each fighter's chest is this frame, for effects to land on.
-  const chest = new Map<string, { x: number; y: number; tall: number; wide: number }>()
+  const chest = new Map<
+    string,
+    { x: number; y: number; tall: number; wide: number; foot: number }
+  >()
+  const feet: { x: number; y: number; slot: number }[] = []
 
   for (const actor of refs.actors) {
     const staged = frame.fighters.find(({ ref }) => refKey(ref) === actor.key)
     const idle = actor.strips.idle?.strip
-    const stand = standAt(field, { side: actor.side, slot: actor.slot, size: actor.size, idle })
+    const stand = standAt(field, {
+      side: actor.side,
+      slot: actor.slot,
+      size: actor.size,
+      look: actor.look,
+      idle,
+    })
     const { y, artScale, tall: idleTall, wide: idleWide } = stand
-    actor.root.zIndex = Math.round(y)
     if (!staged) {
       actor.root.visible = false
       actor.label.visible = false
       actor.hp.visible = false
       continue
     }
-    // The next enemies come in from up-left, ahead of the team that walks toward them.
-    // The enemies stand on their own stop of the path: still up the way while the team walks
-    // there, left behind once it walks on.
-    const shift = actor.side === 'enemy' ? ahead : 0
-    const coming = Math.max(0, -shift)
-    const x = stand.x + shift * step.x
-    const drawnY = y + shift * step.y
+    const enemy = actor.side === 'enemy'
+    const coming = enemy ? Math.max(0, current.index - walk.stop) : 0
+    const x = stand.x + (enemy ? lead.x : 0)
+    const drawnY = y + (enemy ? lead.y : 0)
     actor.root.position.set(x, drawnY)
+    // Odd, so on one line with a map object the fighter stands in front.
+    actor.root.zIndex = Math.round(drawnY) * 2 + 1
     actor.root.alpha = unveiled
     const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
     const walking =
@@ -569,7 +515,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
       shown && staged.pose === 'fall' ? (shown.strip.frames / shown.strip.fps) * 1000 : 0
     const deleting = staged.pose === 'fall' ? elapsed - fallMs - DELETE_DELAY_MS : -1
     // Far up the path an enemy is only a shape fading into view.
-    const nearing = Math.min(1, Math.max(0, (1 - coming) * 3))
+    const nearing = Math.min(1, Math.max(0, (1 - coming) * 3)) * (enemy ? ownSolid : 1)
     const presence = (deleting > 0 ? Math.max(0, 1 - deleting / (DELETE_MS * 0.7)) : 1) * nearing
     actor.body.alpha = presence
     actor.flash.alpha =
@@ -581,7 +527,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const since = hopping - (actor.slot - 1) * HOP_STAGGER_MS
     const hop =
       actor.side === 'ally' && staged.pose === 'idle' && !walking && since > 0 && since < HOP_MS * 2
-        ? Math.abs(Math.sin((since / HOP_MS) * Math.PI)) * HOP_ART_PX * unit
+        ? Math.abs(Math.sin((since / HOP_MS) * Math.PI)) * HOP_ART_PX * zoom
         : 0
     actor.body.y = -hop
     actor.flash.y = -hop
@@ -601,7 +547,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
         const bounds = actor.body.getBounds()
         sprite.anchor.set(0.5)
         sprite.position.set(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
-        sprite.scale.set(Math.max(idleTall * 1.3, 90) / effect.height)
+        sprite.scale.set(Math.max(idleTall * 1.3, 70 * zoom) / effect.height)
         sprite.rotation = 0
         sprite.alpha = 1
         sprite.blendMode = 'normal'
@@ -610,7 +556,14 @@ function drawFrame(app: Application, refs: FrameRefs) {
 
     // Name and bar float above the idle height, so they hold still through the actions.
     const top = Math.max(-idleTall - 12, labelMin - y)
-    chest.set(actor.key, { x, y: drawnY - idleTall * 0.5, tall: idleTall, wide: idleWide })
+    chest.set(actor.key, {
+      x,
+      y: drawnY - idleTall * 0.5,
+      tall: idleTall,
+      wide: idleWide,
+      foot: drawnY,
+    })
+    if (walking) feet.push({ x, y: drawnY, slot: actor.slot })
     const barWidth = 64
     const ratio = staged.maxHp > 0 ? staged.hp / staged.maxHp : 0
     const trail = staged.maxHp > 0 ? staged.trailHp / staged.maxHp : 0
@@ -683,7 +636,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const look = attackLook(strike)
     const effect = look ? refs.effects.get(look.effect) : undefined
     // Effects are sized against the stage, not the target, so a blow reads the same on anyone.
-    const size = unit * 78 * (look?.scale ?? 1) * (strike.cause === 'skill' ? 1.15 : 1)
+    const size = zoom * 78 * (look?.scale ?? 1) * (strike.cause === 'skill' ? 1.15 : 1)
     if (effect && look) {
       const flying = look.mode === 'projectile' && source && strike.age < 0
       if (flying && strike.age >= -FLIGHT_MS) {
@@ -731,6 +684,37 @@ function drawFrame(app: Application, refs: FrameRefs) {
         glow.alpha = 0.9 * (1 - t)
       }
     }
+  }
+
+  const part = walk.stop - Math.floor(walk.stop)
+  const walkMs = walk.stop < current.index ? pace.in : pace.out
+  ready.life.draw({
+    air: mapArt[current.map]?.air ?? 'motes',
+    field,
+    now,
+    travel: walk.stop,
+    ambient: effects.ambient && !still,
+    impact: effects.impact && !still,
+    blows: frame.strikes.flatMap((strike) => {
+      const target = strike.cause === 'dot' ? undefined : chest.get(refKey(strike.target))
+      return target ? [{ x: target.x, y: target.foot, age: strike.age }] : []
+    }),
+    steps: walk.walking && !still ? { feet, walkedMs: part * walkMs, walkMs } : null,
+  })
+
+  // A farm encounter opens with the enemies noticing the team.
+  const front = chest.get(refKey({ side: 'enemy', slot: 1 }))
+  const noticed = now - current.startsAt
+  if (front && current.mode === 'farm' && noticed >= 0 && noticed < ALERT_MS && !still) {
+    const t = noticed / ALERT_MS
+    const pop = Math.min(1, t / 0.25)
+    ready.alert.visible = true
+    ready.alert.alpha = t > 0.75 ? (1 - t) / 0.25 : 1
+    ready.alert.scale.set(labelScale * (0.6 + 0.4 * pop))
+    ready.alert.position.set(
+      front.x,
+      Math.max(front.foot - front.tall - 34, labelMin + 20) - (1 - pop) * 8,
+    )
   }
 
   for (const pulse of frame.pulses) {
@@ -798,7 +782,13 @@ function drawFrame(app: Application, refs: FrameRefs) {
 }
 
 /** The battle display, drawn with PixiJS from the scene's log on the server clock. */
-export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
+export const PixiBattle: BattleView = ({
+  scene,
+  serverNow,
+  onEnd,
+  bill,
+  effects = ALL_EFFECTS,
+}) => {
   const host = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const layers = useRef<Layers | null>(null)
@@ -806,15 +796,14 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
   const actorsRef = useRef<Actor[]>([])
   const effectsRef = useRef<Map<string, LoadedEffect>>(new Map())
   const glowRef = useRef<Texture | null>(null)
-  const groundRef = useRef<LoadedGround | null>(null)
   const ended = useRef<string | null>(null)
   const veil = useRef(0)
   // Where the boss HUD ends, which it measures and the frames read.
   const floor = useRef<number | null>(null)
   // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
   const [ready, setReady] = useState(false)
-  const callbacks = useRef({ serverNow, onEnd, floor })
-  callbacks.current = { serverNow, onEnd, floor }
+  const callbacks = useRef({ serverNow, onEnd, floor, effects })
+  callbacks.current = { serverNow, onEnd, floor, effects }
   sceneRef.current = scene
 
   // One PixiJS application for the life of the component.
@@ -853,36 +842,16 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
       element.appendChild(app.canvas)
       app.ticker.maxFPS = MAX_FPS
       const groundLayer = new Container()
-      const ground = new TilingSprite({ texture: Texture.EMPTY })
-      ground.visible = false
-      groundLayer.addChild(ground)
-      const details = Array.from({ length: DETAIL_SPRITES }, () => {
-        const sprite = new Sprite(Texture.EMPTY)
-        sprite.visible = false
-        groundLayer.addChild(sprite)
-        return sprite
-      })
-      const shadowTexture = glowTexture()
-      const decorShadows = Array.from({ length: DECOR_SPRITES }, () => {
-        const shadow = new Sprite(shadowTexture)
-        shadow.anchor.set(0.5)
-        shadow.tint = 0x000000
-        shadow.alpha = 0.4
-        shadow.visible = false
-        groundLayer.addChild(shadow)
-        return shadow
-      })
+      const dustLayer = new Container()
       const actors = new Container()
       actors.sortableChildren = true
-      const decor = Array.from({ length: DECOR_SPRITES }, () => {
-        const sprite = new Sprite(Texture.EMPTY)
-        sprite.visible = false
-        actors.addChild(sprite)
-        return sprite
-      })
+      const shadeLayer = new Container()
+      const airLayer = new Container()
       const glowLayer = new Container()
       const glow = glowTexture()
       glowRef.current = glow
+      const map = createMapStage({ ground: groundLayer, standing: actors, cache })
+      const life = createLife({ dust: dustLayer, shade: shadeLayer, air: airLayer, glow })
       const glows = Array.from({ length: GLOWS }, () => {
         const sprite = new Sprite(glow)
         sprite.anchor.set(0.5)
@@ -934,12 +903,34 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
         textLayer.addChild(text)
         return text
       })
-      app.stage.addChild(groundLayer, actors, effectLayer, glowLayer, overlay, textLayer)
+      const alert = new Text({
+        text: '!',
+        style: {
+          fontFamily: FONT,
+          fontSize: 30,
+          fontWeight: '800',
+          fill: 0xffd23f,
+          stroke: { color: 0x6b1410, width: 5 },
+        },
+      })
+      alert.anchor.set(0.5, 1)
+      alert.visible = false
+      textLayer.addChild(alert)
+      app.stage.addChild(
+        groundLayer,
+        dustLayer,
+        actors,
+        shadeLayer,
+        effectLayer,
+        glowLayer,
+        airLayer,
+        overlay,
+        textLayer,
+      )
       layers.current = {
-        ground,
-        details,
-        decor,
-        decorShadows,
+        map,
+        life,
+        alert,
         actors,
         effects,
         glows,
@@ -952,7 +943,6 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
       app.ticker.add(() =>
         drawFrame(app, {
           layers: layers.current,
-          ground: groundRef.current,
           scene: sceneRef.current,
           actors: actorsRef.current,
           effects: effectsRef.current,
@@ -972,8 +962,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
       actorsRef.current = []
       for (const effect of effectsRef.current.values()) freeEffect(effect)
       effectsRef.current = new Map()
-      if (groundRef.current) releaseWalk(groundRef.current.walk)
-      groundRef.current = null
+      layers.current?.map.clear()
       if (appRef.current) appRef.current.destroy(true, { children: true })
       appRef.current = null
       layers.current = null
@@ -1051,6 +1040,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
             side: fighter.side,
             slot: fighter.slot,
             size: fighter.size,
+            look: speciesLook(fighter.species),
             species: fighter.species,
             affinity: species.affinity,
             strips,
@@ -1114,40 +1104,6 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd, bill }) => {
       cancelled = true
     }
   }, [sceneKey, ready])
-
-  // The map's walk, while a battle of that map is staged.
-  const map = scene?.map
-  useEffect(() => {
-    const walk = map ? sprites.walks[map] : undefined
-    if (!ready || !walk) return
-    let cancelled = false
-    const acquire = (file: string, bytes: number) => cache.acquire({ url: file, bytes })
-    void Promise.all([
-      acquire(walk.tile.file, walk.tile.bytes),
-      ...walk.decor.map(({ file, bytes }) => acquire(file, bytes)),
-      ...walk.details.map(({ file, bytes }) => acquire(file, bytes)),
-    ]).then(
-      ([tile, ...rest]) => {
-        if (cancelled || !tile) {
-          releaseWalk(walk)
-          return
-        }
-        const decor = rest.slice(0, walk.decor.length)
-        groundRef.current = { walk, tile, decor, details: rest.slice(walk.decor.length) }
-      },
-      () => {
-        // Without its walk the stage keeps the map's still ground.
-        releaseWalk(walk)
-      },
-    )
-    return () => {
-      cancelled = true
-      if (groundRef.current?.walk === walk) {
-        groundRef.current = null
-        releaseWalk(walk)
-      }
-    }
-  }, [map, ready])
 
   // The still ground shows only for a map without a walk.
   const background = scene && !sprites.walks[scene.map] ? sprites.backgrounds[scene.map] : undefined

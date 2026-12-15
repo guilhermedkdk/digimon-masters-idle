@@ -1,54 +1,89 @@
-import type { SpriteStrip } from '@dmi/content'
+import { fightSpots, type SpriteStrip, sprites, walkFrame, world } from '@dmi/content'
+import type { Stage } from '@dmi/game'
 
-// Art pixels the stage's height spans: a rookie of ~80 px stands a little under a quarter of it.
-const STAGE_IN_ART_PX = 357
+// The stage as wide as this draws the art at its own size; a narrower one shrinks it, down to
+// three quarters on a phone (decided on the farm battle mock, 2026-12-15).
+const FULL_SIZE_WIDE = 770
+const SMALLEST_ZOOM = 0.75
+// What a formation needs of the stage's height at zoom 1, and what the names take whatever the
+// zoom: a stage too short for them zooms out further.
+const FORMATION_TALL = 300
+const LABELS_TALL = 50
+const SHORTEST_ZOOM = 0.5
 // The widest idle art drawn at full size (Seadramon); longer serpents shrink to it so three allies
 // still fit the field.
 const MAX_ART_WIDE = 220
-// Width over height of the field the spots are laid on: the stage of a closed table.
-const FIELD_ASPECT = 1.9
-// Battle positions as fractions of the stage, slot 1 in front. Allies stand lower right, their
-// backs to the camera; enemies upper left, facing it, low enough that the back row's name clears
-// the stage head.
-const SPOTS: Record<'ally' | 'enemy', [number, number][]> = {
-  ally: [
-    [0.6, 0.84],
-    [0.77, 0.73],
-    [0.83, 0.95],
-  ],
-  enemy: [
-    [0.36, 0.6],
-    [0.2, 0.53],
-    [0.17, 0.74],
-  ],
+// A narrow stage stacks its head in rows over the enemies, so the fight stands lower there; a
+// stage wide enough for a one-line head keeps the walk's own centre.
+const NARROW = { wide: 400, centreY: 0.7 }
+const ROOMY_WIDE = 560
+// From the first ally's line to the last, in art pixels: a narrow stage closes ranks to fit it.
+const FORMATION_WIDE = 348
+
+// PROVISIONAL (docs/SPEC.md, Lacunas): the game design sets no size per stage. How much of the
+// screen a species' drawing fills aims at its stage's share, so an evolution reads larger than its
+// Rookie; the art alone leaves an Agumon as big as a Greymon. The species is pulled part of the way
+// there, to keep its own build, and never past a fifth either way.
+const STAGE_MASS: Record<Stage, number> = { rookie: 54, champion: 80, ultimate: 99 }
+const STAGE_PULL = 0.6
+const STAGE_SCALE_LIMIT = { min: 0.8, max: 1.2 }
+
+/**
+ * How much a species is drawn off its own art so the stages read as steps. `mass` is what its
+ * drawing weighs on screen (the manifest's); without it the art is drawn as it is.
+ */
+export function stageScale(stage: Stage, mass: number | undefined): number {
+  if (!mass || mass <= 0) return 1
+  const scale = (STAGE_MASS[stage] / mass) ** STAGE_PULL
+  return Math.min(STAGE_SCALE_LIMIT.max, Math.max(STAGE_SCALE_LIMIT.min, scale))
+}
+
+/** How much a species is drawn off its art, from its stage and the weight of its drawing. */
+export function speciesLook(id: string): number {
+  const species = world.species[id]
+  return species ? stageScale(species.stage, sprites.mass[id]) : 1
 }
 
 /** The battle field laid on a stage of a given size, in its pixels. */
 export interface Field {
   width: number
   height: number
-  /** Stage pixels per art pixel at size 100. */
-  unit: number
+  /** Stage pixels per art pixel: the map and a Digimon of size 100 share it. */
+  zoom: number
+  /** Where the fight's centre stands on the stage; the map's camera looks at it. */
+  centre: { x: number; y: number }
+  /** How far down the stage that is, from 0 to 1. */
+  centreY: number
+  /** How much the formation closes up on a narrow stage. */
+  spread: number
   /** How much names and bars shrink so neighbours on a narrow field do not overlap. */
   labelScale: number
-  left: number
-  wide: number
 }
 
 export function fieldOf(width: number, height: number): Field {
-  // A short stage (a panel open below) draws its fighters up to a fifth larger: the field's spare
-  // rows above the back line absorb it.
-  const boost = 1 + 0.2 * Math.min(1, Math.max(0, (320 - height) / 120))
-  // The fighters stand on a field no wider than the stage's usual shape, centred: on the short
-  // stage above an open panel they shrink with the height and must close ranks too.
-  const wide = Math.min(width, height * FIELD_ASPECT)
+  const byWidth = Math.min(1, Math.max(SMALLEST_ZOOM, width / FULL_SIZE_WIDE))
+  const byHeight = Math.max(SHORTEST_ZOOM, (height - LABELS_TALL) / FORMATION_TALL)
+  // A stage larger than the walk's art was cut for zooms in, so it never shows past the cut.
+  const zoom = Math.max(
+    Math.min(byWidth, byHeight),
+    width / walkFrame.width,
+    height / walkFrame.height,
+  )
+  const narrow = Math.min(1, Math.max(0, (ROOMY_WIDE - width) / (ROOMY_WIDE - NARROW.wide)))
+  const wanted = walkFrame.centreY + (NARROW.centreY - walkFrame.centreY) * narrow
+  // The walk's art was cut around its own centre: the fight moves only as far as that still
+  // covers what the stage shows above and below it.
+  const lowest = (walkFrame.height * walkFrame.centreY * zoom) / height
+  const highest = 1 - (walkFrame.height * (1 - walkFrame.centreY) * zoom) / height
+  const centreY = Math.min(lowest, Math.max(highest, wanted))
   return {
     width,
     height,
-    unit: (height / STAGE_IN_ART_PX) * boost,
-    labelScale: Math.min(1, Math.max(0.78, wide / 560)),
-    left: (width - wide) / 2,
-    wide,
+    zoom,
+    centre: { x: width / 2, y: height * centreY },
+    centreY,
+    spread: Math.min(1, (width * 0.86) / (FORMATION_WIDE * zoom)),
+    labelScale: Math.min(1, Math.max(0.78, width / 560)),
   }
 }
 
@@ -63,22 +98,32 @@ export interface Standing {
 
 type IdleStrip = Pick<SpriteStrip, 'frameWidth' | 'scale' | 'anchor'>
 
-/** The spot of a fighter on the field, from its side, slot, size and idle art. */
+/**
+ * The spot of a fighter on the field, from its side, slot, size and idle art. `look` is how much
+ * its species is drawn off its art (`stageScale`).
+ */
 export function standAt(
   field: Field,
-  fighter: { side: 'ally' | 'enemy'; slot: number; size: number; idle: IdleStrip | undefined },
+  fighter: {
+    side: 'ally' | 'enemy'
+    slot: number
+    size: number
+    look: number
+    idle: IdleStrip | undefined
+  },
 ): Standing {
   const { idle } = fighter
-  const spot = SPOTS[fighter.side][fighter.slot - 1] ?? [0.5, 0.5]
+  const spot = fightSpots[fighter.side][fighter.slot - 1] ?? [0, 0]
   const artWide = idle ? idle.frameWidth / idle.scale : 70
-  const artScale = field.unit * (fighter.size / 100) * Math.min(1, MAX_ART_WIDE / artWide)
+  const artScale =
+    field.zoom * (fighter.size / 100) * fighter.look * Math.min(1, MAX_ART_WIDE / artWide)
   const wide = artWide * artScale
   // A wide body near the edge slides in so none of it leaves the stage.
   const half = wide / 2
-  const x = field.left + spot[0] * field.wide
+  const x = field.centre.x + spot[0] * field.zoom * field.spread
   return {
     x: wide < field.width ? Math.min(Math.max(x, half), field.width - half) : field.width / 2,
-    y: spot[1] * field.height,
+    y: field.centre.y + spot[1] * field.zoom * field.spread,
     artScale,
     tall: (idle ? idle.anchor.y / idle.scale : 70) * artScale,
     wide,

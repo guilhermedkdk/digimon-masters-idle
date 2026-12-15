@@ -307,6 +307,13 @@ const ui = {
     dna: 'DNA',
     none: 'A primeira vitória aparece aqui.',
   },
+  stageOptions: {
+    open: 'Efeitos da batalha',
+    impact: 'Impacto',
+    impactHint: 'Tremor e poeira a cada golpe',
+    ambient: 'Ambiente',
+    ambientHint: 'O que voa no ar e a sombra das nuvens',
+  },
   incubator: {
     title: 'Incubadora',
     empty: 'Vazia. Coloque um ovo pela tela de Ovos.',

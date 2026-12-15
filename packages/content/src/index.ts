@@ -1,12 +1,16 @@
 export {
   cardFrameArt,
+  fightSpots,
   type IconArt,
   iconArt,
   lineArt,
   type MapArt,
   mapArt,
+  type StretchArt,
   speciesArt,
   tamerArt,
+  walkFrame,
+  walkStep,
 } from './art'
 export { worldSchema } from './schema'
 export {
@@ -15,10 +19,12 @@ export {
   type Direction,
   type DirectionStrips,
   type EffectStrip,
+  type MapObject,
+  type MapStretch,
+  type MapWalk,
   type SpriteManifest,
   type SpriteStrip,
   sprites,
-  type WalkGround,
 } from './sprites'
 export { fill, texts } from './texts'
 export { world } from './world'

@@ -68,6 +68,14 @@ export interface BossBill {
   spoils: BossSpoils | null
 }
 
+/** The stage effects the player may switch off: they only dress the battle. */
+export interface StageEffects {
+  /** A blow shakes the stage and raises dust. */
+  impact: boolean
+  /** What drifts in the map's air, and the cloud shadows on its ground. */
+  ambient: boolean
+}
+
 /** The component that draws a scene: PixiJS in the browser, a stand-in in tests. */
 export type BattleView = (props: {
   scene: BattleScene | null
@@ -75,6 +83,8 @@ export type BattleView = (props: {
   onEnd: (key: string) => void
   /** What a staged boss fight shows around the battle. */
   bill?: BossBill
+  /** All on when not told. */
+  effects?: StageEffects
 }) => ReactNode
 
 export const refKey = (ref: Pick<FighterRef, 'side'> & { slot: number }) =>

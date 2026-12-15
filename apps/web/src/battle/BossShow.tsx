@@ -2,7 +2,7 @@ import { fill, type SpriteStrip, sprites, texts, world } from '@dmi/content'
 import type { Side } from '@dmi/game'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { ArtIcon, formatNumber, LineArt } from '../ui'
-import { closeups, fieldOf, standAt } from './field'
+import { closeups, fieldOf, speciesLook, standAt } from './field'
 import { type BattleScene, type BossBill, type BossSpoils, refKey } from './scene'
 import { outroAt, showAt } from './show'
 import {
@@ -202,6 +202,7 @@ export function BossShow(props: {
         side: fighter.side,
         slot: fighter.slot,
         size: fighter.size,
+        look: speciesLook(fighter.species),
         name: texts.species[fighter.species] ?? fighter.species,
         skill: texts.skills[fighter.species] ?? '',
         affinity: world.species[fighter.species]?.affinity ?? 'free',
@@ -368,7 +369,7 @@ export function BossShow(props: {
           const to = heads[each.side]?.(each.to)
           if (!stand || !to) continue
           const from = { x: stand.x, y: stand.y - stand.tall * 0.5 }
-          const lift = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 40 * field.unit }
+          const lift = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 40 * field.zoom }
           for (let tail = 0; tail < SPARK_TAIL; tail++) {
             const node = sparkNodes[spark]
             if (!node) break

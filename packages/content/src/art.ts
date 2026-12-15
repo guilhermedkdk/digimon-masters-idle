@@ -131,93 +131,103 @@ export const tamerArt: Readonly<Record<string, string>> = {
   ken: 'starter_male_2',
 }
 
-/** A window of a biome in assets/mapas: the biome and the map pixel the window centres on. */
+/**
+ * A stretch of a biome the team walks: where the fight's centre stands at the first stop, in the
+ * biome's pixels, how many stops it has and, when it is not the usual diagonal, the step between
+ * them. Each was checked by eye: nothing tall stands where the fighters do.
+ */
+export interface StretchArt {
+  start: readonly [x: number, y: number]
+  stops: number
+  step?: readonly [x: number, y: number]
+}
+
+/** One battle's walk when a stretch names none: up-left along the art's 2:1 diagonal. */
+export const walkStep = [-150, -75] as const
+
+/**
+ * What the walk's art is cut for, and the stage has to draw within: the widest it looks at the
+ * map, in art pixels, how far down that look the fight's centre stands, and how many steps past a
+ * stretch's ends the team walks while one stretch dissolves into the next.
+ */
+export const walkFrame = { width: 1024, height: 640, centreY: 0.6, overrun: 1.5 } as const
+
+/**
+ * Where each slot stands from the fight's centre, in art pixels, slot 1 in front. Allies stand
+ * lower right, their backs to the camera; enemies upper left, facing it. The walk's cut keeps
+ * standing objects from covering these spots.
+ */
+export const fightSpots = {
+  ally: [
+    [60, 43],
+    [145, 4],
+    [174, 82],
+  ],
+  enemy: [
+    [-60, -43],
+    [-139, -68],
+    [-154, 7],
+  ],
+} as const
+
+/** The art of a map: its biome in assets/mapas, the still window behind it and the walk on it. */
 export interface MapArt {
   biome: string
+  /** The map pixel the still background centres on. */
   x: number
   y: number
   /** Lifts a dark biome so the Digimon still read against it. */
   brightness?: number
-  /**
-   * The walk between battles: the top-left corner of a flat square of the biome's ground (1024 px
-   * unless `size` says less), made endless, and the objects that line the way, by their name in
-   * assets/mapas/objetos: the biome's own at its size, others at theirs up to a cap, recoloured to
-   * `tint` when it is given; `details` are the small things lying flat on the ground.
-   */
-  walk: {
-    x: number
-    y: number
-    size?: number
-    decor: readonly string[]
-    details?: readonly string[]
-    tint?: string
-  }
+  /** What drifts in the air there: it also tones the dust and the cloud shadows on the ground. */
+  air: 'leaves' | 'mist' | 'snow' | 'motes'
+  /** The walk between battles: stretches of the biome's painted map, one after the other. */
+  stretches: readonly StretchArt[]
 }
 
-/** The stretch of biome painted behind each map's battles; `pnpm assets` writes /maps/<id>.webp. */
+/**
+ * The biome behind each map's battles; `pnpm assets` writes the still window to /maps/<id>.webp
+ * and the walk's ground and objects under /maps/<id>/.
+ */
 export const mapArt: Readonly<Record<string, MapArt>> = {
   forest: {
     biome: 'plantBiome',
     x: 4400,
     y: 3600,
-    // One plain grass tile: the forest floor everywhere else carries the shadows of its trees.
-    walk: {
-      x: 0,
-      y: 6656,
-      size: 512,
-      decor: ['mx_pil_08', 'mx_wood_1', 'mx_wood_2', 'mx_wood3', 'mx_mm', 'mx_074_42'],
-      details: ['0001204', 'mx_075-풀01', '0001016', '0001018'],
-    },
+    air: 'leaves',
+    stretches: [
+      { start: [4550, 3625], stops: 7 },
+      { start: [5600, 4600], stops: 6 },
+    ],
   },
+  // The plateaus above the clouds: most of the biome runs east-west, so its diagonals are short.
   mountain: {
-    biome: 'steelBiome',
-    x: 2400,
-    y: 5150,
-    // One plain stone tile: the wider squares all hold a wall, a pit or a stair. Only the whole
-    // walls and pillars of the biome stand alone; the rocks and ruins come from other biomes.
-    walk: {
-      x: 8192,
-      y: 2048,
-      size: 512,
-      tint: '#a9acc8',
-      decor: [
-        'aco_mi_01',
-        'aco_mi_02',
-        'aco_mi_08',
-        'aco_mi_09',
-        'mx_mm_2',
-        'mx_074_36',
-        'mx_075-돌01',
-        '0001002',
-        '0000079',
-        '0001003',
-        'mx_075-인02',
-        'mx_075-바지03',
-        'mx_075-바02',
-      ],
-      details: ['0001204', 'mx_vwo25'],
-    },
+    biome: 'windBiome',
+    x: 6050,
+    y: 7575,
+    air: 'mist',
+    stretches: [
+      { start: [6350, 7725], stops: 5 },
+      { start: [1300, 1560], stops: 4 },
+      { start: [2785, 5013], stops: 4, step: [-165, -37] },
+    ],
   },
   glacier: {
     biome: 'iceBiome',
     x: 3865,
     y: 4990,
-    walk: {
-      x: 6144,
-      y: 6240,
-      decor: ['0001049', 'mx_obj_r_01', 'mx_obj_r_02', 'mx_obj_r_03', 'mx_obj_r_04', 'mx_obj_r_05'],
-    },
+    air: 'snow',
+    stretches: [
+      { start: [4450, 5500], stops: 8 },
+      { start: [3300, 4500], stops: 6 },
+    ],
   },
-  // The old resource map's window, left for the Hunts' backdrop.
+  // The old resource map's biome, left for the Hunts' backdrop.
   cave: {
     biome: 'caveBiome',
     x: 1700,
     y: 5600,
     brightness: 1.3,
-    walk: {
-      x: 1188,
-      y: 5088,
-      decor: ['0000104', '0000111', '0001243', '0001230', '0001229', '0000748'],
-    },
+    air: 'motes',
+    stretches: [{ start: [2250, 5940], stops: 5 }],
   },
 }

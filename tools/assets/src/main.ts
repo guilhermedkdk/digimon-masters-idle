@@ -5,11 +5,14 @@ import {
   type Animation,
   type AttackLook,
   type Direction,
+  fightSpots,
   mapArt,
   type SpriteManifest,
   type SpriteStrip,
   speciesArt,
   tamerArt,
+  walkFrame,
+  walkStep,
   world,
 } from '@dmi/content'
 import sharp from 'sharp'
@@ -18,7 +21,7 @@ import { prepareBrand } from './brand'
 import { prepareCardFrames } from './card-frames'
 import { pickFrames, thinnedFps } from './frames'
 import { prepareIcons } from './icons'
-import { prepareBackground, prepareDecor, prepareGround } from './maps'
+import { prepareBackground, prepareWalk } from './maps'
 import { prepareEffect, prepareStrip, type Strip } from './sheet'
 
 // Prepares the sprites, effects, backgrounds, icons, card frames and logo the site loads from the original art
@@ -44,12 +47,12 @@ const WALK_FPS = 10
 const MAX_FRAMES = 8
 // A battle background covers the stage: 1280 × 800 map pixels, the stage's 16:10 at its widest.
 const BACKGROUND = { width: 1280, height: 800 }
-// The walk between battles: a square of ground that joins itself, and the objects lining the way.
-const WALK_TILE = 1024
-const DECOR_MAX = 520
-const DECOR_FOREIGN_MAX = 300
-// The ground's small details, from any biome.
-const DETAIL_MAX = 100
+// The walk's ground comes in small squares, so the stage holds only the ones in sight.
+const WALK_TILE = 256
+// A pebble, a tuft: a whole object this low is painted into the ground, under every fighter.
+const WALK_FLAT_BELOW = 44
+// The room a fighter takes above its feet, in art pixels: no standing object may cover it at a stop.
+const WALK_BODY = { wide: 100, tall: 120 }
 
 // Walk sheets hold 8 directions; skill and fall sheets only the two the battle uses.
 const COLUMNS: Record<Direction, { walk: number; action: number }> = {
@@ -333,45 +336,80 @@ async function prepareBackgrounds(manifest: SpriteManifest) {
     })
     manifest.backgrounds[id] = `/${file}`
 
-    const tileFile = `maps/${id}-ground.webp`
-    const tileSize = art.walk.size ?? WALK_TILE
-    await prepareGround({
+    const stretches = art.stretches.map(({ start, stops, step }) => ({
+      start,
+      stops,
+      step: step ?? walkStep,
+    }))
+    const cut = await prepareWalk({
       mapsDir: join(ASSETS, 'mapas'),
       biome: art.biome,
-      x: art.walk.x,
-      y: art.walk.y,
-      size: tileSize,
+      stretches,
+      cut: {
+        ...walkFrame,
+        tile: WALK_TILE,
+        flatBelow: WALK_FLAT_BELOW,
+        fighters: { spots: [...fightSpots.ally, ...fightSpots.enemy], ...WALK_BODY },
+      },
       ...(art.brightness ? { brightness: art.brightness } : {}),
-      output: join(PUBLIC, tileFile),
+      groundDir: join(PUBLIC, 'maps', id, 'g'),
+      artDir: join(PUBLIC, 'maps', id, 'o'),
     })
-    const objects = (names: readonly string[], prefix: string, foreignMax: number) =>
-      prepareDecor({
-        mapsDir: join(ASSETS, 'mapas'),
-        biome: art.biome,
-        names,
-        maxSize: DECOR_MAX,
-        foreignMax,
-        ...(art.walk.tint ? { tint: art.walk.tint } : {}),
-        ...(art.brightness ? { brightness: art.brightness } : {}),
-        outputDir: join(PUBLIC, 'maps'),
-        prefix,
-      })
-    const decor = await objects(art.walk.decor, `${id}-decor`, DECOR_FOREIGN_MAX)
-    const details = await objects(art.walk.details ?? [], `${id}-detail`, DETAIL_MAX)
-    const listed = (made: typeof decor) =>
-      made.map(({ file, width, height }) => ({
-        file: `/maps/${file}`,
+    manifest.walks[id] = {
+      ground: `/maps/${id}/g/`,
+      tile: WALK_TILE,
+      art: cut.art.map(({ file, width, height }) => ({
+        file: `/maps/${id}/o/${file}`,
         width,
         height,
         bytes: width * height * 4,
-      }))
-    manifest.walks[id] = {
-      tile: { file: `/${tileFile}`, size: tileSize, bytes: tileSize * tileSize * 4 },
-      decor: listed(decor),
-      details: listed(details),
+      })),
+      stretches: stretches.map(({ start, stops, step }, index) => ({
+        start: { x: start[0], y: start[1] },
+        stops,
+        step: { x: step[0], y: step[1] },
+        tiles: (cut.stretches[index]?.tiles ?? []).map(([column, row]) => ({ column, row })),
+        objects: (cut.stretches[index]?.objects ?? []).map(([art, x, y, depth, left, width]) => ({
+          art,
+          x,
+          y,
+          depth,
+          ...(left !== undefined && width !== undefined ? { slice: { left, width } } : {}),
+        })),
+      })),
+    }
+    for (const [index, stretch] of manifest.walks[id].stretches.entries()) {
+      const drawings = new Set(stretch.objects.map(({ art }) => art))
+      const held = [...drawings].reduce(
+        (sum, each) => sum + (manifest.walks[id]?.art[each]?.bytes ?? 0),
+        0,
+      )
+      console.log(
+        `${id} stretch ${index + 1}: ${stretch.tiles.length} tiles, ${stretch.objects.length} objects, ${(held / 1024 / 1024).toFixed(1)} MB of them, ${cut.cleared[index] ?? 0} left out for covering a fighter`,
+      )
     }
   }
   console.log(`${Object.keys(manifest.backgrounds).length} backgrounds`)
+}
+
+// What each species' drawing weighs on screen: the opaque pixels of its first idle frame, as the
+// side of a square of the same area, at the art's own resolution.
+async function measureMass(manifest: SpriteManifest) {
+  for (const [id, directions] of Object.entries(manifest.species)) {
+    const strip = directions.se.idle
+    const { data, info } = await sharp(join(PUBLIC, strip.file))
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const wide = Math.min(info.width, strip.trim?.[0]?.width ?? strip.frameWidth)
+    let opaque = 0
+    for (let y = 0; y < info.height; y++) {
+      for (let x = 0; x < wide; x++) {
+        if ((data[(y * info.width + x) * 4 + 3] ?? 0) > 40) opaque += 1
+      }
+    }
+    manifest.mass[id] = Math.round(Math.sqrt(opaque) / strip.scale)
+  }
 }
 
 async function main() {
@@ -388,7 +426,9 @@ async function main() {
       attacks,
       backgrounds: {},
       walks: {},
+      mass: {},
     }
+    await measureMass(manifest)
     await prepareBackgrounds(manifest)
     await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)
     return
@@ -404,9 +444,11 @@ async function main() {
     attacks: {},
     backgrounds: {},
     walks: {},
+    mass: {},
   }
 
   await prepareSpecies(manifest, data)
+  await measureMass(manifest)
 
   for (const [id, art] of Object.entries(tamerArt)) {
     const sheet = {

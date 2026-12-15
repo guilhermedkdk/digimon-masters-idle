@@ -55,6 +55,11 @@ function fakeApi(overrides: Partial<Api>): Api {
 
 const Battle: BattleView = ({ scene }) => <div data-testid="battle">{scene?.key ?? 'none'}</div>
 
+// Shows the effects it was told to play.
+const Dressed: BattleView = ({ effects }) => (
+  <div data-testid="battle">{JSON.stringify(effects)}</div>
+)
+
 // Every battle ends as soon as it is staged.
 const Instant: BattleView = ({ scene, onEnd }) => {
   useEffect(() => {
@@ -257,6 +262,23 @@ test('over the field the map shows only its name, its earnings and the boss, eac
   const boss = within(stage).getByRole('region', { name: texts.ui.boss.about })
   expect(within(boss).getByText('Goblimon')).toBeDefined()
   expect(within(boss).getByText(texts.ui.boss.howItWorks)).toBeDefined()
+})
+
+test('the gear on the stage switches an effect off, and the browser remembers it', async () => {
+  const api = fakeApi({ me: () => Promise.resolve(sampleState()) })
+  const first = render(<App api={api} Battle={Dressed} />)
+  const gear = await screen.findByRole('button', { name: texts.ui.stageOptions.open })
+  expect(screen.getByTestId('battle').textContent).toBe('{"impact":true,"ambient":true}')
+
+  fireEvent.click(gear)
+  fireEvent.click(screen.getByRole('checkbox', { name: texts.ui.stageOptions.ambient }))
+  expect(screen.getByTestId('battle').textContent).toBe('{"impact":true,"ambient":false}')
+
+  first.unmount()
+  render(<App api={api} Battle={Dressed} />)
+  await screen.findByRole('button', { name: texts.ui.stageOptions.open })
+  expect(screen.getByTestId('battle').textContent).toBe('{"impact":true,"ambient":false}')
+  window.localStorage.clear()
 })
 
 test('a farm boss holds the stage through its outcome, then the farm that moved on takes it', async () => {

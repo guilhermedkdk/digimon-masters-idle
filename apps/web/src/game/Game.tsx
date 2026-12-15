@@ -35,6 +35,7 @@ import {
 } from './panels'
 import { type Open, type ScreenId, Screens } from './screens'
 import { BossComing, MapEarningsPeek } from './stage-head'
+import { StageOptions, useStageEffects } from './stage-options'
 
 const POLL_MS = 30_000
 // Half the window in which a Hunt battle still counts: a missing request ends the Hunt (HUNT10).
@@ -194,6 +195,7 @@ export function Game(props: {
   } | null>(null)
   const farmTimer = useRef<number | null>(null)
   const headRef = useRef<HTMLDivElement>(null)
+  const [effects, setEffects] = useStageEffects()
   const onEnd = useCallback(
     (key: string) => {
       // The next state stages the next battle at once, so the boss outcome is kept apart.
@@ -389,6 +391,7 @@ export function Game(props: {
               scene={scene}
               serverNow={serverNow}
               onEnd={onEnd}
+              effects={effects}
               bill={{
                 head: headRef,
                 title: stageTitle,
@@ -424,6 +427,7 @@ export function Game(props: {
               </p>
             ) : null}
           </div>
+          {scene ? <StageOptions effects={effects} onChange={setEffects} /> : null}
         </section>
 
         <TeamDock state={state} onOpen={onOpen} />
