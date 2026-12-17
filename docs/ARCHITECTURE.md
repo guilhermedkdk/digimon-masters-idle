@@ -115,8 +115,14 @@ espécie declara o `teamLimit` (1 quando falta; o Dracomon tem 2) e o par do Ví
 - por espécie e por direção da batalha (`nw` e `se`), quatro animações: parado (as primeiras linhas
   da folha de andar), golpe, skill e queda, cada uma uma faixa WebP em
   `apps/web/public/sprites/`, com um contorno escuro de um pixel da arte em volta do desenho;
-- cada animação na resolução da arte, com a âncora nos pés: o parado recortado pela área comum dos
-  quadros, as ações quadro a quadro (`trim`); a espécie acima do teto de memória sai numa escala menor;
+- cada animação na resolução da arte, com a âncora no ponto de chão: o parado recortado pela área
+  comum dos quadros, as ações quadro a quadro (`trim`); a espécie acima do teto de memória sai numa
+  escala menor;
+- a sombra do artista do parado (nas duas direções) e do andar, quadro a quadro, numa faixa própria
+  (`…-idle-shadow.webp`, `…-walk-shadow.webp`) a 0,35 da resolução da arte, e o ponto de chão lido
+  dela (`measureGround`): o centro da célula na horizontal e, na vertical, a linha onde o grosso da
+  sombra do parado começa. As ações não têm sombra no pacote e ficam à mesma distância do pixel
+  mais baixo que o parado;
 - os efeitos do básico e da skill de cada espécie e a deleção, em `apps/web/public/fx/`, e o
   `attacks` do manifesto dizendo qual efeito, tamanho e duração cada um usa;
 - o fundo de cada mapa, um recorte de 1280 × 800 de um bioma de `assets/mapas/` pelo `mapArt`, em
@@ -125,7 +131,9 @@ espécie declara o `teamLimit` (1 quando falta; o Dracomon tem 2) e o par do Ví
   longo de cada trecho em blocos de 256 px (`maps/<mapa>/g/`), com os objetos baixos já pintados
   neles, e cada objeto em pé recortado no próprio desenho (`maps/<mapa>/o/`). Objeto que cobriria um
   lutador numa parada (`fightSpots`) fica fora do trecho. O `walks` do manifesto lista blocos e
-  objetos por trecho, e o `mass`, o peso do desenho de cada espécie;
+  objetos por trecho, o `mass`, o peso do desenho de cada espécie, e o `bodies`, onde o desenho fica
+  dentro do quadro parado de frente, do topo ao pixel mais baixo (`pnpm assets -- --measure` refaz só
+  essas duas medidas);
 - um sprite de Tamer por Tamer, de frente;
 - o Hub, com `pnpm assets -- --hub` para refazer só ele: o chão da cidade (`hub.map`) numa imagem,
   a arte de cada objeto uma vez, a grade de andar, uma faixa por direção de cada Tamer (parado e
@@ -206,9 +214,19 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
   `fightSpots` do conteúdo. A engrenagem (`game/stage-options.tsx`) guarda no `localStorage` os
   efeitos ligados e os passa ao `Battle`; o espólio (`game/stage-loot.tsx`) é HTML sobre o palco e
   voa quando o rendimento do mapa cresce.
+- O Tamer em campo (`battle/tamer.ts`) é uma figura à parte dos lutadores: o `PixiBattle` a desenha
+  depois deles, com o lugar de `tamerStand` (`field.ts`), o atraso de `trailAt` (`walk.ts`) e o
+  chamado de `orderAt` (`staging.ts`), os três puros e testados. Ela usa a tira de costas do Hub, e
+  o lugar dela (`tamerSpot`, no conteúdo) entra no recorte do caminho como o dos lutadores.
+  `battle/figure.ts` tem o que lutador e Tamer dividem: pôr o quadro no ponto de chão, a sombra e o
+  pulo. O Digimon usa a sombra do artista (`layShadow`): a do próprio quadro no parado e no andar, e a
+  do parado sob as ações, deslizando no chão com o desenho, mais a mancha escura sob os pés. O Tamer,
+  que não tem sombra no pacote, usa o próprio quadro achatado (`ground`).
+- O retrato da conta vai no `GameState` (`account.portrait`, nulo quando segue o Tamer ativo) e
+  muda por `PUT /api/portrait`; `PortraitArt` (`ui.tsx`) o desenha das tiras que o jogo já carrega.
 - Leveza:
-  - o carregador de sprites conta referências, carrega a textura quando um Digimon aparece e a destrói
-    quando ninguém mais usa;
+  - o carregador de sprites é um só para o Hub e a batalha (`src/textures.ts`): conta referências,
+    carrega a textura quando um Digimon aparece e a destrói quando ninguém mais usa;
   - o ticker do PixiJS tem teto de quadros por segundo e para no `visibilitychange`;
   - a memória de texturas por Digimon é medida no navegador contra a meta da SPEC.
 - Textos vêm de `texts` do `content`, nunca escritos direto no componente.

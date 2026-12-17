@@ -1,5 +1,318 @@
 # Decisões e aprendizados
 
+### 2026-12-17 — A Jogress se lê no trilho, e o losango volta quadrado
+
+**Escolha do responsável:** o "+" com o rosto do parceiro num círculo ficou "uma bola grande, feio";
+ele queria algo sutil, "talvez não um ícone". E o losango do Perfil, achatado (eixo vertical menor
+que o horizontal), "parece que está reduzido"; o antigo, quadrado, era mais bonito.
+**Provisório, meu:** o parceiro vai de pé no trilho que leva à forma Jogress, miúdo, com um "+"
+ciano na altura da cintura dele, em cor se o jogador tem um e silhueta se não. O losango ficou
+quadrado, da largura da coluna, só com os nomes nas pontas.
+**Armadilha:** o parceiro precisa de largura de verdade no trilho. Deixar o vão encolher (min-width
+0) fazia ele cobrir a forma seguinte na ficha estreita; por isso, de 530px para baixo, a linha com
+parceiro estreita as formas e encolhe um pouco mais quando tem dois caminhos. O seletor
+`.line-link span` pegava os spans do parceiro: o trilho agora é `.line-rail`. O losango quadrado na
+coluna de 214px fazia a Coleção rolar 54px em 1536 × 864; numa janela de até 917px de altura, com a
+ficha de 760px ou mais, ele fica em 144px.
+
+### 2026-12-16 — A linha evolutiva como palco holográfico, ocupando o painel
+
+**Escolha do responsável:** a linha deixava o painel vazio (formas de 32 a 62px num painel de 800),
+a prévia da próxima forma era "pequenininha" e os requisitos "muito gordos"; ele pediu tudo
+padronizado e ocupando o espaço. Uma primeira versão pôs cada forma no ladrilho da coleção, e ele
+recusou: repetia os cards da equipe, e queria "algo mais original, na mesma pegada", sem os Digimon
+precisarem estar dentro de um card. Ficou um palco: cada forma de corpo inteiro numa plataforma de
+luz, na mesma altura, ligadas por um trilho de dados no nível das plataformas.
+**Provisório, meu:** o feixe ciano e o anel girando na atual, o holograma com varredura e falha
+nas de depois, o feixe dourado na pronta, o estágio nas de antes, a forma dois passos à frente sem
+medidores, e as linhas de meia altura para os dois caminhos.
+**Armadilha:** `Closeup` ganhou `whole` (o corpo inteiro na caixa, de pé no chão dela), porque o
+`Standing` mede pelo quadro do sprite e deixava um Digimon de quadro grande pequeno. A figura é
+calculada em px no React: na ficha estreita ela encolhe por `zoom` só na figura, senão cobre o
+trilho; encolher a linha toda deixava o texto em 8px, então só a linha com dois caminhos encolhe
+inteira (`data-compact-stages`). As alturas casam de propósito: o chão de uma forma (94px) fica no
+meio entre o chão das duas linhas de meia altura (56px e 135px), para o tronco que se divide sair
+do pé da forma anterior.
+**Depois, a pedido dele:** o holograma com varredura correndo e falha de quadro "parecia bug" e
+ficou só uma silhueta que respira devagar; a Jogress deixou de ser a frase "Jogress com Stingmon"
+e virou um requisito (um "+" e o rosto do parceiro, verde quando ele tem um), como nível e chip; o
+losango dos atributos, que a ficha antiga tinha, voltou como Perfil embaixo da Qualidade; e o
+trilho da equipe fica no meio da altura da ficha. **Meu:** o losango some na faixa de 400 a 579px,
+onde a coluna da esquerda deita no topo e ele faria a ficha rolar.
+
+### 2026-12-16 — A caixa de troca mostra só os Digimon; as equipes salvas saíram do cliente
+
+**Escolha do responsável:** "só vai aparecer os Digimons mesmo, nada mais, nada menos". Saíram da
+caixa as abas, as equipes salvas, a contagem, o filtro de estágio e a dica do pé. As equipes salvas
+não têm mais entrada no jogo: o componente, os textos e os métodos do cliente foram apagados, mas o
+servidor, as rotas e a tabela `presets` seguem (INV9, INV14 continuam no GDD). Para voltar, é só
+outra entrada no cliente sobre a mesma API.
+
+### 2026-12-16 — Um ladrilho só para o Digimon, e o trilho com alça e aba de troca
+
+**Escolha:** entre três cards e dois seletores postos num canvas, o responsável ficou com o card C
+(numeral da vez, alça em cima, aba de troca ao lado) e o seletor A (um clique troca), e pediu:
+sem a barra de vida no trilho, sem "quem sai / quem entra" no topo do seletor, "Tirar da equipe" à
+vista, nada de ladrilho que levanta com o ponteiro, e **o mesmo visual do Digimon na coleção e no
+seletor**, mais de perto ("está mostrando muito de longe"), sem "Na equipe" no ladrilho. O trilho
+perdeu os botões Trocar e Equipes salvas: a troca é a aba de cada Digimon e as equipes salvas são a
+segunda aba da caixa.
+**Provisório, meu (o responsável não viu ainda):** o desenho do ladrilho (moldura chanfrada na cor
+da afinidade, campo com reflexos e o emblema do elemento apagado, contorno claro no Digimon, 1,25×
+a arte no máximo); o numeral da vez na frente do Digimon, no canto de baixo, e o trilho sem as
+marcas de afinidade, elemento e grade; clicar no ladrilho do trilho continua abrindo a ficha (a
+troca é só na aba); o filtro de estágio dentro da caixa; "Usar" dourado nas equipes salvas; o selo
+de nível igual também na Jogress e na equipe da Hunt. Li "o do atributo tem que mudar" como a
+grade: no ladrilho e na prévia ela virou o brasão da ficha, e a gema hexagonal ficou só nos ovos.
+**Armadilha:** o retrato de perto enche o campo, então um numeral "atrás do Digimon" some; a vez
+tem de ficar na frente. E o campo é da cor da afinidade: um Digimon azul sobre Data some sem o
+contorno claro, e um selo de nível na cor pura da afinidade some sobre o campo (por isso o selo é
+a cor escurecida com um fio claro, igual em todo lugar). O trilho mais largo (160px contra 104px)
+derrubava a ficha para a faixa sem coluna lateral em 1440 e 1100: ele afina para 136px por
+`@container team` abaixo de 754px de miolo. `--c` continua vindo só de `[data-affinity]`: o
+ladrilho não pode redeclarar `--c`, ou a regra mais tardia vence a afinidade. O nome na placa não
+tem tamanho por faixa de letras: degraus fixos (15/13/11px) ainda cortavam "WereGarurumon Black" e,
+no celular, até "Cyberdramon". O ladrilho é um container (`container-type: inline-size`) e a fonte
+sai de `100cqw` dividido pelo número de letras (`--len`), então o nome sempre cabe. E o bloco do
+celular fica antes das regras do ladrilho no `layout.css`: um ajuste ali com um seletor só perde
+para a regra de baixo sem aviso; o de celular leva duas classes. A caixa parte da borda do trilho
+medida (`--rail-edge`), não de um número, porque o trilho tem duas larguras.
+
+### 2026-12-16 — Letreiros do chefe abrem de um corte, sem atravessar o palco
+
+**Escolha:** o responsável achou que o corte VS e o desfecho "se arrastavam" e escolheu, entre três
+movimentos postos lado a lado num canvas (Corte, Batida, Digital), o Corte: nenhuma faixa viaja; o
+fio é riscado, as faixas abrem dele por `clip-path` e o "VS" cai quando terminam, aos 250 ms. O
+desfecho faz o mesmo com um risco ao longo do meio da faixa.
+**Armadilha:** o arrasto era medido, não impressão. Uma faixa que cruza o palco inteiro com curva
+expo cobre 90% do caminho em 130 ms e rasteja os últimos 50–90 px por mais 210 ms; os Digimon do
+corte deslizavam mais 280 ms depois da faixa parar e derivavam 7 px em 1,1 s (pixel art andando
+1 px a cada ~170 ms) até pular de volta na saída. Em letreiro de pixel art, o que fica na tela fica
+parado. E uma animação com atraso e `fill-mode: both` mostra o primeiro quadro durante o atraso: os
+bits ficavam empilhados sobre a palavra até voar; com `forwards` eles só aparecem quando saem.
+**Provisório, meu:** os tempos (110/170/130 ms, risco em 38% de 240 ms) e o silêncio de ~250 ms
+entre a faixa fechar e o palco seguir, porque `OUTRO_OUT_MS` e `VS_GONE_MS` ficaram como estavam
+para não mexer no relógio do farm.
+
+### 2026-12-16 — Equipe editada no lugar, ficha pela própria largura e o que mudou na evolução
+
+**Escolha:** o responsável não quis "um modal dentro do modal": trocar e ordenar a equipe acontece
+na própria tela Sua equipe. Arrastar um Digimon no trilho muda a ordem das skills e reinicia a
+batalha; Trocar abre uma caixa ao lado do trilho, não outra tela. Na evolução, sem o título
+"Evolução": a forma revelada fica no meio, depois desliza para a esquerda e à direita aparece o que
+mudou, com movimento que já existia no projeto.
+**Provisório, meu (o responsável não opinou):** o trilho é a ordem das skills, não a de campo
+(C16 manda manter as duas separadas; a de campo segue visível no leque). A ordem de campo só muda
+tirando e pondo de volta: quem entra numa troca herda o lugar e a vez de quem saiu, e numa vaga
+vazia entra por último. A ordem grava uma vez, ao soltar. No teclado o disco do número é a alça
+(Espaço pega, setas, Espaço solta, Esc desiste). As equipes salvas foram para a mesma caixa, pelo
+botão "Equipes salvas" do trilho; "Barra cheia" e "Só contra chefe", que só existiam na tela de
+ordem, ficaram sob o trilho. Salvar não fecha mais a janela (a regra anterior era das telas que
+saíram). No leque, Editar abre a equipe e Trocar abre a equipe com a caixa aberta. A caixa é opaca,
+sem escurecer o resto, e fecha clicando fora dela, menos no trilho, que troca o alvo. No fim da
+evolução, "Skill nova" e "Passiva nova", o básico só com o número que mudou (Intervalo, Dano,
+Energia) e, no celular, sem a etiqueta do número, que repete a linha.
+**Armadilha:** empilhar a ficha (retrato numa faixa em cima) em larguras médias a deixou mais alta
+que a janela em 1536 × 864 e 1440 × 900, que antes cabiam. O que coube: a coluna da esquerda
+encolhe primeiro (214 → 160px de 580 a 759px de ficha) e só abaixo de 580px ela vira faixa, com o
+retrato de 96px. A varredura das 64 formas em 1100, 1180, 1280, 1366, 1440, 1536, 1680 e 1920,
+nível 22 e 60, na Equipe e na Coleção, fechou sem rolagem e sem nome cortado.
+**Armadilha:** um elemento não consulta a própria largura em `@container`; a ficha ganhou um
+invólucro `.sheet-room` com o contêiner `sheet`, e as regras de celular da ficha viraram regras de
+largura dela (o celular é "ficha com menos de 400px"). As faixas da linha subiram para 530 e 690px,
+o que a linha mede de fato com nomes e com a escala 1,3.
+**Armadilha:** a sequência entra por portal fora da `.sheet`, onde moram as variáveis do tom
+Digital; o `.evo` as declara de novo, e o painel do que mudou é um contêiner `sheet-main`, para as
+linhas de golpe da ficha valerem lá sem cópia.
+**Armadilha:** um teste do App põe `Element.prototype.scrollIntoView = vi.fn()` e isso vaza para os
+seguintes; rodando com `-t` sem ele, o teste da Hunt cai no `Confirm`. Não é defeito do código.
+**Armadilha:** script Python no Windows grava CRLF; num arquivo LF o Biome acusa formatação no
+arquivo inteiro. Abra e grave com `newline=''`.
+**Armadilha (achada na revisão adversarial):** no toque o navegador captura o ponteiro no card
+tocado; quando o `li` pede a captura, o `lostpointercapture` do card sobe até ele e, sem conferir
+`event.target === event.currentTarget`, cancelava todo arrasto no celular. Com o arrasto preso
+entre o primeiro e o último lugar, comparar o meio do card arrastado com o meio dos outros nunca
+alcançava o último lugar; a queda agora mede pelas bordas (`dropIndex`) e o deslocamento pelo
+tamanho real de cada card (`travel`), porque um nome em duas linhas deixa os cards desiguais.
+**Armadilha:** `@container` não soma especificidade. O bloco do celular da ficha, posto antes das
+regras base de golpe e atributo, perdia para elas sem aviso; e `.team-rail-item { --c: … }` vinha
+depois de `[data-affinity]`, então o trilho saía sempre na cor Free. Regra que sobrescreve vai
+depois da que ela sobrescreve, ou com seletor composto.
+**Corrigido de passagem:** os rostos de toda equipe salva válida saíam cinza (os seletores de
+`.preset-faces` estavam trocados) e o erro do limite dizia 5 equipes, não 10. O ganho de atributo
+na evolução passou a ser a diferença dos números arredondados, os que a ficha mostra.
+
+### 2026-12-16 — Equipe em trilho, bloco Qualidade e a sequência de evolução
+
+**Escolha:** o responsável escolheu, num canvas de exemplos, a equipe como trilho ao lado da ficha
+(opção B), a grade como bloco "Qualidade" (opção B) e a sequência de evolução como estava. A ficha
+perdeu as etiquetas de estágio e "Na equipe" e a gema hexagonal; a gema segue nos ovos, na
+incubadora e nos ladrilhos da coleção.
+**Armadilha:** a janela flutuante tem 720px úteis em 1440 × 900, não os ~900 que o mock supunha, e
+o trilho leva 120 deles. Com a ficha em 600px a linha evolutiva não cabe ao lado dos golpes nem com
+o degrau largo do mock. O que coube sem rolar: a linha na largura toda, embaixo; Favorito e Liberar
+no pé da coluna dos golpes (sobrava altura ali); o Tamer associado na linha do rótulo; a Qualidade
+compacta (pontas do tamanho na própria trilha); e o degrau pronto com o botão dentro do corpo.
+Mock de tela de jogo se mede contra a janela real antes de aprovar proporção.
+**Armadilha:** escalar a cena inteira da sequência para a janela do celular (0,51×) deixava os
+rótulos do ganho com 6px. A cena (plataforma, anéis, luz, Digimon) escala; a chamada, o nome e os
+ganhos ficam fora dela, com tamanho próprio na janela estreita (`data-narrow`), e a cena passa a
+ser medida contra 440px de largura, que é o que a plataforma pede.
+**Escolha:** a sequência só começa depois da resposta do servidor (ele decide; ela encena), entra
+por portal em `.screen` (que por isso ganhou `position: relative`) e cobre o trilho e o
+cabeçalho junto. O aviso de quem saiu da equipe (INV13) espera ela fechar e rola até aparecer,
+porque a ficha agora ocupa a janela inteira.
+**Escolha:** `Standing` (em `ui.tsx`) é o `Portrait` numa caixa que termina no ponto de chão
+da arte; plataforma desenhada atrás dele fica sob os pés. O anel "em volta" do Digimon são duas
+cópias do mesmo SVG achatado: uma inteira atrás e a metade de perto recortada por cima.
+**Provisório, meu (o responsável não opinou):** os dois botões do trilho abrem as telas de Trocar e
+de ordem que já existiam (a troca no lugar, do mock, não foi feita); a sequência toca inteira toda
+vez, sem versão curta; SS e SSS usam o `gold` do S na Qualidade, porque não há cor definida para
+elas; os botões sob a mão seguem "Editar" e "Trocar".
+**Revisão no mesmo dia, a pedido do responsável ("não quero scroll bar nessa página"):** saíram a
+régua D–SSS da Qualidade, a linha "Reserva de XP" (a regra XP5 segue valendo, só não aparece) e o
+botão Liberar, que só dizia que não existia; o favorito virou uma estrela ao lado do nome. A linha
+evolutiva foi para baixo dos golpes, compacta: cada caminho é uma vaga com o destino, o nome e
+plaquinhas de requisito, e o ganho de atributos ficou só na sequência.
+**Regra que ficou:** a ficha não rola em 1440 × 900, e isso se confere medindo, não olhando uma
+espécie. A página de apoio abaixo, com `?first=<espécie>&open=team|collection`, abre a ficha
+sozinha e devolve `scrollHeight − clientHeight` por `postMessage`; uma varredura das 64 formas em
+iframes, com chips sobrando e faltando, levou meio minuto por configuração e achou o que o olho
+não achou (cinco formas de corpo comprido estouravam a largura, não a altura). Em 1536 × 864 e
+1920 × 930 também cabe; em 1366 × 768 não cabe, e não cabia antes.
+**Armadilha:** a caixa de um sprite parado tem a largura do quadro, e um corpo comprido na altura
+de um corpo alto fica com o dobro da largura. `Standing` aceita `width` por isso.
+**Armadilha:** a mesma ficha tem 366px de coluna na Equipe, 486px na Coleção e 836px num monitor
+de 1920: quem decide o desenho da linha é a largura da coluna (`container` em `.sheet-main`),
+não a da tela.
+**Como olhar uma tela sem servidor nem login:** uma página temporária `apps/web/harness.html` +
+`src/harness.tsx` que monta `<App api={…} Battle={…} />` com um `Proxy` de API falsa sobre o
+`sampleState()` dos testes; o Vite que já estiver rodando na pasta serve ela em `/harness.html`
+(um segundo Vite é recusado pela trava do próprio Vite). Para congelar a sequência num instante,
+pausar as animações de 6,4s e ajustar `currentTime`. Apagar os dois arquivos ao terminar: o Biome
+da raiz reprova a página.
+
+### 2026-12-16 — Digimon no chão: a sombra do artista e o ponto de chão lido dela
+
+**Escolha:** uma regra só para as 64 formas, sem ajuste por espécie. (1) O parado e o andar
+desenham a sombra que o pacote de arte traz por quadro e direção (`especies.json` → `sombra`),
+encaixada pelo `ret`. (2) O ponto de chão sai dela: na horizontal o centro da célula, que é o eixo
+do modelo; na vertical a linha onde o grosso da sombra do parado começa, isto é, a linha mais baixa
+que ainda tem um terço da linha mais cheia (`GROUND_SHARE`). O andar usa a linha do parado. (3) As
+ações não têm sombra no pacote: ficam à mesma distância do pixel mais baixo que o parado e levam a
+sombra do primeiro quadro parado, que desliza pela diagonal da batalha junto com o desenho; o que o
+desenho sobe além disso é salto, e a sombra fica no chão, mais clara. (4) Sob os pés continua a
+mancha escura difusa, agora no ponto de chão e com a largura do parado.
+**Armadilha:** o pixel opaco mais baixo não é o pé. Cauda, garra, fita e asa descem mais que os pés
+(Growlmon de costas: pés na linha 186, ponta da cauda na 245), e a sombra antiga, o próprio quadro
+achatado a partir desse pixel, descolava do corpo.
+**Armadilha:** o `pe` das folhas de ação não é uma linha de pé à parte: nas 64 formas ele é o pixel
+mais baixo do primeiro quadro. O pacote não traz âncora em lugar nenhum; a sombra é o único dado de
+chão que existe.
+**Armadilha:** a sombra do artista é a silhueta projetada para cima e à direita, quase toda atrás do
+corpo, e uma ponta fina dela (cauda, fita) desce abaixo dos pés; por isso a linha é a do grosso, não
+a mais baixa. Sozinha ela se lê pouco na grama do mapa, mesmo a 60%: quem assenta um Digimon de
+costas é a mancha sob os pés, e por isso ela ficou.
+**Armadilha:** parte do "flutuar" é da arte e continua: o andar da Angewomon é voo, o básico do
+Guilmon e do Agumon é salto, MegaSeadramon e Aquilamon pairam. A regra os deixa na altura que o
+artista deu, com a sombra no chão embaixo.
+**Custo:** as tiras de sombra entram no teto de memória de cada espécie. A 0,35 da resolução da arte
+(a 0,5 não se vê diferença, e custa o dobro) são 0,04 MB em média no parado de cada direção e
+0,06 MB no andar. A média do farm foi de 1,49 para 1,52 MB e a do andar de 0,56 para 0,58 MB; as
+espécies já no teto cederam um ou dois centésimos de escala (MegaSeadramon de 0,61 para 0,59), as
+reduzidas foram de 17 para 18 (Garudamon, 0,98) e o andar de algumas pesadas perdeu mais (Devimon de
+0,66 para 0,59, Wingdramon de 0,56 para 0,47).
+**Fica como estava:** o Tamer não tem sombra no pacote e segue com o próprio quadro achatado
+(`ground`). Os close-ups do corte VS apoiam o pixel mais baixo do desenho (`bodies.bottom`), porque
+a âncora deixou de ser ele.
+**Como conferir:** uma folha de contato montada só com o que o `pnpm assets` gravou (corpo e sombra
+postos pela âncora de cada um) mostra as 64 formas nas duas direções; no navegador, parar o
+`ticker` do palco num quadro e renderizar com e sem as sombras dá a diferença exata, que a olho nu
+some na textura da grama.
+**Onde:** `tools/assets/src/sheet.ts` (`measureGround`, `prepareShadow`), `tools/assets/src/main.ts`,
+`packages/content/src/sprites.ts` (`ShadowStrip`), `apps/web/src/battle/figure.ts` (`layShadow`,
+`driftOf`), `battle/PixiBattle.tsx`, `battle/field.ts` (`closeups`).
+
+### 2026-12-16 — Corte VS na escala do campo, sem nível
+
+**Escolha:** o responsável escolheu a opção A do mock (Escala de campo) e tirou os níveis do corte.
+Antes cada close-up crescia até encher a própria fatia da faixa, então um Agumon ficava do tamanho
+de um Digimon maior. Agora os Digimon de uma faixa guardam a proporção do campo (`size` ×
+`speciesLook`) numa escala só, a maior que cabe na faixa, limitada a 1,5× a da outra faixa para um
+lado não parecer de outro jogo. A linha do chefe leva só os nomes; a da equipe, os nomes e o rosto e
+o nome do Tamer.
+**Armadilha:** o quadro do sprite não serve para alinhar. O vazio em volta do desenho muda com a
+espécie (o Garurumon tem 35 px livres à esquerda, o Agumon tem 1), e medir margem e distância pelo
+quadro deixava buracos desiguais. O manifesto ganhou `bodies` (esquerda, direita e topo do desenho
+no primeiro quadro parado de frente), medido no `pnpm assets`; `--measure` refaz só `mass` e
+`bodies`, sem regravar os sprites.
+**Armadilha:** a faixa é inclinada, então a altura livre depende de onde o Digimon fica, e onde ele
+fica depende da escala. O `closeups` acerta a escala em quatro voltas em vez de usar a altura do
+pior ponto, que encolhia todo mundo.
+**Onde:** `apps/web/src/battle/field.ts` (`closeups`), `battle/BossShow.tsx`,
+`tools/assets/src/main.ts` (`measureDrawings`), `packages/content/src/sprites.ts` (`SpriteBody`).
+O mock das opções (`apps/web/.impeccable/mocks/vs-cut/build.mts`) ainda chama o `closeups` antigo.
+
+### 2026-12-16 — Batalha reiniciada pelo jogador é outra cena, e textura liberada não se reusa
+
+**Armadilha (equipe que não trocava):** trocar a equipe, a ordem das skills ou o Tamer descarta a
+batalha em curso e começa outra na hora, mas **com a mesma contagem** (o servidor só põe
+`nextBattleAt` no instante do pedido). A chave da cena era `farm-id-mapa-contagem`, e o
+`stageScene` mantém no palco a cena de mesma chave: a batalha velha seguia até o fim, com a equipe
+velha. A chave agora leva o início da batalha (`…-contagem@início`); o `runOf` continua cortando
+no último hífen, então o início tem de ficar depois dele.
+**Armadilha (Tamer invisível):** a batalha solta a tira do Tamer e o Hub pede a mesma URL no mesmo
+commit. O `Assets.unload` do PixiJS é assíncrono, e um `Assets.load` que começa antes de ele
+terminar recebe a textura que está para ser destruída (e ela fica no cache, destruída): só o nome
+aparecia no campo. O cache de sprites agora guarda a promessa de cada liberação, e quem pede a
+mesma URL espera por ela antes de carregar. No mesmo teste apareceu outro defeito: sair do Hub antes
+de ele terminar de iniciar chamava `app.destroy` duas vezes, o que quebra o renderizador que a
+batalha usa; o segundo só roda se o primeiro não rodou.
+**Escolha:** "Ir ao Hub" fecha a janela de mapas, como escolher um mapa; salvar a equipe (Trocar e
+Editar) fecha a janela em vez de voltar para a tela da equipe, por pedido do responsável.
+**Onde:** `apps/web/src/battle/scene.ts` (`farmScene`), `battle/show.ts` (`runOf`),
+`battle/sprites.ts` (`createSpriteCache`), `src/textures.ts`, `hub/PixiHub.tsx`,
+`game/screens.tsx` (`TeamEditActions`, `MapsScreen`).
+
+### 2026-12-16 — Desfecho do chefe sem Digimon na faixa, e balão do cabeçalho que espera o mouse
+
+**Escolha:** o responsável rejeitou os Digimon na faixa do desfecho (o tamanho e o espaço entre
+eles mudavam com a espécie e com o número de lutadores) e as pílulas dos ganhos. A faixa subiu para
+o terço de cima e leva só o Letreiro; quem venceu fica à vista no campo, no tamanho de verdade, e
+os ganhos contam numa chapa única no pé do palco, no lugar das placas de energia. Os close-ups
+continuam só no corte VS. O Tamer passou a chamar só quem começa uma skill, sem o anel dourado
+sob o chamado (também decisão do responsável): no farm comum ele não chama ninguém.
+**Armadilha:** a chapa dos ganhos centra com `margin: auto` e `width: fit-content`, não com
+`translate: -50%`: o `boss-rise-in` anima `translate` e a faria entrar de lado. O fundo
+enviesado é um `::before`, porque `clip-path` no próprio elemento corta a sombra. O balão do
+cabeçalho (`usePeek`) fechava no instante em que o mouse cruzava os 12 px entre o número e o
+painel; agora fecha 240 ms depois de o mouse sair, e entrar no painel cancela. Uma ponte em CSS
+não serve, porque no celular o painel rola (`overflow-y: auto`) e cortaria a ponte.
+**Onde:** `apps/web/src/battle/BossShow.tsx`, `layout.css` (`.boss-band-win`, `.boss-spoils`,
+`.boss-hint`), `apps/web/src/game/stage-head.tsx` (`usePeek`), `battle/staging.ts` (`orderAt`),
+`battle/tamer.ts`.
+
+### 2026-12-16 — Tamer em campo é só encenação, e o Hub e a batalha dividem um cache de texturas
+
+**Escolha:** o Tamer ativo fica atrás da equipe em toda batalha (farm, chefe e Hunt, por decisão do
+responsável), mas não entra no motor nem no registro: é uma figura que o `PixiBattle` desenha depois
+dos lutadores, a partir do instante do servidor. Pôr um quarto "lutador" no `frameAt` faria toda
+regra de alvo, placa e HP ter de ignorá-lo. Ele usa a tira de costas do Hub (direção 5), sem arte
+nova. O retrato da conta é `{ kind, id }` validado no servidor contra o que a conta tem, nulo quando
+segue o Tamer ativo; não há envio de imagem. O nome na interface é "Retrato", porque o glossário
+reserva "perfil" (escolha do desenvolvimento, a confirmar).
+**Armadilha:** a tira do Tamer é a mesma URL no Hub e na batalha. Com um cache de sprites em cada
+um, sobre o mesmo `Assets` do PixiJS, o Hub ao sair destruía a textura que a batalha tinha acabado
+de pegar, e o Tamer aparecia só com o nome. Por isso o cache é um só (`src/textures.ts`). O lugar do
+Tamer (`tamerSpot`) entra no recorte do caminho (`pnpm assets --maps`) junto com o dos lutadores;
+mexer nele sem refazer o recorte deixa objeto do mapa em cima do Tamer. No farm a equipe sai andando
+uns 0,9 s depois da vitória: os dois pulos (760 ms) precisam começar logo, e um pulo que a caminhada
+interrompe desce em vez de estalar no chão (`HOP_FALL`).
+**Onde:** `apps/web/src/battle/tamer.ts`, `figure.ts`, `field.ts` (`tamerStand`), `walk.ts`
+(`trailAt`), `staging.ts` (`orderAt`), `apps/web/src/textures.ts`, `packages/content/src/art.ts`
+(`tamerSpot`), `tools/assets/src/main.ts`, `apps/server/src/game/routes.ts` (`PUT /api/portrait`),
+`apps/web/src/ui.tsx` (`PortraitArt`), `apps/web/src/game/account.tsx`.
+
 ### 2026-12-15 — Ficha do Digimon no tom Digital, classificação só no conteúdo
 
 **Escolha:** a ficha segue a ficha de referência do game design (Alpha 1.5) e é a única tela no tom
@@ -18,6 +331,42 @@ linha `minmax(0, 1fr)`. O nome na UI é "Linha evolutiva" (glossário: Linha), n
 `panels.tsx` (`DigimonFace`), `layout.css` (`.sheet`, `.member`),
 `packages/content/src/classification.ts` e `art.ts` (`emblemArt`, `moveArt`),
 `tools/assets/src/card-frames.ts` e `icons.ts`.
+
+### 2026-12-15 — A luta fica na área livre do palco: cabeçalho de uma linha em cima, energia embaixo
+
+**Regra:** `fieldOf` centra a luta entre a linha do cabeçalho e a borda de baixo do palco, e nunca
+tão baixo que as placas de energia, que agora descansam embaixo, cubram os pés da equipe. A posição
+é uma só para farm, chefe e Hunt, e depende só do tamanho do palco. O cabeçalho é uma linha em
+qualquer tela; quem mexer na altura dele ou na das placas ajusta `HEAD_TALL` e `BARS_TALL` em
+`field.ts`, que são o contrato com o CSS (`.stage-head`, `.boss-hud`).
+**Armadilha:** com a energia em cima, o `BossShow` media a própria altura a cada quadro e escrevia
+um piso (`floor`) que o canvas lia para empurrar nomes e números; três lugares calculam o campo
+(`PixiBattle`, `BossShow`, `stage-loot`) e precisam do mesmo. Medir o DOM para posicionar a luta
+levaria esse acoplamento aos três; constantes por largura mantêm o `fieldOf` puro. Uma posição
+por modo (mais baixa no farm, mais alta com as placas) faria o mapa pular na entrada e na saída
+de cada chefe. No celular a placa cresce uma linha durante a sequência de skills, então a faixa
+reservada lá fica entre a altura em repouso e a altura cheia.
+**Onde:** `apps/web/src/battle/field.ts`, `BossShow.tsx`, `apps/web/src/game/stage-head.tsx`
+(`NextNotice`), `layout.css`.
+
+### 2026-12-15 — A deleção sobrevive à troca de cena, e o mapa entra na chave da batalha
+
+**Regra:** toda queda dura `FALL_MS` (600 ms), seja qual for a tira; com a deleção, toda derrota
+leva `DEFEAT_MS`. Quem ainda está sendo apagado quando o palco passa à próxima batalha do mesmo
+mapa continua desenhado onde caiu até acabar (`deletingAt`, `Leaving` em `PixiBattle.tsx`). Cada
+inimigo ganha o seu "!" na chegada, um logo depois do outro, preso à placa: sempre à mesma
+distância acima do nome (`alertOver`).
+**Armadilha:** a cena troca quando chega o estado novo (cerca de 800 ms depois da última morte, ou
+na hora com o palco atrasado), e as quedas iam de 600 a 1800 ms: o último inimigo sumia antes da
+deleção conforme a espécie e a rede. Segurar a cena até o fim da deleção atrasaria a caminhada e
+acumularia atraso a cada batalha; por isso o apagado continua por cima da cena nova. O `battleIndex`
+do farm segue de um mapa para outro, então a chave `farm-<id>-<índice>` repetia na troca de mapa e
+o palco continuava a batalha do mapa antigo. A chave leva o mapa, e a troca de mapa passa até por
+cima do resultado de um chefe. O "!" calculava a própria altura pelo corpo; a placa sobe 21 px
+quando o lutador vai receber efeito na batalha, desce por um vizinho e é limitada pelo header, e o
+"!" ficava para trás, em cima do nome.
+**Onde:** `apps/web/src/battle/staging.ts`, `show.ts` (`stageScene`), `scene.ts` (`farmScene`),
+`PixiBattle.tsx`.
 
 ### 2026-12-15 — A ficha sabe a linha, e o game design só lê o feedback da main
 

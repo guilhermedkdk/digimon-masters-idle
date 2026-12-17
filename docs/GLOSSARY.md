@@ -28,11 +28,16 @@ _Evite_: whitelist, convite
 O nome público da conta, único e fixo.
 _Evite_: nick, username, nome do Tamer
 
+**Retrato** (`portrait`):
+A imagem que representa a conta, escolhida entre os Tamers e os Digimon que ela tem. Sem escolha, é
+o Tamer ativo.
+_Evite_: foto de perfil, avatar, ícone
+
 ## Tamers
 
 **Tamer** (`Tamer`):
-Um personagem do anime que acompanha a equipe e dá uma passiva. Não luta. Pertence à conta, com nível
-próprio.
+Um personagem do anime que acompanha a equipe e dá uma passiva. Não luta: em campo, o ativo fica
+atrás da equipe, só como encenação. Pertence à conta, com nível próprio.
 _Evite_: domador, jogador (é a pessoa), treinador, capitão
 
 **Tamer ativo** (`activeTamer`):

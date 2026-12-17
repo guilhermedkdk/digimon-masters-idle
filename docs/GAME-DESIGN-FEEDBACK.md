@@ -483,6 +483,35 @@ Cada item segue este formato:
 - **Sugestão do desenvolvimento:** separar o lugar do Tamer do da equipe resolveria o multiplayer
   sem mexer no farm; fica a pergunta em aberto, por decisão do responsável.
 
+### DEV-53 · O Tamer em campo e o retrato da conta
+
+- **Origem:** Tamer na batalha (`feat/visual-overhaul`), 2026-12-16, ideia do responsável.
+- **O que acontece:** o Tamer só aparecia na placa do jogador e na tela de Tamers. Agora o ativo
+  fica em campo em toda batalha, e a conta escolhe um retrato.
+- **O que o GDD diz:** o Tamer não luta (12.18); nada sobre ele em campo nem sobre retrato.
+- **O que o jogo faz hoje:** o Tamer ativo fica atrás da equipe no farm, no chefe e na Hunt, no
+  tamanho do Hub, só como encenação: sem HP, nunca alvo. Chama pelo nome o aliado que
+  começa uma skill, e pula na vitória. O retrato sai dos Tamers e das espécies dos Digimon
+  que a conta tem; sem escolha, é o Tamer ativo; o escolhido fica mesmo depois que o Digimon sai da
+  coleção.
+- **Pergunta:** o game design quer regra para algum destes pontos? Em especial: o retrato de uma
+  espécie que a conta não tem mais continua valendo, ou volta ao Tamer ativo? E o retrato pode vir
+  de outras fontes (marcos, chefes vencidos)?
+
+### DEV-54 · Skins de Tamer e de Digimon
+
+- **Origem:** Tamer na batalha (`feat/visual-overhaul`), 2026-12-16, ideia do responsável.
+- **O que acontece:** com o Tamer em campo e o retrato na placa, o jogo passa a ter lugar para
+  cosméticos: roupa do Tamer, cor do Digimon, moldura ou retrato exclusivo. Nada disso existe.
+- **O que o GDD diz:** nada sobre cosméticos. O MVP não vende nada, e sorte paga não existe em
+  versão nenhuma.
+- **O que o jogo faz hoje:** não há skin, nem loja de cosmético. O retrato só oferece o que a conta
+  já tem.
+- **Pergunta:** haverá skins depois do MVP? Se sim: de quê (Tamer, Digimon, retrato), como se
+  ganham (marco, evento, compra) e, se houver venda, por qual moeda?
+- **Sugestão do desenvolvimento:** só cosmético, sem efeito em combate, e só compra direta do item
+  escolhido, nunca caixa ou sorteio. Não é decisão.
+
 ## Encerrados
 
 - **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.

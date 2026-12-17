@@ -148,6 +148,8 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | T.K. amplia também a cura das passivas em combate (TK1)                                                                                                             | 13   | `traits.test.ts` (jogo)                                                                                                             |
 | [x] | Auras de passiva da mesma linha não somam: vale a mais forte elegível (PAS21)                                                                                       | 13   | `traits.test.ts` (jogo)                                                                                                             |
 | [x] | Elemento e subespécie das 64 formas, com os emblemas (CLASS01 a CLASS07)                                                                                            | 13   | cadastro provisório até o anexo do game design (DEV-51)                                                                             |
+| [x] | Tamer ativo em campo em toda batalha (farm, chefe e Hunt): atrás da equipe, chama o Digimon pelo nome e comemora a vitória; só encenação                            | —    | `field.test.ts`, `walk.test.ts`, `staging.test.ts`; conferido no navegador em 1440×900 e 390×844                                    |
+| [x] | Retrato da conta: escolhido entre os Tamers e os Digimon que ela tem, guardado e validado no servidor                                                               | —    | `portrait.test.ts` (servidor), `App.test.tsx`; migration `0025_portrait`                                                            |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 14   |                                                                                                                                     |
 
 ## Conta e acesso
@@ -163,6 +165,10 @@ marcado depois de conferido no navegador, e a prova diz isso.
 - Sem trava de idade até haver vendas.
 - A conta tem um apelido único, de 3 a 16 caracteres (letras, números e `_`), que não muda. É o nome
   que outros jogadores veem.
+- A conta tem um **retrato**, que aparece na placa do jogador. Sem escolha, é o Tamer ativo e muda
+  com ele. O jogador escolhe na tela da conta entre os Tamers que tem e as espécies dos Digimon da
+  coleção; o servidor recusa o que a conta não tem. Não há envio de imagem. O retrato escolhido fica
+  mesmo depois que o Digimon sai da coleção (Lacunas).
 - Ao criar a conta, o jogador escolhe um grupo inicial e um dos Tamers dele, que fica ativo. A conta
   recebe os Digimon do grupo no nível 5, com tamanho 100 e grade C (AQ-O7), 1.000 bits e 20 poções
   pequenas (ECO27, ECO28), uma incubadora vazia e o mapa 1 aberto. No alfa, recebe os oito Tamers.
@@ -213,7 +219,7 @@ Grupos iniciais, as quatro duplas do GDD 12.30, com as passivas fechadas na 12.3
 - O tamanho aparece na escala do sprite.
 - A coleção não tem limite e aceita repetidos, cada um com identidade própria (INV5, INV6). Digimon e ovo
   podem ser favoritos; o ovo favorito não vai para a reciclagem (INV8).
-- Liberar um Digimon não existe no MVP: o botão só avisa que ainda não está disponível (INV16).
+- Liberar um Digimon não existe no MVP, e a ficha não tem botão para isso (INV16).
 
 ## Equipe
 
@@ -232,7 +238,8 @@ Grupos iniciais, as quatro duplas do GDD 12.30, com as passivas fechadas na 12.3
   skills, o Tamer e a poção automática (ativação e limiar). Usar um preset troca tudo isso de uma vez,
   como trocar a equipe. Um preset que fica inválido, por Digimon consumido numa Jogress ou forma
   repetida depois de uma evolução, fica guardado como está e bloqueado inteiro, sem aplicação
-  parcial, até o jogador editá-lo (INV14, J11).
+  parcial, até o jogador editá-lo (INV14, J11). Desde 2026-12-16 o cliente não os mostra, por
+  decisão do responsável: a caixa de troca mostra só os Digimon. O servidor segue com eles.
 - Mudar a equipe ou o Tamer ativo acerta o farm antes, e o que vier depois usa a equipe nova.
 
 ## Combate
@@ -400,7 +407,7 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
 - O Digimon para no nível 100, com `C(100) = 4.254.690` de experiência. Tudo o que passa disso,
   inclusive a parte do último crédito, vai inteiro para a reserva de XP: sem limite, sem prazo, sem
   efeito no poder e sem conversão. A experiência histórica é a de progressão mais a reserva (XP3,
-  XP5). A ficha mostra a barra cheia, "Nível máximo" e a reserva.
+  XP5). A ficha mostra a barra cheia e "Nível máximo"; a reserva fica guardada e não aparece na tela.
 - Bits por inimigo, sorteados por igual de `8 + ⌈942(N − 1)/199⌉` a `11 + ⌊1039(N − 1)/199⌋`: 8 a 11
   no nível 1 e 950 a 1.050 no 200 (ECO33, ECO14).
 - Nos mapas de Farm, DNA da linha de cada inimigo derrotado: 1, 2 ou 3 com 60, 30 e 10% (ECO34).
@@ -631,7 +638,8 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   rendimento do mapa, chefe a caminho, próxima ação e incubadora. Uma engrenagem no canto do palco
   desliga os efeitos de impacto (tremor e poeira dos golpes) e de ambiente (o que voa no ar e a sombra
   das nuvens); a escolha fica no navegador.
-- Sob a batalha abrem as telas de equipe; trocar, com os presets; coleção, com a ficha do Digimon
+- Sob a batalha abrem a tela de equipe, onde a equipe se troca e se ordena no lugar;
+  coleção, com a ficha do Digimon
   (atributos, tamanho, afinidade, evoluções e favorito) e a fusão; ovos (DNA em ovo ou energia,
   aprimoramento, favoritos, reciclagem e incubação); itens, com a poção automática, a loja, o DNA,
   a energia e os chips; Tamers, com os marcos da conta e de cada Tamer; mapas, com o Hub, o farm e o
@@ -641,7 +649,14 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   (bits e DNA desde que a equipe chegou, guardado no servidor e zerado ao trocar de mapa) e o tempo até
   o chefe, com um filete que enche até a rolagem. Cada um abre um balão curto ao passar o mouse ou
   tocar: o rendimento por ícones (vitórias, bits, chefes, tickets, ovos e o DNA de cada linha) e o
-  chefe com a dupla e a regra do encontro. Não há mais tela de registro nem de chefe.
+  chefe com a dupla e a regra do encontro. Não há mais tela de registro nem de chefe. O balão fica
+  aberto enquanto o mouse está no número ou no próprio balão, que rola quando não cabe.
+- O Tamer ativo aparece em campo em toda batalha, de farm, de chefe e de Hunt: de costas, atrás da
+  equipe, com o apelido da conta em dourado sobre a cabeça. É só encenação: não tem HP nem barra,
+  nunca é alvo e nada da batalha depende dele. Ele chama pelo nome, num balão, cada aliado que
+  começa uma skill, então numa batalha sem skills, como a do farm comum, não chama ninguém; dá dois
+  pulos numa vitória; e anda atrás da equipe entre as batalhas, saindo um instante depois dela. No
+  celular a luta desliza um pouco para a esquerda e ele fica rente à borda direita.
 - A tela de créditos diz que é um projeto de fã e nomeia os detentores dos direitos. O texto final é do
   responsável.
 
@@ -657,13 +672,15 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
 - O cliente carrega o sprite quando o Digimon aparece e solta quando ele sai.
 - A batalha desenha com poucos quadros por segundo e para quando a aba fica escondida.
 - Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original. Com o
-  contorno, o preparo fica entre 0,6 e 1 MB nos rookies numa batalha de farm, com média de 1,5 MB nas
-  64 formas e teto de 2,4 MB por espécie: 17 saem reduzidas, a menor escala é a do MegaSeadramon
-  (0,61); a skill só carrega na batalha de chefe. A caminhada entre batalhas carrega só nos aliados,
-  com teto próprio de 0,8 MB (média de 0,56 MB): quem passa dele perde nitidez só ao caminhar, e a
-  batalha fica como estava. Medida no navegador na fase 6: de 1,3 a 2,3 MB para os três Digimon de
-  uma batalha de farm (uns 0,7 MB cada) e 2,3 MB na de chefe, com a skill; com a equipe no Hub, o
-  cache fica vazio.
+  contorno e a sombra do artista, o preparo fica entre 0,6 e 1,1 MB nos rookies numa batalha de farm
+  (Goblimon e Hawkmon passam disso: 1,45 e 1,72 MB), com média de 1,5 MB nas 64 formas e teto de
+  2,4 MB por espécie: 18 saem reduzidas, a menor escala é a do MegaSeadramon (0,59); a skill só
+  carrega na batalha de chefe. A caminhada entre batalhas carrega só nos aliados, com teto próprio de
+  0,8 MB (média de 0,58 MB): quem passa dele perde nitidez só ao caminhar, e a batalha fica como
+  estava. As tiras de sombra entram nesses tetos e saem a 0,35 da resolução da arte: 0,04 MB em média
+  no parado de cada direção e 0,06 MB no andar. Medida no navegador na fase 6: de 1,3 a 2,3 MB para
+  os três Digimon de uma batalha de farm (uns 0,7 MB cada) e 2,3 MB na de chefe, com a skill; com a
+  equipe no Hub, o cache fica vazio.
 - O mapa e os Digimon aparecem na mesma escala: a arte no tamanho dela (1,00×) num palco de PC e a
   0,75× no celular; um palco maior que o recorte do caminho (1024 × 640 px de arte) amplia em vez de
   mostrar além dele. O caminho chega em blocos de chão de 256 px e em objetos recortados no próprio
@@ -671,6 +688,8 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   Montanha (o mapa mais pesado): de 7 a 10 MB de mapa dentro de um trecho e até uns 17 MB nos segundos
   em que dois trechos se cruzam; na Geleira e na Floresta, menos. É mais que os 4 MB do chão liso de antes,
   o preço de andar no mapa de verdade.
+- O Tamer em campo usa a tira de costas que o Hub já tem (uma direção, 4 quadros parado e 8
+  correndo), sem arte nova: de 0,2 a 0,5 MB conforme o Tamer.
 - O Hub carrega a cidade inteira quando aparece e solta ao sair: o chão (8,9 MB), os objetos
   (6,1 MB), o Tamer em 8 direções (de 1,5 a 3,7 MB, 4 quadros parado e 8 correndo) e três NPCs.
 - O ângulo de visão está em aberto no game design; o provisório é a diagonal.
@@ -740,6 +759,8 @@ o game design decidir.
 | Sprite de Tamer ausente          | Davis e Ken não têm sprite próprio em `assets/img/tamer`; usam `starter_male_1` e `starter_male_2`                                                                                                                                                                                                                                                                                             |
 | Hub                              | A cidade é o `mainCity` com a grade de andar dele. Jijimon abre a Loja, Elecmon os Ovos, Leomon as Hunts e a ponte os Mapas, nos lugares escolhidos com o responsável no protótipo; só o Tamer anda, sem a equipe. Zoom do farm: 1,00× no PC e 0,75× no celular                                                                                                                                |
 | Hub com o farm rodando           | Ir ao Hub para o farm, como antes: o Tamer não fica na cidade enquanto a equipe farma (DEV-52)                                                                                                                                                                                                                                                                                                 |
+| Tamer em campo                   | O game design não define. O Tamer ativo fica atrás da equipe em toda batalha, no tamanho do Hub (1,00× a arte), só como encenação. Chama só o aliado que começa uma skill (decisão do responsável), pula duas vezes na vitória e anda 190 ms atrás da equipe. No celular a luta desliza até 26 px para a esquerda para ele caber (DEV-53)                                                      |
+| Retrato da conta                 | O game design não define. O jogador escolhe entre os Tamers e as espécies dos Digimon que a conta tem; sem escolha, é o Tamer ativo. O retrato escolhido fica depois que o Digimon sai da coleção (fusão, evolução ou liberação). Skins não existem (DEV-53, DEV-54)                                                                                                                           |
 | Ovo e DNA por linha              | A família do ovo pintado e do frasco de DNA de cada linha (`lineArt`, em `packages/content`) foi escolhida pelo desenvolvimento (DEV-43)                                                                                                                                                                                                                                                       |
 | Pontos de partida                | Iniciais no nível 5 e grade C, com aprimoramento +0 (DEV-18)                                                                                                                                                                                                                                                                                                                                   |
 | Forma repetida na equipe         | Quem sai abre a vaga no fim e os de trás sobem uma posição (DEV-19)                                                                                                                                                                                                                                                                                                                            |
