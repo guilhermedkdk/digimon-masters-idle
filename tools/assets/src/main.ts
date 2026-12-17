@@ -11,6 +11,7 @@ import {
   type SpriteStrip,
   speciesArt,
   tamerArt,
+  tamerSpot,
   walkFrame,
   walkStep,
   world,
@@ -23,7 +24,14 @@ import { pickFrames, thinnedFps } from './frames'
 import { prepareHub, writeHubManifest } from './hub'
 import { prepareIcons } from './icons'
 import { prepareBackground, prepareWalk } from './maps'
-import { prepareEffect, prepareStrip, type Strip } from './sheet'
+import {
+  measureGround,
+  prepareEffect,
+  prepareShadow,
+  prepareStrip,
+  type Shadow,
+  type Strip,
+} from './sheet'
 
 // Prepares the sprites, effects, backgrounds, icons, card frames and logo the site loads from the original art
 // in assets/ (docs/ARCHITECTURE.md, Assets). Run it with `pnpm assets` whenever the art, the
@@ -47,6 +55,8 @@ const IDLE_FPS = 8
 const WALK_FPS = 10
 // Action sheets carry 12 to 48 frames; 8 keep the motion readable at the battle's low fps.
 const MAX_FRAMES = 8
+// A shadow is a soft dark shape: a third of the art's resolution holds it, at an eighth of the memory.
+const SHADOW_SCALE = 0.35
 // A battle background covers the stage: 1280 × 800 map pixels, the stage's 16:10 at its widest.
 const BACKGROUND = { width: 1280, height: 800 }
 // The walk's ground comes in small squares, so the stage holds only the ones in sight.
@@ -93,6 +103,11 @@ const speciesData = z.object({
   frames: z.number(),
   // The walk sheet opens with the standing loop; its other rows are the walk.
   quadrosParado: z.number().default(8),
+  // The artist's shadows of the walk sheet, cell for cell, and where one lies over a body cell.
+  sombra: z.object({
+    src: z.string(),
+    ret: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  }),
   investida: z.object({ vfx }),
   golpes: z.array(z.string()),
   animQueda: animation,
@@ -129,11 +144,16 @@ function asset(path: string): string {
 
 // What a Digimon holds in memory in a farm battle: no skill there (docs/SPEC.md, Combate).
 function farmBytes(strips: Record<Animation, SpriteStrip>): number {
-  return strips.idle.bytes + strips.hit.bytes + strips.fall.bytes
+  return held(strips.idle) + strips.hit.bytes + strips.fall.bytes
 }
 
-function toManifest(file: string, strip: Strip): SpriteStrip {
-  return { file, ...strip }
+// A strip and the shadows it brings along.
+function held(strip: SpriteStrip): number {
+  return strip.bytes + (strip.shadow?.bytes ?? 0)
+}
+
+function toManifest(file: string, strip: Strip, shadow?: { file: string } & Shadow): SpriteStrip {
+  return { file, ...strip, ...(shadow ? { shadow } : {}) }
 }
 
 function look(source: z.infer<typeof vfx>, basicScale: number): AttackLook {
@@ -147,11 +167,14 @@ function look(source: z.infer<typeof vfx>, basicScale: number): AttackLook {
 
 // Thins long animations to MAX_FRAMES and slows their fps to keep the same duration. Each frame
 // keeps only its own drawing: a lunge or a fall reaches far, but never with every frame at once.
+// An action sheet's `pe` is the lowest pixel of its first frame, the standing pose: the ground
+// lies as far above it as above the lowest pixel of the idle (`reach`).
 async function actionStrip(
   sheet: z.infer<typeof animation>,
   column: number,
   scale: number,
   file: string,
+  reach: number,
 ): Promise<SpriteStrip> {
   const frames = pickFrames(sheet.quadros, MAX_FRAMES)
   const strip = await prepareStrip({
@@ -161,7 +184,7 @@ async function actionStrip(
     column,
     frames,
     fps: thinnedFps(sheet.fps, frames.length, sheet.quadros),
-    footY: sheet.pe,
+    footY: sheet.pe + 1 - reach,
     scale,
     outline: true,
     trim: true,
@@ -190,38 +213,56 @@ async function prepareSpecies(manifest: SpriteManifest, data: Map<string, Specie
       (row) => row + source.quadrosParado,
     )
 
+    const shadowSheet = { source: asset(source.sombra.src), rect: source.sombra.ret }
+    const bodyCut = (direction: Direction, frames: number[]) => ({
+      source: asset(`/img/digimon/${art}.png`),
+      columns: source.colunas,
+      rows: source.frames,
+      column: COLUMNS[direction].walk,
+      frames,
+    })
+    // One ground line a direction, read off the standing shadows; the walk shares its sheet's.
+    const stand = async (direction: Direction) => {
+      const body = bodyCut(direction, idleRows)
+      const grounding = await measureGround(body, shadowSheet)
+      const file = `sprites/digimon/${id}-${direction}-idle-shadow.webp`
+      const shadow = await prepareShadow({
+        body,
+        shadow: shadowSheet,
+        ground: grounding.ground,
+        scale: SHADOW_SCALE,
+        output: join(PUBLIC, file),
+      })
+      return { ...grounding, shadow: { file: `/${file}`, ...shadow } }
+    }
+    const stands = { nw: await stand('nw'), se: await stand('se') }
+
     const strips = async (
       direction: Direction,
       scale: number,
     ): Promise<Record<Animation, SpriteStrip>> => {
       const base = `sprites/digimon/${id}-${direction}`
       const idleFile = `${base}-idle.webp`
-      const body = {
-        source: asset(`/img/digimon/${art}.png`),
-        columns: source.colunas,
-        rows: source.frames,
-        column: COLUMNS[direction].walk,
-        frames: idleRows,
-      }
+      const { ground, reach, shadow } = stands[direction]
       const idle = await prepareStrip({
-        ...body,
+        ...bodyCut(direction, idleRows),
         fps: IDLE_FPS,
-        footY: null,
+        footY: ground,
         scale,
         outline: true,
         output: join(PUBLIC, idleFile),
       })
       const action = COLUMNS[direction].action
-      const hit = await actionStrip(hitSheet, action, scale, `${base}-hit.webp`)
+      const hit = await actionStrip(hitSheet, action, scale, `${base}-hit.webp`, reach)
       return {
-        idle: toManifest(`/${idleFile}`, idle),
+        idle: toManifest(`/${idleFile}`, idle, shadow),
         hit,
         // Single-target skills reuse the hit sheet; the site then loads it only once.
         skill:
           skillSheet.src === hitSheet.src
             ? hit
-            : await actionStrip(skillSheet, action, scale, `${base}-skill.webp`),
-        fall: await actionStrip(source.animQueda, action, scale, `${base}-fall.webp`),
+            : await actionStrip(skillSheet, action, scale, `${base}-skill.webp`, reach),
+        fall: await actionStrip(source.animQueda, action, scale, `${base}-fall.webp`, reach),
       }
     }
     const prepare = async (scale: number) => ({
@@ -243,28 +284,32 @@ async function prepareSpecies(manifest: SpriteManifest, data: Map<string, Specie
     }
     // Only the allies walk, between battles. The walk keeps a budget of its own, so a heavy
     // species gives up sharpness only while it walks, never in the fight.
+    const walkShadowFile = `sprites/digimon/${id}-nw-walk-shadow.webp`
+    const walkShadow = await prepareShadow({
+      body: bodyCut('nw', walkRows),
+      shadow: shadowSheet,
+      ground: stands.nw.ground,
+      scale: SHADOW_SCALE,
+      output: join(PUBLIC, walkShadowFile),
+    })
     const walkStrip = async (walkScale: number) => {
       const file = `sprites/digimon/${id}-nw-walk.webp`
       const strip = await prepareStrip({
-        source: asset(`/img/digimon/${art}.png`),
-        columns: source.colunas,
-        rows: source.frames,
-        column: COLUMNS.nw.walk,
-        frames: walkRows,
+        ...bodyCut('nw', walkRows),
         fps: WALK_FPS,
-        footY: null,
+        footY: stands.nw.ground,
         scale: walkScale,
         outline: true,
         output: join(PUBLIC, file),
       })
-      return toManifest(`/${file}`, strip)
+      return toManifest(`/${file}`, strip, { file: `/${walkShadowFile}`, ...walkShadow })
     }
     let walkScale = scale
     let walk = await walkStrip(walkScale)
-    while (walk.bytes > WALK_BUDGET) {
+    while (held(walk) > WALK_BUDGET) {
       walkScale = Math.min(
         walkScale - 0.01,
-        Math.floor(walkScale * Math.sqrt(WALK_BUDGET / walk.bytes) * 100) / 100,
+        Math.floor(walkScale * Math.sqrt(WALK_BUDGET / held(walk)) * 100) / 100,
       )
       if (walkScale <= 0) throw new Error(`${id} does not fit the walk budget at any scale`)
       walk = await walkStrip(walkScale)
@@ -279,7 +324,7 @@ async function prepareSpecies(manifest: SpriteManifest, data: Map<string, Specie
       skill: look(skillMove?.vfx ?? source.investida.vfx, basicScale),
     }
     const megabytes = (farmBytes(directions.se) / 1024 / 1024).toFixed(2)
-    const walking = (walk.bytes / 1024 / 1024).toFixed(2)
+    const walking = (held(walk) / 1024 / 1024).toFixed(2)
     console.log(
       `${id.padEnd(14)} ${megabytes} MB in a farm battle at ${directions.se.idle.scale}, walk ${walking} MB at ${walkScale}`,
     )
@@ -351,7 +396,7 @@ async function prepareBackgrounds(manifest: SpriteManifest) {
         ...walkFrame,
         tile: WALK_TILE,
         flatBelow: WALK_FLAT_BELOW,
-        fighters: { spots: [...fightSpots.ally, ...fightSpots.enemy], ...WALK_BODY },
+        fighters: { spots: [...fightSpots.ally, ...fightSpots.enemy, tamerSpot], ...WALK_BODY },
       },
       ...(art.brightness ? { brightness: art.brightness } : {}),
       groundDir: join(PUBLIC, 'maps', id, 'g'),
@@ -394,9 +439,9 @@ async function prepareBackgrounds(manifest: SpriteManifest) {
   console.log(`${Object.keys(manifest.backgrounds).length} backgrounds`)
 }
 
-// What each species' drawing weighs on screen: the opaque pixels of its first idle frame, as the
-// side of a square of the same area, at the art's own resolution.
-async function measureMass(manifest: SpriteManifest) {
+// What each species' drawing weighs on screen (the opaque pixels of its first idle frame, as the
+// side of a square of the same area, at the art's own resolution) and where it sits in that frame.
+async function measureDrawings(manifest: SpriteManifest) {
   for (const [id, directions] of Object.entries(manifest.species)) {
     const strip = directions.se.idle
     const { data, info } = await sharp(join(PUBLIC, strip.file))
@@ -405,12 +450,19 @@ async function measureMass(manifest: SpriteManifest) {
       .toBuffer({ resolveWithObject: true })
     const wide = Math.min(info.width, strip.trim?.[0]?.width ?? strip.frameWidth)
     let opaque = 0
+    const body = { left: wide, right: 0, top: info.height, bottom: 0 }
     for (let y = 0; y < info.height; y++) {
       for (let x = 0; x < wide; x++) {
-        if ((data[(y * info.width + x) * 4 + 3] ?? 0) > 40) opaque += 1
+        if ((data[(y * info.width + x) * 4 + 3] ?? 0) <= 40) continue
+        opaque += 1
+        body.left = Math.min(body.left, x)
+        body.right = Math.max(body.right, x + 1)
+        body.top = Math.min(body.top, y)
+        body.bottom = Math.max(body.bottom, y + 1)
       }
     }
     manifest.mass[id] = Math.round(Math.sqrt(opaque) / strip.scale)
+    if (opaque > 0) manifest.bodies[id] = body
   }
 }
 
@@ -435,6 +487,15 @@ async function main() {
     await prepareHubArt()
     return
   }
+  // `--measure` redoes only what is measured off the sprites, keeping the manifest's art as it is.
+  if (process.argv.includes('--measure')) {
+    const manifest = JSON.parse(await readFile(MANIFEST, 'utf8')) as SpriteManifest
+    manifest.mass = {}
+    manifest.bodies = {}
+    await measureDrawings(manifest)
+    await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)
+    return
+  }
   // `--maps` redoes only the battle grounds, keeping every sprite of the manifest as it is.
   if (process.argv.includes('--maps')) {
     const { species, tamers, effects, attacks } = JSON.parse(
@@ -449,8 +510,9 @@ async function main() {
       backgrounds: {},
       walks: {},
       mass: {},
+      bodies: {},
     }
-    await measureMass(manifest)
+    await measureDrawings(manifest)
     await prepareBackgrounds(manifest)
     await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)
     return
@@ -467,10 +529,11 @@ async function main() {
     backgrounds: {},
     walks: {},
     mass: {},
+    bodies: {},
   }
 
   await prepareSpecies(manifest, data)
-  await measureMass(manifest)
+  await measureDrawings(manifest)
 
   for (const [id, art] of Object.entries(tamerArt)) {
     const sheet = {

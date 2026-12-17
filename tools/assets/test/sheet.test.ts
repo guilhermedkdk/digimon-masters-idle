@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { prepareStrip } from '../src/sheet'
+import { measureGround, prepareShadow, prepareStrip } from '../src/sheet'
 
 let folder: string
 
@@ -130,4 +130,68 @@ test('an outline rims every frame and moves the anchor with the room it adds', a
   const [r, g, b, a] = at(10, 7)
   expect(a).toBeGreaterThan(200)
   expect(Math.max(r ?? 0, g ?? 0, b ?? 0)).toBeLessThan(60)
+})
+
+// The shadows of `sheet()` at half its resolution: cells of 10×10 px over the whole body cell.
+// The middle column casts a block 6 px wide on rows 3 to 5 and a tail 1 px wide down to row 9.
+async function shadowSheet(): Promise<string> {
+  const black = (width: number, height: number) =>
+    sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } })
+      .png()
+      .toBuffer()
+  const file = join(folder, 'shadow.png')
+  await sharp({
+    create: { width: 30, height: 20, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .composite(
+      await Promise.all(
+        [0, 10].flatMap((top) => [
+          black(6, 3).then((input) => ({ input, left: 10 + 2, top: top + 3 })),
+          black(1, 4).then((input) => ({ input, left: 10 + 4, top: top + 6 })),
+        ]),
+      ),
+    )
+    .png()
+    .toFile(file)
+  return file
+}
+
+test('the ground starts where the bulk of the shadow does, not at its thin end', async () => {
+  const body = { source: await sheet(), columns: 3, rows: 2, column: 1, frames: [0, 1] }
+  const measured = await measureGround(body, { source: await shadowSheet(), rect: [0, 0, 1, 1] })
+
+  // Row 6 of the shadow, the first of the tail, still shares the block's weight: the middle of
+  // that row is 13 px down the body's cell, and the drawing ends 5 px below, at 18.
+  expect(measured).toEqual({ ground: 13, reach: 5 })
+})
+
+test('the shadows keep their own resolution at most and stand on the ground point', async () => {
+  const body = { source: await sheet(), columns: 3, rows: 2, column: 1, frames: [0, 1] }
+  const output = join(folder, 'out', 'shadow.webp')
+  const shadow = await prepareShadow({
+    body,
+    shadow: { source: await shadowSheet(), rect: [0, 0, 1, 1] },
+    ground: 13,
+    scale: 1,
+    output,
+  })
+
+  // The box the two shadows share is 6 × 7 from (2, 3), in shadow pixels of 2 art pixels each:
+  // the cell's centre is 3 px right of it and the ground 3.5 px down.
+  expect(shadow).toEqual({
+    frameWidth: 6,
+    frameHeight: 7,
+    anchor: { x: 3, y: 4 },
+    bytes: 12 * 7 * 4,
+    scale: 0.5,
+  })
+  const { data, info } = await sharp(output).raw().toBuffer({ resolveWithObject: true })
+  expect([info.width, info.height]).toEqual([12, 7])
+  const at = (x: number, y: number) =>
+    data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4)
+  // Black and solid inside the block, clear beside the tail.
+  const [r, g, b, a] = at(3, 1)
+  expect(Math.max(r ?? 0, g ?? 0, b ?? 0)).toBeLessThan(20)
+  expect(a).toBeGreaterThan(200)
+  expect(at(0, 6)[3]).toBeLessThan(40)
 })
