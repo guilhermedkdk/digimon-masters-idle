@@ -1,12 +1,12 @@
 # Digital Masters Idle — Fórmulas Universais
 
-**Revisão 1.3 | 13/12/2026 | Alpha/Beta — passivas dos Rookie iniciais e regras universais**
+**Revisão 1.5 | 14/12/2026 | Alpha/Beta — classificação elemental e de subespécies**
 
-Base: [Fórmulas 1.2](archive/Digimon_Formulas_Universais_rev_1.2.md) e [GDD 1.2](archive/Digimon_Game_Design_rev_1.2.md). Referência complementar: [GDD 1.3](Digimon_Game_Design_Consolidado.md). Fichas e parâmetros individuais vigentes estão na seção 5 do GDD, pelos IDs de habilidade; não duplicar ficha. As expressões abaixo preservam os limites e estados de aprovação da origem; identidades analíticas não são novas regras. Estados: aprovado, candidato, proposta, em aberto, substituído, adiado. Toda duração em segundos, salvo indicação de minutos/horas; porcentagens como frações nas equações; pp = pontos percentuais. Nível inteiro N≥1; tamanho s em porcentagem, não fração. Coeficientes de ATK/SKI adimensionais; HP/dano/escudo/atributos em pontos; energia por ação em pontos de barra; frequências em ações/s. Variáveis naturais não incluem efeitos temporários.
+Base: [Fórmulas 1.4](archive/Digimon_Formulas_Universais_rev_1.4.md) e [GDD 1.4](archive/Digimon_Game_Design_rev_1.4.md). Referência complementar: [GDD 1.5](Digimon_Game_Design_Consolidado.md). Fichas e parâmetros individuais vigentes estão na seção 5 do GDD, pelos IDs de habilidade; não duplicar ficha. As expressões abaixo preservam os limites e estados de aprovação da origem; identidades analíticas não são novas regras. Estados: aprovado, candidato, proposta, em aberto, substituído, adiado. Toda duração em segundos, salvo indicação de minutos/horas; porcentagens como frações nas equações; pp = pontos percentuais. Nível inteiro N≥1; tamanho s em porcentagem, não fração. Coeficientes de ATK/SKI adimensionais; HP/dano/escudo/atributos em pontos; energia por ação em pontos de barra; frequências em ações/s. Variáveis naturais não incluem efeitos temporários.
 
 ## 1. Atributos, nível, tamanho, evolução e mitigação
 
-**Versionamento e escopo:** 0.x = MVP (baseline congelada 0.54); 1.x = Alpha/Beta. Rev. 1.3 consolida PAS10–PAS20 (inclui PAS18.1), H14-A e as oito passivas Rookie iniciais ratificadas, além da skill TT-A de Terriermon. ALN1–ALN7, LC5–LC13 e a direção PAS1–PAS4 permanecem vigentes. H13/ELN substituído como arquitetura-alvo do Alpha, preservado na baseline MVP. §5.1 do GDD distingue fichas de controle herdadas dos efeitos Alpha aprovados e candidatos: três skills iniciais ainda aguardam ratificação de parâmetros ALN. As demais 56 formas permanecem referências herdadas para migração; não implementar mistura de ELN e ALN como solução de produção. Conta/Tamer, economia, mapas, Hunts, Jogress específicas e Mega não foram recalibrados. Farm offline segue hipótese de calibragem. TK1 (ampliação de T.K.) e propostas Champion ainda em discussão.
+**Versionamento e escopo:** 0.x = MVP (baseline congelada 0.54); 1.x = Alpha/Beta. Rev. 1.4 ratifica GC01–GC03, CH01–CH08, TK1 (Modelo B) e PAS21 revisada por linhagem. As 16 formas iniciais Rookie/Champion têm configuração Alpha aprovada (§5.1 e §5.3 do GDD); as 48 restantes são referências herdadas para migração, não solução de produção com ELN. Permanecem LC5–LC13, ALN1–ALN7, PAS1–PAS4 e PAS10–PAS20/PAS18.1, H14-A. Conta/Tamer (exceto TK1), economia, mapas, Hunts, Jogress específicas e Mega não recalibrados. Farm offline segue hipótese. A revisão 1.5 ratifica a classificação elemental e de subespécies das 64 formas, com CLASS01–CLASS07 e substituição de Mutante por Celestial. A classificação é estrutural; nenhum efeito novo de combate, loot ou economia foi aprovado.
 
 **Digi-P1** — **Aprovado (Alpha/Beta).** Nível de Digimon inteiro de 1 a 100; MVP 0.54 ilimitado. Conta/Tamer fora da alteração.
 
@@ -68,6 +68,8 @@ Parâmetros aprovados para balanceamento inicial: $K_{D0}=40$, $\gamma=0{,}90$, 
 
 **Digi-AF5** — **Aprovado.** Sem afinidade elemental no MVP.
 
+**Alpha 1.5 — Classificação ratificada.** Elemento e subespécie são propriedades independentes da afinidade, conforme GDD §4.2. O cadastro ratificado das 64 formas aguarda inclusão como anexo no repositório. Não aplicar multiplicador, resistência, bônus de composição ou efeito econômico por essas propriedades até aprovação de regras específicas.
+
 **Digi-AF6** — **Aprovado.** Modelo recíproco para convencionais, não Free.
 
 **Digi-AF7** — **Aprovado.** Vantagem 1,20; desvantagem 1/1,20; neutro 1.
@@ -83,7 +85,7 @@ Parâmetros aprovados para balanceamento inicial: $K_{D0}=40$, $\gamma=0{,}90$, 
 | Virus | 1/1,20 | 1,20 | 1 | 1 |
 | Free | 1,10 | 1,10 | 1,10 | 1 |
 
-Aplicar multiplicador A sobre dano após mitigação, antes de escudo. Tamers GDD T15/T20/T23–T28: Tai ATK×1,08; Matt dano×1,20 sob debuff de propriedade (não por quantidade, stun sozinho não qualifica); Davis dano×1,05; Ken tempos execução/aplicação×0,80, não duração; Takato frequência×1,05 sem compensação; Henry básicos recebidos×0,90; T.K. cura de skills×1,20 (inclui HoT de TT-A), não poções nem curas passivas (T26/PAS16; TK1 em aberto); Kari escudo inicial×1,20. Apenas ativo, não escalam com nível. Tamers calculados primeiro, coexistem com modificadores diretos e de atributos. Incorporar ATK/SKI/DEF efetivos no dano bruto e mitigação; fatores diretos multiplicativos aplicáveis antes do escudo. H32/C14 no GDD; ordem aritmética completa e combinação de direções opostas a homologar.
+Aplicar multiplicador A sobre dano após mitigação, antes de escudo. Tamers GDD T15/T20/T23–T28: Tai ATK×1,08; Matt dano×1,20 sob debuff de propriedade (não por quantidade, stun sozinho não qualifica); Davis dano×1,05; Ken tempos execução/aplicação×0,80, não duração; Takato frequência×1,05 sem compensação; Henry básicos recebidos×0,90; T.K. cura de skills e passivas em combate×1,20 (TK1/T26/PAS16 Alpha; MVP somente skills), não poções/Hub/recuperação entre batalhas; Kari escudo inicial×1,20. Apenas ativo, não escalam com nível. Tamers calculados primeiro, coexistem com modificadores diretos e de atributos. Incorporar ATK/SKI/DEF efetivos no dano bruto e mitigação; fatores diretos multiplicativos aplicáveis antes do escudo. H32/C14 no GDD; ordem aritmética completa e combinação de direções opostas a homologar.
 
 ## 3. Energia, temporizadores e indicadores
 
@@ -131,7 +133,7 @@ C13/C15/C16: progresso normalizado q preservado durante pausa; efeitos reais nã
 
 **ALN4** — **Aprovado (Alpha).** Durações fixas em segundos por habilidade/efeito; não escalar automaticamente com SKI, tamanho ou nível. Podem mudar por estágio mediante aprovação. Preservar efeitos definidos até fim da batalha e regras de ticks/expiração.
 
-**ALN5** — **Aprovado (Alpha).** Limites específicos por categoria para segurança; valores numéricos de GC01–GC10 não ratificados. Preservar cap acumulado 75% de Fragmentação (H28). Evitar saturação precoce na calibragem de efeitos ordinários. ALN6/ALN7 no GDD.
+**ALN5** — **Aprovado (Alpha).** Limites específicos por categoria para segurança; GC01–GC03 e CH02/CH04/CH05 ratificados por ficha; GC05–GC10 não ratificados; GC04 não selecionado. Preservar cap acumulado 75% de Fragmentação (H28). Evitar saturação precoce na calibragem de efeitos ordinários. ALN6/ALN7 no GDD.
 
 **Digi-H9** — **Aprovado (Alpha: arquitetura; coeficientes a ratificar).** DoT temporizado pode ser absoluto ($D_{bruto,tick}=c\,SKI_{ef}$) ou percentual ($D_{bruto,tick}=HP_{max,original}\,I/100$, com I conforme ALN3). Duração/intervalo fixos por ficha; modelos em avaliação individual, não substituir automaticamente efeitos vigentes. Dano após DEF = bruto × (1−M), afinidade/modificadores e escudo normalmente. H15: aplicações independentes, primeiro tick após intervalo, último inclusive quando coincide com expiração, sem parcial; recalcular mitigação e modificadores por tick; aplicador vivo usa atributos efetivos atuais, derrotado usa naturais escalados, sem buffs/debuffs temporários; persiste após derrota até expiração ou fim da batalha. H23/H28: HP máximo antes de Fragmentação.
 
@@ -139,7 +141,7 @@ C13/C15/C16: progresso normalizado q preservado durante pausa; efeitos reais nã
 
 H16 (GDD): e_gerada=e_vigente(1−r_supressao), maior intensidade, descartar menor H10, preservar frações; não drena barra nem altera frequência ou sequência iniciada. D63 drena e'=max(0,e−20) sem transferir. D93.1 e_vigente=6 sob buff próprio, caso contrário 18.
 
-H17/PAS16 (GDD): cura efetiva = min(HP_faltante, h(1−r_anticura)), h após modificadores elegíveis do aplicador; maior anticura, não poções/escudos ou recuperação entre batalhas, cura não revive. No Alpha, a anticura também atua sobre curas passivas em combate. HP faltante calculado sobre máximo disponível. T.K. vigente só multiplica cura de skill.
+H17/PAS16 (GDD): cura efetiva = min(HP_faltante, h(1−r_anticura)), h após modificadores elegíveis do aplicador; maior anticura, não poções/escudos ou recuperação entre batalhas, cura não revive. No Alpha, a anticura também atua sobre curas passivas em combate. HP faltante calculado sobre máximo disponível. TK1 multiplica curas de skills e passivas em combate por 1,20 antes da anticura.
 
 Com $p$ a fração de penetração e $D_{ef}$ a DEF efetiva após modificadores, $D'=D_{ef}(1-p)$ e $M'=0,90D'/(K_D+D')$; dano após mitigação = dano bruto × (1−M'), com afinidade e passivas aplicáveis nas posições já previstas. Para D65, p=0,10, bruto=3×SKI efetiva. Sem penetração, p=0.
 
@@ -188,21 +190,38 @@ Referência canônica das fichas: GDD §5.1.2. PAS10–PAS20/PAS18.1 definem esc
 | PA-B | $e_{vigente}=16+3\mathbf{1}[\exists\ outro\ aliado\ vivo: H\le0,50]$; $e_{gerada}=e_{vigente}(1-r_{supressao})$. Apenas em combate com energia; frações preservadas. |
 | SA-C | Enquanto Salamon viva, $m=0,90$ ao dano direto recebido por aliado protegido por qualquer escudo ativo; caso contrário 1. H32: após mitigação/afinidade e antes de escudo. Exclui DoT/Bleed; não aumenta a capacidade nominal do escudo. |
 
-Multiplicadores acima representam dano/energia, não alteração direta de ATK/DEF salvo DEF↓ de GA-C3. Aplicar os modificadores pertinentes do motor, preservando H10/H32/C14. Empilhamento de auras de passivas entre estágios permanece pendente; não assumir soma ou multiplicação universal.
+Multiplicadores acima representam dano/energia, não alteração direta de ATK/DEF salvo DEF↓ de GA-C3. Aplicar os modificadores pertinentes do motor, preservando H10/H32/C14. PAS21 revisada: não duplicar benefícios coletivos sobrepostos da mesma linhagem; maior intensidade elegível quando comparáveis. Linhagens distintas podem coexistir, respeitando H10/PAS19 e limites; detalhes de combinação e Jogress a homologar.
 
 **PAS18/PAS18.1/PAS16 — Aprovados (Alpha).** Para cura passiva de percentual $q$, alvo vivo, durante combate:
 
-$$h=q\,HP_{max,disp},\qquad H_{efetiva}=\min(HP_{faltante},h(1-r_{anticura})).$$
+$$h=q\,HP_{max,disp}\,m_{TK},\qquad H_{efetiva}=\min(HP_{faltante},h(1-r_{anticura})).$$
 
-Sem anticura, $r_{anticura}=0$. Usar HP máximo disponível, não original; sem SKI do aplicador, sem multiplicador de T.K. enquanto T26 permanecer vigente, sem energia adicional decorrente da cura. Recuperação passiva entre batalhas não sofre anticura (PAS16); somente quando uma ficha específica for aprovada para esse contexto. Gentle Breeze: $q=0,05$, contador de básicos por batalha; reinicia na transição. Ex.: HP disponível 200, falta 40, anticura 50% → 5 HP curados; sem anticura → 10 HP. A cura não ultrapassa a falta. Não altera o mecanismo de apropriação de cura de Lillymon D64, derivado de skill.
+Sem anticura, $r_{anticura}=0$. Usar HP máximo disponível, não original; sem SKI do aplicador, com $m_{TK}=1,20$ se T.K. ativo em combate, senão 1, sem energia adicional decorrente da cura. Recuperação passiva entre batalhas não sofre anticura (PAS16); somente quando uma ficha específica for aprovada para esse contexto. Gentle Breeze: $q=0,05$ Terriermon, $q=0,06$ Gargomon, contador de básicos por batalha; reinicia na transição. Ex.: HP disponível 200, falta 40, Terriermon sem T.K., anticura 50% → 5 HP curados; sem anticura → 10 HP. Com T.K., respectivamente 6 e 12 HP. A cura não ultrapassa a falta. Não altera o mecanismo de apropriação de cura de Lillymon D64, derivado de skill.
 
 **H14-A/TT-A — Aprovados (Alpha).** Stun fixo 1,2 s no primeiro inimigo vivo e HoT de 3 s em aliado vivo de menor $H$, selecionado no início do efeito, incluindo executor. Ticks aos 1, 2 e 3 s após aplicação; sem cura no instante zero. Para cada tick, cura bruta $h=0,15\,SKI_{ef}$, vezes 1,20 se T.K. ativo; aplicar H17 e limitar ao HP faltante; sem reviver. Total nominal 0,45 SKI (0,54 com T.K.) se SKI constante, todos ticks resolvidos e sem desperdício/anticura. Encerrar com fim de batalha conforme H14. Reaplicação de HoT, regras de recálculo de SKI após aplicação/derrota e interações simultâneas a homologar; não transplantar automaticamente a regra de DoT H15.
 
 **GA-C3 — verificação analítica (não regra de RNG adicional).** Em básicos contínuos de intervalo $T=1,5$ s, chance $p=0,40$, janela $d=4$ s, sem interrupções e sempre o mesmo alvo elegível, chance de ao menos um sucesso em $n$ tentativas é $1-(1-p)^n$. Uptime médio idealizado $U=1-(1-p)^m(1-p\,\delta)$, com $m=\lfloor d/T\rfloor$ e $\delta=d/T-m$: $U=0,736$, antes de considerar Blue Blaster, Cleanse, imunidade, morte ou sobreposição. Intensidade ponderada teórica 7,36 pp; versão anterior 15%/3 s resultava em 9,60 pp. Não é previsão de DPS ou de uptime real. Matt (T24) pode ser habilitado por DEF↓ de passiva, inclusive no Farm; validar impacto econômico.
 
-**TK1 — Em aberto.** Se modelo B (recomendado, não aprovado) fosse ratificado, multiplicar $h$ de cura passiva em combate por 1,20 antes de H17; Gentle Breeze passaria a 0,06 do HP máximo disponível, não 0,05+0,20. Não aplicar na configuração vigente nem a poções/Hub/recuperação entre encontros. Modelo C, também não aprovado, incluiria recuperação passiva entre batalhas. Kari permanece T27. Decisão e ensaios pendentes.
+**TK1 — Aprovado (Alpha, Modelo B).** Multiplicar cura de skills e passivas durante combate por 1,20 antes de H17. Não afeta poções, Hub ou recuperação entre encontros; não altera Kari/T27. Interação com apropriação de cura D64 ainda a homologar.
 
-**GC01–GC03 — Candidatos, não fórmulas finais.** GDD §5.1.3 contém os coeficientes ALN-V2 e durações experimentais de Blue Blaster, Sticky Net e Digital Hazard. Não transformar essa referência em parâmetro aprovado. GC04 foi preterido por TT-A; GC05–GC10 permanecem candidatos. Restantes 56 formas e todas as propostas Champion aguardam ratificação individual.
+**GC01–GC03 — Aprovados (Alpha).** GDD §5.1.3: Blue Blaster DEF↓ min(60;18,256+0,065028 SKI) pp por 4,5 s; Sticky Net Slow min(60;18,698+0,062988 SKI) pp por 4 s; Digital Hazard conversão min(85;29,419+0,165759 SKI) pp da DEF natural escalada para ATK por 6 s. Dividir por 100 ao usar como fração. GC04 preterido por TT-A; GC05–GC10 candidatos. A aprovação é por ficha, não por categoria.
+
+### 4.2. Champion iniciais — CH01–CH08 (Alpha 1.4)
+
+Fichas canônicas GDD §5.3.1. H representa HP percentual disponível em fração. Intensidades percentuais em pp, SKI efetiva. Multiplicadores de dano não modificam ATK persistente; debuffs H10/PAS19/PAS20. 
+
+| ID | Fórmula ativa | Fórmula passiva |
+| --- | --- | --- |
+| CH01 | D=1,80 SKI por inimigo vivo | m=1,15 para básico próprio se H≥0,70 |
+| CH02 | DEF↓ min(60;21+0,045 SKI) pp, 5 s, coletivo | Bernoulli(0,40) por básico válido; DEF↓ 0,12 por 4 s no alvo sobrevivente, após dano |
+| CH03 | D=2,20 SKI, primeiro inimigo vivo | m=1,15 dano direto próprio se H do alvo≥0,70 |
+| CH04 | ATK↓ min(60;18+0,04 SKI) pp, 5 s, primeiro inimigo vivo | m=0,92 básico recebido se Stingmon vivo e atacante sob Slow ou ATK↓ de aliado; uma aplicação mesmo com ambos |
+| CH05 | ATK↑ min(40;15+0,065 SKI) pp, 6 s próprio | m=1+0,30(1−H) se 0<H≤0,50; caso contrário 1; apenas básicos próprios |
+| CH06 | Stun 1,5 s; 3 ticks de h=0,15 SKI × m_TK no mesmo aliado escolhido; H17 | Cada 3 básicos, PAS18 com q=0,06, aliado vivo de menor H; q×m_TK=0,072 com TK1 |
+| CH07 | D=1,00 SKI + h=0,525 SKI por aliado vivo, aplicar TK1/H17 | e=(16+4·indicador de outro aliado vivo H≤0,50)·(1−r_supressão); H16; sem energia no Farm |
+| CH08 | D=1,20 SKI + escudo=0,525 SKI por aliado vivo, 5 s; T27 | m=0,88 dano direto recebido se Gatomon viva e alvo com escudo ativo; H32 |
+
+Dano bruto antes da mitigação; demais seletores/tempos no GDD. Multiplicador padrão 1 sem condição elegível. HoT nominal 0,45 SKI ou 0,54 SKI com T.K., sem desperdício/anticura e SKI constante. PAS21: para mesma linhagem e benefício sobreposto comparável, usar maior intensidade elegível por evento (por exemplo, Salamon/Gatomon: max(0,10;0,12)=0,12, não somar). Não usar esse máximo universal entre linhagens diferentes. H10 permanece para efeitos de status; combinar auras distintas e efeitos não comparáveis somente segundo regras homologadas; Jogress pendente. 
 
 ## 5. Experiência e progressão
 
@@ -308,4 +327,6 @@ PROG2–PROG6: marcos conta {10,20,…,100}, Tamer {25,50,75,100}; resgate manua
 
 Ver GDD §12 para pendências. Em aberto para Desenvolvimento/QA: homologação de Hunt HUNT7–13, validação de produtividade XP/Bits/DNA/poções, precisão XP-B, eventos simultâneos não explicitamente definidos, combinações de modificadores, H20, H35 mudança de SKI/consumo, empate sem grade, persistência de HP/estados e transações, homologação dos seletores e regressão do motor. Cleanse genérico: categorias elegíveis a definir quando houver ficha. SIM1: atualização experimental 0.54 baseada no motor 0.49, 64 fichas e cenários E60; homologação integral e validação H5 pendentes (ver README do pacote). Não inferir novas regras.
 
-**Complemento 1.3 (Alpha):** testar reações passivas concorrentes e C14/PAS20, HoT de TT-A (reaplicação, SKI e morte), auras entre estágios, efeitos passivos em inimigos e produtividade/poções; validar GA-C3 ajustada e interação com Matt. TK1 e coeficientes GC01–GC03 não ratificados. Não houve nova execução do motor nesta consolidação documental.
+**Complemento 1.4 (Alpha):** GC01–GC03, CH01–CH08, TK1 e PAS21 revisada ratificados. Homologar C14/PAS20, H20, HoT de TT-A/CH06, interação TK1/D64, auras distintas e Jogress, efeitos passivos em inimigos, interação Matt e produtividade/poções. Nenhuma nova execução do motor nesta consolidação; evidência dos testes Champion na §5.3.1 do GDD. Elementos e subespécies eram propostas na 1.4.
+
+**Complemento 1.5 (Alpha):** CLASS01–CLASS07 e cadastro de 64 formas ratificados; Celestial substitui Mutante. Nenhuma fórmula ou parâmetro de combate foi alterado.
