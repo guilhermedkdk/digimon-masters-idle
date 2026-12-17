@@ -1,12 +1,12 @@
 # Digital Masters Idle — Game Design Consolidado
 
-**Revisão 1.5 | 14/12/2026 | Alpha/Beta — classificação elemental e de subespécies**
+**Revisão 1.9 | 16/12/2026 | Alpha/Beta — Ultimate do Mapa 1 ratificados**
 
-Base: [GDD 1.4](archive/Digimon_Game_Design_rev_1.4.md) e [Fórmulas 1.4](archive/Digimon_Formulas_Universais_rev_1.4.md). Revisões substituídas são preservadas em `archive/` na publicação. Documento complementar: [Fórmulas Universais 1.5](Digimon_Formulas_Universais_Transicao.md).
+Base: [GDD 1.8](archive/Digimon_Game_Design_rev_1.8.md) e [Fórmulas 1.8](archive/Digimon_Formulas_Universais_rev_1.8.md). Revisões substituídas são preservadas em `archive/` na publicação. Documento complementar: [Fórmulas Universais 1.9](Digimon_Formulas_Universais_Transicao.md).
 
 ## 1. Convenções e autoridade
 
-**Versionamento e escopo:** 0.x = MVP (baseline congelada 0.54); 1.x = Alpha/Beta. Rev. 1.4 ratifica GC01–GC03, CH01–CH08, TK1 (Modelo B) e PAS21 revisada por linhagem. As 16 formas iniciais Rookie/Champion têm configuração Alpha aprovada (§5.1 e §5.3 do GDD); as 48 restantes são referências herdadas para migração, não solução de produção com ELN. Permanecem LC5–LC13, ALN1–ALN7, PAS1–PAS4 e PAS10–PAS20/PAS18.1, H14-A. Conta/Tamer (exceto TK1), economia, mapas, Hunts, Jogress específicas e Mega não recalibrados. Farm offline segue hipótese. A revisão 1.5 ratifica a classificação elemental e de subespécies das 64 formas, com CLASS01–CLASS07 e substituição de Mutante por Celestial. A classificação é estrutural; nenhum efeito novo de combate, loot ou economia foi aprovado.
+**Versionamento e escopo:** 0.x = MVP (baseline congelada 0.54); 1.x = Alpha/Beta. Rev. 1.4 ratifica GC01–GC03, CH01–CH08, TK1 (Modelo B) e PAS21 revisada por linhagem. A rev. 1.6 ratificou UT01–UT07; a rev. 1.7 ratificou M1R01–M1R05; a rev. 1.8 ratifica M1C01–M1C05, revisa PAS14, formaliza PAS22 e restringe PAL-A/TOG-A a Poison (M1R02-R/M1C02-R). A rev. 1.9 ratifica M1U01–M1U05 e TK1 na apropriação de cura. As 23 formas iniciais e as quinze formas do Mapa 1 têm configuração Alpha aprovada (§5.1, §5.2.1, §5.3, §5.4.1, §5.5 e §5.6.1 do GDD), totalizando 38/64 formas (59,375%); as 26 restantes são referências herdadas para migração, não solução de produção com ELN. Permanecem LC5–LC13, ALN1–ALN7, PAS1–PAS4 e PAS10–PAS20/PAS18.1, H14-A. Conta/Tamer (exceto TK1), economia, mapas, Hunts, Jogress específicas e Mega não recalibrados. Farm offline segue hipótese. A revisão 1.5 ratifica a classificação elemental e de subespécies das 64 formas, com CLASS01–CLASS07 e substituição de Mutante por Celestial. A classificação é estrutural; nenhum efeito novo de combate, loot ou economia foi aprovado.
 
 Aprovado = decisão explícita vigente, inclusive parâmetros iniciais revisáveis; Candidato = solução em avaliação; Proposta = recomendação não ratificada; Em aberto = decisão pendente; Substituído = não implementar, consultar histórico somente se necessário; Adiado = fora do MVP, referência para etapa futura, sem implementação vigente. Em entradas aprovadas, condições marcadas como pendentes ou propostas não são aprovação. Os prefixos históricos Digi- são mantidos nos IDs das rodadas iniciais (C1 etc. são abreviações do mesmo ID). IDs de aquisição AQ-O1–AQ-O7 distinguem-se dos O1–O3 de orçamento. Referências às seções 12.xx e 3.xx da 0.51 são referências de origem, não numeração vigente. A regra explícita mais recente prevalece, não a proposta mais recente. Fichas de referência não equivalem a homologação do motor.
 
@@ -175,7 +175,7 @@ As equações de atributos, VIT1, mitigação, afinidades, energia e ELN estão 
 
 **PAS13** — **Aprovado (Alpha).** Monitorar desempenho por conteúdo para evitar superioridade universal ou irrelevância sistemática. Avaliar abates/h, Bits líquidos/h, autonomia, utilidade em combate avançado e diversidade de composição; esses indicadores são instrumentos de validação, não metas numéricas novas.
 
-**PAS14** — **Aprovado (Alpha).** Quando fizer sentido, condições associadas a efeitos reconhecem fontes externas à própria skill, favorecendo composições; a ficha define as fontes elegíveis.
+**PAS14** — **Aprovado (Alpha, revisado 1.8).** Quando uma passiva exige a presença de efeito positivo ou negativo sobre um indivíduo, verifica a existência e a categoria do efeito, independentemente de sua origem (o próprio afetado, aliado, adversário ou outra fonte válida). Não altera categoria, intensidade, duração ou natureza do efeito; não elimina requisitos explícitos de ação pessoal do portador da passiva. Aplicação retroativa a todas as fichas Alpha, inclusive WO-B, ST-A, SA-C/GAT-A/AW-A e PAL-A/TOG-A. Poison é uma categoria específica de DoT, não sinônimo de todo dano periódico.
 
 **PAS15** — **Aprovado (Alpha).** Avaliar separadamente benefícios econômicos, produtividade, consumo de recursos e exploração/abuso; não aprovar bônus de drops, XP ou Bits por analogia.
 
@@ -193,11 +193,16 @@ As equações de atributos, VIT1, mitigação, afinidades, energia e ELN estão 
 
 **PAS21 — Aprovado (Alpha, revisão por linhagem).** A restrição de acúmulo de auras passivas tem como finalidade impedir que a utilização simultânea de diferentes estágios ou formas da mesma linhagem evolutiva duplique benefícios coletivos sobrepostos da mesma identidade mecânica. O critério é a relação evolutiva entre as fontes, e não simplesmente a categoria ou o atributo afetado. Se duas formas da mesma linhagem concederem benefícios coletivos sobrepostos, não somar suas contribuições redundantes, mesmo quando suas condições ou a descrição do efeito diferirem. Para benefícios diretamente comparáveis, prevalece a maior intensidade elegível por alvo/evento; a fonte inferior pode voltar a atuar quando a superior deixar de ser elegível. Digimon de linhagens distintas podem conceder benefícios coletivos semelhantes ou complementares (por exemplo, DEF↑ e resistência a dano), inclusive ao mesmo aliado, desde que respeitem H10/PAS19 para efeitos de status e os limites e regras próprios de cada mecânica. Não há proibição universal de coexistência por categoria, nem autorização para ignorar os limites de segurança. A combinação matemática de auras distintas, efeitos não diretamente comparáveis da mesma linhagem e o tratamento de linhagens compostas/Jogress serão especificados na homologação das fichas pertinentes. Ex.: Salamon/Gatomon com escudo ativo → prevalece 12%, não 22% aditivos ou 20,8% multiplicativos; Wormmon/Stingmon contra inimigo com Slow → apenas 8%. Stingmon e Gatomon são de linhagens distintas e suas condições podem coexistir. A revisão não altera a regra de prevalência de debuffs/buffs temporários H10/PAS19 nem proíbe montar equipes com formas distintas da mesma linhagem.
 
+**PAS22 — Aprovado (Alpha, 1.8).** Digital Hazard aplica DEF↓ e ATK↑ ao próprio Guilmon, Crimson Roar aplica ATK↑ ao próprio Growlmon, Assault Balancer aplica ATK↑ e DEF↑ ao próprio WarGrowlmon. São status convencionais, sujeitos a H10, PAS14, T24, imunidades e Cleanse da categoria. Em Digital Hazard, preservar GC03: c = min(85; 29,419 + 0,165759 × SKI)/100, duração 6 s; DEF↓ de c e ATK↑ de c × DEF_natural_escalada/ATK_natural_escalado, ambas calculadas sem usar DEF já reduzida. Não acumular com status de mesma propriedade/direção. A interpretação testada permite bloquear/remover DEF↓ sem retirar ATK↑; confirmar vínculo ou independência definitiva ao homologar Cleanse/imunidade (linhagem Black ainda não migrada). Bloodlust, Unleashed Fury e Last Stand inalteradas.
+
+
 **H14-A** — **Aprovado (Alpha).** Exceção específica a H14: Terrier Tornado (TT-A) aplica Stun e HoT na mesma execução. Não libera genericamente skills Rookie com dois efeitos; nenhum dano direto é adicionado.
 
 ### 4.2. Classificação elemental e de subespécies — Alpha
 
-**Classificação (Alpha) — Aprovada.** Cada forma possui um elemento e uma subespécie, independentes da afinidade Vaccine/Data/Virus/Free. A classificação pode mudar durante a evolução. Elementos: Fogo, Luz, Gelo, Vento, Raio, Terra, Água, Madeira, Aço, Neutro, Escuridão. Subespécies: Aquático, Demônio, Inseto, Celestial, Besta, Dragão, Planta, Pedra, Pássaro, Fogo. Celestial substitui Mutante na lista de subespécies; Mutante é excluída do jogo, não apenas deixada vazia. A tabela ratificada das 64 formas é referenciada no anexo `DMI_Classificacao_Digimon_rev_1.5.md` e no CSV correspondente, pendentes de inclusão no repositório. A arte está em [Emblemas do Alpha](art/emblems/README.md). A classificação não altera afinidades, fichas, atributos, habilidades, DNA, ovos, economia ou fórmulas de combate; eventuais interações mecânicas dependem de aprovação específica. Digi-AF5 permanece vigente no MVP.
+**Direcionamento 1.6 — Aprovado.** Elementos e subespécies são classificações estruturais para organização e possíveis requisitos de acesso a conteúdo. Não implementar triângulo elemental, vantagens/desvantagens ou multiplicadores de combate por elemento/subespécie no escopo atual. Afinidades vigentes preservadas. DNA é individualizado por espécie (AQ-O1/ECO11), não genérico nem compartilhado por subespécie; nenhuma alteração em quantidades, drops, custos ou ovos. Requisitos concretos de conteúdo ainda não definidos.
+
+**Classificação (Alpha) — Aprovada.** Cada forma possui um elemento e uma subespécie, independentes da afinidade Vaccine/Data/Virus/Free. A classificação pode mudar durante a evolução. Elementos: Fogo, Luz, Gelo, Vento, Raio, Terra, Água, Madeira, Aço, Neutro, Escuridão. Subespécies: Aquático, Demônio, Inseto, Celestial, Besta, Dragão, Planta, Pedra, Pássaro, Fogo. Celestial substitui Mutante na lista de subespécies; Mutante é excluída do jogo, não apenas deixada vazia. A tabela ratificada das 64 formas consta em [DMI_Classificacao_Digimon_rev_1.9.md](DMI_Classificacao_Digimon_rev_1.9.md). A arte está em [Emblemas do Alpha](art/emblems/README.md). A classificação não altera afinidades, fichas, atributos, habilidades, DNA, ovos, economia ou fórmulas de combate; eventuais interações mecânicas dependem de aprovação específica. Digi-AF5 permanece vigente no MVP.
 
 | ID | Decisão aprovada |
 | --- | --- |
@@ -211,7 +216,7 @@ As equações de atributos, VIT1, mitigação, afinidades, energia e ELN estão 
 
 ## 5. Elenco e fichas — migração Alpha por grupos
 
-Referência N1, 100% de tamanho. VIT/ATK/SKI/DEF naturais, HP=2×VIT efetiva (VIT1). F=1 e um slot para formas convencionais; Paildramon e Silphymon F=1,5, um slot cada (J1/J13); orçamento 200/300/450 ou 675. Básico de referência 100% ATK; os tempos são execução/aplicação em segundos. Parâmetros de prototipagem são mantidos como referência, não promovidos a homologação; onde a origem distingue candidato de aprovação, anotado abaixo. SKI em efeitos absolutos = SKI efetiva. **Nesta seção, todas as menções a ELN, K0, referências e tetos assintóticos descrevem a baseline herdada (0.54/1.1), não o sistema-alvo Alpha.** As fichas de controle mantidas servem de referência, sem conversão automática para ALN. Em §5.1 e §5.3, a configuração Alpha ratificada abaixo dos controles prevalece sobre os parâmetros herdados; as demais formas aguardam migração. ALN1–ALN7 prevalecem como arquitetura-alvo. Seletores e condições são parte da ficha.
+Referência N1, 100% de tamanho. VIT/ATK/SKI/DEF naturais, HP=2×VIT efetiva (VIT1). F=1 e um slot para formas convencionais; Paildramon e Silphymon F=1,5, um slot cada (J1/J13); orçamento 200/300/450 ou 675. Básico de referência 100% ATK; os tempos são execução/aplicação em segundos. Parâmetros de prototipagem são mantidos como referência, não promovidos a homologação; onde a origem distingue candidato de aprovação, anotado abaixo. SKI em efeitos absolutos = SKI efetiva. **Nesta seção, todas as menções a ELN, K0, referências e tetos assintóticos descrevem a baseline herdada (0.54/1.1), não o sistema-alvo Alpha.** As fichas de controle mantidas servem de referência, sem conversão automática para ALN. Nas subseções Alpha ratificadas (§5.1–§5.6.1), a configuração Alpha ratificada abaixo dos controles prevalece sobre os parâmetros herdados; as demais formas aguardam migração. ALN1–ALN7 prevalecem como arquitetura-alvo. Seletores e condições são parte da ficha.
 
 ### 5.1 Rookie — iniciais
 
@@ -270,8 +275,8 @@ Os atributos naturais, afinidades, intervalos, energia e tempos de execução/ap
 | Agumon | Pepper Breath: 250% SKI, primeiro inimigo vivo; preservada | AG-C — Fighting Spirit: +10% dano de básicos enquanto o próprio HP for ≥70% | Sim |
 | Gabumon | Blue Blaster: DEF↓, primeiro inimigo vivo; ALN GC01 aprovado | GA-C3 ajustada — Piercing Instinct: 40% de chance por básico de aplicar DEF↓ de 10% por 4 s ao alvo atingido | Sim |
 | V-mon | Veemon Headbutt: 180% SKI, primeiro inimigo vivo; preservada | VE-E — First Impact: +10% dano direto próprio de básicos e skills contra alvos com HP ≥70% | Sim |
-| Wormmon | Sticky Net: Slow em todos inimigos vivos; ALN GC02 aprovado | WO-B — Entangling Threads: enquanto vivo, equipe (inclui executor) recebe 8% menos dano básico de inimigos afetados por Slow de qualquer fonte aliada | Condicional a fonte externa de Slow |
-| Guilmon | Digital Hazard: conversão temporária de DEF natural em ATK; ALN GC03 aprovado | GU-A — Bloodlust: +15% dano de básicos enquanto o próprio HP for ≤50% | Sim |
+| Wormmon | Sticky Net: Slow em todos inimigos vivos; ALN GC02 aprovado | WO-B — Entangling Threads: enquanto vivo, equipe (inclui executor) recebe 8% menos dano básico de inimigos afetados por Slow de qualquer origem | Condicional a fonte externa de Slow |
+| Guilmon | Digital Hazard: DEF↓ e ATK↑ autoaplicados equivalentes à conversão de DEF natural em ATK; ALN GC03/PAS22 aprovados | GU-A — Bloodlust: +15% dano de básicos enquanto o próprio HP for ≤50% | Sim |
 | Terriermon | TT-A — Terrier Tornado: Stun de 1,2 s e HoT 3×15% SKI; aprovado | TE-B revisada — Gentle Breeze: a cada 3 básicos concluídos, cura 5% do HP máximo disponível do aliado vivo com menor HP percentual, inclui executor | Sim |
 | Patamon | Hidden Power: 90% SKI de cura instantânea ao aliado vivo de menor HP percentual, inclui executor; preservada | PA-B — Call of Hope: +3 energia por básico enquanto pelo menos outro aliado vivo tiver HP ≤50% | Não (sem energia) |
 | Salamon | Sacred Protection: escudo de 105% SKI ao primeiro aliado vivo, inclui executor, 5 s; preservada | SA-C — Sacred Barrier: enquanto viva, aliados com qualquer escudo ativo recebem 10% menos dano direto, independentemente da fonte do escudo | Condicional a fonte externa de escudo |
@@ -298,9 +303,11 @@ Os valores GC01–GC03/ALN-V2 abaixo foram ratificados em 14/12/2026, incluindo 
 | Wormmon — Sticky Net (GC02) | min(60; 18,698 + 0,062988 × SKI) | 4 s | Slow em todos os inimigos vivos |
 | Guilmon — Digital Hazard (GC03) | min(85; 29,419 + 0,165759 × SKI) | 6 s | Conversão de DEF natural em ATK próprio, sem dano direto |
 
-Para Digital Hazard, converter uma parcela da DEF natural, não da DEF já reduzida; demais modificadores conforme D21 e regras universais a homologar. TT-A foi escolhida em vez de GC04 (Stun + dano) e TT-B (HoT sem Stun). GC05–GC10 permanecem candidatos. Oito fichas Rookie iniciais com parâmetros Alpha aprovados; a homologação de implementação ainda está pendente.
+Para Digital Hazard, PAS22 substitui a conversão especial do motor por dois status autoaplicados, preservando os valores de GC03; DEF↓ e ATK↑ são calculados a partir dos atributos naturais escalados. Ver PAS22 e Fórmulas §4.5.1. TT-A foi escolhida em vez de GC04 (Stun + dano) e TT-B (HoT sem Stun). GC05 ratificado em M1R02 na 1.7; GC06 ratificado em M1C01 (duração 5 s); GC07–GC10 permanecem candidatos. Oito fichas Rookie iniciais com parâmetros Alpha aprovados; a homologação de implementação ainda está pendente.
 
 ### 5.2 Rookie — Mapas de Farm
+
+**Status Alpha 1.7:** D52–D56 abaixo são referências herdadas; os efeitos vigentes no Alpha para os cinco Rookie do Mapa 1 constam em §5.2.1 (M1R01–M1R05). As demais fichas desta seção continuam aguardando migração. Não implementar ELN no Alpha.
 
 **D52** — **Aprovado.** Tentomon (D52); Vaccine; 75/35/35/55; 1,8 / 12; Super Shocker; Dano linear 180% SKI (63 brutos ref.), primeiro inimigo vivo; 1,3 / 0,8
 
@@ -313,6 +320,44 @@ Para Digital Hazard, converter uma parcela da DEF natural, não da DEF já reduz
 **D56** — **Aprovado.** Goblimon (D56); Virus; 70/65/30/35; 2,0 / 10; Goblin Strike; Redução ATK efetivo primeiro inimigo vivo, ELN intensidade ref. 35%, teto assintótico 70%, K0=30, duração fixa 5 s; sem dano direto; 1,3 / 0,8
 
 **AL02** — **Aprovado.** D52/D53/D54/D56 ratificados na 0.48.
+
+#### 5.2.1. Configuração Alpha — M1R01–M1R05 ratificadas
+
+Ratificação integral em 15/12/2026. Substitui os efeitos ativos/passivos herdados de D52–D56 no Alpha, preservando afinidade, classificação, VIT/ATK/SKI/DEF naturais, intervalo, energia natural e execução/aplicação. M1R01–M1R05 são IDs auxiliares de seleção, não renumeração de D52–D56. SKI = SKI efetiva; intensidades em pp; H = HP atual / HP máximo disponível; DoT usa HP máximo original (antes de Fragmentação). Todos os alvos ativos permanecem o primeiro inimigo vivo.
+
+| ID / forma | Skill ativa Alpha | Passiva Alpha | Farm comum |
+| --- | --- | --- | --- |
+| M1R01 Tentomon | Super Shocker: dano direto 180% SKI | TEN-A — Static Interference: 30% de chance por básico válido de suprimir em 15% a geração individual de energia do alvo sobrevivente durante 3 s | Não (sem energia) |
+| M1R02 Palmon | Poison Ivy: DoT min(10; 3,302340620941 + 0,009563006417 × SKI)% do HP máximo original por tick de 1 s, 5 s | PAL-A — Parasitic Vines: ao concluir básico contra inimigo sob Poison de qualquer origem, cura 2% do HP máximo disponível do aliado vivo de menor H, incluindo executora | Condicional a Poison |
+| M1R03 Betamon | Electric Shock: dano direto 170% SKI | BET-B — Electric Rhythm: cada terceiro básico válido e concluído causa 30% mais dano | Sim |
+| M1R04 Impmon | Night of Fire: DoT min(13; 7,302340620941 + 0,008879934530 × SKI)% do HP máximo original por tick de 1 s, 6 s (curva revisada) | IMP-B — Cruel Intent: +20% dano básico contra alvo com H ≤ 0,50 | Sim |
+| M1R05 Goblimon | Goblin Strike: ATK↓ min(70; 30,814043725646 + 0,124319083427 × SKI)%, 5 s; sem dano direto | GOB-B — Grudge: após receber três básicos, armazena uma carga que fortalece o próximo básico próprio em 30% | Sim |
+
+**Regras de execução e convenções testadas:**
+
+- TEN-A: supressão individual H16/H10/PAS19, sem drenagem de energia acumulada, sem cancelamento de sequência ou soma com supressões de mesma categoria. PAS20: não retroage ao ataque disparador. No motor de teste, aplicação/renovação após o lote de básicos, somente com fonte e alvo vivos, batalha em andamento; não há rolagem no Farm sem energia.
+- PAL-A: condição de Poison ativo de qualquer origem avaliada antes do básico (M1R02-R; exclui Burn, outros DoTs e Bleed); no teste, seleção do destinatário vivo após lote de básicos, H4, cura limitada ao HP faltante, sem reviver, sem cura depois do fim da batalha. Não exige sobrevivência do alvo atingido se Palmon estiver viva e a batalha prosseguir. TK1 multiplica por 1,20 (2,4% HP antes de anticura); PAS16/PAS18/PAS18.1. Não é apropriação de cura D64, nem concede anticura ou bônus contra escudos.
+- BET-B: contador por batalha, cada terceiro básico válido recebe multiplicador 1,30 antes da mitigação; não é golpe adicional, não aumenta frequência ou energia por básico. Reinicia por batalha.
+- IMP-B: H do alvo antes do impacto; multiplicador 1,20 somente para dano básico, não para DoT ou skill. Não antecipa a marca de Mephistomon.
+- GOB-B: uma única carga armazenada, novos básicos recebidos enquanto armado não contam; depois de consumir a carga, reiniciar contagem. Conta básicos recebidos inclusive absorvidos por escudo se Goblimon sobreviver. No teste, reações ao fim do lote, sem fortalecer retroativamente um básico simultâneo; não cria golpe ou energia adicional. Reinicia por batalha.
+- H15/Digi-H9: DoT temporizado com aplicações independentes, primeiro tick em t+1 s, último inclusive no vencimento, sem dano imediato; intensidade e mitigação recalculadas por tick, aplicador derrotado usa atributos naturais escalados, efeitos persistem até expiração ou fim de batalha. Não arredondar coeficientes intermediários; âncoras de calibragem na seção 4.4 das Fórmulas. Coeficientes exibidos com precisão suficiente para reprodução. C14, H20 e reações concorrentes ainda a homologar: convenções de laboratório não substituem regras universais aprovadas.
+
+**Direção evolutiva aprovada para os Rookie; referências futuras, não fichas ratificadas:** Tentomon inicia supressão ofensiva moderada, sem escalada indefinida de drenagem; Palmon usa sustentação parasitária e reserva anticura/escudos para formas posteriores; Betamon prioriza intensidade física antes de migrar para geração de energia e dano de skill; Impmon explora inimigos enfraquecidos, preparando pressão de retaguarda; Goblimon recompensa absorção de ataques, preparando possível contra-ataque parcial de Etemon (sem parâmetros aprovados). Alternativas TEN-B/PAL-B/BET-A/IMP-A/GOB-A não selecionadas. Nenhum novo efeito elemental ou de subespécie.
+
+**Evidência experimental — DMI_Alpha_Rookie_Mapa1_Testes.zip:** 13.280 chamadas (3.600 avançado, 2.400 Farm focal, 2.400 Farm inicial, 960 boss, 480 HR1, 1.600 mistos, 400 Jogress, 1.440 sensibilidade incluindo 720 reexecuções), 44 KOs mútuos como derrotas, nenhuma censura. Pool exclusiva de 28 formas migradas/candidatas; comparações pareadas com passivas desligadas nos dois lados ou ligadas nos dois lados, sem comparação unilateral. TK1 sempre vigente. Patamon corrigido no motor experimental de Data para Vaccine conforme D30–D32, sem alteração de ficha; resultados anteriores podem ter sido afetados. As taxas bilaterais medem desempenho relativo, não ganho causal isolado.
+
+| Focal | Herdada | ALN sem passivas | ALN + passivas bilaterais |
+| --- | ---: | ---: | ---: |
+| Tentomon | 145/240 | 145/240 | 145/240 |
+| Palmon | 88/240 | 90/240 | 99/240 |
+| Betamon | 144/240 | 144/240 | 142/240 |
+| Impmon (curva inicial) | 75/240 | 77/240 | 79/240 |
+| Goblimon | 129/240 | 129/240 | 130/240 |
+| Agregado (curva inicial) | 581/1200 | 585/1200 | 595/1200 |
+
+Impmon revisado: 81/240 versus 79/240 na curva inicial; dano periódico efetivo médio 58,49 versus 51,27 (inclui escudos). Boss M1: 480/480 sem passivas, 480/480 com passivas e curva inicial, 471/480 com curva revisada; 195/480 sem perda de integrantes na versão revisada. Farm inicial: 1109/1200 sem passivas, 1114/1200 com passivas (encontros isolados). HR1 estresse: 122/240 sem passivas, 115/240 com passivas; não homologação da Hunt. Mistos convencionais 383/800 versus 379/800; Jogress bilateral 102/200 versus 100/200. Limitações: encontros isolados com HP inicial cheio, poções estimadas para sobreviventes, não sessões contínuas, sem nova validação nesta consolidação. A curva de Night of Fire é a única alteração de multiplicador após os testes de seleção. Os resultados não ratificam alterações de conteúdo, drops, dificuldade ou futuras evoluções.
+
+#### 5.2.2. Rookie dos Mapas 2 e 3 — referências herdadas
 
 **D68** — **Aprovado.** Gotsumon — Data; VIT/ATK/SKI/DEF 80/30/25/65; intervalo 2,0 s; energia 12; Stone Guard, exec./aplic. 1,2/0,7 s. buff próprio de DEF +30% fixos, duração ELN ref. 5 s, teto assintótico 10 s, K0=25. Sem dano direto.
 
@@ -363,7 +408,7 @@ A tabela substitui apenas os efeitos ativos/passivos da referência Champion aci
 | CH01 Greymon | Mega Flame: 180% SKI a cada inimigo vivo | GR-A — Fighting Spirit: +15% dano próprio de básicos se H ≥ 0,70 | Sim |
 | CH02 Garurumon | Fox Fire: DEF↓ a todos os inimigos vivos, min(60; 21 + 0,045 × SKI)%, 5 s | GAR-A — Piercing Fangs: 40% chance por básico válido de DEF↓ 12% no alvo sobrevivente, 4 s; H10/PAS19/PAS20 | Sim |
 | CH03 ExVeemon | Vee Laser: 220% SKI ao primeiro inimigo vivo | EX-A — First Impact: +15% dano direto próprio (básicos e skills) contra alvo H ≥ 0,70; exclui DoT/Bleed | Sim |
-| CH04 Stingmon | Spiking Strike: ATK↓ no primeiro inimigo vivo, min(60; 18 + 0,04 × SKI)%, 5 s | ST-A — Entangling Threads: enquanto vivo, equipe incluindo executor recebe 8% menos dano básico de inimigo sob Slow ou ATK↓ de fonte aliada; uma única redução mesmo se ambos ativos | Condicional a fonte externa |
+| CH04 Stingmon | Spiking Strike: ATK↓ no primeiro inimigo vivo, min(60; 18 + 0,04 × SKI)%, 5 s | ST-A — Entangling Threads: enquanto vivo, equipe incluindo executor recebe 8% menos dano básico de inimigo sob Slow ou ATK↓ de qualquer origem; uma única redução mesmo se ambos ativos | Condicional a fonte externa |
 | CH05 Growlmon | Crimson Roar: ATK↑ próprio, min(40; 15 + 0,065 × SKI)%, 6 s; sem conversão DEF | GRO-B — Unleashed Fury: +30(1−H)% de dano básico se 0 < H ≤ 0,50; zero acima de 50%; 15% no limiar, aproxima 30% quando HP tende a zero | Sim |
 | CH06 Gargomon | Dumdum Uppercut: Stun 1,5 s ao primeiro inimigo vivo; HoT em um aliado vivo de menor H (inclui executor), 3 ticks de 15% SKI aos 1/2/3 s, total nominal 45% SKI; sem dano direto | GARG-A — Gentle Breeze: a cada 3 básicos concluídos, cura 6% do HP máximo disponível do aliado vivo de menor H (inclui executor) | Sim |
 | CH07 Angemon | Heaven’s Knuckle: 100% SKI primeiro inimigo vivo + cura instantânea 52,5% SKI por aliado vivo, inclui executor | AN-A — Call of Hope: +4 pontos de energia por básico válido se pelo menos outro aliado vivo H ≤ 0,50; base 16, total nominal 20; H16 | Não |
@@ -374,6 +419,8 @@ Gargomon segue TT-A na seleção fixa do alvo do HoT e na ausência de cura no i
 **Evidência experimental (pacote DMI_Alpha_Champions_Iniciais_Testes.zip).** 3.120 chamadas ao motor (1.152 individuais, 768 Farm, 768 integradas, 432 sensibilidade), 10 KOs mútuos e nenhuma censura. Individuais: 195/384 vitórias herdadas, 197/384 ALN sem passiva, 201/384 completas. Integrado (4 equipes, três modos destacados): 77/192, 98/192, 108/192. Sensibilidade Gargomon: 99/144 sem TK1 no lado jogador, 103/144 TK1, 89/144 TK1 com HoT reduzido. No Farm isolado, Gargomon reduziu estimativa de Small Potions em 5,41%. Ensaios usaram maior aura prevalecendo nas famílias testadas (WO/ST, SA/GAT); a regra PAS21 final não foi ressimulada em combinações novas de outras linhagens. Evidência de triagem, não homologação; C14/H20, HoT e sessões contínuas seguem pendentes. Manter Gargomon e sinergias de sustentação sob observação; preservar multiplicadores CH01–CH08. Não extrapolar a taxa agregada a todo o elenco.
 
 ### 5.4 Champion — Mapas de Farm
+
+**Status Alpha 1.8:** D57–D61 são referências herdadas; as fichas vigentes constam em §5.4.1. As demais formas desta seção aguardam migração.
 
 **D57** — **Aprovado.** Kabuterimon; Vaccine; 110/60/50/80; 1,8 / 12; Electro Shocker: dano 160% SKI ao primeiro inimigo vivo; suprime 50% da geração individual de energia desse mesmo alvo, duração ELN ref. 5 s, mínimo 1 s, teto assintótico 10 s, K0=50; 1,5 / 1,0
 
@@ -411,7 +458,27 @@ Gargomon segue TT-A na seleção fixa do alvo do HoT e na ausência de cura no i
 
 **IC1** — **Aprovado.** Icemon — Data / Tanque controlador; VIT/ATK/SKI/DEF 110/55/55/80; HP 220; intervalo 1,8 s; energia 12; Iceball Bomb, exec./aplic. 1,5/0,9 s.  selecionar inimigo vivo de maior frequência efetiva de básicos no instante da aplicação, considerando haste/Slow/Takato sem zerar por pausas de skills/stun; empate ordem de campo. Dano 160% SKI, sobrevivente recebe Slow de 35% fixo (redução de frequência, não acréscimo de intervalo), ELN ref.5 s/teto 10 s, K0=55, H25.
 
+#### 5.4.1. Configuração Alpha — M1C01–M1C05 ratificadas
+
+Ratificação em 15/12/2026 após revisão conceitual. A configuração abaixo substitui os efeitos herdados D57–D61 apenas no Alpha; atributos, afinidade, classificação, intervalo, energia e execução/aplicação preservados. SKI efetiva; I em pp; H = HP atual/HP máximo disponível. Todos os alvos ativos individuais são o primeiro inimigo vivo.
+
+| ID / forma | Skill ativa Alpha | Passiva Alpha | Farm comum |
+| --- | --- | --- | --- |
+| M1C01 Kabuterimon | Electro Shocker: 160% SKI de dano direto; sobrevivente recebe supressão min(60; 31,3986 + 0,056767 × SKI)%, 5 s (GC06 ajustado) | KAB-A — Static Interference: 40% chance por básico válido de suprimir 15% da geração individual de energia do alvo sobrevivente por 3 s | Não |
+| M1C02 Togemon | Needle Spray: Poison min(14; 6,619585830148 + 0,008109638214 × SKI)% HP máximo original por tick de 1 s, 5 s; anticura fixa 50% enquanto ativo | TOG-A — Parasitic Vines: básico contra alvo sob Poison de qualquer origem cura 3% HP máximo disponível do aliado vivo de menor H, inclui executor (M1C02-R) | Condicional a Poison |
+| M1C03 Seadramon | Ice Arrow: 200% SKI de dano direto | SEA-B — Glacial Focus: +3 energia a partir do segundo básico consecutivo contra o mesmo indivíduo | Não |
+| M1C04 Devimon | Death Claw: DoT min(13; 6,849654858456 + 0,006450848579 × SKI)% HP máximo original por tick de 1 s, 6 s, cada inimigo vivo na aplicação | DEV-A — Cruel Intent: +25% dano básico próprio contra alvo H≤0,50 | Sim |
+| M1C05 Ogremon | Pummel Whack: dano 140% SKI; sobrevivente recebe ATK↓ min(60; 23,098 + 0,08515 × SKI)%, 5 s | OGR-A — Grudge: após 3 básicos recebidos, armazena uma carga que fortalece o próximo básico próprio em 40% | Sim |
+
+**Operação:** KAB-A segue TEN-A/H10/H16/PAS19/PAS20, sem drenagem ou cancelamento de sequência; prevalece maior supressão. TOG-A segue PAL-A revisada: Poison apenas, qualquer origem, estado anterior ao básico; cura depois da ação/lote conforme convenção de teste, TK1/PAS16/PAS18/PAS18.1/H4, sem reviver ou curar após fim da batalha. TOG-A com T.K. = 3,6% HP antes de anticura. Needle Spray não causa dano imediato nem bônus contra escudo. SEA-B: memória do último alvo de básico válido, mantém durante pausas/skills; trocar de indivíduo ou começar batalha reinicia. Energia nominal 20→23, aplicar H16, não gera energia no Farm. DEV-A verifica H antes do impacto, não modifica DoT. Death Claw é DoT não Poison; sem dano imediato. OGR-A segue GOB-B (uma carga máxima, recebimentos enquanto armado descartados, reinício após consumo, sem golpe ou energia extra, impacto absorvido por escudo conta se sobreviver). Poison Ivy/Needle Spray são Poison; Temptation é Poison (M1U02); Night of Fire/Death Claw/Death Cloud não são Poison. H15 e homologação C14/H20 mantidas.
+
+**Evidência experimental:** DMI_Alpha_Champion_Mapa1_Testes.zip: 11.360 chamadas, pool 33 formas, 83 KOs mútuos, zero censuras. Modos sem passiva bilateral e com passiva bilateral, não comparação unilateral. Curvas iniciais substituídas em Needle Spray e Death Claw para preservar 8% no Nv20, tamanho 100%. Bateria 240 confrontos por focal: ALN sem passivas 530/1200; Alpha inicial 531/1200; Alpha com curvas finais 535/1200 (113/75/135/95/117 por focal). Integradas 268/480 sem passiva, 284/480 finais. SEA-A e SEA-B 137/240 cada no ensaio de sensibilidade; selecionada SEA-B. Farm real M1 saturado, estresse artificial não representa mapas futuros.
+
+**Revisão PAS14/PAS22/M1R02-R/M1C02-R:** DMI_Alpha_Revisao_Poison_Guilmon.zip: 7.920 chamadas, 30 KOs mútuos, zero censuras; todos com passivas bilaterais. Com as duas mudanças, Champion 536/1200 (113/75/136/95/117), integradas 285/480, Rookie 588/1200 vs referência reexecutada 591/1200. Palmon+Impmon cura média 9,92→8,85, Togemon+Devimon 19,88→13,29; vitórias inalteradas nesses pares (32/120 e 23/120). Guilmon contra Matt 50→49/120; Growlmon/WarGrowlmon inalterados no teste. Origem/categoria testadas unitariamente; sem teste real de Cleanse/imunidade da Black ou novo Farm. Não extrapolar a ausência de impacto para futuras composições. C14/H20 e interações simultâneas continuam pendentes.
+
 ### 5.5 Ultimate — iniciais e Jogress
+
+#### 5.5.1. Controle herdado (MVP; não implementar ELN no Alpha)
 
 - MetalGreymon / Greymon; Vaccine; 150/140/80/80; 2,0 s / 10; Giga Destroyer; Dano 200% SKI a todos os inimigos vivos, depois 100% SKI adicional em um alvo vivo, prioridade de campo 2→1→3. Sem escudo.; Linear; 1,8 / 1,2
 
@@ -435,7 +502,27 @@ Gargomon segue TT-A na seleção fixa do alvo do HoT e na ausência de cura no i
 
 C16 permanece: formação em campo e sequência de skills independentes. A prioridade 2→1→3 usa slots fixos; nunca renumerar após derrota. MetalGreymon resolve dano em área antes de selecionar sobrevivente para o adicional; WereGarurumon aplica um único debuff por alvo (−20% ou −30%), respeitando não cumulatividade. Rapidmon seleciona o stun na aplicação, após o dano coletivo, sem aguardar cast futuro; desempate entre vários casts elegíveis por H4; prioridade de eventos C14. Para Paildramon, reavaliar alvos vivos a cada aplicação, encerrar cadeia no primeiro golpe não letal ou na ausência de sobreviventes. Não tratar cada repetição como nova skill independente; sem recarga ou energia adicional. Resolver a cadeia na mesma aplicação, sem ampliar o cast reservado, conforme H22; sincronização visual a validar. Não restaurar o debuff de ATK descartado. Empate de EHP por H4; detalhes de modificadores dependentes de estado a homologar.
 
+#### 5.5.2. Configuração Alpha — UT01–UT07 ratificadas
+
+As sete fichas abaixo substituem os efeitos ativos/passivos herdados acima no Alpha. Atributos naturais, afinidades, intervalos, energia natural, execução/aplicação e fatores de forma preservados. H = HP atual / HP máximo disponível, SKI = SKI efetiva. Intensidades ALN em pp. UT01–UT07 são identificadores de seleção, não renumeração de D48/D50/D51. Todas ratificadas em 15/12/2026.
+
+| ID / forma | Skill ativa Alpha | Passiva Alpha | Farm comum |
+| --- | --- | --- | --- |
+| UT01 MetalGreymon | Giga Destroyer: 200% SKI a cada inimigo vivo, depois 100% SKI adicional ao sobrevivente prioritário 2→1→3 | MG-B — Iron Courage: +10% dano básico próprio e −10% dano básico recebido enquanto H ≥ 0,70 | Sim |
+| UT02 WereGarurumon | Kaiser Nail: DEF↓ coletiva min(60;19 + 0,032 × SKI)%, por 5,5 s; alvo prioritário 2→1→3 recebe 10 pp adicionais, limitado a 60%; sem dano direto | WG-A — Piercing Claws: 40% chance por básico válido de DEF↓ 15% no alvo sobrevivente, por 4 s; H10/PAS19/PAS20 | Sim |
+| UT03 Paildramon | Sting Strike: 180% SKI ao inimigo de menor EHP restante; repetir após eliminação pessoal contra próximo sobrevivente de menor EHP, multiplicando dano por 0,8 a cada repetição | PD-B — Relentless Momentum: após eliminação pessoal com dano direto de básico ou skill, +10% frequência própria por 4 s; renova sem acumular, energia por básico permanece 25 | Sim |
+| UT04 WarGrowlmon | Assault Balancer: ATK↑ próprio min(50;18 + 0,05 × SKI)% e DEF↑ próprio min(15;5 + 0,012 × SKI)%, ambos por 6 s; sem dano direto | WGR-B — Last Stand: +20% dano básico próprio quando H ≤ 0,50; adicionalmente −10% dano direto recebido quando H ≤ 0,25 | Sim |
+| UT05 Rapidmon (verde) | Golden Triangle: Stun 1,7 s priorizando inimigo vivo com skill em execução e efeito ainda pendente, fallback primeiro inimigo vivo; HoT em um aliado vivo de menor H, inclui executor, 3 ticks de 15% SKI aos 1/2/3 s, total nominal 45% SKI; sem dano direto ou marca mecânica | RAP-B — Emergency Breeze: a cada 3 básicos concluídos, cura o aliado vivo de menor H (inclui executor) em 6% do HP máximo disponível, ou 10% se H ≤ 0,30 | Sim |
+| UT06 MagnaAngemon | Heaven’s Gate: 120% SKI ao primeiro inimigo vivo + cura instantânea 40% SKI por aliado vivo, inclui executor | MA-A — Call of Hope: +5 energia por básico válido se pelo menos outro aliado vivo H ≤ 0,50; base 16, total nominal 21; H16 | Não |
+| UT07 Angewomon | Heaven’s Charm: 140% SKI ao primeiro inimigo vivo + escudo 40% SKI por aliado vivo, inclui executora, 5 s | AW-A — Sacred Barrier: enquanto viva, aliados (inclui executora) com qualquer escudo ativo recebem 15% menos dano direto, exclui DoT/Bleed; H32/PAS21 | Condicional a escudo externo |
+
+**Operação e limites.** Kaiser Nail aplica um único DEF↓ por alvo; prioridade de slots fixos conforme C16. Piercing Claws não retroage ao golpe disparador. Relentless Momentum segue H25/H10; sem transferência a aliados, sem energia extra por eliminação, não contar eliminações de terceiros nem prolongar batalha encerrada. A cadeia de Sting Strike preserva D50/H22; EHP considera resistências elegíveis e escudo, com homologação do seletor pendente. Last Stand não altera ATK/DEF persistentes por si só; os buffs da skill continuam independentes. Rapidmon segue TT-A/CH06 para alvo fixo do HoT, ausência de cura inicial, H4 para empate de casts, contador por batalha, sem reviver, TK1/H17/PAS18/PAS18.1; com T.K. a cura passiva equivale a 7,2% ou 12%, e HoT a 54% SKI nominal. O dano coletivo herdado foi substituído pelo HoT, não somado; marcação de alvo apenas ideia visual futura, sem mecânica aprovada. Reaplicação/concorrência de HoT, SKI entre ticks/derrota, C14/H20 e ordem de reações seguem pendentes. Call of Hope não gera energia no Farm nem durante o dano sofrido por aliado; Beacon of Hope não selecionada. Sacred Barrier não acumula com Salamon/Gatomon, prevalece maior intensidade elegível por PAS21; regra geral de Jogress/linhagens compostas permanece pendente.
+
+**Evidência experimental (DMI_Alpha_Ultimates_Iniciais_Testes.zip).** 7.200 chamadas ao motor: 2.520 individuais, 1.680 Farm, 1.080 integradas, 1.440 sensibilidade e 480 Jogress; zero KO mútuo e zero censura. Vitórias individuais agregadas 461/840 herdadas, 465/840 ALN sem passiva, 479/840 completas; integradas 213/360, 210/360 e 242/360. Comparação Jogress 146/240 sem passiva e 147/240 com Relentless Momentum. Rapidmon: 106/160 com HoT 45% e cura 6–10%, contra 103/160 com cura 6–8%. Resultados não equivalem a homologação; amostras de Farm em M3 superdimensionadas para Ultimate; não há mapas de nível adequado nem teste de autonomia contínua. Monitorar poder natural de Paildramon (675 pontos vs 450 convencionais) e composições de sustentação. Nenhuma mudança de atributos ou ajuste adicional foi ratificado.
+
 ### 5.6 Ultimate — Mapas de Farm e Silphymon
+
+**Status Alpha 1.9:** D63–D67 abaixo são controles herdados; §5.6.1 prevalece.
 
 **D63** — **Aprovado.** Tentomon → Kabuterimon → MegaKabuterimon (AtlurKabuterimon); Vaccine / tanque controlador; 155/85/75/135; 310; 1,8 s / 12; Horn Buster; 1,6 / 1,0 s. Primeiro inimigo vivo: dano direto linear de 160% SKI (120 bruto ref.). Drenagem coletiva adversária de até 20 pontos fixos, sem transferir energia ao executor; ocorre mesmo se o alvo do dano morrer. Se alvo sobreviver, suprimir 50% fixos da sua geração individual de energia, duração ELN ref. 5 s, mínimo 1 s, teto assintótico 10 s, K0=75. Não afeta geração de outros aliados nem interrompe sequência iniciada.
 
@@ -446,6 +533,18 @@ C16 permanece: formação em campo e sequência de skills independentes. A prior
 **D66** — **Aprovado.** Impmon → Devimon → Mephistomon; Virus / DPS periódico coletivo e pressão de backline; 125/90/180/55; 250; 1,6 s / 18; Death Cloud; 1,5 / 1,0 s. DoT de 10% do HP máximo de **cada inimigo vivo** no momento da aplicação, ticks a cada 1 s, duração ELN ref. 6 s, teto assintótico 12 s, K0=180. Somente o último inimigo vivo na aplicação recebe a marca que redireciona os próprios básicos de Mephistomon; outros recebem apenas DoT. A marca não muda os seletores das skills ou ataques dos aliados; exige Mephistomon e alvo vivos e seu DoT ativo. Provocar prevalece temporariamente; após expiração, a marca volta a valer se ainda válida. Se marca expirar/alvo morrer, retornar à seleção convencional, não remarcar automaticamente outro inimigo. Nenhum dano direto inicial. Contra alvo único ainda aplica o DoT de 10%; direcionamento é redundante.
 
 **D67** — **Aprovado.** Goblimon → Ogremon → Etemon; Virus / tanque protetor; 180/110/55/105; 360; 2,0 s / 12; Love Serenade; 1,5 / 0,9 s. Todos os inimigos vivos: redução de ATK fixa de 25%, duração ELN ref. 5 s, teto assintótico 10 s, K0=55; Provocar coletivo de 3 s fixos, somente básicos. Nenhum dano direto. Provocar termina quando Etemon é derrotado; redução de ATK permanece até expiração.
+
+### 5.6.1 Ultimate do Mapa 1 — Alpha 1.9 (aprovado)
+
+M1U01–M1U05 substituem os efeitos herdados D63–D67 no Alpha; atributos, afinidades, tempos e energia dessas fichas permanecem. F=1, orçamento 450. SKI efetiva; intensidades abaixo em percentuais.
+
+- **M1U01 — MegaKabuterimon (MKA-B, Electrostatic Armor):** Horn Buster: 160% SKI ao primeiro inimigo vivo; drena até 20 de energia coletiva mesmo se o alvo morrer, sem transferência ou cancelamento de sequência. Sobrevivente: supressão individual min(70;34,95646+0,051950384×SKI)%, 5 s. Passiva: recebe 10% menos dano direto de inimigos sob supressão energética de qualquer origem.
+- **M1U02 — Lillymon (LIL-A, Parasitic Vines):** Temptation: Poison no primeiro inimigo vivo, 5 s, ticks de 1 s, min(16;6,989115+0,005729822×SKI)% do HP máximo original por tick; +50% efetividade exclusivamente contra escudos (H19), anticura 50% enquanto ativo, apropriação de 50% da cura efetivamente impedida conforme D64/H17 e TK1 revisada. Básico contra alvo sob Poison de qualquer origem cura 4% do HP máximo disponível do aliado vivo de menor H, inclui executora; TK1/PAS14/16/18/18.1 e H4. Condição anterior ao básico; sem reviver ou curar após fim da batalha.
+- **M1U03 — MegaSeadramon (MSEA-A, Thunder Focus):** Thunder Javelin: 300% SKI primeiro inimigo vivo, penetração de 10% da DEF efetiva nesse impacto. Após pelo menos dois básicos consecutivos contra o alvo da skill desde a última aplicação de skill, +15% de dano da skill (345% SKI); consome condição na skill. Contador reinicia na troca de alvo ou aplicação de skill.
+- **M1U04 — Mephistomon (MEP-A, Cruel Intent):** Death Cloud: todos os inimigos vivos na aplicação, DoT 6 s, ticks de 1 s, min(15;7,991292+0,004329199×SKI)% do HP máximo original por alvo, sem dano inicial. Marca somente último inimigo vivo; redireciona exclusivamente próprios básicos enquanto marca e DoT ativos e ambos vivos; Provocar prevalece, marca retorna se válida; sem remarcação automática, sem afetar skills ou aliados. Passiva: +30% dano básico contra alvo com H≤0,50 antes do impacto.
+- **M1U05 — Etemon (ETE-A revisada, Retribution):** Love Serenade: ATK↓ coletivo min(60;9,934691+0,106262148×SKI)%, 5 s; Provocar coletivo 3 s somente básicos, sem dano direto; Provocar termina na derrota de Etemon, ATK↓ permanece. A cada três básicos recebidos, contra-ataca primeiro inimigo vivo (prioridade 1→2→3) com 40% do dano bruto de básico normal; intervalo mínimo 3 s. Contador satura em três durante cooldown; próximo impacto elegível após intervalo pode disparar reação. Sem energia, alteração do temporizador natural ou disparo de outros contra-ataques/passivas de básico; Etemon e alvo vivos; afinidade, mitigação e escudos normais. Processamento após lote de básicos é convenção aceita para teste; homologação geral C14/H20 permanece pendente.
+
+**Evidência e ratificação:** PS15.1, 3.168 combates, pool 38, 5 KOs mútuos, zero timeouts conforme relatório experimental. Passivas bilaterais. M1U01–05 ratificadas em 16/12/2026; PS15.2 dispensada pela equipe. TK1 na apropriação foi corrigida após a bateria e não ressimulada. Não promover triagem a homologação integral. Pendências gerais de concorrência, C14/H20 e PAS21 preservadas.
 
 **D77** — **Aprovado.** Gogmamon / Data / tanque protetor; 165/65/50/170; 2,0 / 12; Crystal Guard; 1,6/1,0. +40% DEF própria inicial, +10 pp por aplicação bem-sucedida, cap +80%, aliados vivos recebem metade da intensidade (20→40%), duração comum ELN ref. 6 s/teto 12, K0=50, H21. Sem dano.
 
@@ -523,7 +622,7 @@ Vínculo Dracônico D80/D81: descrição de ambas skills inclui Vínculo Dracôn
 
 **T28** — **Aprovado.** Davis +5% dano geral; Henry mantém redução de básicos. Valores fixos.
 
-**TK1** — **Aprovado (Alpha, Modelo B).** T.K. multiplica por 1,20 toda cura produzida por skills e passivas durante combate (inclui Farm), antes de anticura e limite de HP faltante. Exclui poções, Hub e recuperação entre encontros. Gentle Breeze de Terriermon: 5% → 6%; de Gargomon: 6% → 7,2%; HoT de 15% SKI/tick → 18% SKI/tick. T27/Kari inalterada. Apropriação de cura D64: interação específica a homologar, não ampliar automaticamente uma transferência de cura já calculada.
+**TK1** — **Aprovado (Alpha, Modelo B).** T.K. multiplica por 1,20 toda cura produzida por skills e passivas durante combate (inclui Farm), antes de anticura e limite de HP faltante. Exclui poções, Hub e recuperação entre encontros. Gentle Breeze de Terriermon: 5% → 6%; de Gargomon: 6% → 7,2%; HoT de 15% SKI/tick → 18% SKI/tick. T27/Kari inalterada. Apropriação de cura D64: aplicar TK1 da equipe de Lillymon à nova aplicação de cura, antes da anticura e limite de HP faltante; não reaplicar bônus do aplicador original.
 
 ## 7. Evolução, qualidade, aquisição e Jogress
 
@@ -943,7 +1042,7 @@ No eventual Alpha, desconexão poderá iniciar farm offline sem bosses (PROG11�
 
 | ID | Estado | Dificuldade / atributo | Frente (slot 1) | Retaguarda (slot 2) | Ordem de skills | Identidade |
 |---|---|---|---|---|---|---|
-| **HR1** | Aprovado | Rookie Vaccine | Tentomon | Terriermon | 2→1 | Interrupção de Terriermon, Tentomon protege e causa dano (não suprime energia) |
+| **HR1** | Aprovado | Rookie Vaccine | Tentomon | Terriermon | 2→1 | Interrupção de Terriermon; Tentomon protege e causa dano (baseline MVP sem supressão). Alpha: TEN-A suprime energia; recalibragem da Hunt pendente. |
 | **HR2** | Aprovado | Rookie Data | Gotsumon | Gaomon | 1→2 | DEF e Bleed |
 | **HR3** | Aprovado | Rookie Virus | Guilmon | Betamon | 1→2 | Pressão ofensiva |
 | **HC1** | Aprovado | Champion Vaccine | Greymon | Angemon | 1→2 | Dano coletivo e cura |
@@ -989,7 +1088,7 @@ Escopo conceitual do MVP encerrado por decisão do responsável. Pendências de 
 
 **Proposta — direções Mega pós-MVP:** MetalGarurumon continua redução de DEF; CresGarurumon possível amplificação ofensiva coletiva; MetalGarurumon (Black) poderá ampliar utilidade de Cleanse. Não fixar outras ramificações nem fichas Mega.
 
-**Pendências Alpha/Beta (1.5):** validar XP-Alpha com mapas/produtividade reais, recalibrar Hunts/Jogress, economia de chips, conteúdo até Nv100, Mega, impacto de XP em Conta/Tamer, política de reserva XP/Jogress e farm offline. GC01–GC03, CH01–CH08, TK1 e PAS21 aprovados; GC04 não escolhido, GC05–GC10 candidatos. Migrar as 48 formas restantes, iniciando pelos Ultimate iniciais; classificação elemental/subespécies já ratificada; linhagem Black permanece em estudo. Homologar C14/H20, reações passivas, HoT concorrente, efeitos em ambos os lados, PAS21 (inclui Jogress e auras distintas), interação Matt e TK1/D64, economia de poções, autonomia e casos extremos. Classificação de elementos/subespécies ratificada em 1.5; possíveis efeitos mecânicos permanecem em aberto, sem matriz de vantagem ou alterações de DNA/ovos aprovadas.
+**Pendências Alpha/Beta (1.9):** validar XP-Alpha com mapas/produtividade reais, recalibrar Hunts/Jogress, economia de chips, conteúdo até Nv100, Mega, impacto de XP em Conta/Tamer, política de reserva XP/Jogress e farm offline. GC01–GC03, CH01–CH08, UT01–UT07, M1R01–M1R05, M1C01–M1C05, TK1, PAS14 revisada, PAS21 e PAS22 aprovados; GC04 não escolhido, GC05 ratificado em M1R02; GC06 ratificado em M1C01 (5 s); GC07–GC10 candidatos. Migrar as 26 formas restantes, iniciando pelos Rookie do Mapa 2; reavaliar HR1 e dificuldade do boss M1 após migração do elenco; corrigir/verificar afinidade de Patamon (Vaccine) em outros motores; classificação elemental/subespécies já ratificada; linhagem Black permanece em estudo. Homologar C14/H20, reações passivas, HoT concorrente, efeitos em ambos os lados, PAS21 (inclui Jogress e auras distintas), interação Matt e homologação da implementação TK1/D64 revisada, economia de poções, autonomia e casos extremos. Classificação de elementos/subespécies ratificada em 1.5; vantagens elementais e de subespécies fora do escopo atual; possíveis requisitos de conteúdo a definir; DNA individualizado por espécie, sem mudança de custos/ovos.
 
 ## 13. Inventário de IDs e estados
 
@@ -1031,9 +1130,9 @@ Contagem de entradas agrupadas conforme convenção histórica (intervalos e IDs
 
 **Aprovado (direção experimental) — GDD (4 entradas):** PAS1, PAS2, PAS3, PAS4.
 
-**Aprovado (Alpha) — GDD (15 entradas):** PAS10, PAS11, PAS12, PAS13, PAS14, PAS15, PAS16, PAS17, PAS18, PAS18.1, PAS19, PAS20, H14-A, PAS21, TK1.
+**Aprovado (Alpha) — GDD (16 entradas):** PAS10, PAS11, PAS12, PAS13, PAS14, PAS15, PAS16, PAS17, PAS18, PAS18.1, PAS19, PAS20, H14-A, PAS21, PAS22, TK1.
 
-ALN1–ALN7 foram incorporados na 1.2. Seleções de ficha aprovadas na 1.3: AG-C, GA-C3 ajustada, VE-E, WO-B, GU-A, TE-B revisada, PA-B, SA-C, TT-A. Seleções ratificadas na 1.4: GC01–GC03, CH01–CH08 (GR-A, GAR-A, EX-A, ST-A, GRO-B, GARG-A, AN-A, GAT-A); não são novos IDs universais. GC04 não selecionado, GC05–GC10 candidatos. PAS5–PAS9 permanecem recomendações históricas. Referências herdadas preservadas em §5.1.1 e §5.3; configurações Alpha ratificadas em §5.1.2–5.1.3 e §5.3.1.
+ALN1–ALN7 foram incorporados na 1.2. Seleções de ficha aprovadas na 1.3: AG-C, GA-C3 ajustada, VE-E, WO-B, GU-A, TE-B revisada, PA-B, SA-C, TT-A. Seleções ratificadas na 1.4: GC01–GC03, CH01–CH08 (GR-A, GAR-A, EX-A, ST-A, GRO-B, GARG-A, AN-A, GAT-A); não são novos IDs universais. GC04 não selecionado, GC05 ratificado em M1R02; GC06 ratificado em M1C01 (5 s); GC07–GC10 candidatos. PAS5–PAS9 permanecem recomendações históricas. Referências herdadas preservadas em §5.1.1 e §5.3; configurações Alpha ratificadas em §5.1.2–5.1.3 e §5.3.1. Seleções ratificadas na 1.6: UT01–UT07 (MG-B, WG-A, PD-B, WGR-B, RAP-B, MA-A, AW-A), §5.5.2; não são novos IDs universais. Seleções ratificadas na 1.7: M1R01–M1R05 (TEN-A, PAL-A, BET-B, IMP-B, GOB-B), incluindo GC05/Poison Ivy e curvas ALN de Night of Fire revisada e Goblin Strike, §5.2.1; IDs auxiliares, sem novos IDs universais. Na 1.8: M1C01–M1C05 (KAB-A, TOG-A, SEA-B, DEV-A, OGR-A), curvas ALN finais em §5.4.1, PAS14 revisada, PAS22 e M1R02-R/M1C02-R (Poison).
 
 
 
@@ -1103,3 +1202,8 @@ ALN1–ALN7 foram incorporados na 1.2. Seleções de ficha aprovadas na 1.3: AG-
 | 13/12/2026 | 1.3 | PAS10–PAS20/PAS18.1, H14-A, H17 e T26/PAS16: oito passivas Rookie iniciais ratificadas; GA-C3 40%/10%/4 s, TE-B 5% HP máximo disponível, TT-A Stun + HoT. GC01–GC03 candidatos; TK1 e Champion pendentes; baseline MVP e fichas restantes preservadas. |
 | 14/12/2026 | 1.4 | GC01–GC03, CH01–CH08, TK1 (B), PAS21 por linhagem; 16 formas iniciais ratificadas, demais 48 herdadas; classificação elemental/subespécies em estudo separado. |
 | 14/12/2026 | 1.5 | CLASS01–CLASS07 ratificados; 64 classificações aprovadas, Celestial incluída, Mutante excluída; nenhuma alteração de ficha ou fórmula de combate. |
+| 15/12/2026 | 1.6 | UT01–UT07 ratificados; 23/64 formas migradas; 41 referências herdadas. Sem vantagens elementais/subespécies no escopo atual; DNA por espécie preservado. |
+| 15/12/2026 | 1.7 | M1R01–M1R05 ratificados; ALN de Poison Ivy, Night of Fire revisada e Goblin Strike; 28/64 formas Alpha, 36 herdadas; testes bilaterais; correção experimental de Patamon e revisão HR1 pendente. |
+| 15/12/2026 | 1.8 | M1C01–M1C05 ratificados; PAS14 independente de origem; PAS22 status autoaplicados; PAL-A/TOG-A restritas a Poison. 33/64 formas Alpha, 31 herdadas. |
+
+| 16/12/2026 | 1.9 | M1U01–M1U05 ratificados; TK1 na apropriação de cura; 38/64 formas Alpha; PS15.2 dispensada. |
