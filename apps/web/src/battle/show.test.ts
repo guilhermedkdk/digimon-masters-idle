@@ -139,6 +139,14 @@ test('another farm takes the stage as the state tells it, even after a boss', ()
   expect(stageScene({ shown: boss, live: other, now: heldUntil(boss) })).toBe(other)
 })
 
+test('a move to another map takes the stage at once, even from a boss outcome', () => {
+  const boss = stageScene({ shown: null, live: scene(), now: 8_900 })
+  if (!boss) throw new Error('not staged')
+  // The farm's count goes on across maps; the battle on the new map is a new one all the same.
+  const moved = scene({ mode: 'farm', index: 5, map: 'mountain', key: 'farm-run-mountain-5' })
+  expect(stageScene({ shown: boss, live: moved, now: heldUntil(boss) - 1_000 })).toBe(moved)
+})
+
 test('a Hunt opens with the cut on its first battle and keeps that lag through the others', () => {
   const first = stageScene({
     shown: null,

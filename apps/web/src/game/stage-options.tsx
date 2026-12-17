@@ -77,7 +77,7 @@ export function StageOptions(props: {
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        <ArtIcon name="options" size={26} />
+        <ArtIcon name="options" size={30} />
       </button>
       {open ? (
         <fieldset id={id} className="stage-options-menu">

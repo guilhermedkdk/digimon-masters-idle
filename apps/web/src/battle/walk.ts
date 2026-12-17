@@ -139,6 +139,28 @@ export function shotsAt(walk: MapWalk, stop: number): Shot[] {
   ]
 }
 
+/** The Tamer sets off this long after its team, and arrives as late. */
+export const TRAIL_MS = 190
+// However many stops the team walks at once, the Tamer is never left further behind, in stops.
+const MOST_TRAIL = 0.5
+
+/**
+ * How far behind its spot the Tamer trails on the walk, in map pixels: it is where the team stood
+ * a beat ago. `stop` is where the team is now and `then` where it was `TRAIL_MS` before.
+ */
+export function trailAt(
+  walk: MapWalk | undefined,
+  stop: number,
+  then: number,
+): { x: number; y: number } {
+  if (!walk || then >= stop) return STILL
+  // The camera's own easing between two stops (`shotsAt`).
+  const eased = (at: number) => Math.floor(at) + smooth(at - Math.floor(at))
+  const behind = Math.min(MOST_TRAIL, eased(stop) - eased(then))
+  const step = stretchOf(walk, placeOf(walk, Math.floor(then)))?.step ?? STILL
+  return { x: -step.x * behind, y: -step.y * behind }
+}
+
 /**
  * The stretch to keep ready while the team stands at battle `index`: the next one, at the point it
  * comes in from, when the walk on leaves this stretch. Null when the walk on stays on it.
@@ -167,19 +189,20 @@ export interface Box {
 
 /**
  * The part of the map a stage shows around the pixel under the fight's centre, `margin` map pixels
- * more on every side. `zoom` is stage pixels per map pixel.
+ * more on every side. `zoom` is stage pixels per map pixel; `centre` is where the fight stands
+ * across the stage, when not in its middle.
  */
 export function sightOf(
   centre: { x: number; y: number },
-  stage: { width: number; height: number; zoom: number; centreY: number },
+  stage: { width: number; height: number; zoom: number; centreY: number; centre?: { x: number } },
   margin: number,
 ): Box {
-  const half = stage.width / 2 / stage.zoom
+  const across = stage.centre?.x ?? stage.width / 2
   const up = (stage.height * stage.centreY) / stage.zoom
   const down = (stage.height * (1 - stage.centreY)) / stage.zoom
   return {
-    left: centre.x - half - margin,
-    right: centre.x + half + margin,
+    left: centre.x - across / stage.zoom - margin,
+    right: centre.x + (stage.width - across) / stage.zoom + margin,
     top: centre.y - up - margin,
     bottom: centre.y + down + margin,
   }

@@ -10,6 +10,7 @@ import {
   sightOf,
   spotOf,
   touches,
+  trailAt,
   WALK_MS,
   walkAt,
   walkMsTo,
@@ -162,8 +163,9 @@ test('the stage sees the map around the fight, more above it than below', () => 
   const sight = sightOf({ x: 1000, y: 1000 }, field, 0)
   expect(sight.left).toBeCloseTo(615)
   expect(sight.right).toBeCloseTo(1385)
-  expect(sight.top).toBeCloseTo(1000 - 552 * 0.6)
-  expect(sight.bottom).toBeCloseTo(1000 + 552 * 0.4)
+  expect(sight.top).toBeCloseTo(1000 - field.centre.y)
+  expect(sight.bottom).toBeCloseTo(1000 + 552 - field.centre.y)
+  expect(sight.bottom - 1000).toBeLessThan(1000 - sight.top)
   expect(touches(sight, { left: 1380, top: 900, right: 1500, bottom: 950 })).toBe(true)
   expect(touches(sight, { left: 1390, top: 900, right: 1500, bottom: 950 })).toBe(false)
 })
@@ -220,4 +222,29 @@ test('every tile and object of the prepared walks is seen from somewhere on its 
       }
     }
   }
+})
+
+test('the stage that slid its fight aside sees as much more of the map on the other side', () => {
+  const field = fieldOf(368, 359)
+  expect(field.centre.x).toBe(158)
+  const sight = sightOf({ x: 1000, y: 1000 }, field, 0)
+  expect(1000 - sight.left).toBeCloseTo(158 / 0.75)
+  expect(sight.right - 1000).toBeCloseTo(210 / 0.75)
+})
+
+test('the Tamer trails its team on the walk: where the team stood a beat before', () => {
+  // Standing, and once it has caught up, it is on its spot.
+  expect(trailAt(walk, 1, 1)).toEqual({ x: 0, y: 0 })
+  // Mid-walk the camera has eased half a stop on; a beat before it was a little less far.
+  const behind = trailAt(walk, 1.5, 1.3)
+  expect(behind.x).toBeCloseTo(150 * (0.5 - 0.216))
+  expect(behind.y).toBeCloseTo(75 * (0.5 - 0.216))
+  // The team arrives first; the Tamer is still coming, back along the stretch's own step.
+  const arriving = trailAt(walk, 4, 3.9)
+  expect(arriving.x).toBeCloseTo(160 * 0.028)
+  expect(arriving.y).toBeCloseTo(40 * 0.028)
+  // A walk past several stops at once never leaves it more than half a stop behind.
+  expect(trailAt(walk, 2, 0.5)).toEqual({ x: 75, y: 37.5 })
+  // A map without a walk has no ground to trail on.
+  expect(trailAt(undefined, 1.5, 1.3)).toEqual({ x: 0, y: 0 })
 })

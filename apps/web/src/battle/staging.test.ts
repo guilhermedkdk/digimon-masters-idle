@@ -3,10 +3,14 @@ import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
 import {
   castOrder,
+  DEFEAT_MS,
+  deletingAt,
   energyAt,
   energySparks,
+  FALL_MS,
   frameAt,
   markedIn,
+  orderAt,
   type StagedFighter,
   sequenceAt,
 } from './staging'
@@ -122,6 +126,16 @@ test('a fallen fighter plays its fall from the moment of defeat, and the battle 
 
   expect(frame.fighters[1]).toMatchObject({ hp: 0, pose: 'fall', poseStartedAt: 4000 })
   expect(frame.over).toBe(true)
+})
+
+test('every fall takes the same time, and the deletion after it too, whatever the species', () => {
+  const frame = frameAt({ log: duel, atMs: 4300 })
+  expect(frame.fighters[1]).toMatchObject({ poseEndsAt: 4000 + FALL_MS })
+
+  expect(deletingAt({ log: duel, atMs: 3999 })).toEqual([])
+  expect(deletingAt({ log: duel, atMs: 4000 })).toEqual([enemy])
+  expect(deletingAt({ log: duel, atMs: 4000 + DEFEAT_MS - 1 })).toEqual([enemy])
+  expect(deletingAt({ log: duel, atMs: 4000 + DEFEAT_MS })).toEqual([])
 })
 
 // Basics with no damage keep everyone standing, so the bar always fills.
@@ -485,4 +499,33 @@ test('the skill order of a side is read from its sequences, whoever never casts 
   ])
   expect(castOrder(log, 'ally', 3)).toEqual([3, 1, 2])
   expect(castOrder(log, 'enemy', 2)).toEqual([1, 2])
+})
+
+test('a battle of basics alone goes without a call from the Tamer', () => {
+  // A farm battle: Agumon strikes at 2 s and nobody uses a skill.
+  expect(orderAt({ log: duel, atMs: 0 })).toBeNull()
+  expect(orderAt({ log: duel, atMs: 1700 })).toBeNull()
+  expect(orderAt({ log: duel, atMs: 2000 })).toBeNull()
+})
+
+test('the Tamer calls each Digimon a moment before its skill comes', () => {
+  // The skills start at 2 s and 3 s, each called 260 ms ahead; the basics before them are not.
+  expect(orderAt({ log: charged, atMs: 400 })).toBeNull()
+  expect(orderAt({ log: charged, atMs: 1739 })).toBeNull()
+  expect(orderAt({ log: charged, atMs: 1740 })).toEqual({ fighter: ally, age: 0 })
+  expect(orderAt({ log: charged, atMs: 1800 })).toEqual({ fighter: ally, age: 60 })
+  // The next call takes over from the one still up.
+  expect(orderAt({ log: charged, atMs: 2800 })).toEqual({
+    fighter: { side: 'ally', slot: 2 },
+    age: 60,
+  })
+})
+
+test('a skill that opens the battle is called as the battle starts, and an enemy never is', () => {
+  const early = logOf([
+    { kind: 'skillStart', atMs: 100, fighter: ally, endsAtMs: 1100 },
+    { kind: 'skillStart', atMs: 2000, fighter: enemy, endsAtMs: 3000 },
+  ])
+  expect(orderAt({ log: early, atMs: 0 })).toEqual({ fighter: ally, age: 0 })
+  expect(orderAt({ log: early, atMs: 1900 })).toBeNull()
 })

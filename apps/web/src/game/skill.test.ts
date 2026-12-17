@@ -1,4 +1,4 @@
-import { world } from '@dmi/content'
+import { texts, world } from '@dmi/content'
 import { expect, test } from 'vitest'
 import {
   basicMark,
@@ -7,6 +7,7 @@ import {
   describeTiming,
   describeTrait,
   describeTraits,
+  moveChanges,
   skillKind,
   skillMark,
   traitMark,
@@ -151,4 +152,42 @@ test('each move reads its main number at a glance', () => {
   expect(skillMark(sheet('meteormon'), { ski: 30, level: 1 })).toBeNull()
   expect(traitMark(sheet('agumon'))).toBe('+10%')
   expect(traitMark(sheet('gabumon'))).toBeNull()
+})
+
+test('an evolution shows the new skill, and the basic only when one of its numbers moved', () => {
+  const at = { ski: 120, level: 20 }
+  const [skill, ...rest] = moveChanges('agumon', 'greymon', at)
+  expect(skill).toMatchObject({
+    kind: 'skill',
+    name: texts.skills.greymon,
+    lines: describeEffects(sheet('greymon'), at),
+    fresh: true,
+  })
+  expect(rest.find((change) => change.kind === 'basic')?.shifts).toEqual([
+    {
+      label: 'Intervalo',
+      before: '2 s',
+      after: describeBasic(sheet('greymon')).match(/[\d,]+ s/)?.[0],
+    },
+  ])
+  expect(moveChanges('veemon', 'exveemon', at).map((change) => change.kind)).not.toContain('basic')
+  expect(
+    moveChanges('palmon', 'togemon', at)
+      .find((change) => change.kind === 'basic')
+      ?.shifts.map((shift) => shift.label),
+  ).toEqual(['Intervalo', 'Energia'])
+})
+
+test('an evolution shows the passive when it reads differently, and never one the new form lacks', () => {
+  const at = { ski: 120, level: 45 }
+  // PAS4: MetalGreymon waits for its passive, which is not the same as losing Greymon's.
+  expect(moveChanges('greymon', 'metalgreymon', at).map((change) => change.kind)).not.toContain(
+    'trait',
+  )
+  const trait = moveChanges('gabumon', 'garurumon', at).find((change) => change.kind === 'trait')
+  expect(trait).toMatchObject({
+    name: texts.traits.garurumon,
+    lines: [describeTrait(sheet('garurumon'))],
+    fresh: true,
+  })
 })

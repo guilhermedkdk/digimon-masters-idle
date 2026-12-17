@@ -1,24 +1,46 @@
 import { fill, type IconArt, texts, world } from '@dmi/content'
 import { BOSS_CYCLE_MS } from '@dmi/game'
 import type { MapEarnings } from '@dmi/protocol'
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { ArtIcon, formatDuration, formatNumber, LineArt, Portrait, Steady, useCountUp } from '../ui'
+import {
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+import type { NextAction } from '../battle/scene'
+import {
+  ArtIcon,
+  formatClock,
+  formatDuration,
+  formatNumber,
+  LineArt,
+  Portrait,
+  Steady,
+  useCountUp,
+} from '../ui'
+import type { Open } from './screens'
 
 // A counter follows its drops as they land, so it counts faster than a number changing alone.
 const LANDED_COUNT_MS = 320
 
-// A short look at something on the field: it opens under the pointer and stays while it rests
-// there; a click or a tap pins it until the next click elsewhere or Escape.
-function Peek(props: {
-  label: string
-  className: string
-  trigger: ReactNode
-  children: ReactNode
-}) {
+// The mouse crosses a gap from the figure to its look: the look holds this long after it leaves.
+const LINGER_MS = 240
+
+// A short look at something on the field: it opens under the mouse and stays while it rests on
+// the figure or on the look itself, which may scroll. A tap or a key, which cannot rest on it,
+// pins it until the next press elsewhere or Escape.
+function usePeek() {
   const [hovered, setHovered] = useState(false)
   const [pinned, setPinned] = useState(false)
-  const id = useId()
   const ref = useRef<HTMLDivElement>(null)
+  // What pressed the trigger: a click alone does not tell a mouse from a finger in every browser.
+  const pressedBy = useRef('')
+  const leaving = useRef(0)
+  useEffect(() => () => window.clearTimeout(leaving.current), [])
   useEffect(() => {
     if (!pinned) return
     const away = (event: PointerEvent) => {
@@ -34,29 +56,122 @@ function Peek(props: {
       document.removeEventListener('keydown', onKey)
     }
   }, [pinned])
-  const open = hovered || pinned
+  return {
+    open: hovered || pinned,
+    pinned,
+    setPinned,
+    // A click with no press count came from the keyboard, whatever pressed the box before.
+    byMouse: (event: ReactMouseEvent) => {
+      const mouse = event.detail > 0 && pressedBy.current === 'mouse'
+      pressedBy.current = ''
+      return mouse
+    },
+    box: {
+      ref,
+      onPointerDown: (event: ReactPointerEvent) => {
+        pressedBy.current = event.pointerType
+      },
+      onPointerEnter: (event: ReactPointerEvent) => {
+        if (event.pointerType !== 'mouse') return
+        window.clearTimeout(leaving.current)
+        setHovered(true)
+      },
+      onPointerLeave: () => {
+        window.clearTimeout(leaving.current)
+        leaving.current = window.setTimeout(() => setHovered(false), LINGER_MS)
+      },
+    },
+  }
+}
+
+// A figure of the head with its look, read on the mouse's rest or pinned by a tap.
+function Peek(props: {
+  label: string
+  className: string
+  trigger: ReactNode
+  children: ReactNode
+}) {
+  const { open, setPinned, byMouse, box } = usePeek()
+  const id = useId()
   return (
-    <div
-      className={`peek ${props.className}`}
-      ref={ref}
-      onPointerEnter={(event) => {
-        if (event.pointerType === 'mouse') setHovered(true)
-      }}
-      onPointerLeave={() => setHovered(false)}
-    >
+    <div className={`peek ${props.className}`} {...box}>
       <button
         type="button"
         className="peek-trigger"
         aria-label={props.label}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setPinned((current) => !current)}
+        onClick={(event) => {
+          if (!byMouse(event)) setPinned((current) => !current)
+        }}
       >
         {props.trigger}
       </button>
       {open ? (
         <section id={id} className="peek-panel" aria-label={props.label}>
           {props.children}
+        </section>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * The one thing worth doing now, as a mark in the head; nothing shows while the farm just runs.
+ * The pointer resting on it reads what it is and a click goes there. A tap or a key, which cannot
+ * rest on it, opens the words first, with the way there beside them.
+ */
+export function NextNotice(props: { action: NextAction; onOpen: Open }) {
+  const { action, onOpen } = props
+  const { open, pinned, setPinned, byMouse, box } = usePeek()
+  const id = useId()
+  if (action.kind === 'nothing') return null
+  const message = (() => {
+    switch (action.kind) {
+      case 'resume':
+        return texts.ui.next.resume
+      case 'convert':
+        return fill(texts.ui.next.convert, { line: texts.species[action.line] ?? '' })
+      case 'incubate':
+        return texts.ui.next.incubate
+      default: {
+        const unknown: never = action
+        throw new Error(`Unknown action ${JSON.stringify(unknown)}`)
+      }
+    }
+  })()
+  const go = () => {
+    setPinned(false)
+    onOpen(action.kind === 'resume' ? 'maps' : 'eggs')
+  }
+  return (
+    <div className="peek next-notice" {...box}>
+      <button
+        type="button"
+        className="peek-trigger"
+        aria-label={message}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={(event) => {
+          if (byMouse(event)) go()
+          else setPinned((current) => !current)
+        }}
+      >
+        <span className="stage-figure next-figure" aria-hidden="true">
+          !
+        </span>
+      </button>
+      <span className="visually-hidden" role="status">
+        {message}
+      </span>
+      {open ? (
+        <section id={id} className="peek-panel next-panel" aria-label={message}>
+          <p>{message}</p>
+          {pinned ? (
+            <button className="button button-primary button-small" type="button" onClick={go}>
+              {texts.ui.next.go}
+            </button>
+          ) : null}
         </section>
       ) : null}
     </div>
@@ -189,9 +304,17 @@ export function BossComing(props: { map: string; clock: BossClock; serverNow: ()
       trigger={
         <span className="stage-figure boss-figure" style={{ '--filled': filled } as CSSProperties}>
           <ArtIcon name="boss" size={24} />
-          <Steady
-            text={ready ? words.clockReady : fill(words.clock, { time: formatDuration(left) })}
-          />
+          <span className="clock-long">
+            <Steady
+              text={ready ? words.clockReady : fill(words.clock, { time: formatDuration(left) })}
+            />
+          </span>
+          <span className="clock-short">
+            {
+              // A phone's head is one line: the clock alone tells it there.
+            }
+            <Steady text={ready ? words.clockReadyShort : formatClock(left)} />
+          </span>
         </span>
       }
     >

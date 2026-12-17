@@ -19,7 +19,7 @@ const MOOD_LEAD_MS = 300
 // whole rest: the last deletion still plays out, and each battle wins back some of the lag.
 const BEAT_MS = 300
 
-// A farm or a Hunt: what the scenes of one sequence share.
+// A farm or a Hunt: what the scenes of one sequence share, the key up to its battle's count.
 const runOf = (scene: BattleScene) => scene.key.slice(0, scene.key.lastIndexOf('-'))
 
 const endOf = (scene: BattleScene) => scene.startsAt + scene.log.endMs
@@ -39,7 +39,7 @@ export function heldUntil(scene: BattleScene): number {
  * though the state has moved on: a farm boss through its outcome too. The farm battle that follows
  * is then staged whole, from the walk to it, as late as that takes; the battles after it win the
  * lag back on their rests. A state that changes before the battle really ended is the player's
- * doing, and takes the stage at once.
+ * doing, and takes the stage at once; so does a move to another map, even from a boss outcome.
  */
 export function stageScene(input: {
   shown: BattleScene | null
@@ -51,7 +51,8 @@ export function stageScene(input: {
   const { shown, live, now, walkMs = () => WALK_MS } = input
   if (shown && live?.key === shown.key) return shown
   const over = shown !== null && now >= endOf(shown) - lagOf(shown)
-  if (shown && over && now < heldUntil(shown)) return shown
+  const moved = shown?.kind === 'farm' && live?.kind === 'farm' && live.map !== shown.map
+  if (shown && over && !moved && now < heldUntil(shown)) return shown
   if (!live) return null
   if (live.mode === 'boss') {
     const carried =

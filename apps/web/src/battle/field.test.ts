@@ -1,6 +1,18 @@
-import { fightSpots, sprites, walkFrame, world } from '@dmi/content'
+import { fightSpots, sprites, tamerSpot, walkFrame, world } from '@dmi/content'
 import { expect, test } from 'vitest'
-import { fieldOf, plateDrops, speciesLook, stageScale, standAt } from './field'
+import {
+  alertOver,
+  type CloseupFigure,
+  type CloseupRow,
+  closeups,
+  fieldOf,
+  plateDrops,
+  plateLift,
+  speciesLook,
+  stageScale,
+  standAt,
+  tamerStand,
+} from './field'
 
 test('the art is drawn at its own size on a PC stage and at three quarters on a phone', () => {
   expect(fieldOf(770, 552).zoom).toBe(1)
@@ -11,9 +23,20 @@ test('the art is drawn at its own size on a PC stage and at three quarters on a 
   expect(fieldOf(640, 280).zoom).toBeLessThan(640 / 770)
 })
 
-test('the fight stands lower on a narrow stage, whose head covers more of the field', () => {
-  expect(fieldOf(770, 552).centreY).toBe(walkFrame.centreY)
-  expect(fieldOf(368, 359).centreY).toBeCloseTo(0.7)
+test('the fight stands centred under the head, and clear of the energy bars at the bottom', () => {
+  const lowestFeet = (width: number, height: number) =>
+    standAt(fieldOf(width, height), { side: 'ally', slot: 3, size: 100, look: 1, idle: undefined })
+      .y
+  // A PC stage has room under the fight, so it stands lower than the walk's own centre: halfway
+  // between the head's line (48 px) and the bottom edge, plus the lean of the formation.
+  expect(fieldOf(770, 552).centre.y).toBeCloseTo((48 + 552) / 2 + 63)
+  expect(fieldOf(770, 552).centreY).toBeGreaterThan(walkFrame.centreY)
+  // The bars of a boss fight rest at the bottom (62 px there, 42 on a phone): no feet under them.
+  expect(lowestFeet(770, 552)).toBeLessThan(552 - 62)
+  expect(lowestFeet(1250, 575)).toBeLessThan(575 - 62)
+  expect(lowestFeet(368, 359)).toBeLessThan(359 - 42)
+  // A phone's stage is short: the bars hold the fight higher than its middle would.
+  expect(fieldOf(368, 359).centre.y).toBeLessThan((34 + 359) / 2 + 63 * 0.75)
   // A stage as tall as the walk's art has no room to move the fight.
   expect(fieldOf(1024, 640).centreY).toBeCloseTo(walkFrame.centreY)
 })
@@ -133,4 +156,143 @@ test('plates in one row step down until no name lies over a neighbour', () => {
       1,
     )[1],
   ).toBeGreaterThanOrEqual(25)
+})
+
+test('the mark of an enemy noticing the team keeps one distance over its name, wherever the plate is', () => {
+  const field = fieldOf(770, 552)
+  const feet = 300
+  const overName = (effects: boolean, drop: number) => {
+    const plate = feet - plateLift(field, { tall: 100, effects }) + drop
+    return plate - alertOver(plate, field.labelScale)
+  }
+  // Room kept for effects lifts the plate, and a neighbour's name steps it down: the mark follows.
+  expect(overName(true, 0)).toBe(overName(false, 0))
+  expect(overName(false, 8)).toBe(overName(false, 0))
+  // It ends clear of the name's row.
+  expect(overName(false, 0)).toBeGreaterThan(16)
+  // On a narrow stage it closes in as the names shrink.
+  const narrow = fieldOf(368, 359)
+  expect(100 - alertOver(100, narrow.labelScale)).toBeLessThan(overName(false, 0))
+})
+
+test('the Tamer stands behind its team at the size of its art, further down the way it came', () => {
+  const field = fieldOf(770, 552)
+  const idle = { frameWidth: 86, scale: 1, anchor: { x: 41, y: 122 } }
+  const tamer = tamerStand(field, idle)
+  expect(tamer.x - field.centre.x).toBe(tamerSpot[0])
+  expect(tamer.y - field.centre.y).toBe(tamerSpot[1])
+  expect(tamer.artScale).toBe(1)
+  expect(tamer.tall).toBe(122)
+  // Behind every ally: lower and further right than the last of them.
+  for (const slot of [1, 2, 3]) {
+    const ally = standAt(field, { side: 'ally', slot, size: 100, look: 1, idle: undefined })
+    expect(tamer.x).toBeGreaterThan(ally.x)
+    expect(tamer.y).toBeGreaterThan(ally.y)
+  }
+  // A PC stage has room for it: the fight keeps the middle.
+  expect(field.centre.x).toBe(385)
+})
+
+test('a phone slides the fight left for the Tamer, who keeps inside the stage and over the bars', () => {
+  const field = fieldOf(368, 359)
+  const idle = { frameWidth: 86, scale: 1, anchor: { x: 41, y: 122 } }
+  const tamer = tamerStand(field, idle)
+  expect(field.centre.x).toBe(184 - 26)
+  expect(tamer.x + tamer.wide / 2).toBeLessThanOrEqual(368)
+  expect(tamer.y).toBeLessThan(field.floor)
+  expect(field.floor).toBe(359 - 60)
+  // Still behind the last ally, and no enemy leaves by the other edge.
+  const last = standAt(field, { side: 'ally', slot: 3, size: 100, look: 1, idle: undefined })
+  expect(tamer.x).toBeGreaterThan(last.x)
+  expect(tamer.y).toBeGreaterThan(last.y)
+  const far = standAt(field, { side: 'enemy', slot: 3, size: 100, look: 1, idle: undefined })
+  expect(far.x - far.wide / 2).toBeGreaterThanOrEqual(0)
+  // Between the two the slide grows with what the Tamer lacks, never past its most.
+  expect(fieldOf(450, 400).centre.x).toBeGreaterThan(225 - 26)
+  expect(fieldOf(450, 400).centre.x).toBeLessThan(225)
+})
+
+// A band as the VS cut gives it: flat edges 200 px apart and, unless told, 400 px for the row.
+const flatRow = (figures: CloseupFigure[], flip = false, wide = 400): CloseupRow => ({
+  band: { width: 1000, height: 200 },
+  box: { left: flip ? 1000 - wide : 0, width: wide },
+  figures,
+  flip,
+  edges: () => ({ ceiling: 0, floor: 200 }),
+})
+// A drawing 50 px wide and 100 px tall in the middle of its 60 by 110 frame, toes 9 px below the
+// ground point.
+const drawing = (look: number): CloseupFigure => ({
+  strip: { frameWidth: 60, frameHeight: 110, anchor: { x: 30, y: 96 }, scale: 1 },
+  size: 100,
+  look,
+  body: { left: 5, right: 55, top: 5, bottom: 105 },
+})
+
+test('close-ups keep the proportions the field draws, the lowest pixel on the edge of their band', () => {
+  const [row] = closeups([flatRow([drawing(1), drawing(0.5)])])
+  const [large, small] = row ?? []
+  expect(large?.scale).toBeCloseTo((small?.scale ?? 0) * 2)
+  // The drawing's end, 105 px down the frame, lands on the band's floor.
+  expect((large?.top ?? 0) + 105 * (large?.scale ?? 0)).toBeCloseTo(200)
+  expect((small?.top ?? 0) + 105 * (small?.scale ?? 0)).toBeCloseTo(200)
+})
+
+test('a row of close-ups is as large as its band holds, clear of its upper edge', () => {
+  // One drawing 100 px tall in a band 200 px tall, 16 px kept clear over its head.
+  const [row] = closeups([flatRow([drawing(1)])])
+  expect(row?.[0]?.scale).toBeCloseTo((200 - 16) / 100)
+  // Three of them in 250 px run out of width first: 250 px less the margin (34 px) and two gaps
+  // (12 px each), over three drawings 50 px wide.
+  const [three] = closeups([flatRow([drawing(1), drawing(1), drawing(1)], false, 250)])
+  expect(three?.[0]?.scale).toBeCloseTo((250 - 34 - 24) / 150)
+})
+
+test('close-ups keep one margin and one gap, whatever each frame leaves empty', () => {
+  const padded: CloseupFigure = {
+    ...drawing(1),
+    strip: { frameWidth: 120, frameHeight: 110, anchor: { x: 90, y: 96 }, scale: 1 },
+    body: { left: 65, right: 115, top: 5, bottom: 105 },
+  }
+  const figures = [drawing(1), padded, drawing(1)]
+  const [row] = closeups([flatRow(figures)])
+  const drawn = (row ?? []).map((at, index) => ({
+    left: (at?.left ?? 0) + (figures[index]?.body?.left ?? 0) * (at?.scale ?? 0),
+    right: (at?.left ?? 0) + (figures[index]?.body?.right ?? 0) * (at?.scale ?? 0),
+  }))
+  expect(drawn[0]?.left).toBeCloseTo(34)
+  expect((drawn[1]?.left ?? 0) - (drawn[0]?.right ?? 0)).toBeCloseTo(12)
+  expect((drawn[2]?.left ?? 0) - (drawn[1]?.right ?? 0)).toBeCloseTo(12)
+  // A team facing left runs from the band's right end, its frames mirrored: the same margin there.
+  const [flipped] = closeups([flatRow(figures, true)])
+  const first = flipped?.[0]
+  const mirroredRight =
+    (first?.left ?? 0) + (60 - (figures[0]?.body?.left ?? 0)) * (first?.scale ?? 0)
+  expect(mirroredRight).toBeCloseTo(400 - 34)
+})
+
+test('neither band draws its close-ups past the other by more than half', () => {
+  // Alone, one drawing fits at 1.84; three in 220 px hold the other band to 1.08.
+  const [alone, three] = closeups([
+    flatRow([drawing(1)]),
+    flatRow([drawing(1), drawing(1), drawing(1)], true, 220),
+  ])
+  const tight = (220 - 34 - 24) / 150
+  expect(three?.[0]?.scale).toBeCloseTo(tight)
+  expect(alone?.[0]?.scale).toBeCloseTo(tight * 1.5)
+})
+
+test('every species has the box of its drawing, inside its idle frame', () => {
+  for (const id of Object.keys(world.species)) {
+    const strip = sprites.species[id]?.se.idle
+    const body = sprites.bodies[id]
+    if (!strip) continue
+    expect(body, id).toBeDefined()
+    expect(body?.left, id).toBeGreaterThanOrEqual(0)
+    expect(body?.right, id).toBeLessThanOrEqual(strip.frameWidth)
+    expect(body?.right, id).toBeGreaterThan(body?.left ?? 0)
+    expect(body?.top, id).toBeLessThan(strip.anchor.y)
+    expect(body?.bottom, id).toBeGreaterThan(body?.top ?? 0)
+    expect(body?.bottom, id).toBeLessThanOrEqual(strip.frameHeight)
+  }
 })

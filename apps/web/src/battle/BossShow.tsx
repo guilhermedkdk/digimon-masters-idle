@@ -2,9 +2,23 @@ import { fill, type SpriteStrip, sprites, texts, world } from '@dmi/content'
 import type { Side } from '@dmi/game'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { ArtIcon, formatNumber, LineArt } from '../ui'
-import { closeups, fieldOf, plateLift, speciesLook, standAt } from './field'
+import {
+  type Closeup,
+  type CloseupRow,
+  closeups,
+  fieldOf,
+  plateLift,
+  speciesLook,
+  standAt,
+} from './field'
 import { OutcomeWord } from './OutcomeWord'
-import { type BattleScene, type BossBill, type BossSpoils, refKey } from './scene'
+import {
+  type BattleScene,
+  type BossBill,
+  type BossSpoils,
+  refKey,
+  type SceneFighter,
+} from './scene'
 import { outroAt, showAt } from './show'
 import {
   BURST_MS,
@@ -24,15 +38,13 @@ const SPARK_TAIL = 4
 const CALLOUTS = 4
 // A skill's name stays up at least this long, however short its window.
 const CALLOUT_MS = 800
-// Under this width the stage is a phone's: the plates stack tighter and name the skill themselves.
-const NARROW_PX = 520
-// The room between the bars and the names: a wide field fits a skill's name in it, a narrow one
-// the skill order that drops under the bar.
-const NAMES_UNDER_PX = { wide: 60, narrow: 58 }
 // The bands' slant and the close-ups' share of them, as the stylesheet cuts them.
 const SLANT = 0.09
 const FACES = 0.58
-const WIN_FACES = 0.54
+// A band's coloured rim, which its close-ups stand inside of, and what the gold seam takes of the
+// team's band under its upper edge, as a share of the stage's height.
+const BAND_RIM = 3
+const SEAM_CLEAR = 0.045
 // The spoils count up one after the other once the result has landed.
 const SPOILS_AT_MS = 760
 const SPOIL_STAGGER_MS = 110
@@ -63,21 +75,31 @@ function Face(props: { strip: SpriteStrip | undefined; zoom: number; focus: numb
   return <span className="boss-cut" style={style} />
 }
 
-interface Band {
-  top: number
-  width: number
-  height: number
-  box: { left: number; width: number }
-  cut: (across: number) => { top: number; bottom: number }
-}
+const faceOf = (species: string) => sprites.species[species]?.se.idle
+
+// A team's row in its band of the cut, from who fights in it.
+const rowOf = (
+  fighters: readonly SceneFighter[],
+  place: Pick<CloseupRow, 'band' | 'box' | 'flip' | 'edges'>,
+): CloseupRow => ({
+  ...place,
+  figures: fighters.map(({ species, size }) => {
+    const strip = faceOf(species)
+    return strip && { strip, size, look: speciesLook(species), body: sprites.bodies[species] }
+  }),
+})
 
 // One team's close-ups in their band, idling; `flip` turns them to face left.
-function Closeups(props: { species: readonly string[]; band: Band; flip: boolean }) {
-  const { species, band, flip } = props
-  const strips = species.map((id) => sprites.species[id]?.se.idle)
-  const placed = closeups({ band, box: band.box, strips, flip, cut: band.cut })
+function Closeups(props: {
+  species: readonly string[]
+  placed: readonly (Closeup | null)[]
+  box: { left: number; width: number }
+  flip: boolean
+}) {
+  const { species, placed, box, flip } = props
+  const strips = species.map(faceOf)
   return (
-    <div className="boss-faces" style={{ left: band.box.left, width: band.box.width }}>
+    <div className="boss-faces" style={{ left: box.left, width: box.width }}>
       {strips.map((strip, index) => {
         const at = placed[index]
         if (!strip || !at) return null
@@ -127,7 +149,7 @@ function spoilsOf(spoils: BossSpoils) {
       ? [
           {
             key: 'bits',
-            art: <ArtIcon name="bits" size={26} />,
+            art: <ArtIcon name="bits" size={34} />,
             amount: spoils.bits,
             label: words.bits,
           },
@@ -137,7 +159,7 @@ function spoilsOf(spoils: BossSpoils) {
       .filter(([, amount]) => amount > 0)
       .map(([line, amount]) => ({
         key: `dna-${line}`,
-        art: <LineArt kind="dna" line={line} size={26} />,
+        art: <LineArt kind="dna" line={line} size={34} />,
         amount,
         label: fill(words.dna, { species: texts.species[line] ?? line }),
       })),
@@ -145,7 +167,7 @@ function spoilsOf(spoils: BossSpoils) {
       ? [
           {
             key: 'tickets',
-            art: <ArtIcon name="ticket" size={26} />,
+            art: <ArtIcon name="ticket" size={34} />,
             amount: spoils.tickets,
             label: spoils.tickets === 1 ? words.ticket : words.tickets,
           },
@@ -153,7 +175,7 @@ function spoilsOf(spoils: BossSpoils) {
       : []),
     ...spoils.eggs.map(({ line }, index) => ({
       key: `egg-${index}`,
-      art: <LineArt kind="eggs" line={line} size={26} />,
+      art: <LineArt kind="eggs" line={line} size={34} />,
       amount: 1,
       label: words.egg,
     })),
@@ -163,17 +185,13 @@ function spoilsOf(spoils: BossSpoils) {
 /**
  * What surrounds a boss fight on the stage: the VS cut before it, both sides' energy plates with
  * the skill sequence during it, and the outcome after a farm boss. It reads the scene's log on the
- * server clock, like the canvas under it, and tells that canvas how low the plates reach.
+ * server clock, like the canvas under it. The plates rest at the stage's bottom, in the band the
+ * field keeps clear of the fight; the outcome's band crosses the stage over the fight, which stays
+ * in sight under it, and what the boss paid takes the plates' place.
  */
-export function BossShow(props: {
-  scene: BattleScene
-  serverNow: () => number
-  /** Written each frame: stage pixels the canvas keeps its names and numbers under. */
-  floor: { current: number | null }
-  bill: BossBill
-}) {
-  const { scene, serverNow, floor } = props
-  const { head, spoils, title, team } = props.bill
+export function BossShow(props: { scene: BattleScene; serverNow: () => number; bill: BossBill }) {
+  const { scene, serverNow } = props
+  const { spoils, title, team } = props.bill
   const root = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
 
@@ -282,18 +300,11 @@ export function BossShow(props: {
 
       const box = element.getBoundingClientRect()
       if (!box.width || !box.height) return
-      const headBox = head.current?.getBoundingClientRect()
-      const narrow = box.width < NARROW_PX
-      const top = `${Math.round(headBox ? headBox.bottom - box.top + (narrow ? 8 : 12) : 60)}px`
-      if (element.style.getPropertyValue('--boss-top') !== top) {
-        element.style.setProperty('--boss-top', top)
-      }
 
       const sinceStart = now - scene.startsAt
       const battleTime = Math.max(0, sinceStart)
       const field = fieldOf(box.width, box.height)
       const heads: Partial<Record<Side, (value: number) => { x: number; y: number }>> = {}
-      let under = 0
 
       for (const side of SIDES) {
         const view = plates[side]
@@ -346,7 +357,6 @@ export function BossShow(props: {
         }
 
         const meter = view.meter.getBoundingClientRect()
-        under = Math.max(under, meter.bottom - box.top)
         heads[side] = (value) => {
           const part = clamp(value / 1000, 0, 1) * meter.width
           return {
@@ -355,9 +365,6 @@ export function BossShow(props: {
           }
         }
       }
-      const labelMin = under + (narrow ? NAMES_UNDER_PX.narrow : NAMES_UNDER_PX.wide)
-      floor.current = labelMin
-
       const standOf = (key: string) => {
         const fighter = model.byKey.get(key)
         return fighter ? standAt(field, fighter) : undefined
@@ -407,7 +414,7 @@ export function BossShow(props: {
           stand.y +
           Math.max(
             -plateLift(field, { tall: stand.tall, effects: model.marked.has(cast.key) }),
-            labelMin - stand.y,
+            field.plateMin - stand.y,
           )
         const pop = still ? 1 : 0.7 + 0.3 * Math.min(1, age / 140) ** 0.5
         node.style.display = ''
@@ -434,11 +441,8 @@ export function BossShow(props: {
       }
     }
     frame = requestAnimationFrame(draw)
-    return () => {
-      cancelAnimationFrame(frame)
-      floor.current = null
-    }
-  }, [scene, model, serverNow, floor, head])
+    return () => cancelAnimationFrame(frame)
+  }, [scene, model, serverNow])
 
   const { width, height } = size
   const slant = width * SLANT
@@ -446,11 +450,33 @@ export function BossShow(props: {
   const teamSpecies = scene.allies.map(({ species }) => species)
   const names = (species: readonly string[]) =>
     species.map((id) => texts.species[id] ?? id).join(' · ')
-  const level = Math.max(0, ...scene.enemies.map((enemy) => enemy.level ?? 0))
+  // The two bands of the cut, in their own pixels: the boss's lower edge rises to the right, and
+  // the team's upper edge with it, the gold seam a little inside.
+  const bossTall = height * 0.36
+  const teamTall = height * 0.36 + slant
+  const [bossFaces = [], teamFaces = []] =
+    scene.staging?.introAt != null && width > 0
+      ? closeups([
+          rowOf(scene.enemies, {
+            band: { width, height: bossTall },
+            box: { left: 0, width: width * FACES },
+            flip: false,
+            edges: (x) => ({ ceiling: 0, floor: bossTall - BAND_RIM - slant * (x / width) }),
+          }),
+          rowOf(scene.allies, {
+            band: { width, height: teamTall },
+            box: { left: width * (1 - FACES), width: width * FACES },
+            flip: true,
+            edges: (x) => ({
+              ceiling: slant * (1 - x / width) + height * SEAM_CLEAR,
+              floor: teamTall - BAND_RIM - 2,
+            }),
+          }),
+        ])
+      : []
   const { outcome } = scene.log
   const won = outcome === 'victory'
-  const winBox = { left: won ? width * (1 - WIN_FACES) : 0, width: width * WIN_FACES }
-  const pills = won && spoils ? spoilsOf(spoils) : []
+  const paid = won && spoils ? spoilsOf(spoils) : []
 
   return (
     <div className="boss-show" ref={root} data-outcome={outcome}>
@@ -520,21 +546,13 @@ export function BossShow(props: {
             <div className="boss-lines" />
             <Closeups
               species={bossSpecies}
+              placed={bossFaces}
+              box={{ left: 0, width: width * FACES }}
               flip={false}
-              band={{
-                top: height * 0.11,
-                width,
-                height: height * 0.36,
-                box: { left: 0, width: width * FACES },
-                cut: (across) => ({ top: 0, bottom: slant * across }),
-              }}
             />
             <div className="boss-text">
               <strong>{title}</strong>
-              <span>
-                {names(bossSpecies)}
-                {level > 0 ? ` · ${fill(texts.ui.tamer.level, { level })}` : ''}
-              </span>
+              <span>{names(bossSpecies)}</span>
             </div>
           </div>
           <div className="boss-band boss-band-team">
@@ -546,19 +564,14 @@ export function BossShow(props: {
                 <i className="boss-tamer-face">
                   <Face strip={sprites.tamers[team.tamer]?.idle} zoom={1.5} focus={0.3} />
                 </i>
-                {team.tamerLine}
+                {team.tamerName}
               </span>
             </div>
             <Closeups
               species={teamSpecies}
+              placed={teamFaces}
+              box={{ left: width * (1 - FACES), width: width * FACES }}
               flip
-              band={{
-                top: height * 0.53 - slant,
-                width,
-                height: height * 0.36 + slant,
-                box: { left: width * (1 - FACES), width: width * FACES },
-                cut: (across) => ({ top: slant * (1 - across), bottom: 0 }),
-              }}
             />
           </div>
           <div className="boss-seam" />
@@ -576,17 +589,6 @@ export function BossShow(props: {
             <div className="boss-band-edge" aria-hidden="true">
               <div className="boss-band boss-band-win">
                 <div className="boss-lines" />
-                <Closeups
-                  species={won ? teamSpecies : bossSpecies}
-                  flip={won}
-                  band={{
-                    top: height * 0.29,
-                    width,
-                    height: height * 0.4,
-                    box: winBox,
-                    cut: (across) => ({ top: slant * (1 - across), bottom: slant * across }),
-                  }}
-                />
               </div>
             </div>
           )}
@@ -604,19 +606,19 @@ export function BossShow(props: {
               ))}
             </div>
           ) : null}
-          {pills.length ? (
+          {paid.length ? (
             <ul className="boss-spoils">
-              {pills.map((pill, index) => (
-                <li key={pill.key} style={{ '--i': index } as CSSProperties}>
-                  {pill.art}
-                  <span className="numeric" aria-hidden="true">
+              {paid.map((spoil, index) => (
+                <li key={spoil.key} style={{ '--i': index } as CSSProperties}>
+                  {spoil.art}
+                  <span className="boss-spoil-amount numeric" aria-hidden="true">
                     +
-                    <span data-amount={pill.amount} data-index={index}>
-                      {formatNumber(pill.amount)}
+                    <span data-amount={spoil.amount} data-index={index}>
+                      {formatNumber(spoil.amount)}
                     </span>
                   </span>
-                  <span className="visually-hidden">+{formatNumber(pill.amount)}</span>
-                  <small>{pill.label}</small>
+                  <span className="visually-hidden">+{formatNumber(spoil.amount)}</span>
+                  <small>{spoil.label}</small>
                 </li>
               ))}
             </ul>

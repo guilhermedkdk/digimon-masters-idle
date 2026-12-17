@@ -1,4 +1,4 @@
-import { fill, type MoveKind, texts } from '@dmi/content'
+import { fill, type MoveKind, texts, world } from '@dmi/content'
 import {
   type AllyTarget,
   type Effect,
@@ -371,4 +371,91 @@ export function describeTraits(species: SpeciesDef): string[] {
         ]
       : []),
   ]
+}
+
+/** A number of a move as one form had it and as the next one has it. */
+export interface MoveShift {
+  label: string
+  before: string
+  after: string
+}
+
+/** One move of the form an evolution leads to, with what moved from the form before it. */
+export interface MoveChange {
+  kind: 'basic' | 'skill' | 'trait'
+  name: string
+  lines: string[]
+  mark: string | null
+  shifts: MoveShift[]
+  /** The old form had no move of this name: the skill nearly always, a passive when it is another. */
+  fresh: boolean
+}
+
+function basicShifts(from: Sheet, to: Sheet): MoveShift[] {
+  const { shifts } = texts.ui.sheet
+  return [
+    {
+      label: shifts.interval,
+      before: seconds(from.basic.intervalMs),
+      after: seconds(to.basic.intervalMs),
+    },
+    {
+      label: shifts.share,
+      before: basicMark(from),
+      after: basicMark(to),
+    },
+    {
+      label: shifts.energy,
+      before: decimal.format(from.basic.energy / ENERGY_TENTHS),
+      after: decimal.format(to.basic.energy / ENERGY_TENTHS),
+    },
+  ].filter((shift) => shift.before !== shift.after)
+}
+
+/**
+ * What an evolution changes in the moves, at the executor the new form brings: its skill, the
+ * basic when one of its numbers moved, and the passive when it is another one. A passive the new
+ * form lacks stays out, since that form only waits for the game design (PAS4).
+ */
+export function moveChanges(from: string, to: string, executor: Executor): MoveChange[] {
+  const before = world.species[from]
+  const after = world.species[to]
+  if (!before || !after) return []
+  const { skillUnnamed, basicName } = texts.ui.sheet
+  const skillName = texts.skills[to] ?? skillUnnamed
+  const changes: MoveChange[] = [
+    {
+      kind: 'skill',
+      name: skillName,
+      lines: describeEffects(after, executor),
+      mark: skillMark(after, executor),
+      shifts: [],
+      fresh: skillName !== (texts.skills[from] ?? skillUnnamed),
+    },
+  ]
+  const shifts = basicShifts(before, after)
+  if (shifts.length) {
+    changes.push({
+      kind: 'basic',
+      name: basicName,
+      lines: [],
+      mark: null,
+      shifts,
+      fresh: false,
+    })
+  }
+  const trait = describeTrait(after)
+  const traitName = texts.traits[to] ?? ''
+  const oldName = texts.traits[from] ?? ''
+  if (trait && (trait !== describeTrait(before) || traitName !== oldName)) {
+    changes.push({
+      kind: 'trait',
+      name: traitName,
+      lines: [trait],
+      mark: traitMark(after),
+      shifts: [],
+      fresh: !before.trait || traitName !== oldName,
+    })
+  }
+  return changes
 }

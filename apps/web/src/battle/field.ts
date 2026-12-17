@@ -1,4 +1,12 @@
-import { fightSpots, type SpriteStrip, sprites, walkFrame, world } from '@dmi/content'
+import {
+  fightSpots,
+  type SpriteBody,
+  type SpriteStrip,
+  sprites,
+  tamerSpot,
+  walkFrame,
+  world,
+} from '@dmi/content'
 import type { Stage } from '@dmi/game'
 
 // The stage as wide as this draws the art at its own size; a narrower one shrinks it, down to
@@ -13,12 +21,34 @@ const SHORTEST_ZOOM = 0.5
 // The widest idle art drawn at full size (Seadramon); longer serpents shrink to it so three allies
 // still fit the field.
 const MAX_ART_WIDE = 220
-// A narrow stage stacks its head in rows over the enemies, so the fight stands lower there; a
-// stage wide enough for a one-line head keeps the walk's own centre.
-const NARROW = { wide: 400, centreY: 0.7 }
-const ROOMY_WIDE = 560
+/** Under this width the stage is a phone's: a smaller head, and bars that stack tighter. */
+export const NARROW_STAGE_PX = 520
+// What the stage keeps clear around the fight, in stage pixels: its head's one line at the top
+// and, at the bottom, the energy bars of a boss fight. A narrow stage's bars grow a row while a
+// skill sequence runs, so its band lies between the two heights.
+const HEAD_TALL = { wide: 48, narrow: 34 }
+const BARS_TALL = { wide: 62, narrow: 60 }
+// With its names the formation reaches further up from its centre than down, in art pixels.
+const FORMATION_LEAN = 63
+// Between the lowest feet and the bars, and between the head and the highest name.
+const FEET_CLEAR_PX = 12
+const HEAD_CLEAR_PX = 4
+// A plate's row of text over its bar, in label pixels.
+const NAME_TALL = 16
+const LOWEST_SPOT = Math.max(...fightSpots.ally.map(([, down]) => down))
 // From the first ally's line to the last, in art pixels: a narrow stage closes ranks to fit it.
 const FORMATION_WIDE = 348
+// PROVISIONAL (docs/SPEC.md, Lacunas): the game design sets no size for the Tamer on the field. It
+// is drawn at its art's own size, as in the Hub, so a Rookie stands a little under it and an
+// evolution over it (chosen on the mock, 2026-12-16).
+const TAMER_SCALE = 1
+// Half of what the Tamer's body takes across, in art pixels.
+const TAMER_HALF = 34
+// A stage too narrow for the Tamer behind its team slides the fight left to make room, this far at
+// most, in stage pixels: further, the enemies would leave by the other edge.
+const MOST_SLIDE_PX = 26
+// The Tamer's feet may come this close to the energy bars.
+const TAMER_CLEAR_PX = 4
 
 // PROVISIONAL (docs/SPEC.md, Lacunas): the game design sets no size per stage. How much of the
 // screen a species' drawing fills aims at its stage's share, so an evolution reads larger than its
@@ -50,7 +80,10 @@ export interface Field {
   height: number
   /** Stage pixels per art pixel: the map and a Digimon of size 100 share it. */
   zoom: number
-  /** Where the fight's centre stands on the stage; the map's camera looks at it. */
+  /**
+   * Where the fight's centre stands on the stage; the map's camera looks at it. Left of the middle
+   * on a stage too narrow for the Tamer behind its team.
+   */
   centre: { x: number; y: number }
   /** How far down the stage that is, from 0 to 1. */
   centreY: number
@@ -58,6 +91,10 @@ export interface Field {
   spread: number
   /** How much names and bars shrink so neighbours on a narrow field do not overlap. */
   labelScale: number
+  /** The highest a plate's bar tops, so no name runs into the stage's head. */
+  plateMin: number
+  /** Where the energy bars of a boss fight begin, at the bottom. */
+  floor: number
 }
 
 export function fieldOf(width: number, height: number): Field {
@@ -69,21 +106,31 @@ export function fieldOf(width: number, height: number): Field {
     width / walkFrame.width,
     height / walkFrame.height,
   )
-  const narrow = Math.min(1, Math.max(0, (ROOMY_WIDE - width) / (ROOMY_WIDE - NARROW.wide)))
-  const wanted = walkFrame.centreY + (NARROW.centreY - walkFrame.centreY) * narrow
+  const spread = Math.min(1, (width * 0.86) / (FORMATION_WIDE * zoom))
+  const size = width < NARROW_STAGE_PX ? 'narrow' : 'wide'
+  // Halfway between the head and the bottom edge, as low as leaves the bars clear of the feet.
+  const wanted = Math.min(
+    (HEAD_TALL[size] + height) / 2 + FORMATION_LEAN * zoom,
+    height - BARS_TALL[size] - FEET_CLEAR_PX - LOWEST_SPOT * zoom * spread,
+  )
   // The walk's art was cut around its own centre: the fight moves only as far as that still
   // covers what the stage shows above and below it.
   const lowest = (walkFrame.height * walkFrame.centreY * zoom) / height
   const highest = 1 - (walkFrame.height * (1 - walkFrame.centreY) * zoom) / height
-  const centreY = Math.min(lowest, Math.max(highest, wanted))
+  const centreY = Math.min(lowest, Math.max(highest, wanted / height))
+  const labelScale = Math.min(1, Math.max(0.78, width / 560))
+  const reach = (tamerSpot[0] + TAMER_HALF) * zoom * spread
+  const slide = Math.min(MOST_SLIDE_PX, Math.max(0, reach - width / 2))
   return {
     width,
     height,
     zoom,
-    centre: { x: width / 2, y: height * centreY },
+    centre: { x: width / 2 - slide, y: height * centreY },
     centreY,
-    spread: Math.min(1, (width * 0.86) / (FORMATION_WIDE * zoom)),
-    labelScale: Math.min(1, Math.max(0.78, width / 560)),
+    spread,
+    labelScale,
+    plateMin: HEAD_TALL[size] + HEAD_CLEAR_PX + NAME_TALL * labelScale,
+    floor: height - BARS_TALL[size],
   }
 }
 
@@ -97,6 +144,12 @@ export interface Standing {
 }
 
 type IdleStrip = Pick<SpriteStrip, 'frameWidth' | 'scale' | 'anchor'>
+
+// What the field draws of a fighter's art at zoom 1: its size, its species' look and the cap on
+// the widest art.
+function proportion(fighter: { size: number; look: number }, artWide: number): number {
+  return (fighter.size / 100) * fighter.look * Math.min(1, MAX_ART_WIDE / artWide)
+}
 
 /**
  * The spot of a fighter on the field, from its side, slot, size and idle art. `look` is how much
@@ -115,8 +168,7 @@ export function standAt(
   const { idle } = fighter
   const spot = fightSpots[fighter.side][fighter.slot - 1] ?? [0, 0]
   const artWide = idle ? idle.frameWidth / idle.scale : 70
-  const artScale =
-    field.zoom * (fighter.size / 100) * fighter.look * Math.min(1, MAX_ART_WIDE / artWide)
+  const artScale = field.zoom * proportion(fighter, artWide)
   const wide = artWide * artScale
   // A wide body near the edge slides in so none of it leaves the stage.
   const half = wide / 2
@@ -130,10 +182,25 @@ export function standAt(
   }
 }
 
+/**
+ * Where the Tamer stands behind its team, from its standing art: never past the stage's edge nor
+ * under the energy bars, so on a narrow stage it closes in on the last ally.
+ */
+export function tamerStand(field: Field, idle: IdleStrip | undefined): Standing {
+  const artScale = field.zoom * TAMER_SCALE
+  const wide = (idle ? idle.frameWidth / idle.scale : 70) * artScale
+  const reach = field.zoom * field.spread
+  return {
+    x: Math.min(field.centre.x + tamerSpot[0] * reach, field.width - wide / 2),
+    y: Math.min(field.centre.y + tamerSpot[1] * reach, field.floor - TAMER_CLEAR_PX),
+    artScale,
+    tall: (idle ? idle.anchor.y / idle.scale : 100) * artScale,
+    wide,
+  }
+}
+
 /** A plate's HP bar, in label pixels. */
 export const PLATE_BAR = { wide: 72, tall: 9 }
-// A plate's row of text over its bar, in label pixels.
-const NAME_TALL = 16
 // A bar floats this far over its fighter's head; a row of effects fits between the two.
 const PLATE_OVER_PX = 12
 const EFFECTS_ROOM_PX = 21
@@ -144,6 +211,17 @@ const EFFECTS_ROOM_PX = 21
  */
 export function plateLift(field: Field, fighter: { tall: number; effects: boolean }): number {
   return fighter.tall + PLATE_OVER_PX + (fighter.effects ? EFFECTS_ROOM_PX * field.labelScale : 0)
+}
+
+// Between a plate's name and the mark over it, in label pixels.
+const ALERT_OVER_PX = 6
+
+/**
+ * Where the mark of an enemy noticing the team ends, for a plate whose bar tops at `plateY`: over
+ * its name, so it follows the plate wherever effects, neighbours or the head put it.
+ */
+export function alertOver(plateY: number, labelScale: number): number {
+  return plateY - (NAME_TALL + ALERT_OVER_PX) * labelScale
 }
 
 /** A plate on the stage: the top centre of its bar, and how wide its name is in label pixels. */
@@ -195,42 +273,133 @@ export function plateDrops(spots: readonly PlateSpot[], labelScale: number): num
   })
 }
 
-/** A close-up in its band: the frame's corner and scale, in the band's pixels. */
+/** A close-up in its row: the frame's corner and scale, in pixels from the row's box. */
 export interface Closeup {
   left: number
   top: number
   scale: number
 }
 
-type FaceStrip = Pick<SpriteStrip, 'frameWidth' | 'frameHeight' | 'anchor'>
+type FaceStrip = Pick<SpriteStrip, 'frameWidth' | 'frameHeight' | 'anchor' | 'scale'>
+
+/** One Digimon of a row of close-ups. */
+export interface CloseupFigure {
+  /** Its idle facing the camera. */
+  strip: FaceStrip
+  size: number
+  /** How much its species is drawn off its art (`stageScale`). */
+  look: number
+  /** Where the drawing sits in the frame (the manifest's `bodies`); the whole frame without it. */
+  body: SpriteBody | undefined
+}
+
+/** A team's close-ups in its band of the VS cut. */
+export interface CloseupRow {
+  band: { width: number; height: number }
+  /** The row's place across the band. */
+  box: { left: number; width: number }
+  /** Lead first; one without art takes no room. */
+  figures: readonly (CloseupFigure | undefined)[]
+  /** The row runs from the box's right end, its drawings mirrored, for a team that faces left. */
+  flip: boolean
+  /** The band's upper and lower edges at a point across it, in pixels down from its top. */
+  edges: (x: number) => { ceiling: number; floor: number }
+}
+
+// Shares of the band's width: the margin at the row's outer end, the gap between two drawings
+// and what stays clear over a head.
+const CLOSEUP_MARGIN = 0.034
+const CLOSEUP_GAP = 0.012
+const CLOSEUP_HEAD = 0.016
+// How far one row's scale may run past the smallest, so the two teams still compare.
+const CLOSEUP_SPREAD = 1.5
+// Where each one stands depends on the scale, which depends on where it stands: a few rounds
+// settle it.
+const CLOSEUP_ROUNDS = 4
+
+// A figure at the field's proportions, in band pixels per unit of the row's scale.
+function measureCloseup(figure: CloseupFigure) {
+  const { strip } = figure
+  const unit = proportion(figure, strip.frameWidth / strip.scale) / strip.scale
+  const body = figure.body ?? {
+    left: 0,
+    right: strip.frameWidth,
+    top: 0,
+    bottom: strip.frameHeight,
+  }
+  return {
+    strip,
+    unit,
+    // A close-up stands on its lowest pixel: no toe or tail hangs out of the band.
+    bottom: body.bottom,
+    tall: (body.bottom - body.top) * unit,
+    wide: (body.right - body.left) * unit,
+    // The drawing's middle, right of the anchor.
+    middle: ((body.left + body.right) / 2 - strip.anchor.x) * unit,
+  }
+}
+
+type Measured = ReturnType<typeof measureCloseup>
+
+function placeCloseups(row: CloseupRow, measured: readonly (Measured | null)[], scale: number) {
+  const { band, box } = row
+  const gap = band.width * CLOSEUP_GAP
+  let edge = band.width * CLOSEUP_MARGIN
+  return measured.map((each) => {
+    if (!each) return null
+    const wide = each.wide * scale
+    const across = edge + wide / 2
+    edge += wide + gap
+    const centre = row.flip ? box.left + box.width - across : box.left + across
+    return { each, centre, ...row.edges(centre) }
+  })
+}
+
+// The largest scale a row stands at in its band.
+function fitCloseups(row: CloseupRow, measured: readonly (Measured | null)[]): number {
+  const present = measured.filter((each) => each !== null)
+  if (present.length === 0) return Number.POSITIVE_INFINITY
+  const { band, box } = row
+  const room = box.width - band.width * (CLOSEUP_MARGIN + CLOSEUP_GAP * (present.length - 1))
+  const widest = room / present.reduce((sum, each) => sum + each.wide, 0)
+  const head = band.width * CLOSEUP_HEAD
+  let scale = widest
+  for (let round = 0; round < CLOSEUP_ROUNDS; round += 1) {
+    const tallest = Math.min(
+      ...placeCloseups(row, measured, scale).flatMap((at) =>
+        at ? [(at.floor - at.ceiling - head) / at.each.tall] : [],
+      ),
+    )
+    scale = Math.min(widest, tallest)
+  }
+  return scale
+}
 
 /**
- * A team's Digimon in a row inside a slanted band, each as large as the band lets it stand. `box`
- * is the row's place across the band; `cut` tells how much of the band's height its slanted edges
- * take at a point across it, from 0 to 1.
+ * The close-ups of the VS cut, a row a band. Each row keeps the proportions the field draws its
+ * Digimon in, at one scale: the largest at which the tallest stands under its band's upper edge
+ * and the row fits its box, and never more than half again the smallest row's. The drawings stand
+ * on the band's lower edge, one margin from the box's outer end and one gap apart.
  */
-export function closeups(input: {
-  band: { width: number; height: number }
-  box: { left: number; width: number }
-  strips: readonly (FaceStrip | undefined)[]
-  /** The row runs right to left, for a team that faces left. */
-  flip: boolean
-  cut: (across: number) => { top: number; bottom: number }
-}): (Closeup | null)[] {
-  const { band, box, strips, flip, cut } = input
-  const slot = box.width / Math.max(1, strips.length)
-  return strips.map((strip, order) => {
-    if (!strip) return null
-    const index = flip ? strips.length - 1 - order : order
-    const centre = slot * (index + 0.5)
-    const edges = cut((box.left + centre) / band.width)
-    const room = band.height - edges.top - edges.bottom
-    // Whole, a little larger than the band: its edge takes the feet.
-    const scale = Math.min((room * 1.06) / strip.anchor.y, (slot * 1.5) / strip.frameWidth)
-    return {
-      left: centre - (strip.frameWidth * scale) / 2,
-      top: band.height - edges.bottom + room * 0.08 - strip.anchor.y * scale,
-      scale,
-    }
+export function closeups(rows: readonly CloseupRow[]): (Closeup | null)[][] {
+  const measured = rows.map((row) =>
+    row.figures.map((figure) => (figure ? measureCloseup(figure) : null)),
+  )
+  const fits = rows.map((row, index) => fitCloseups(row, measured[index] ?? []))
+  const most = Math.min(...fits) * CLOSEUP_SPREAD
+  return rows.map((row, index) => {
+    const scale = Math.min(fits[index] ?? most, most)
+    return placeCloseups(row, measured[index] ?? [], scale).map((at) => {
+      if (!at) return null
+      const { strip, unit, middle, bottom } = at.each
+      const drawn = unit * scale
+      const anchorX = at.centre + (row.flip ? middle : -middle) * scale
+      const fromLeft = row.flip ? strip.frameWidth - strip.anchor.x : strip.anchor.x
+      return {
+        left: anchorX - fromLeft * drawn - row.box.left,
+        top: at.floor - bottom * drawn,
+        scale: drawn,
+      }
+    })
   })
 }

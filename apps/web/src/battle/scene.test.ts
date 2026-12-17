@@ -17,6 +17,24 @@ test("the farm stages the map's boss once its time has come", () => {
   })
 })
 
+test('a farm moved to another map stages another battle, though its count goes on', () => {
+  const here = sampleState()
+  const moved = sampleState()
+  moved.farm.map = 'mountain'
+  expect(farmScene(moved, world)?.index).toBe(farmScene(here, world)?.index)
+  expect(farmScene(moved, world)?.key).not.toBe(farmScene(here, world)?.key)
+})
+
+test('a battle the player starts again is another battle, though its count stays', () => {
+  // Another team, order or Tamer: the server drops the battle under way and starts it again at
+  // the request's instant, with the same count.
+  const fighting = sampleState()
+  const restarted = sampleState()
+  restarted.farm.nextBattleAt = fighting.farm.nextBattleAt + 700
+  expect(farmScene(restarted, world)?.index).toBe(farmScene(fighting, world)?.index)
+  expect(farmScene(restarted, world)?.key).not.toBe(farmScene(fighting, world)?.key)
+})
+
 test('an egg ready before the battle counts as the first hatch, as the server will record it', () => {
   // PVE14: the server hatches the egg on the next request and dates the hatch at its readyAt.
   const waiting = sampleState()

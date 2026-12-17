@@ -119,6 +119,13 @@ const PULSE_MS = 900
 export const HURT_MS = 260
 // The bar's drained part holds a moment, then catches up.
 const TRAIL_MS = 600
+/** Every fall plays over this long, whatever its strip, so every defeat takes the same time. */
+export const FALL_MS = 600
+/** After the fall, a beat before the deletion burst takes the body away over `DELETE_MS`. */
+export const DELETE_DELAY_MS = 150
+export const DELETE_MS = 700
+/** From the blow that fells a fighter until its deletion is over. */
+export const DEFEAT_MS = FALL_MS + DELETE_DELAY_MS + DELETE_MS
 
 const sameRef = (a: FighterRef, b: FighterRef) => a.side === b.side && a.slot === b.slot
 
@@ -299,7 +306,7 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
     const defeat = past.find((event) => event.kind === 'defeat' && sameRef(event.fighter, ref))
     const spans = spansOf(log, ref)
     const current = defeat
-      ? { pose: 'fall' as const, startedAt: defeat.atMs, endsAt: null }
+      ? { pose: 'fall' as const, startedAt: defeat.atMs, endsAt: defeat.atMs + FALL_MS }
       : poseAt(spans, atMs)
     return {
       ref,
@@ -362,6 +369,47 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
   })
 
   return { fighters, energy, floats, strikes, pulses, over: atMs >= log.endMs }
+}
+
+/** The fighters whose defeat still plays at `atMs`: falling, or being deleted. */
+export function deletingAt(input: { log: BattleLog; atMs: number }): FighterRef[] {
+  const { log, atMs } = input
+  return log.events.flatMap((event) =>
+    event.kind === 'defeat' && event.atMs <= atMs && atMs < event.atMs + DEFEAT_MS
+      ? [event.fighter]
+      : [],
+  )
+}
+
+/** The Tamer calling one of its Digimon by name. */
+export interface Order {
+  fighter: FighterRef
+  /** Milliseconds since the call began. */
+  age: number
+}
+
+// The call comes this long before the skill starts.
+const ORDER_LEAD_MS = 260
+/** How long a call stays up. */
+export const ORDER_MS = 1100
+
+/**
+ * The call the Tamer is making at `atMs`, the latest one when two overlap: it calls each Digimon
+ * of its team whose skill comes, so a battle without skills goes without a call. Null between calls.
+ */
+export function orderAt(input: { log: BattleLog; atMs: number }): Order | null {
+  const { log, atMs } = input
+  const last = log.events
+    .flatMap((event) =>
+      event.kind === 'skillStart' && event.fighter.side === 'ally'
+        ? // A skill that opens the battle is called as the battle starts.
+          [{ fighter: event.fighter, atMs: Math.max(0, event.atMs - ORDER_LEAD_MS) }]
+        : [],
+    )
+    .findLast((call) => call.atMs <= atMs)
+  return last && atMs - last.atMs < ORDER_MS
+    ? { fighter: last.fighter, age: atMs - last.atMs }
+    : null
 }
 
 /** How long what a basic added to a bar stays lit before it settles. */

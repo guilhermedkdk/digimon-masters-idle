@@ -11,7 +11,7 @@ import {
   type World,
 } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 
 export interface SceneFighter {
   species: string
@@ -63,11 +63,15 @@ export interface BossSpoils {
 
 /** What a boss fight's show names besides the scene: who fights, and what the win paid. */
 export interface BossBill {
-  /** The stage's head, which the energy plates sit under. */
-  head: RefObject<HTMLElement | null>
   title: string
-  team: { name: string; tamer: string; tamerLine: string }
+  team: { name: string; tamer: string; tamerName: string }
   spoils: BossSpoils | null
+}
+
+/** Who stands behind the team on the field: the player's active Tamer, under the player's name. */
+export interface StageTamer {
+  id: string
+  name: string
 }
 
 /** The stage effects the player may switch off: they only dress the battle. */
@@ -85,6 +89,8 @@ export type BattleView = (props: {
   onEnd: (key: string) => void
   /** What a staged boss fight shows around the battle. */
   bill?: BossBill
+  /** The Tamer behind the team, in every battle. */
+  tamer?: StageTamer
   /** All on when not told. */
   effects?: StageEffects
 }) => ReactNode
@@ -163,7 +169,10 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
   })
   if (!battle) return null
   return {
-    key: `farm-${state.farm.id}-${battle.index}`,
+    // The count goes on across maps, so the map tells a battle on the new one from the old. A
+    // battle the player started again (another team, order or Tamer) keeps its count, so its
+    // start tells it from the one it replaced.
+    key: `farm-${state.farm.id}-${state.farm.map}-${battle.index}@${battle.startsAt}`,
     index: battle.index,
     kind: 'farm',
     mode: battle.mode,
