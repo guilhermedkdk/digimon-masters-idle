@@ -11,7 +11,6 @@ import {
 } from '@dmi/content'
 import {
   Application,
-  Assets,
   Container,
   type FederatedPointerEvent,
   Graphics,
@@ -21,7 +20,7 @@ import {
   Texture,
 } from 'pixi.js'
 import { useEffect, useRef } from 'react'
-import { createSpriteCache } from '../battle/sprites'
+import { textures as cache } from '../textures'
 import type { HubView } from './view'
 import { createGrid, facingOf, groundDistance, route, type Spot, step, type Walker } from './walk'
 
@@ -50,14 +49,6 @@ const POINT_ICON: Record<HubPointId, string> = {
   hunts: 'hunts',
   maps: 'maps',
 }
-
-// Its own counts, apart from the battle's: the Hub and a battle never share a picture.
-const cache = createSpriteCache<Texture>({
-  load: (url) => Assets.load<Texture>(url),
-  unload: (url) => {
-    void Assets.unload(url)
-  },
-})
 
 const eggFile = (line: string) => `/eggs/${line}.webp`
 const iconFile = (icon: string) => `/icons/${icon}.webp`
@@ -125,7 +116,9 @@ export const PixiHub: HubView = ({ tamer, onPoint }) => {
       fonts,
     ]).then(([, loaded]) => {
       if (disposed) {
-        app.destroy(true)
+        // The cleanup already took an application that was up by then: a second destroy throws
+        // and takes down what the battle's own application draws with.
+        if (app.renderer) app.destroy(true)
         return
       }
       element.appendChild(app.canvas)

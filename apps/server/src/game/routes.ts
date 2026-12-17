@@ -30,6 +30,7 @@ import {
   huntRequest,
   incubateRequest,
   milestoneRequest,
+  portraitRequest,
   potionsRequest,
   presetRequest,
   recycleRequest,
@@ -47,7 +48,6 @@ import type { Database } from '../db/client'
 import {
   accounts,
   bossEggs,
-  bossWins,
   digimon,
   dna,
   eggs,
@@ -238,6 +238,30 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .update(farms)
         .set({ nextBattleAt: now, bossClocks })
         .where(eq(farms.accountId, accountId))
+    }),
+  )
+
+  // PROVISIONAL (docs/SPEC.md, Lacunas): the portrait is checked when picked and kept after its
+  // Digimon leaves the collection.
+  app.put('/api/portrait', GAME_LIMIT, (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
+      const { portrait } = portraitRequest.parse(request.body)
+      if (portrait?.kind === 'tamer') {
+        const [owned] = await tx
+          .select({ tamer: tamers.tamer })
+          .from(tamers)
+          .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, portrait.id)))
+        if (!owned) throw new HttpError(404, 'tamer-not-found')
+      }
+      if (portrait?.kind === 'species') {
+        const [owned] = await tx
+          .select({ id: digimon.id })
+          .from(digimon)
+          .where(and(eq(digimon.accountId, accountId), eq(digimon.species, portrait.id)))
+          .limit(1)
+        if (!owned) throw new HttpError(404, 'digimon-not-found')
+      }
+      await tx.update(accounts).set({ portrait }).where(eq(accounts.id, accountId))
     }),
   )
 

@@ -1,5 +1,5 @@
 import type { Grade } from '@dmi/game'
-import type { MapEarnings } from '@dmi/protocol'
+import type { AccountPortrait, MapEarnings } from '@dmi/protocol'
 import {
   bigint,
   boolean,
@@ -48,6 +48,8 @@ export const accounts = pgTable('accounts', {
   nickname: text().notNull().unique(),
   starterGroup: text().notNull(),
   activeTamer: text().notNull(),
+  // What the player picked to stand for the account; null shows the active Tamer.
+  portrait: jsonb().$type<AccountPortrait>(),
   // The account's own progression (GDD 12.46).
   level: integer().notNull().default(1),
   xp: experience().notNull().default(0),

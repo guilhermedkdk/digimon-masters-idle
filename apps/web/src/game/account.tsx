@@ -1,10 +1,10 @@
-import { fill, type IconArt, sprites, texts } from '@dmi/content'
+import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
 import { experienceToNext } from '@dmi/game'
-import type { GameState } from '@dmi/protocol'
+import type { AccountPortrait, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
-import { ArtIcon, Bar, formatNumber, TamerFigure } from '../ui'
-import type { Run } from './Game'
+import { ArtIcon, Bar, formatNumber, PortraitArt, TamerFigure } from '../ui'
+import type { Act, Run } from './Game'
 
 const words = texts.ui.account
 
@@ -16,6 +16,9 @@ export function AccountScreen(props: {
   state: GameState
   api: Api
   run: Run
+  act: Act
+  /** `portrait` opens the window on the portraits. */
+  focus?: string | undefined
   onLogout: () => void
   onSignedOut: () => void
 }) {
@@ -64,6 +67,13 @@ export function AccountScreen(props: {
         </div>
       </section>
 
+      <Portraits
+        state={state}
+        api={props.api}
+        act={props.act}
+        focused={props.focus === 'portrait'}
+      />
+
       <ul className="account-stats">
         {stats.map((stat) => (
           <li key={stat.art}>
@@ -110,6 +120,64 @@ export function AccountScreen(props: {
         )}
       </section>
     </div>
+  )
+}
+
+const SPECIES_ORDER = Object.keys(world.species)
+
+// The portraits the account may wear: its Tamers, and each species its collection holds. A click
+// picks one at once; the first tile goes back to following the active Tamer.
+function Portraits(props: { state: GameState; api: Api; act: Act; focused: boolean }) {
+  const { state, api, act } = props
+  const current = state.account.portrait
+  const box = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (props.focused) box.current?.scrollIntoView?.({ block: 'start' })
+  }, [props.focused])
+  const owned = new Set(state.digimon.map(({ species }) => species))
+  // A picked species stays the portrait after its Digimon leaves, so its tile stays too.
+  if (current?.kind === 'species') owned.add(current.id)
+  const species = SPECIES_ORDER.filter((id) => owned.has(id))
+  const tile = (portrait: AccountPortrait, name: string) => (
+    <li key={`${portrait.kind}-${portrait.id}`}>
+      <button
+        type="button"
+        className="portrait-tile"
+        aria-pressed={current?.kind === portrait.kind && current.id === portrait.id}
+        aria-label={name}
+        title={name}
+        onClick={() => void act(() => api.setPortrait(portrait))}
+      >
+        <PortraitArt portrait={portrait} size={56} />
+      </button>
+    </li>
+  )
+  return (
+    <section className="account-portraits" aria-label={texts.ui.portrait.title} ref={box}>
+      <h3 className="portraits-title">{texts.ui.portrait.title}</h3>
+      <p className="portraits-hint">{texts.ui.portrait.hint}</p>
+      <h4 className="portraits-group">{texts.ui.portrait.tamers}</h4>
+      <ul className="portrait-grid">
+        <li>
+          <button
+            type="button"
+            className="portrait-tile portrait-tile-active"
+            aria-pressed={current === null}
+            aria-label={texts.ui.portrait.active}
+            title={`${texts.ui.portrait.active}: ${texts.ui.portrait.activeHint}`}
+            onClick={() => void act(() => api.setPortrait(null))}
+          >
+            <PortraitArt portrait={{ kind: 'tamer', id: state.account.activeTamer }} size={56} />
+            <span>{texts.ui.portrait.activeChip}</span>
+          </button>
+        </li>
+        {state.tamers.map(({ id }) => tile({ kind: 'tamer', id }, texts.tamers[id] ?? id))}
+      </ul>
+      <h4 className="portraits-group">{texts.ui.portrait.digimon}</h4>
+      <ul className="portrait-grid">
+        {species.map((id) => tile({ kind: 'species', id }, texts.species[id] ?? id))}
+      </ul>
+    </section>
   )
 }
 

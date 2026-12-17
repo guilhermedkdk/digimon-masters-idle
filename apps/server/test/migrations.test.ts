@@ -10,7 +10,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { afterEach, expect, test } from 'vitest'
 import { digest } from '../src/auth/sessions'
 import * as schema from '../src/db/schema'
-import { accounts, bossWins, digimon, farms, pendingSignups, sessions } from '../src/db/schema'
+import { bossWins, digimon, farms, pendingSignups, sessions } from '../src/db/schema'
 
 const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url))
 
@@ -44,6 +44,14 @@ const digimonBefore22 = pgTable('digimon', {
   originUpgrade: smallint('origin_upgrade'),
   hp: integer('hp'),
   provenance: jsonb('provenance'),
+})
+
+// The accounts table as far as these tests fill it, without the columns later migrations added.
+const accountsBefore25 = pgTable('accounts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  nickname: text('nickname').notNull(),
+  starterGroup: text('starter_group').notNull(),
+  activeTamer: text('active_tamer').notNull(),
 })
 
 // The farms table as it stood before 0024, for the same reason.
@@ -87,7 +95,7 @@ const parent = (species: string) => ({
 test('0015 moves the saved maps and species that left in the 0.51 to their replacements', async () => {
   const db = await databaseAt(14)
   const owners = await db
-    .insert(accounts)
+    .insert(accountsBefore25)
     .values(
       ['wind', 'earth'].map((nickname) => ({
         nickname,
@@ -95,7 +103,7 @@ test('0015 moves the saved maps and species that left in the 0.51 to their repla
         activeTamer: 'tai',
       })),
     )
-    .returning({ id: accounts.id })
+    .returning({ id: accountsBefore25.id })
   const [windy, earthy] = owners
   if (!windy || !earthy) throw new Error('no accounts')
   const farm = {
@@ -201,9 +209,9 @@ test('0015 moves the saved maps and species that left in the 0.51 to their repla
 test('0020 hashes the stored session and signup tokens, keeping their cookies valid', async () => {
   const db = await databaseAt(19)
   const [owner] = await db
-    .insert(accounts)
+    .insert(accountsBefore25)
     .values({ nickname: 'taichi', starterGroup: 'adventure', activeTamer: 'tai' })
-    .returning({ id: accounts.id })
+    .returning({ id: accountsBefore25.id })
   if (!owner) throw new Error('no account')
   const expiresAt = new Date(Date.UTC(2027, 0, 1))
   await db.insert(sessions).values({ id: 'session-token', accountId: owner.id, expiresAt })
@@ -225,9 +233,9 @@ test('0022 caps every Digimon at level 100 and moves the experience past it to t
   // XP3 and XP5: C(100) = 4,254,690; level 120 holds C(120) = 7,069,790.
   const db = await databaseAt(21)
   const [owner] = await db
-    .insert(accounts)
+    .insert(accountsBefore25)
     .values({ nickname: 'taichi', starterGroup: 'adventure', activeTamer: 'tai' })
-    .returning({ id: accounts.id })
+    .returning({ id: accountsBefore25.id })
   if (!owner) throw new Error('no account')
   const row = (level: number, xp: number, hp: number) => ({
     accountId: owner.id,
@@ -260,7 +268,7 @@ test('0023 sends a team farming the cave back to the Hub, healed, in the forest'
   // GDD 0.54 removes the cave (HUNT7).
   const db = await databaseAt(22)
   const owners = await db
-    .insert(accounts)
+    .insert(accountsBefore25)
     .values(
       ['taichi', 'yamato'].map((nickname) => ({
         nickname,
@@ -268,7 +276,7 @@ test('0023 sends a team farming the cave back to the Hub, healed, in the forest'
         activeTamer: 'tai',
       })),
     )
-    .returning({ id: accounts.id })
+    .returning({ id: accountsBefore25.id })
   const [caver, climber] = owners
   if (!caver || !climber) throw new Error('no account')
   const team = await db

@@ -599,6 +599,7 @@ export async function readState(
       xp: account.xp,
       bits: account.bits,
       activeTamer: account.activeTamer,
+      portrait: account.portrait,
       potionThreshold: account.potionThreshold,
       autoPotion: account.autoPotion,
       firstHatchAt: account.firstHatchAt,

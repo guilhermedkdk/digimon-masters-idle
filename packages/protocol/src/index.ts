@@ -58,6 +58,17 @@ export const teamRequest = z
 
 export const tamerRequest = z.object({ tamer: id })
 
+/**
+ * What stands for an account wherever it shows: one of its Tamers, or the species of a Digimon of
+ * its collection. Never an image the player sends.
+ */
+export const portrait = z.object({ kind: z.enum(['tamer', 'species']), id })
+
+export type AccountPortrait = z.infer<typeof portrait>
+
+/** Picks the account's portrait; null goes back to showing the active Tamer. */
+export const portraitRequest = z.object({ portrait: portrait.nullable() })
+
 export const farmRequest = z.object({ map: id })
 
 /**
@@ -276,6 +287,8 @@ export interface GameState {
     xp: number
     bits: number
     activeTamer: string
+    /** The portrait the player picked; null shows the active Tamer. */
+    portrait: AccountPortrait | null
     potionThreshold: number
     autoPotion: boolean
     /** When the account's first egg hatched; the farm meets more enemies from then on (PVE14). */

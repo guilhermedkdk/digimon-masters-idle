@@ -275,6 +275,12 @@ export const fightSpots = {
   ],
 } as const
 
+/**
+ * Where the Tamer stands from the fight's centre, in art pixels: behind its team, further down the
+ * way it came. The walk's cut keeps this spot clear too.
+ */
+export const tamerSpot = [278, 104] as const
+
 /** The art of a map: its biome in assets/mapas, the still window behind it and the walk on it. */
 export interface MapArt {
   biome: string

@@ -1,5 +1,6 @@
 import type { PotionKind } from '@dmi/game'
 import type {
+  AccountPortrait,
   AdminCommand,
   EvolveResponse,
   GameState,
@@ -38,6 +39,8 @@ export interface Api {
   deleteAccount(nickname: string): Promise<void>
   setTeam(digimon: string[], skillOrder: string[]): Promise<GameState>
   setTamer(tamer: string): Promise<GameState>
+  /** Picks the account's portrait; null goes back to the active Tamer. */
+  setPortrait(portrait: AccountPortrait | null): Promise<GameState>
   farm(map: string): Promise<GameState>
   hub(): Promise<GameState>
   /** Enters a Hunt with the farm team: a number of victories, or every ticket (HUNT10). */
@@ -60,10 +63,6 @@ export interface Api {
   fuse(first: string, second: string): Promise<HatchResponse>
   claimMilestone(track: string, level: number): Promise<GameState>
   claimBossEggs(): Promise<GameState>
-  savePreset(name: string): Promise<GameState>
-  applyPreset(id: string): Promise<GameState>
-  deletePreset(id: string): Promise<GameState>
-  updatePreset(id: string): Promise<GameState>
   /** The admin panel, in development only: a change to the signed-in account. */
   admin(command: AdminCommand): Promise<GameState>
   /** The admin panel: a throwaway account, signed in in place of the current one. */
@@ -110,6 +109,7 @@ export const httpApi: Api = {
   deleteAccount: (nickname) => call('DELETE', '/api/account', { nickname }),
   setTeam: (digimon, skillOrder) => call('PUT', '/api/team', { digimon, skillOrder }),
   setTamer: (tamer) => call('PUT', '/api/tamer', { tamer }),
+  setPortrait: (portrait) => call('PUT', '/api/portrait', { portrait }),
   farm: (map) => call('PUT', '/api/farm', { map }),
   hub: () => call('POST', '/api/hub'),
   hunt: (hunt, target) => call('POST', '/api/hunt', { hunt, target }),
@@ -128,10 +128,6 @@ export const httpApi: Api = {
   fuse: (first, second) => call('POST', '/api/fusion', { first, second }),
   claimMilestone: (track, level) => call('POST', '/api/milestones', { track, level }),
   claimBossEggs: () => call('POST', '/api/boss-eggs/claim'),
-  savePreset: (name) => call('POST', '/api/presets', { name }),
-  applyPreset: (id) => call('POST', `/api/presets/${id}/apply`),
-  deletePreset: (id) => call('DELETE', `/api/presets/${id}`),
-  updatePreset: (id) => call('PUT', `/api/presets/${id}`),
   admin: (command) => call('POST', '/api/admin/commands', command),
   createTestAccount: (input) => call('POST', '/api/admin/accounts', input),
 }
