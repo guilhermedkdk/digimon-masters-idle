@@ -8,6 +8,7 @@ import {
   sprites,
   texts,
 } from '@dmi/content'
+import type { AccountPortrait } from '@dmi/protocol'
 import arrowLeft from 'pixelarticons/svg/arrow-left.svg?url'
 import close from 'pixelarticons/svg/close.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
@@ -174,6 +175,99 @@ export function Portrait(props: {
   return <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
 }
 
+/**
+ * A species standing on the bottom edge of its box: the box ends at the art's ground point, so a
+ * floor drawn under the box sits under the feet, and the blank rows below them spill out of it.
+ * `width` holds a long body to the room a tall one would take.
+ */
+export function Standing(props: {
+  species: string
+  height: number
+  width?: number
+  animate?: boolean
+  art?: number
+}) {
+  const { species, height, width = Infinity, animate = false, art = PORTRAIT_ART } = props
+  const strip = sprites.species[species]?.se.idle
+  if (!strip) return <span className="standing" style={{ width: height, height }} />
+  const scale = Math.min(art / strip.scale, height / strip.frameHeight, width / strip.frameWidth)
+  return (
+    <span
+      className="standing"
+      style={{
+        width: Math.round(strip.frameWidth * scale),
+        height: Math.round(strip.anchor.y * scale),
+      }}
+    >
+      <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
+    </span>
+  )
+}
+
+// A close-up may draw up to this much past the art's own size, and this much taller than its box.
+const CLOSEUP_ART = 1.25
+const CLOSEUP_DROP = 1.38
+// The room left over the head, as a share of the box.
+const CLOSEUP_HEAD = 0.07
+
+/**
+ * A species seen from close, in a box of `width` × `height` px: its drawing spans the box or runs
+ * out of it at the foot, so the head stays in. The box does not cut it; what holds the box does.
+ * `whole` keeps the whole body in the box, standing on its floor, so forms of any size come out
+ * alike.
+ */
+export function Closeup(props: {
+  species: string
+  width: number
+  height: number
+  animate?: boolean
+  whole?: boolean
+}) {
+  const { species, width, height, animate = false, whole = false } = props
+  const strip = sprites.species[species]?.se.idle
+  if (!strip) return <span className="closeup" style={{ width, height }} />
+  const body = sprites.bodies[species] ?? {
+    left: 0,
+    right: strip.frameWidth,
+    top: 0,
+    bottom: strip.frameHeight,
+  }
+  const wide = body.right - body.left
+  const tall = body.bottom - body.top
+  const drop = whole ? 1 : CLOSEUP_DROP
+  const scale = Math.min(CLOSEUP_ART / strip.scale, width / wide, (height * drop) / tall)
+  const head = whole ? 0 : height * CLOSEUP_HEAD
+  // A drawing that fits whole stands on the box's floor.
+  const top =
+    tall * scale > height - head + 0.5 ? head - body.top * scale : height - body.bottom * scale
+  const left = (width - wide * scale) / 2 - body.left * scale
+  return (
+    <span className="closeup" style={{ width, height }}>
+      <span style={{ left: Math.round(left), top: Math.round(top) }}>
+        <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
+      </span>
+    </span>
+  )
+}
+
+/** A Digimon's level on its seal, the same wherever a Digimon shows; the affinity colors it. */
+export function LevelSeal({ level, className }: { level: number; className?: string }) {
+  return (
+    <span className={`level-seal numeric${className ? ` ${className}` : ''}`}>
+      {fill(texts.ui.team.level, { level: formatNumber(level) })}
+    </span>
+  )
+}
+
+/** A Digimon's grade as the letter on a chamfered crest in the grade's color. */
+export function GradeCrest({ grade }: { grade: string }) {
+  return (
+    <span className="grade-crest numeric" data-grade={grade} title={texts.ui.sheet.grade}>
+      {grade}
+    </span>
+  )
+}
+
 /** A Tamer facing the camera, cut from its idle strip; `animate` plays the idle loop. */
 export function TamerPortrait(props: { tamer: string; height?: number; animate?: boolean }) {
   const { tamer, height = 72, animate = false } = props
@@ -181,6 +275,42 @@ export function TamerPortrait(props: { tamer: string; height?: number; animate?:
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
   const scale = Math.min((PORTRAIT_ART * 1.2) / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
+}
+
+// What the plate's medal measures inside: a portrait is laid out for it and scaled to any other.
+const PORTRAIT_BOX = 72
+// A species fills the frame a third past its whole drawing, centred a little above its middle:
+// tried on the 64 forms, that keeps every head in and wings or a tail may leave by the edge.
+const SPECIES_ZOOM = 1.35
+const SPECIES_FOCUS = 0.42
+// A Tamer shows from the waist up.
+const TAMER_FIT = 0.84
+const TAMER_TOP = 0.2
+
+/**
+ * An account's portrait in a square of `size` px, for a round frame to cut: a Tamer from the
+ * waist up, a species close enough to know it by. `animate` plays the idle loop.
+ */
+export function PortraitArt(props: {
+  portrait: AccountPortrait
+  size?: number
+  animate?: boolean
+}) {
+  const { portrait, size = PORTRAIT_BOX, animate = false } = props
+  const tamer = portrait.kind === 'tamer'
+  const strip = tamer ? sprites.tamers[portrait.id]?.idle : sprites.species[portrait.id]?.se.idle
+  if (!strip) return <span className="portrait-art" style={{ width: size, height: size }} />
+  const whole = (PORTRAIT_BOX * 0.94) / Math.max(strip.frameWidth, strip.frameHeight)
+  const scale = ((tamer ? TAMER_FIT / strip.scale : SPECIES_ZOOM * whole) * size) / PORTRAIT_BOX
+  const left = (size - strip.frameWidth * scale) / 2
+  const top = tamer ? size * TAMER_TOP : size / 2 - strip.frameHeight * scale * SPECIES_FOCUS
+  return (
+    <span className="portrait-art" style={{ width: size, height: size }}>
+      <span style={{ left: Math.round(left), top: Math.round(top) }}>
+        <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
+      </span>
+    </span>
+  )
 }
 
 /**
@@ -313,6 +443,12 @@ export function formatDuration(ms: number): string {
   if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`
   if (minutes > 0) return `${minutes} min ${String(seconds).padStart(2, '0')} s`
   return `${seconds} s`
+}
+
+/** A wait as a clock reads it, for where the words do not fit: `9:18`. */
+export function formatClock(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
 const COUNT_MS = 700

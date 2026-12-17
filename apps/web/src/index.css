@@ -309,6 +309,15 @@ input[type="range"] {
   image-rendering: auto;
 }
 
+/* A species standing on the bottom edge of its box (see `Standing`): the rows under its feet
+   spill out, and it stays over a floor drawn behind it. */
+.standing {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+}
+
 .sprite-idle {
   animation: strip-idle var(--strip-ms) steps(var(--strip-steps)) infinite;
 }

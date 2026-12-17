@@ -17,6 +17,7 @@ export {
   statusArt,
   statusSheet,
   tamerArt,
+  tamerSpot,
   walkFrame,
   walkStep,
 } from './art'
@@ -47,6 +48,8 @@ export {
   type MapObject,
   type MapStretch,
   type MapWalk,
+  type ShadowStrip,
+  type SpriteBody,
   type SpriteManifest,
   type SpriteStrip,
   sprites,

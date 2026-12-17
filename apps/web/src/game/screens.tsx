@@ -6,17 +6,14 @@ import {
   EGG_LIMIT,
   experienceToNext,
   fuse,
-  hasRepeatedForm,
-  MAX_DIGIMON_LEVEL,
   type Milestone,
-  naturalStats,
   recycleEnergy,
   SIZE_RANGES,
   sizeRange,
   upgradeCost,
 } from '@dmi/game'
 import type { DigimonView, GameState } from '@dmi/protocol'
-import { type CSSProperties, type ReactNode, useId, useState } from 'react'
+import { type CSSProperties, useId, useState } from 'react'
 import type { Api } from '../api'
 import { isHunting } from '../battle/scene'
 import {
@@ -28,8 +25,10 @@ import {
   formatLevels,
   formatNumber,
   formatSize,
+  GradeCrest,
   GradeGem,
   Icon,
+  LevelSeal,
   LineArt,
   Portrait,
   TamerFigure,
@@ -37,15 +36,15 @@ import {
 } from '../ui'
 import { AccountScreen } from './account'
 import { AdminScreen } from './admin'
-import type { Run } from './Game'
+import type { Act, Run } from './Game'
 import { HuntsScreen } from './hunts'
 import { DigimonFace, PotionsControl } from './panels'
 import { DigimonSheet, EvolveStep } from './sheet'
+import { TeamScreen } from './team'
+import { DigimonTile } from './tile'
 
 export type ScreenId =
   | 'team'
-  | 'swap'
-  | 'order'
   | 'collection'
   | 'eggs'
   | 'items'
@@ -56,24 +55,25 @@ export type ScreenId =
   | 'account'
   | 'admin'
 
-/** Opens a screen; `focus` picks the Digimon a team screen starts on, or the Hunt report. */
+/**
+ * Opens a screen; `focus` picks the Digimon a team screen starts on or the box it opens with
+ * (`swap`, `add`), or the Hunt report.
+ */
 export type Open = (screen: ScreenId, focus?: string) => void
 
-type Act = (request: () => Promise<GameState>) => Promise<void>
-
-interface ScreenProps {
+/** What every screen of the window gets. */
+export interface ScreenProps {
   state: GameState
   api: Api
   act: Act
   run: Run
   now: number
   onOpen: Open
+  onClose: () => void
 }
 
 const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   team: { title: texts.ui.teamScreen.title, icon: 'team' },
-  swap: { title: texts.ui.teamScreen.swapTitle, icon: 'swap' },
-  order: { title: texts.ui.teamScreen.orderTitle, icon: 'edit' },
   collection: { title: texts.ui.collection.title, icon: 'collection' },
   eggs: { title: texts.ui.eggs.title, icon: 'eggs' },
   items: { title: texts.ui.resources.items, icon: 'items' },
@@ -90,7 +90,6 @@ export function Screens(
   props: ScreenProps & {
     screen: ScreenId
     focus?: string | undefined
-    onClose: () => void
     onNotify: (text: string) => void
     onLogout: () => void
     onSignedOut: () => void
@@ -114,8 +113,6 @@ export function Screens(
       </header>
       <div className="screen-scroll">
         {props.screen === 'team' ? <TeamScreen {...props} /> : null}
-        {props.screen === 'swap' ? <SwapScreen {...props} /> : null}
-        {props.screen === 'order' ? <OrderScreen {...props} /> : null}
         {props.screen === 'collection' ? <CollectionScreen {...props} /> : null}
         {props.screen === 'eggs' ? <EggsScreen {...props} /> : null}
         {props.screen === 'items' ? <ItemsScreen {...props} /> : null}
@@ -127,412 +124,6 @@ export function Screens(
         {props.screen === 'admin' ? <AdminScreen {...props} /> : null}
       </div>
     </section>
-  )
-}
-
-function teamOf(state: GameState): DigimonView[] {
-  return state.farm.team.flatMap((id) => {
-    const digimon = state.digimon.find((each) => each.id === id)
-    return digimon ? [digimon] : []
-  })
-}
-
-// The team in play as the cards under the field, one tab per Digimon, with the chosen one's sheet.
-function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
-  const { state, onOpen } = props
-  const slots = [0, 1, 2].map((index) => {
-    const id = state.farm.team[index]
-    return id ? state.digimon.find((each) => each.id === id) : undefined
-  })
-  const team = teamOf(state)
-  const locked = isHunting(state)
-  const [selected, setSelected] = useState(props.focus ?? team[0]?.id)
-  const digimon = team.find(({ id }) => id === selected) ?? team[0]
-  return (
-    <div className="screen-body team-screen">
-      <section className="team-pick" aria-label={texts.ui.team.title}>
-        <div className="team-tabs" role="tablist" aria-label={texts.ui.team.title}>
-          {team.map((each) => (
-            <TeamTab
-              key={each.id}
-              digimon={each}
-              selected={each.id === digimon?.id}
-              onPick={() => setSelected(each.id)}
-            />
-          ))}
-          {slots.slice(team.length).map((_, index) => (
-            <button
-              // biome-ignore lint/suspicious/noArrayIndexKey: vacant slots have nothing else to key on.
-              key={index}
-              type="button"
-              className="team-tab team-tab-vacant"
-              aria-label={texts.ui.dock.vacant}
-              disabled={locked}
-              onClick={() => onOpen('swap')}
-            >
-              {texts.ui.team.empty}
-            </button>
-          ))}
-        </div>
-        <div className="team-pick-actions">
-          <button
-            type="button"
-            className="button dock-action"
-            disabled={locked}
-            onClick={() => onOpen('order')}
-          >
-            <ArtIcon name="edit" size={26} />
-            {texts.ui.dock.edit}
-          </button>
-          <button
-            type="button"
-            className="button dock-action"
-            disabled={locked}
-            onClick={() => onOpen('swap')}
-          >
-            <ArtIcon name="swap" size={26} />
-            {texts.ui.dock.swap}
-          </button>
-        </div>
-        {locked ? <p className="muted small">{texts.ui.huntsScreen.lockedNote}</p> : null}
-      </section>
-      {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
-    </div>
-  )
-}
-
-// One of the team as a tab over its sheet: portrait on its affinity, name, level and HP.
-function TeamTab(props: { digimon: DigimonView; selected: boolean; onPick: () => void }) {
-  const { digimon } = props
-  const name = texts.species[digimon.species] ?? digimon.species
-  return (
-    <button
-      type="button"
-      role="tab"
-      className="team-tab"
-      data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
-      data-fallen={digimon.hp === 0}
-      aria-selected={props.selected}
-      onClick={props.onPick}
-    >
-      <span className="team-tab-art" aria-hidden="true">
-        <Portrait species={digimon.species} height={40} />
-      </span>
-      <span className="team-tab-text">
-        <span className="team-tab-name">{name}</span>
-        <Bar
-          value={digimon.hp}
-          max={digimon.maxHp}
-          label={fill(texts.ui.team.hp, { species: name })}
-        />
-        <span className="team-tab-level numeric">
-          {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
-        </span>
-      </span>
-    </button>
-  )
-}
-
-// The way back to the team, on top of both team editors.
-function BackToTeam({ onOpen }: Pick<ScreenProps, 'onOpen'>) {
-  return (
-    <button
-      className="button button-small button-quiet team-edit-back"
-      type="button"
-      onClick={() => onOpen('team')}
-    >
-      <Icon name="arrow-left" size={18} />
-      {texts.ui.teamScreen.back}
-    </button>
-  )
-}
-
-// Cancel and save, the save lit only once something changed; a saved team returns to its screen.
-function TeamEditActions(props: {
-  changed: boolean
-  disabled?: boolean
-  onSave: () => Promise<GameState | null>
-  act: Act
-  onOpen: ScreenProps['onOpen']
-}) {
-  return (
-    <div className="team-edit-actions">
-      <button className="button button-quiet" type="button" onClick={() => props.onOpen('team')}>
-        {texts.ui.teamScreen.cancel}
-      </button>
-      <button
-        className="button button-primary"
-        type="button"
-        disabled={!props.changed || props.disabled}
-        onClick={async () => {
-          const next = await props.onSave()
-          if (!next) return
-          await props.act(async () => next)
-          props.onOpen('team')
-        }}
-      >
-        {texts.ui.teamScreen.save}
-      </button>
-    </div>
-  )
-}
-
-// Swaps who plays: up to three, in slot order; the skill order keeps the ones that stay. A form
-// already at its limit (INV7, H24) greys out instead of being refused by the server.
-function SwapScreen({ state, api, act, run, onOpen }: ScreenProps) {
-  const [chosen, setChosen] = useState<string[]>(state.farm.team)
-  const byId = (id: string | undefined) => state.digimon.find((each) => each.id === id)
-  const speciesOf = (id: string) => byId(id)?.species ?? ''
-  const toggle = (id: string) =>
-    setChosen((current) =>
-      current.includes(id) ? current.filter((each) => each !== id) : [...current, id],
-    )
-  const blocked = (digimon: DigimonView) =>
-    !chosen.includes(digimon.id) &&
-    (chosen.length >= 3 ||
-      hasRepeatedForm([...chosen.map(speciesOf), digimon.species], world.species))
-  const order = [
-    ...state.farm.skillOrder.filter((id) => chosen.includes(id)),
-    ...chosen.filter((id) => !state.farm.skillOrder.includes(id)),
-  ]
-  const pool = [...state.digimon].sort((a, b) => b.level - a.level)
-  return (
-    <div className="screen-body team-edit">
-      <BackToTeam onOpen={onOpen} />
-      <section className="screen-block team-edit-hand" aria-label={texts.ui.teamScreen.swapTitle}>
-        <ol className="team-edit-cards">
-          {[0, 1, 2].map((slot) => {
-            const digimon = byId(chosen[slot])
-            const name = digimon ? (texts.species[digimon.species] ?? digimon.species) : ''
-            return (
-              <li key={digimon?.id ?? `vacant-${slot}`}>
-                {digimon ? (
-                  <button
-                    type="button"
-                    className={`member team-card ${digimon.hp === 0 ? 'member-fallen' : ''}`}
-                    data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
-                    aria-label={fill(texts.ui.teamScreen.remove, { name })}
-                    onClick={() => toggle(digimon.id)}
-                  >
-                    <DigimonFace digimon={digimon} />
-                    <span className="team-edit-out" aria-hidden="true">
-                      <Icon name="close" size={16} />
-                    </span>
-                  </button>
-                ) : (
-                  <span className="member member-vacant team-card">
-                    <span>{fill(texts.ui.teamScreen.slot, { slot: slot + 1 })}</span>
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ol>
-        <TeamEditActions
-          changed={chosen.join() !== state.farm.team.join()}
-          disabled={chosen.length === 0}
-          onSave={() => run(() => api.setTeam(chosen, order))}
-          act={act}
-          onOpen={onOpen}
-        />
-      </section>
-      <section className="screen-block team-edit-pool" aria-label={texts.ui.teamScreen.pool}>
-        <ul className="collection-grid">
-          {pool.map((digimon) => {
-            const slot = chosen.indexOf(digimon.id)
-            const affinity = world.species[digimon.species]?.affinity ?? 'free'
-            return (
-              <li key={digimon.id}>
-                <button
-                  type="button"
-                  className="collection-tile"
-                  data-affinity={affinity}
-                  aria-pressed={slot >= 0}
-                  disabled={blocked(digimon)}
-                  onClick={() => toggle(digimon.id)}
-                >
-                  <span className="collection-tile-level numeric">
-                    {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
-                  </span>
-                  <span className="collection-tile-marks">
-                    <Emblem kind="affinity" id={affinity} size={22} />
-                    {slot >= 0 ? <span className="team-edit-slot numeric">{slot + 1}</span> : null}
-                  </span>
-                  <span className="collection-tile-art">
-                    <Portrait species={digimon.species} height={64} animate={slot >= 0} />
-                  </span>
-                  <span className="collection-tile-name">
-                    {texts.species[digimon.species] ?? digimon.species}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-      <Presets state={state} api={api} act={act} />
-    </div>
-  )
-}
-
-// Saved teams with their settings, put back in play in one go (INV9, INV14).
-function Presets({ state, api, act }: Pick<ScreenProps, 'state' | 'api' | 'act'>) {
-  const [name, setName] = useState('')
-  const nameId = useId()
-  const speciesOf = (id: string) => state.digimon.find((each) => each.id === id)?.species
-  return (
-    <section className="screen-block presets" aria-label={texts.ui.teamScreen.presets}>
-      <div className="screen-block-head">
-        <h3 className="screen-block-title" title={texts.ui.teamScreen.presetsHint}>
-          {texts.ui.teamScreen.presets}
-        </h3>
-        <form
-          className="preset-save"
-          onSubmit={async (event) => {
-            event.preventDefault()
-            await act(() => api.savePreset(name.trim()))
-            setName('')
-          }}
-        >
-          <label htmlFor={nameId} className="visually-hidden">
-            {texts.ui.teamScreen.presetName}
-          </label>
-          <input
-            id={nameId}
-            type="text"
-            maxLength={20}
-            placeholder={texts.ui.teamScreen.presetName}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <button className="button button-small" type="submit" disabled={!name.trim()}>
-            {texts.ui.teamScreen.presetSave}
-          </button>
-        </form>
-      </div>
-      {state.presets.length ? (
-        <ul className="preset-list">
-          {state.presets.map((preset) => (
-            <li key={preset.id} data-valid={preset.valid}>
-              <span className="preset-faces" aria-hidden="true">
-                {preset.team.map((id) => {
-                  const species = speciesOf(id)
-                  return species ? (
-                    <span
-                      key={id}
-                      className="preset-face"
-                      data-affinity={world.species[species]?.affinity ?? 'free'}
-                    >
-                      <Portrait species={species} height={34} />
-                    </span>
-                  ) : null
-                })}
-              </span>
-              <span className="preset-text">
-                <span className="team-name">{preset.name}</span>
-                <span className="muted small">
-                  {preset.valid ? texts.tamers[preset.tamer] : texts.ui.teamScreen.presetBlocked}
-                </span>
-              </span>
-              <button
-                className="button button-small"
-                type="button"
-                disabled={!preset.valid || isHunting(state)}
-                onClick={() => act(() => api.applyPreset(preset.id))}
-              >
-                {texts.ui.teamScreen.presetApply}
-              </button>
-              <button
-                className="button button-small"
-                type="button"
-                onClick={() => act(() => api.updatePreset(preset.id))}
-              >
-                {texts.ui.teamScreen.presetUpdate}
-              </button>
-              <button
-                className="button button-small button-quiet"
-                type="button"
-                onClick={() => act(() => api.deletePreset(preset.id))}
-              >
-                {texts.ui.teamScreen.presetDelete}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted small">{texts.ui.teamScreen.presetNone}</p>
-      )}
-    </section>
-  )
-}
-
-// The order the skills fire in when the bar fills, apart from the field order: the cards in a row,
-// each one able to pass the one before it.
-function OrderScreen({ state, api, act, run, onOpen }: ScreenProps) {
-  const [order, setOrder] = useState<string[]>(state.farm.skillOrder)
-  // Swaps a Digimon with the one before it in the skill order.
-  const moveUp = (index: number) => {
-    const previous = order[index - 1]
-    const current = order[index]
-    if (previous === undefined || current === undefined) return
-    setOrder(order.with(index - 1, current).with(index, previous))
-  }
-  const digimonOf = (id: string) => state.digimon.find((each) => each.id === id)
-  return (
-    <div className="screen-body team-edit">
-      <BackToTeam onOpen={onOpen} />
-      <section className="screen-block team-edit-hand team-order">
-        <p className="sheet-trigger team-order-head">
-          <span className="trigger-item">
-            <span className="trigger-bar" aria-hidden="true" />
-            {texts.ui.sheet.fullBar}
-          </span>
-          <span className="trigger-item">
-            <ArtIcon name="boss" size={20} />
-            {texts.ui.sheet.bossOnly}
-          </span>
-        </p>
-        <ol className="team-edit-cards skill-order" aria-label={texts.ui.teamScreen.skillOrder}>
-          {order.map((id, index) => {
-            const digimon = digimonOf(id)
-            if (!digimon) return null
-            const name = texts.species[digimon.species] ?? digimon.species
-            return (
-              <li key={id}>
-                <span className="skill-order-rank numeric" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span
-                  className="member team-card"
-                  data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
-                >
-                  <DigimonFace digimon={digimon} />
-                </span>
-                <span className="skill-order-name">
-                  {texts.skills[digimon.species] ?? texts.ui.sheet.skillUnnamed}
-                </span>
-                {index > 0 ? (
-                  <button
-                    type="button"
-                    className="skill-order-move"
-                    aria-label={fill(texts.ui.teamScreen.moveUp, { name })}
-                    onClick={() => moveUp(index)}
-                  >
-                    <Icon name="arrow-left" size={20} />
-                  </button>
-                ) : null}
-              </li>
-            )
-          })}
-        </ol>
-        <TeamEditActions
-          changed={order.join() !== state.farm.skillOrder.join()}
-          onSave={() => run(() => api.setTeam(state.farm.team, order))}
-          act={act}
-          onOpen={onOpen}
-        />
-      </section>
-    </div>
   )
 }
 
@@ -551,8 +142,11 @@ function DigimonKind({ digimon, inTeam }: { digimon: DigimonView; inTeam: boolea
           {texts.ui.sheet.size} {formatSize(digimon.size)}
         </span>
         {digimon.origin ? (
-          <span className="digimon-kind-item" title={texts.ui.sheet.grade}>
-            <GradeGem grade={digimon.origin.grade} upgrade={digimon.origin.upgrade} />
+          <span className="digimon-kind-item digimon-kind-grade">
+            <GradeCrest grade={digimon.origin.grade} />
+            {digimon.origin.upgrade ? (
+              <span className="grade-upgrade numeric">+{digimon.origin.upgrade}</span>
+            ) : null}
           </span>
         ) : null}
         {inTeam ? (
@@ -690,13 +284,18 @@ function CollectionScreen(props: ScreenProps) {
       const entry = entryOf(species)
       return entry ? test(entry) : false
     }).length
-  const digimon = shown.find(({ id }) => id === selected) ?? shown[0]
+  const digimon =
+    (reading ? state.digimon.find(({ id }) => id === selected) : undefined) ??
+    shown.find(({ id }) => id === selected) ??
+    shown[0]
   const pick = (id: string) => {
     setSelected(id)
     revealOnPhone(peekId)
   }
   // Either view swaps in where the other was scrolled to, so each opens at its own top.
   const read = (open: boolean) => {
+    // The open sheet keeps its Digimon even when an evolution takes it out of the filter.
+    if (open && digimon) setSelected(digimon.id)
     setReading(open)
     if (!open) return revealOnPhone(peekId)
     requestAnimationFrame(() =>
@@ -767,45 +366,15 @@ function CollectionScreen(props: ScreenProps) {
         <div className="screen-block collection-list">
           {shown.length ? (
             <ul className="collection-grid">
-              {shown.map((each) => {
-                const name = texts.species[each.species] ?? each.species
-                const picked = each.id === digimon?.id
-                const affinity = entryOf(each.species)?.affinity ?? 'free'
-                const element = classification[each.species]?.element
-                return (
-                  <li key={each.id}>
-                    <button
-                      type="button"
-                      className="collection-tile"
-                      data-affinity={affinity}
-                      aria-pressed={picked}
-                      onClick={() => pick(each.id)}
-                    >
-                      <span className="collection-tile-level numeric">
-                        {fill(texts.ui.team.level, { level: formatNumber(each.level) })}
-                      </span>
-                      <span className="collection-tile-marks">
-                        <Emblem kind="affinity" id={affinity} size={22} />
-                        {element ? <Emblem kind="element" id={element} size={22} /> : null}
-                        {each.origin ? <GradeGem grade={each.origin.grade} /> : null}
-                      </span>
-                      <span className="collection-tile-art">
-                        <Portrait species={each.species} height={64} animate={picked} />
-                      </span>
-                      <span className="collection-tile-name">{name}</span>
-                      {state.farm.team.includes(each.id) ? (
-                        <span className="collection-tile-team">{texts.ui.collection.inTeam}</span>
-                      ) : null}
-                      {each.favorite ? (
-                        <span className="collection-tile-star">
-                          <span aria-hidden="true">★</span>
-                          <span className="visually-hidden">{texts.ui.collection.favorite}</span>
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                )
-              })}
+              {shown.map((each) => (
+                <li key={each.id}>
+                  <DigimonTile
+                    digimon={each}
+                    pressed={each.id === digimon?.id}
+                    onClick={() => pick(each.id)}
+                  />
+                </li>
+              ))}
             </ul>
           ) : (
             <p className="muted collection-none">{texts.ui.collection.none}</p>
@@ -881,7 +450,7 @@ function Jogress(props: {
         <div className="fusion-picks">
           {champions.map((each) => {
             const name = texts.species[each.species] ?? each.species
-            const level = fill(texts.ui.team.level, { level: each.level })
+            const level = fill(texts.ui.team.level, { level: formatNumber(each.level) })
             return (
               <button
                 key={each.id}
@@ -902,7 +471,7 @@ function Jogress(props: {
               >
                 <Portrait species={each.species} height={30} />
                 <span className="fusion-pick-name">{name}</span>
-                <span className="numeric muted">{level}</span>
+                <LevelSeal level={each.level} />
               </button>
             )
           })}
@@ -1932,15 +1501,14 @@ function linesOf(enemies: readonly string[]): string[] {
   return [...new Set(enemies.flatMap((species) => world.species[species]?.line ?? []))]
 }
 
-function MapsScreen({ state, api, act, run, onClose }: ScreenProps & { onClose: () => void }) {
+function MapsScreen({ state, api, act, onClose }: ScreenProps) {
   const hunting = isHunting(state)
-  // A trip ends on the field, so the window gets out of the way once the team is there.
-  const travel = async (map: string) => {
-    const next = await run(() => api.farm(map))
-    if (!next) return
-    await act(async () => next)
-    onClose()
+  // A trip ends on the field, so the window gets out of the way once the team is there: on a
+  // map's battle or in the Hub's city.
+  const arrive = async (trip: () => Promise<GameState>) => {
+    if (await act(trip)) onClose()
   }
+  const travel = (map: string) => arrive(() => api.farm(map))
   const inHub = state.farm.status === 'stopped' && !hunting
   return (
     <div className="screen-body screen-fit maps">
@@ -1955,7 +1523,7 @@ function MapsScreen({ state, api, act, run, onClose }: ScreenProps & { onClose: 
           className="button button-small"
           type="button"
           disabled={inHub || hunting}
-          onClick={() => act(() => api.hub())}
+          onClick={() => arrive(() => api.hub())}
         >
           {inHub ? texts.ui.mapsScreen.inHub : texts.ui.mapsScreen.goHub}
         </button>

@@ -22,7 +22,7 @@ import {
   Portrait,
   TamerPortrait,
 } from '../ui'
-import type { Run } from './Game'
+import type { Act, Run } from './Game'
 import { POTION_ICONS } from './panels'
 
 const words = texts.ui.admin
@@ -73,7 +73,7 @@ interface TabProps {
 export function AdminScreen(props: {
   state: GameState
   api: Api
-  act: (request: () => Promise<GameState>) => Promise<void>
+  act: Act
   run: Run
   now: number
   onClose: () => void

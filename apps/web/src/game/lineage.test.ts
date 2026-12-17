@@ -24,7 +24,7 @@ test('a first form sees every branch with what comes after each', () => {
   ])
 })
 
-test('a Jogress shows as a step with its partner, and its result remembers both parents', () => {
+test('a Jogress shows as a step with its partner, and its result descends from its own line', () => {
   const aquilamon = lineageOf('aquilamon', world)
   expect(ids(aquilamon.next.map(({ step }) => step))).toEqual(['garudamon', 'silphymon'])
   expect(aquilamon.next[1]?.step).toMatchObject({ partner: 'gatomon', level: 75 })
@@ -33,6 +33,5 @@ test('a Jogress shows as a step with its partner, and its result remembers both 
   expect(ids(lineageOf('hawkmon', world).next[0]?.later ?? [])).toEqual(['garudamon', 'silphymon'])
   expect(lineageOf('paildramon', world)).toMatchObject({
     before: ['veemon', 'exveemon'],
-    parents: ['exveemon', 'stingmon'],
   })
 })

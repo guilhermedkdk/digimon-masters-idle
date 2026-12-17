@@ -20,16 +20,9 @@ import { walkMsTo } from '../battle/walk'
 import type { HubView } from '../hub/view'
 import { ArtIcon, formatNumber } from '../ui'
 import { HuntStatus } from './hunts'
-import {
-  ChatPanel,
-  IncubatorPanel,
-  NextCallout,
-  type PlateOption,
-  TamerPanel,
-  TeamDock,
-} from './panels'
+import { ChatPanel, IncubatorPanel, type PlateOption, TamerPanel, TeamDock } from './panels'
 import { type Open, type ScreenId, Screens } from './screens'
-import { type BossClock, BossComing, MapEarningsPeek } from './stage-head'
+import { type BossClock, BossComing, MapEarningsPeek, NextNotice } from './stage-head'
 import { useStageLoot } from './stage-loot'
 import { StageOptions, useStageEffects } from './stage-options'
 
@@ -48,6 +41,9 @@ const walkMs = (map: string, index: number) => walkMsTo(sprites.walks[map], inde
 
 /** Runs a request and hands back the new state, or the player-facing reason it was refused. */
 export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
+
+/** Runs a request that answers the game state and applies it; null when it failed. */
+export type Act = (request: () => Promise<GameState>) => Promise<GameState | null>
 
 // The screen each point of the Hub opens; the shop is the potions on top of Itens.
 const HUB_SCREEN: Record<HubPointId, ScreenId> = {
@@ -83,7 +79,12 @@ export function Game(props: {
   const [state, setState] = useState(props.initial)
   const [offset, setOffset] = useState(props.initial.now - Date.now())
   const [defeated, setDefeated] = useState(() => defeatAfter(false, props.initial))
-  const [open, setOpen] = useState<{ screen: ScreenId; focus?: string | undefined } | null>(null)
+  // `request` counts the openings, so asking again for the window already open starts it afresh.
+  const [open, setOpen] = useState<{
+    screen: ScreenId
+    focus?: string | undefined
+    request?: number
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null)
   const [, setTick] = useState(0)
@@ -132,6 +133,7 @@ export function Game(props: {
       const sentAt = Date.now()
       const next = await run(request)
       if (next) apply(next, sentAt)
+      return next
     },
     [run, apply],
   )
@@ -205,7 +207,6 @@ export function Game(props: {
     until: number
   } | null>(null)
   const farmTimer = useRef<number | null>(null)
-  const headRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLElement>(null)
   const [effects, setEffects] = useStageEffects()
   const onEnd = useCallback(
@@ -242,7 +243,11 @@ export function Game(props: {
     [],
   )
 
-  const onOpen: Open = useCallback((screen, focus) => setOpen({ screen, focus }), [])
+  const onOpen: Open = useCallback(
+    (screen, focus) =>
+      setOpen((current) => ({ screen, focus, request: (current?.request ?? 0) + 1 })),
+    [],
+  )
 
   // A short word over the field, for what a closed window just did there.
   const notify = useCallback(
@@ -350,7 +355,6 @@ export function Game(props: {
     dna: dnaPaid,
     stage: stageRef,
   })
-  const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   const mapDef = hunting
     ? undefined
     : world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
@@ -358,7 +362,11 @@ export function Game(props: {
   return (
     <div className={`game ${open ? 'game-open' : ''}`}>
       <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
-      <TamerPanel state={state} options={options} />
+      <TamerPanel
+        state={state}
+        options={options}
+        onPortrait={() => onOpen('account', 'portrait')}
+      />
 
       <aside className="game-left">
         <nav className="game-menu" aria-label={texts.ui.nav.menu} ref={menuRef}>
@@ -392,18 +400,25 @@ export function Game(props: {
 
       <main className="game-center">
         <section className="stage" aria-label={mapName} ref={stageRef}>
-          <div className="stage-head" ref={headRef}>
+          <div className="stage-head">
             <h2 className="stage-map">{stageTitle}</h2>
             {state.hunt && hunting ? (
               <HuntStatus state={state} hunt={state.hunt} api={api} act={act} />
             ) : (
               <MapEarningsPeek map={paid.map} earnings={paid.earnings} landed={loot.landed} />
             )}
-            {/* A boss fight keeps the head to one line: its energy plates sit right under it. */}
-            {mapDef?.boss?.length && !bossShown ? (
-              <BossComing map={mapDef.id} clock={bossClockOf(state, live)} serverNow={serverNow} />
-            ) : null}
-            {bossShown ? null : <NextCallout action={next} onOpen={onOpen} />}
+            {
+              // With the boss on the stage there is no clock left to read.
+              mapDef?.boss?.length && !bossShown ? (
+                <BossComing
+                  map={mapDef.id}
+                  clock={bossClockOf(state, live)}
+                  serverNow={serverNow}
+                />
+              ) : null
+            }
+            {bossShown ? null : <NextNotice action={next} onOpen={onOpen} />}
+            {scene ? <StageOptions effects={effects} onChange={setEffects} /> : null}
           </div>
           <div className="stage-view">
             <Battle
@@ -411,15 +426,13 @@ export function Game(props: {
               serverNow={serverNow}
               onEnd={onEnd}
               effects={effects}
+              tamer={{ id: state.account.activeTamer, name: state.account.nickname }}
               bill={{
-                head: headRef,
                 title: stageTitle,
                 team: {
                   name: state.account.nickname,
                   tamer: state.account.activeTamer,
-                  tamerLine: tamer
-                    ? `${texts.tamers[tamer.id] ?? ''} · ${fill(texts.ui.tamer.tamerLevel, { level: tamer.level })}`
-                    : '',
+                  tamerName: texts.tamers[state.account.activeTamer] ?? '',
                 },
                 spoils: spoils?.key === scene?.key ? spoils : null,
               }}
@@ -449,7 +462,6 @@ export function Game(props: {
             ) : null}
           </div>
           {loot.layer}
-          {scene ? <StageOptions effects={effects} onChange={setEffects} /> : null}
         </section>
 
         <TeamDock state={state} onOpen={onOpen} />
@@ -464,7 +476,7 @@ export function Game(props: {
       {open ? (
         <div className="float" key={open.screen} ref={floatRef}>
           <Screens
-            key={`${open.screen}-${open.focus ?? ''}`}
+            key={`${open.screen}-${open.focus ?? ''}-${open.request ?? 0}`}
             screen={open.screen}
             focus={open.focus}
             state={state}

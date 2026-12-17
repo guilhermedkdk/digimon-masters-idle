@@ -6,10 +6,10 @@ import {
   POTIONS,
   type PotionKind,
 } from '@dmi/game'
-import type { DigimonView, GameState } from '@dmi/protocol'
+import type { AccountPortrait, DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
-import { isHunting, type NextAction } from '../battle/scene'
+import { isHunting } from '../battle/scene'
 import {
   ArtIcon,
   Bar,
@@ -19,16 +19,16 @@ import {
   GradeGem,
   Icon,
   type IconName,
+  LevelSeal,
   LineArt,
   Panel,
   Portrait,
+  PortraitArt,
   Steady,
-  TamerPortrait,
   useCountUp,
 } from '../ui'
+import type { Act } from './Game'
 import type { Open } from './screens'
-
-type Act = (request: () => Promise<GameState>) => Promise<void>
 
 /** A door in the plate's options menu: the rare ones, like the credits and leaving. */
 export type PlateOption = {
@@ -40,8 +40,16 @@ export type PlateOption = {
   onClick: () => void
 }
 
-/** The player's plate: the active Tamer, the account level, the bits and the options menu. */
-export function TamerPanel({ state, options }: { state: GameState; options: PlateOption[] }) {
+/**
+ * The player's plate: the account's portrait, its level, the active Tamer, the bits and the
+ * options menu. The portrait is the door to changing it.
+ */
+export function TamerPanel(props: {
+  state: GameState
+  options: PlateOption[]
+  onPortrait: () => void
+}) {
+  const { state, options } = props
   const tamer = state.tamers.find(({ id }) => id === state.account.activeTamer)
   if (!tamer) return null
   const { level, xp } = state.account
@@ -50,13 +58,20 @@ export function TamerPanel({ state, options }: { state: GameState; options: Plat
   return (
     <section className="panel tamer-panel" aria-label={state.account.nickname}>
       <div className="plate-head">
-        <TamerMedal
-          tamer={tamer.id}
-          map={state.farm.map}
-          level={level}
-          percent={percent}
+        <button
+          type="button"
+          className="plate-portrait"
+          aria-label={texts.ui.portrait.change}
           title={`${fill(texts.ui.tamer.account, { level: formatNumber(level) })} · ${progress}`}
-        />
+          onClick={props.onPortrait}
+        >
+          <AccountMedal
+            portrait={portraitOf(state)}
+            map={state.farm.map}
+            level={level}
+            percent={percent}
+          />
+        </button>
         <div className="plate-id">
           <p className="tamer-nick">{state.account.nickname}</p>
           <p className="plate-tamer">
@@ -79,16 +94,18 @@ export function TamerPanel({ state, options }: { state: GameState; options: Plat
   )
 }
 
-/**
- * The Tamer in a round medal over the farmed map, ringed by the account's experience and stamped
- * with its level; the plate and the account window both wear it.
- */
-export function TamerMedal(props: {
-  tamer: string
+/** What stands for the account: the portrait it picked, or its active Tamer. */
+export function portraitOf(state: GameState): AccountPortrait {
+  return state.account.portrait ?? { kind: 'tamer', id: state.account.activeTamer }
+}
+
+// The account's portrait in a round medal over the farmed map, ringed by the account's experience
+// and stamped with its level.
+function AccountMedal(props: {
+  portrait: AccountPortrait
   map: string
   level: number
   percent: number
-  title?: string
 }) {
   const ground = sprites.backgrounds[props.map]
   const style = {
@@ -96,9 +113,9 @@ export function TamerMedal(props: {
     ...(ground ? { '--ground': `url("${ground}")` } : {}),
   } as CSSProperties
   return (
-    <span className="tamer-medal" style={style} title={props.title} aria-hidden="true">
+    <span className="tamer-medal" style={style} aria-hidden="true">
       <span className="tamer-medal-face">
-        <TamerPortrait tamer={props.tamer} height={128} animate />
+        <PortraitArt portrait={props.portrait} animate />
       </span>
       <span className="tamer-medal-level numeric">
         <small>{texts.ui.tamer.badge}</small>
@@ -426,39 +443,6 @@ export function PotionsControl(props: { state: GameState; act: Act; api: Api }) 
   )
 }
 
-/** How much online farm the map's boss still needs (HUNT5); opens the boss screen (INV17). */
-/** The one thing worth doing now, over the battle; nothing shows while the farm just runs. */
-export function NextCallout(props: { action: NextAction; onOpen: Open }) {
-  const { action, onOpen } = props
-  if (action.kind === 'nothing') return null
-  const message = (() => {
-    switch (action.kind) {
-      case 'resume':
-        return texts.ui.next.resume
-      case 'convert':
-        return fill(texts.ui.next.convert, { line: texts.species[action.line] ?? '' })
-      case 'incubate':
-        return texts.ui.next.incubate
-      default: {
-        const unknown: never = action
-        throw new Error(`Unknown action ${JSON.stringify(unknown)}`)
-      }
-    }
-  })()
-  const go = () => {
-    if (action.kind === 'resume') onOpen('maps')
-    else onOpen('eggs')
-  }
-  return (
-    <div className="next-callout" role="status">
-      <span>{message}</span>
-      <button className="button button-primary button-small" type="button" onClick={go}>
-        {texts.ui.next.go}
-      </button>
-    </div>
-  )
-}
-
 /**
  * A Digimon in the painted frame of its affinity: level and portrait in the window, its element in
  * the socket and its name on the plate. The hand adds HP, XP and attributes; `bare` leaves them
@@ -477,9 +461,7 @@ export function DigimonFace({ digimon, bare }: { digimon: DigimonView; bare?: bo
   return (
     <>
       <span className="member-window">
-        <span className="member-level numeric">
-          {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
-        </span>
+        <LevelSeal level={digimon.level} className="member-level" />
         <span className="member-art">
           <Portrait
             species={digimon.species}
@@ -570,7 +552,8 @@ function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open })
 
 /**
  * The team in play, fanned in front of the player; a Digimon opens the team panel on its sheet.
- * Editar sets the skill order, Trocar swaps who plays; both wait while a Hunt runs (HUNT10).
+ * Editar opens that panel, where the team is edited in place; Trocar and a free place open it with
+ * its box of Digimon. Both wait while a Hunt runs (HUNT10).
  */
 export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) {
   const titleId = useId()
@@ -599,7 +582,7 @@ export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) 
                 className="member member-vacant"
                 aria-label={texts.ui.dock.vacant}
                 disabled={locked}
-                onClick={() => onOpen('swap')}
+                onClick={() => onOpen('team', 'add')}
               >
                 <span>{texts.ui.team.empty}</span>
               </button>
@@ -614,7 +597,7 @@ export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) 
             className="button dock-action"
             disabled={locked}
             title={locked ? texts.ui.huntsScreen.lockedNote : undefined}
-            onClick={() => onOpen('order')}
+            onClick={() => onOpen('team')}
           >
             <ArtIcon name="edit" size={36} />
             {texts.ui.dock.edit}
@@ -624,7 +607,7 @@ export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) 
             className="button dock-action"
             disabled={locked}
             title={locked ? texts.ui.huntsScreen.lockedNote : undefined}
-            onClick={() => onOpen('swap')}
+            onClick={() => onOpen('team', 'swap')}
           >
             <ArtIcon name="swap" size={36} />
             {texts.ui.dock.swap}

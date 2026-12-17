@@ -464,8 +464,7 @@
   gap: 2px;
 }
 
-.create-group-name,
-.team-name {
+.create-group-name {
   font-family: var(--head);
   font-size: 18px;
   font-weight: 800;
@@ -948,11 +947,34 @@
     var(--raised-lo);
 }
 
-.tamer-medal-face .sprite {
+/* An account's portrait in its square, for a round frame to cut: the art hangs where the
+   component puts it. */
+.portrait-art {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+}
+
+/* A flex box, so the strip inside takes its own size. */
+.portrait-art > span {
   position: absolute;
-  bottom: -62%;
-  left: 50%;
-  translate: -50% 0;
+  display: flex;
+}
+
+/* The portrait is the door to changing it: the whole medal is the button. */
+.plate-portrait {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: scale 160ms var(--ease-out);
+}
+
+.plate-portrait:hover {
+  scale: 1.04;
 }
 
 .tamer-medal-level {
@@ -1144,6 +1166,61 @@
   font-weight: 800;
 }
 
+/* A Digimon's level, the same seal wherever a Digimon shows: the affinity deepened, so it reads on
+   paper and on the affinity's own field. */
+.level-seal {
+  display: inline-block;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--c, var(--free)) 78%, #05080c);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+  color: #fff;
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* A Digimon's grade: the letter on a crest cut like the painted frames, `--crest` px a side. */
+.grade-crest {
+  --tone: var(--grade, var(--gold));
+  --crest: 22px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--crest);
+  height: var(--crest);
+  background: linear-gradient(
+    155deg,
+    var(--tone),
+    color-mix(in srgb, var(--tone) 82%, #000) 52%,
+    color-mix(in srgb, var(--tone) 62%, #000)
+  );
+  color: #fff;
+  font-family: var(--head);
+  font-size: calc(var(--crest) * 0.65);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  clip-path: polygon(18% 0, 100% 0, 100% 82%, 82% 100%, 0 100%, 0 18%);
+}
+
+.grade-crest:is([data-grade="S"], [data-grade="SS"], [data-grade="SSS"]) {
+  background: linear-gradient(155deg, var(--gold-hi), var(--gold) 52%, var(--gold-deep));
+  color: var(--ink-on-gold);
+  text-shadow: none;
+}
+
+.grade-crest[data-grade="SS"] {
+  font-size: calc(var(--crest) * 0.52);
+}
+
+.grade-crest[data-grade="SSS"] {
+  font-size: calc(var(--crest) * 0.4);
+}
+
 .incubator-panel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -1296,32 +1373,40 @@
   position: relative;
   min-height: 0;
   overflow: hidden;
+  container: stage / inline-size;
   border: 1px solid var(--rim);
   border-radius: 16px;
   background: var(--well);
 }
 
+/* One line on every screen: the field keeps the fight clear of exactly that (HEAD_TALL). */
 .stage-head {
   position: absolute;
   inset: 16px 20px auto;
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
+  gap: 16px;
   pointer-events: none;
 }
 
 .stage-head > * {
+  flex: none;
   pointer-events: auto;
 }
 
-.stage-map {
+/* The title gives way first when the line runs out of room. */
+.stage-head > .stage-map {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   font-size: 28px;
   letter-spacing: 0.04em;
-  line-height: 1;
-  text-transform: uppercase;
+  line-height: 1.1;
+  text-overflow: ellipsis;
   text-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* Over the field the map reads like a game's HUD: plain figures on the scene, split by thin
@@ -1395,6 +1480,40 @@
   );
 }
 
+.clock-short {
+  display: none;
+}
+
+/* The one thing worth doing now: a bare mark in the head's own hand, lit like a call. The light
+   breathes behind it on opacity and scale alone, which the compositor runs without repainting the
+   text, so the mark itself never moves. */
+.next-figure {
+  isolation: isolate;
+  justify-content: center;
+  min-width: 18px;
+  color: var(--gold-hi);
+  font-size: 26px;
+}
+
+.next-figure::before {
+  content: "";
+  position: absolute;
+  inset: -4px -10px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(242 194 48 / 0.32), rgb(242 194 48 / 0));
+  opacity: 0.2;
+  animation: next-call 2.4s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+@keyframes next-call {
+  50% {
+    opacity: 0.8;
+    transform: scale(1.1);
+  }
+}
+
 .boss-coming-ready .boss-figure {
   color: var(--gold-hi);
   animation: boss-near 1.6s ease-in-out infinite;
@@ -1443,6 +1562,33 @@
     opacity: 0;
     translate: 0 -6px;
   }
+}
+
+/* The mark may stand anywhere along the head, so its words open centred under it. It comes after
+   the base look, which it overrides. */
+.next-panel {
+  left: calc(50% + 8px);
+  grid-auto-flow: column;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  translate: -50% 0;
+  animation-name: next-panel-in;
+}
+
+.next-panel::before {
+  left: calc(50% - 6px);
+}
+
+@keyframes next-panel-in {
+  from {
+    opacity: 0;
+    translate: -50% -6px;
+  }
+}
+
+.next-panel p {
+  margin: 0;
 }
 
 .peek-head {
@@ -1611,12 +1757,11 @@
   text-align: center;
 }
 
-/* The gear rests in the field's lower left, where no fighter stands; its switches open upward. */
+/* The gear closes the head's line at the stage's top right, a bare painted icon like the plate's;
+   its switches open downward. */
 .stage-options {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  z-index: 3;
+  position: relative;
+  margin-left: auto;
 }
 
 /* A boss show takes the whole stage: the gear waits for the field to come back. */
@@ -1627,25 +1772,22 @@
 .stage-options-toggle {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
+  margin: -4px -4px -4px 0;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: rgb(8 14 22 / 0.42);
+  background: none;
   box-shadow: none;
-  opacity: 0.8;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5));
   cursor: pointer;
   transition:
     rotate 300ms var(--ease-out),
-    opacity 160ms linear,
-    background 160ms linear;
+    scale 160ms var(--ease-out);
 }
 
-.stage-options-toggle:hover,
-.stage-options-toggle[aria-expanded="true"] {
-  background: rgb(8 14 22 / 0.7);
-  opacity: 1;
+.stage-options-toggle:hover {
+  scale: 1.06;
 }
 
 .stage-options-toggle[aria-expanded="true"] {
@@ -1654,8 +1796,8 @@
 
 .stage-options-menu {
   position: absolute;
-  bottom: calc(100% + 10px);
-  left: 0;
+  top: calc(100% + 10px);
+  right: 0;
   display: grid;
   gap: 12px;
   width: max-content;
@@ -1672,7 +1814,7 @@
 @keyframes stage-options-in {
   from {
     opacity: 0;
-    translate: 0 6px;
+    translate: 0 -6px;
   }
 }
 
@@ -1746,6 +1888,11 @@
   translate: -50% 0;
   animation: stage-toast 3.5s var(--ease-out) forwards;
   pointer-events: none;
+}
+
+/* Over the energy bars while they are up. */
+.stage-view:has(.boss-show[data-hud="on"]) .stage-toast {
+  bottom: 74px;
 }
 
 @keyframes stage-toast {
@@ -1920,7 +2067,10 @@
 .boss-show {
   --ember: #f0883e;
   --ember-hi: #ffa568;
-  --boss-ease-in: cubic-bezier(0.6, 0, 0.9, 0.4);
+  /* Nothing travels across the stage: bands open from a seam and close back into it. */
+  --boss-open: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --boss-close: cubic-bezier(0.5, 0, 0.9, 0.5);
+  --boss-land: cubic-bezier(0.5, 0, 1, 0.6);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1961,15 +2111,16 @@
   opacity: 1;
 }
 
-/* Two plates racing to the middle: the boss's from the left, the team's from the right. */
+/* Two plates racing to the middle: the boss's from the left, the team's from the right. They
+   rest at the stage's bottom, in the band the field keeps clear of the fight (BARS_TALL). */
 .boss-hud {
   position: absolute;
-  top: var(--boss-top, 60px);
   right: 20px;
+  bottom: 16px;
   left: 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
+  align-items: end;
   gap: 26px;
 }
 
@@ -1985,7 +2136,7 @@
   background: rgb(16 23 32 / 0.84);
   box-shadow: inset 0 0 0 1px var(--rim);
   opacity: 0;
-  translate: 0 -10px;
+  translate: 0 10px;
   transition:
     opacity 220ms linear,
     translate 260ms var(--ease-out);
@@ -2247,8 +2398,11 @@
 }
 
 .boss-band-win {
-  top: 29%;
-  height: 40%;
+  /* Where the band's middle line meets its left and right edges. */
+  --mid-l: calc(50% + var(--slant) / 2);
+  --mid-r: calc(50% - var(--slant) / 2);
+  top: 13%;
+  height: 32%;
   clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
 }
 
@@ -2464,95 +2618,113 @@
   opacity: 0;
 }
 
+/* The cut: the seam is slashed across the stage, the bands open from it and the mark lands on the
+   frame they finish, at 250ms; then everything holds still. They leave closing into the seam. */
 .boss-show[data-vs="in"] .boss-vs {
-  animation: boss-shake 240ms 540ms linear;
-}
-
-.boss-show[data-vs="in"] .boss-band-boss {
-  animation: boss-from-left 340ms var(--ease-out) both;
-}
-
-.boss-show[data-vs="in"] .boss-band-team {
-  animation: boss-from-right 340ms 40ms var(--ease-out) both;
-}
-
-.boss-show[data-vs="in"] .boss-band-boss .boss-faces {
-  animation:
-    boss-faces-left 620ms var(--ease-out) both,
-    boss-drift-right 1500ms 620ms linear both;
-}
-
-.boss-show[data-vs="in"] .boss-band-team .boss-faces {
-  animation:
-    boss-faces-right 620ms 40ms var(--ease-out) both,
-    boss-drift-left 1500ms 660ms linear both;
-}
-
-.boss-show[data-vs="in"] .boss-vs .boss-text {
-  animation: boss-rise-in 420ms 180ms var(--ease-out) both;
+  animation: boss-shake 220ms 250ms linear;
 }
 
 .boss-show[data-vs="in"] .boss-seam {
-  animation: boss-seam-in 220ms 360ms var(--ease-out) both;
+  animation: boss-seam-in 110ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+.boss-show[data-vs="in"] .boss-band-boss {
+  animation: boss-open-up 170ms 80ms var(--boss-open) both;
+}
+
+.boss-show[data-vs="in"] .boss-band-team {
+  animation: boss-open-down 170ms 80ms var(--boss-open) both;
+}
+
+/* White silhouettes while the bands open; the colour lands with the mark. */
+.boss-show[data-vs="in"] .boss-face {
+  animation:
+    strip-idle var(--strip-ms) steps(var(--strip-steps)) infinite,
+    boss-face-in 250ms steps(1, end) both;
 }
 
 .boss-show[data-vs="in"] .boss-mark {
-  animation: boss-mark-in 170ms 380ms var(--boss-ease-in) both;
+  animation: boss-mark-in 130ms 120ms var(--boss-land) both;
 }
 
 .boss-show[data-vs="in"] .boss-white {
-  animation: boss-white 280ms 540ms linear forwards;
+  animation: boss-white 220ms 250ms linear forwards;
 }
 
 .boss-show[data-vs="out"] .boss-band-boss {
-  animation: boss-out-up 280ms var(--boss-ease-in) both;
+  animation: boss-close-up 140ms var(--boss-close) both;
 }
 
 .boss-show[data-vs="out"] .boss-band-team {
-  animation: boss-out-down 280ms var(--boss-ease-in) both;
+  animation: boss-close-down 140ms var(--boss-close) both;
 }
 
 .boss-show[data-vs="out"] .boss-mark {
-  animation: boss-mark-out 200ms linear both;
+  animation: boss-mark-out 110ms linear both;
 }
 
 .boss-show[data-vs="out"] .boss-seam {
-  animation: boss-fade-out 160ms linear both;
+  animation: boss-seam-out 110ms 100ms var(--boss-land) both;
 }
 
-@keyframes boss-from-left {
+@keyframes boss-seam-in {
   from {
-    transform: translateX(-104%);
+    clip-path: inset(-10px 100% -10px 0);
   }
-}
 
-@keyframes boss-from-right {
-  from {
-    transform: translateX(104%);
-  }
-}
-
-@keyframes boss-faces-left {
-  from {
-    transform: translateX(-28%);
-  }
-}
-
-@keyframes boss-faces-right {
-  from {
-    transform: translateX(28%);
-  }
-}
-
-@keyframes boss-drift-right {
   to {
-    transform: translateX(2.2%);
+    clip-path: inset(-10px 0 -10px 0);
   }
 }
 
-@keyframes boss-drift-left {
+@keyframes boss-seam-out {
+  from {
+    clip-path: inset(-10px 0 -10px 0);
+  }
+
   to {
-    transform: translateX(-2.2%);
+    clip-path: inset(-10px 0 -10px 100%);
+  }
+}
+
+/* Each band's shape folded flat onto the edge it shares with the seam. */
+@keyframes boss-open-up {
+  from {
+    clip-path: polygon(
+      0 100%,
+      100% calc(100% - var(--slant)),
+      100% calc(100% - var(--slant)),
+      0 100%
+    );
+  }
+}
+
+@keyframes boss-open-down {
+  from {
+    clip-path: polygon(0 var(--slant), 100% 0, 100% 0, 0 var(--slant));
+  }
+}
+
+@keyframes boss-close-up {
+  to {
+    clip-path: polygon(
+      0 100%,
+      100% calc(100% - var(--slant)),
+      100% calc(100% - var(--slant)),
+      0 100%
+    );
+  }
+}
+
+@keyframes boss-close-down {
+  to {
+    clip-path: polygon(0 var(--slant), 100% 0, 100% 0, 0 var(--slant));
+  }
+}
+
+@keyframes boss-face-in {
+  from {
+    filter: brightness(0) invert(1) drop-shadow(0 6px 10px rgb(0 0 0 / 0.45));
   }
 }
 
@@ -2563,19 +2735,13 @@
   }
 }
 
-@keyframes boss-seam-in {
-  from {
-    scale: 0 1;
-  }
-}
-
 @keyframes boss-mark-in {
   from {
     opacity: 0;
-    scale: 2.6;
+    scale: 2.4;
   }
 
-  30% {
+  40% {
     opacity: 1;
   }
 }
@@ -2623,28 +2789,17 @@
   }
 }
 
-@keyframes boss-out-up {
-  to {
-    transform: translate(-12%, -150%);
-  }
-}
-
-@keyframes boss-out-down {
-  to {
-    transform: translate(12%, 150%);
-  }
-}
-
 @keyframes boss-fade-out {
   to {
     opacity: 0;
   }
 }
 
-/* The outcome: the winner's band comes back alone and the result lands on it. */
+/* The outcome: one band across the stage over the fight, with the result on it and nothing
+   else; whoever won stays in sight on the field under it. */
 .boss-rays {
   position: absolute;
-  top: 49%;
+  top: 29%;
   left: 50%;
   width: 170%;
   aspect-ratio: 1;
@@ -2656,12 +2811,12 @@
 
 .boss-show[data-outro] .boss-rays {
   animation:
-    boss-rays-in 500ms 200ms linear both,
+    boss-rays-in 300ms 240ms linear both,
     boss-spin 16s linear infinite;
 }
 
 .boss-show[data-outro="out"] .boss-rays {
-  animation: boss-fade-out 200ms linear both;
+  animation: boss-fade-out 100ms linear both;
 }
 
 @keyframes boss-rays-in {
@@ -2679,23 +2834,16 @@
 /* The result and the line over it, along the band's slant; its size is the word's. */
 .boss-title {
   position: absolute;
-  top: 49%;
+  top: 29%;
   left: 50%;
   display: grid;
   justify-items: center;
-  font-size: clamp(34px, 10.4cqw, 92px);
+  font-size: clamp(34px, 10.4cqw, 88px);
   translate: -50% -50%;
 }
 
-.boss-show[data-outcome="victory"] .boss-title {
-  left: 27%;
-  rotate: -5.14deg;
-}
-
-/* Wider letters than the victory's, in the same half of the band. */
+.boss-show[data-outcome="victory"] .boss-title,
 .boss-show[data-outcome="defeat"] .boss-title {
-  left: 73.5%;
-  font-size: clamp(30px, 9.4cqw, 84px);
   rotate: -5.14deg;
 }
 
@@ -2749,71 +2897,160 @@
     0.32em -0.08em 0 -0.04em var(--edge, transparent);
 }
 
+/* The outcome in the cut's words: a line is slashed along the band's slant, from the side of whoever
+   won, the band opens from it and the lettering lands as it finishes. It leaves closing back. */
 .boss-show[data-outro="in"] .boss-outro {
-  animation: boss-shake 260ms 470ms linear;
+  animation: boss-shake 220ms 280ms linear;
 }
 
 .boss-show[data-outro="in"][data-outcome="victory"] .boss-band-win {
-  animation: boss-from-right 360ms var(--ease-out) both;
+  animation: boss-win-open-left 240ms linear both;
 }
 
 .boss-show[data-outro="in"][data-outcome="defeat"] .boss-band-win {
-  animation: boss-from-left 360ms var(--ease-out) both;
-}
-
-.boss-show[data-outro="in"][data-outcome="victory"] .boss-band-win .boss-faces {
-  animation: boss-faces-right 640ms var(--ease-out) both;
-}
-
-/* The boss that won looms a little closer while its band holds. */
-.boss-show[data-outro="in"][data-outcome="defeat"] .boss-band-win .boss-faces {
-  animation:
-    boss-faces-left 640ms var(--ease-out) both,
-    boss-loom 2400ms 400ms linear both;
+  animation: boss-win-open-right 240ms linear both;
 }
 
 .boss-show[data-outro="in"] .boss-title {
-  animation: boss-stamp-in 220ms 260ms var(--ease-out) both;
+  animation: boss-stamp-in 130ms 150ms var(--boss-land) both;
 }
 
 .boss-show[data-outro="out"][data-outcome="victory"] .boss-band-win {
-  animation: boss-to-right 260ms var(--boss-ease-in) both;
+  animation: boss-win-close-left 170ms linear both;
 }
 
 .boss-show[data-outro="out"][data-outcome="defeat"] .boss-band-win {
-  animation: boss-to-left 260ms var(--boss-ease-in) both;
+  animation: boss-win-close-right 170ms linear both;
+}
+
+/* The slash: a 4px line along the band's middle, drawn from one side. */
+@keyframes boss-win-open-left {
+  0% {
+    clip-path: polygon(
+      100% calc(var(--mid-r) - 2px),
+      100% calc(var(--mid-r) - 2px),
+      100% calc(var(--mid-r) + 2px),
+      100% calc(var(--mid-r) + 2px)
+    );
+    animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+  }
+
+  38% {
+    clip-path: polygon(
+      0 calc(var(--mid-l) - 2px),
+      100% calc(var(--mid-r) - 2px),
+      100% calc(var(--mid-r) + 2px),
+      0 calc(var(--mid-l) + 2px)
+    );
+    animation-timing-function: var(--boss-open);
+  }
+
+  100% {
+    clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+  }
+}
+
+@keyframes boss-win-open-right {
+  0% {
+    clip-path: polygon(
+      0 calc(var(--mid-l) - 2px),
+      0 calc(var(--mid-l) - 2px),
+      0 calc(var(--mid-l) + 2px),
+      0 calc(var(--mid-l) + 2px)
+    );
+    animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+  }
+
+  38% {
+    clip-path: polygon(
+      0 calc(var(--mid-l) - 2px),
+      100% calc(var(--mid-r) - 2px),
+      100% calc(var(--mid-r) + 2px),
+      0 calc(var(--mid-l) + 2px)
+    );
+    animation-timing-function: var(--boss-open);
+  }
+
+  100% {
+    clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+  }
+}
+
+@keyframes boss-win-close-left {
+  0% {
+    clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+    animation-timing-function: var(--boss-close);
+  }
+
+  58% {
+    clip-path: polygon(
+      0 calc(var(--mid-l) - 2px),
+      100% calc(var(--mid-r) - 2px),
+      100% calc(var(--mid-r) + 2px),
+      0 calc(var(--mid-l) + 2px)
+    );
+    animation-timing-function: var(--boss-land);
+  }
+
+  100% {
+    clip-path: polygon(
+      0 calc(var(--mid-l) - 2px),
+      0 calc(var(--mid-l) - 2px),
+      0 calc(var(--mid-l) + 2px),
+      0 calc(var(--mid-l) + 2px)
+    );
+  }
+}
+
+@keyframes boss-win-close-right {
+  0% {
+    clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+    animation-timing-function: var(--boss-close);
+  }
+
+  58% {
+    clip-path: polygon(
+      0 calc(var(--mid-l) - 2px),
+      100% calc(var(--mid-r) - 2px),
+      100% calc(var(--mid-r) + 2px),
+      0 calc(var(--mid-l) + 2px)
+    );
+    animation-timing-function: var(--boss-land);
+  }
+
+  100% {
+    clip-path: polygon(
+      100% calc(var(--mid-r) - 2px),
+      100% calc(var(--mid-r) - 2px),
+      100% calc(var(--mid-r) + 2px),
+      100% calc(var(--mid-r) + 2px)
+    );
+  }
 }
 
 @keyframes boss-stamp-in {
   from {
     opacity: 0;
-    scale: 1.7;
+    scale: 1.6;
+  }
+
+  30% {
+    opacity: 1;
   }
 }
 
-@keyframes boss-loom {
+@keyframes boss-title-out {
   to {
-    scale: 1.07;
-  }
-}
-
-@keyframes boss-to-right {
-  to {
-    transform: translateX(104%);
-  }
-}
-
-@keyframes boss-to-left {
-  to {
-    transform: translateX(-104%);
+    opacity: 0;
+    scale: 0.96;
   }
 }
 
 /* Data bits thrown by a victory. */
 .boss-bits {
   position: absolute;
-  top: 49%;
-  left: 27%;
+  top: 29%;
+  left: 50%;
 }
 
 .boss-bit {
@@ -2825,8 +3062,9 @@
   opacity: 0;
 }
 
+/* Thrown as the word lands; until then they stay hidden instead of piled on it. */
 .boss-show[data-outro="in"] .boss-bit {
-  animation: boss-bit 900ms 480ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation: boss-bit 900ms 290ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
 @keyframes boss-bit {
@@ -2845,48 +3083,96 @@
   }
 }
 
-/* What the boss paid, counted under the band. */
-.boss-spoils {
+/* What the boss paid, counted on one plate where the energy plates rested: a slanted plate like
+   the kicker's, each spoil a painted icon with its count and its name, split by hairlines. */
+.boss-spoils,
+.boss-hint {
   position: absolute;
-  top: 73%;
   right: 0;
+  bottom: 18px;
   left: 0;
+  z-index: 0;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  margin: 0 auto;
+}
+
+.boss-spoils::before,
+.boss-hint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-top: 2px solid var(--edge);
+  background: linear-gradient(rgb(14 30 62 / 0.95), rgb(8 15 30 / 0.95));
+  box-shadow: 0 10px 22px rgb(0 0 0 / 0.4);
+  transform: skewX(-10deg);
+}
+
+.boss-show[data-outcome="defeat"] .boss-hint::before {
+  background: linear-gradient(rgb(58 14 26 / 0.95), rgb(26 8 14 / 0.95));
+}
+
+.boss-spoils {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0 12px;
+  padding: 0 8px;
   list-style: none;
 }
 
 .boss-spoils li {
-  display: inline-flex;
+  position: relative;
+  display: grid;
+  grid-template: "art amount" auto "art label" auto / auto auto;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 6px;
-  border: 1px solid var(--gold-deep);
-  border-radius: 999px;
-  background: rgb(16 23 32 / 0.92);
-  box-shadow: 0 6px 12px rgb(0 0 0 / 0.3);
-  color: var(--gold-hi);
-  font-family: var(--head);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
+  column-gap: 10px;
+  padding: 10px 20px 9px;
+}
+
+.boss-spoils li + li::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 1px;
+  background: rgb(255 255 255 / 0.18);
+  transform: skewX(-10deg);
 }
 
 .boss-spoils .art-icon {
-  width: 26px;
-  height: 26px;
+  grid-area: art;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5));
+}
+
+.boss-spoil-amount {
+  grid-area: amount;
+  align-self: end;
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .boss-spoils small {
-  color: var(--ink);
-  font-size: 14px;
+  grid-area: label;
+  align-self: start;
+  margin-top: 3px;
+  color: var(--ink-dim);
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.boss-show[data-outro="in"] .boss-spoils {
+  animation: boss-rise-in 300ms 700ms var(--ease-out) both;
 }
 
 .boss-show[data-outro="in"] .boss-spoils li {
@@ -2894,15 +3180,10 @@
 }
 
 .boss-hint {
-  position: absolute;
-  top: 74%;
-  right: 16px;
-  left: 16px;
-  margin: 0;
+  padding: 10px 26px;
   font-size: 15px;
   font-weight: 600;
   text-align: center;
-  text-shadow: 0 2px 6px rgb(0 0 0 / 0.7);
 }
 
 .boss-show[data-outro="in"] .boss-hint {
@@ -2912,20 +3193,21 @@
 .boss-show[data-outro="out"] .boss-title,
 .boss-show[data-outro="out"] .boss-spoils,
 .boss-show[data-outro="out"] .boss-hint {
-  animation: boss-fade-out 200ms linear both;
+  animation: boss-title-out 100ms linear both;
 }
 
-/* A narrow field, the phone's: no room for the skill order beside the bar, so it drops under it
+/* A narrow field, the phone's: no room for the skill order beside the bar, so it rises over it
    while a sequence runs and shows only who casts now. */
 @container boss (max-width: 520px) {
   .boss-hud {
     right: 8px;
+    bottom: 8px;
     left: 8px;
     gap: 8px;
   }
 
   .boss-plate {
-    flex-wrap: wrap;
+    flex-wrap: wrap-reverse;
     gap: 0 6px;
     padding: 5px 6px;
   }
@@ -2959,7 +3241,7 @@
 
   .boss-plate.is-casting .boss-order {
     height: 36px;
-    padding: 7px 2px 3px;
+    padding: 3px 2px 7px;
     overflow: visible;
     opacity: 1;
   }
@@ -2992,18 +3274,47 @@
     padding: 0 10px;
   }
 
+  /* No room for a row of names: each spoil stacks, and a long list wraps. */
+  .boss-spoils,
+  .boss-hint {
+    bottom: 10px;
+    max-width: calc(100% - 28px);
+  }
+
+  .boss-spoils {
+    flex-wrap: wrap;
+    padding: 2px 6px;
+  }
+
   .boss-spoils li {
-    padding: 3px 9px 3px 5px;
-    font-size: 14px;
+    grid-template: "art amount" auto "label label" auto / auto auto;
+    justify-content: center;
+    column-gap: 5px;
+    padding: 5px 9px 4px;
+  }
+
+  .boss-spoils li + li::before {
+    display: none;
   }
 
   .boss-spoils .art-icon {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .boss-spoil-amount {
+    align-self: center;
+    font-size: 18px;
   }
 
   .boss-spoils small {
-    font-size: 12px;
+    justify-self: center;
+    font-size: 9.5px;
+  }
+
+  .boss-hint {
+    padding: 8px 18px;
+    font-size: 13px;
   }
 }
 
@@ -3018,29 +3329,12 @@
     opacity: 1;
   }
 
+  .boss-show[data-vs] .boss-face {
+    animation: none;
+  }
+
   .boss-show .boss-bits {
     display: none;
-  }
-}
-
-.next-callout {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-  padding: 5px 5px 5px 14px;
-  border: 1px solid rgb(242 194 48 / 0.6);
-  border-radius: 12px;
-  background: rgb(24 34 46 / 0.88);
-  font-size: 14px;
-  font-weight: 600;
-  animation: callout-in 240ms var(--ease-out);
-}
-
-@keyframes callout-in {
-  from {
-    opacity: 0;
-    translate: 0 -6px;
   }
 }
 
@@ -3139,12 +3433,7 @@
   z-index: 1;
   padding: 0.35em 0.5em;
   border-radius: 5px;
-  background: var(--c);
-  color: #fff;
-  font-family: var(--head);
   font-size: max(10px, 7.5cqi);
-  font-weight: 800;
-  line-height: 1;
 }
 
 /* One row as tall as the art's room, so a portrait taller than it stays on its feet and loses
@@ -3759,6 +4048,7 @@
 }
 
 .screen {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
@@ -3810,8 +4100,7 @@
 }
 
 .egg-list,
-.map-list,
-.skill-order {
+.map-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3824,133 +4113,308 @@
   background: rgb(255 255 255 / 0.04);
 }
 
-/* The team as three tabs over the sheet, the picked one under a gold line; a card of the hand in
-   the team editors keeps its own width. */
-.team-pick {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px 12px;
+/* The team as a rail beside the sheet, in the order its skills fire: each Digimon on its tile with
+   the turn behind it, a grip on top to drag it to another turn and a tab at the side to swap it. */
+.team-screen {
+  container: team / inline-size;
 }
 
-.team-pick > p {
-  grid-column: 1 / -1;
+.team-layout {
+  --rail-tile: 132px;
+  --rail-tab: 28px;
+  display: grid;
+  grid-template-columns: calc(var(--rail-tile) + var(--rail-tab)) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* In a narrow window the rail slims down, so the sheet keeps its side column (DESIGN.md,
+   "Equipe e ficha"). */
+@container team (max-width: 753px) {
+  .team-layout {
+    --rail-tile: 112px;
+    --rail-tab: 24px;
+    gap: 12px;
+  }
+}
+
+.team-rail,
+.team-main {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The team stands halfway down the sheet beside it, not at its top. */
+.team-rail {
+  align-self: center;
+}
+
+.team-main > p {
   margin: 0;
 }
 
-.team-tabs {
+/* The first grip stands over its tile, so the list starts that much lower. */
+.team-rail-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  min-width: 0;
+  gap: 24px;
+  margin: 0;
+  padding: 14px 0 0;
+  list-style: none;
 }
 
-.team-tab {
+/* Each tile follows the pointer; the others step aside as it passes their middle. */
+.team-rail-slot {
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: var(--rail-tile) var(--rail-tab);
   align-items: center;
-  gap: 10px;
-  min-height: 60px;
-  padding: 6px 12px 6px 6px;
-  border: 1px solid var(--rim);
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.04);
-  color: var(--ink);
-  text-align: left;
+  height: 168px;
+  transition: translate 160ms var(--ease-out);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.team-rail-list[data-settling="true"] .team-rail-slot,
+.team-rail-slot[data-lifted="true"] {
+  transition: none;
+}
+
+.team-rail-slot[data-lifted="true"] {
+  z-index: 2;
+}
+
+.team-rail-slot > .digi-tile {
+  z-index: 1;
+  transition:
+    rotate 160ms var(--ease-out),
+    filter 160ms ease-out;
+}
+
+/* The held tile is the lifted pick of the table (DESIGN.md, "Escolha erguida"), a little askew. */
+.team-rail-slot[data-lifted="true"] > .digi-tile {
+  --frame: linear-gradient(150deg, var(--gold-hi), var(--gold) 45%, var(--gold-deep));
+  filter: drop-shadow(0 12px 14px rgb(0 0 0 / 0.5));
+  rotate: -2deg;
+  cursor: grabbing;
+}
+
+@media (hover: hover) {
+  .team-rail-slot[data-movable="true"] > .digi-tile {
+    cursor: grab;
+  }
+}
+
+@media (min-width: 1081px) {
+  .team-rail-slot[data-movable="true"] {
+    touch-action: none;
+  }
+}
+
+/* The grip: a tab over the tile with the pull bar of a drawer, and the keyboard's handle. */
+.team-rail-grip {
+  position: absolute;
+  top: -13px;
+  left: calc(var(--rail-tile) / 2 - 27px);
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--rim-strong);
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  background: linear-gradient(var(--raised-hi), var(--raised));
+  cursor: grab;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.team-rail-grip::before {
+  content: "";
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+  transition: background-color 120ms ease-out;
+}
+
+/* Nothing to reorder, or a Hunt in the way: no grip to promise it. */
+.team-rail-grip:disabled {
+  visibility: hidden;
+}
+
+.team-rail-slot[data-movable="true"]:hover .team-rail-grip,
+.team-rail-slot[data-lifted="true"] .team-rail-grip,
+.team-rail-grip[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+
+.team-rail-slot[data-movable="true"]:hover .team-rail-grip::before,
+.team-rail-slot[data-lifted="true"] .team-rail-grip::before,
+.team-rail-grip[aria-pressed="true"]::before {
+  background: var(--gold-hi);
+}
+
+.team-rail-slot[data-lifted="true"] .team-rail-grip {
+  rotate: -2deg;
+  translate: -2px 2px;
+}
+
+/* The tab at the tile's side, pointing at the sheet: it opens the box that swaps this Digimon. */
+.team-rail-swap {
+  display: grid;
+  place-items: center;
+  width: var(--rail-tab);
+  height: 62px;
+  margin-left: -2px;
+  padding: 0 0 0 2px;
+  border: 1px solid var(--rim-strong);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(90deg, var(--raised-lo), var(--raised));
   cursor: pointer;
   transition:
-    border-color 120ms ease-out,
-    background-color 120ms ease-out;
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
 }
 
-.team-tab:hover {
-  border-color: var(--rim-strong);
+.team-rail-swap:hover:not(:disabled) {
+  border-color: var(--ink-dim);
+  background: var(--raised-hi);
 }
 
-.team-tab[aria-selected="true"] {
+.team-rail-swap[aria-expanded="true"] {
   border-color: var(--gold);
-  background: rgb(242 194 48 / 0.08);
-  box-shadow: inset 0 -3px 0 var(--gold);
+  background: linear-gradient(90deg, rgb(242 194 48 / 0.28), rgb(242 194 48 / 0.12)), var(--raised);
 }
 
-.team-tab-art {
+.team-rail-swap:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.team-rail-slot[data-lifted="true"] .team-rail-swap {
+  visibility: hidden;
+}
+
+.team-rail-vacant {
   display: grid;
-  place-items: end center;
-  width: 46px;
-  height: 46px;
-  overflow: hidden;
-  border-radius: 9px;
-  background: radial-gradient(
-    circle at 50% 75%,
-    color-mix(in oklab, var(--c) 75%, #fff),
-    color-mix(in oklab, var(--c) 55%, #121a24) 75%
-  );
-}
-
-.team-tab[data-fallen="true"] .team-tab-art {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-
-.team-tab-text {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 8px;
-  min-width: 0;
-  font-family: var(--head);
-  font-weight: 700;
-  line-height: 1;
-}
-
-.team-tab-name {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  font-size: 15px;
-  letter-spacing: 0.01em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.team-tab-level {
-  color: var(--ink-dim);
-  font-size: 13px;
-}
-
-.team-tab .bar {
-  height: 5px;
-}
-
-.team-tab-vacant {
   place-content: center;
-  border-style: dashed;
+  width: var(--rail-tile);
+  height: 100%;
+  border: 2px dashed var(--rim-strong);
+  border-radius: 14px;
+  background: none;
   color: var(--ink-dim);
   font-family: var(--head);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    color 120ms ease-out;
 }
 
-.team-card {
-  flex: none;
-  width: 118px;
+.team-rail-vacant:hover:not(:disabled),
+.team-rail-vacant[aria-expanded="true"] {
+  border-color: var(--gold);
+  color: var(--gold-hi);
 }
 
-.team-pick-actions {
+/* The box beside the rail: over the window's body, from the rail's edge, in the material of the
+   table's own menus. It grows out of the rail as the window grows out of the menu. */
+.team-picker {
+  position: absolute;
+  grid-row: 2;
+  grid-column: 1;
+  top: 12px;
+  left: calc(var(--rail-edge, 180px) + 10px);
+  z-index: 5;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(606px, calc(100% - var(--rail-edge, 180px) - 24px));
+  /* As tall as its Digimon, up to the window's body. */
+  max-height: calc(100% - 26px);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 14px;
+  background: rgb(31 43 57);
+  box-shadow: 0 16px 36px rgb(0 0 0 / 0.55);
+  transform-origin: 0 50%;
+  animation: float-in 200ms var(--ease-out);
+}
+
+.team-picker-head {
   display: flex;
+  align-items: center;
   gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--rim);
 }
 
-.team-pick .dock-action {
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  height: auto;
-  min-width: 78px;
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 13px;
+.team-picker-head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--head);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.team-picker-head h3:focus {
+  outline: none;
+}
+
+.team-picker-head .screen-close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+/* Taking the Digimon out sits by the name of who leaves, in the color of what cannot be undone
+   by a click on a tile. */
+.team-picker-remove {
+  flex: none;
+  gap: 6px;
+  height: 34px;
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+  color: color-mix(in srgb, var(--danger) 55%, #fff);
+}
+
+.team-picker-remove:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  color: #fff;
+}
+
+.team-picker-body {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.team-picker-body > p {
+  margin: 0;
+}
+
+.collection-grid.team-picker-grid {
+  padding: 2px 2px 6px;
 }
 
 /* The sheet is the one place the table gives way to the Digital World: a faint grid behind
@@ -3965,11 +4429,9 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template:
-    "side main" auto
-    "lineage lineage" auto / 214px minmax(0, 1fr);
+  grid-template: "side main" auto / 214px minmax(0, 1fr);
   align-items: start;
-  gap: 14px 20px;
+  gap: 12px 20px;
 }
 
 .sheet::before {
@@ -4070,20 +4532,170 @@
   left: var(--from);
   width: calc(var(--to) - var(--from));
   border-radius: 4px;
-  background: color-mix(in oklab, var(--c) 70%, transparent);
+  background: var(--grade, color-mix(in oklab, var(--c) 70%, transparent));
 }
 
 .size-mark {
   position: absolute;
   top: 50%;
   left: var(--at);
-  width: 15px;
-  height: 15px;
-  border: 3px solid var(--c);
-  border-radius: 50%;
-  background: var(--stock);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 0.4);
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
   translate: -50% -50%;
+}
+
+.sheet-size .size-track {
+  margin-inline: 38px;
+}
+
+.sheet-size > .numeric {
+  font-size: 17px;
+}
+
+.size-ends {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grade, upgrade and size as the one thing they are (GLOSSARY, "Qualidade"): the egg's letter on
+   a crest with its name spelled out, the marks of its upgrade, and the size inside the band that
+   letter allowed. */
+.sheet-quality {
+  display: grid;
+  gap: 8px;
+}
+
+/* The species' shape over the four attributes, drawn in the sheet's cyan and filled in its
+   affinity. */
+.sheet-profile {
+  display: grid;
+  gap: 6px;
+}
+
+.sheet-profile .sheet-label {
+  margin: 0;
+}
+
+.stat-diamond {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.diamond-ring {
+  fill: none;
+  stroke: rgb(95 208 255 / 0.16);
+}
+
+.diamond-ring:first-of-type {
+  fill: rgb(95 208 255 / 0.04);
+  stroke: var(--cy-rule);
+}
+
+.diamond-axis {
+  stroke: rgb(95 208 255 / 0.14);
+}
+
+.diamond-shape {
+  fill: color-mix(in oklab, var(--c) 45%, transparent);
+  stroke: color-mix(in oklab, var(--c) 55%, white);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.diamond-dot {
+  fill: #fff;
+  stroke: var(--c);
+  stroke-width: 2;
+}
+
+/* A short window has no height for a square as wide as the widest column: the sheet must not
+   scroll. */
+@container sheet (min-width: 760px) {
+  @media (max-height: 917px) {
+    .stat-diamond {
+      max-width: 144px;
+      margin-inline: auto;
+    }
+  }
+}
+
+.diamond-label {
+  fill: var(--cy);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* The two grades above S have no color of their own yet: they wear S's gold. */
+.sheet-quality:is([data-grade="SS"], [data-grade="SSS"]) {
+  --grade: var(--gold);
+}
+
+.sheet-quality .sheet-label {
+  margin: 0;
+}
+
+.quality-grade {
+  display: grid;
+  grid-template:
+    "crest name" 1fr
+    "crest upgrade" 1fr / auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  cursor: help;
+}
+
+.quality-grade .grade-crest {
+  --crest: 46px;
+  grid-area: crest;
+}
+
+.quality-name {
+  grid-area: name;
+  align-self: end;
+  font-family: var(--head);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.quality-upgrade {
+  grid-area: upgrade;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  color: var(--gold-hi);
+  font-size: 16px;
+}
+
+.quality-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.quality-pips i {
+  width: 6px;
+  height: 11px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.quality-pips i[data-on="true"] {
+  background: var(--gold);
 }
 
 .sheet-meters {
@@ -4126,44 +4738,51 @@
   height: 7px;
 }
 
-.sheet-reserve {
-  margin-top: -3px;
-}
-
-.sheet-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.sheet-tools .button {
-  flex: 1;
-}
-
-.sheet-notice {
-  flex: 1 1 100%;
-  margin: 0;
-}
-
 .favorite-star {
   color: var(--gold);
   font-size: 1.15em;
   line-height: 1;
 }
 
+/* The line inside it asks how wide this column is, not the screen. */
 .sheet-main {
   grid-area: main;
   display: grid;
   gap: 12px;
   min-width: 0;
+  container: sheet-main / inline-size;
 }
 
 .sheet-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet-favorite {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  font-size: 18px;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.sheet-favorite:hover {
+  border-color: var(--rim-strong);
+}
+
+.sheet-favorite[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: rgb(242 194 48 / 0.1);
 }
 
 .sheet-name {
@@ -4174,36 +4793,6 @@
   line-height: 0.95;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-.sheet-stage,
-.sheet-team {
-  font-family: var(--head);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.sheet-stage {
-  padding: 4px 8px;
-  border: 1px solid var(--cy-rule);
-  border-radius: 3px;
-  color: var(--cy);
-}
-
-.sheet-team {
-  color: var(--gold);
-}
-
-.sheet-team::before {
-  content: "● ";
-}
-
-.sheet-grade {
-  margin-left: auto;
-  cursor: help;
 }
 
 /* What the form is, in one strip: the emblem with its kind over its name, three times. */
@@ -4249,6 +4838,100 @@
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The sheet lays itself out by its own width, the same beside the rail, in the collection and on
+   a phone (DESIGN.md, "Equipe e ficha"). Narrower, its side column gives up width first, since
+   the sheet must not grow taller than the window; too narrow for a column at all, the framed
+   Digimon and its numbers lie in a band on top, and narrower still the band folds in two. */
+.sheet-room {
+  container: sheet / inline-size;
+}
+
+@container sheet (max-width: 759px) {
+  .sheet {
+    grid-template-columns: 160px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
+  .sheet-face .member-art .sprite {
+    scale: 0.75;
+    transform-origin: 50% 100%;
+  }
+}
+
+@container sheet (max-width: 579px) {
+  .sheet {
+    grid-template:
+      "side" auto
+      "main" auto / minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .sheet-main {
+    gap: 10px;
+  }
+
+  .sheet-side {
+    grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+    gap: 10px 18px;
+  }
+
+  .sheet-face .member-art .sprite {
+    scale: 0.55;
+    transform-origin: 50% 100%;
+  }
+}
+
+/* Lying across the top, the side has no room left for the diamond; the numbers stay in the
+   natural attributes. On a phone the sheet scrolls, and it comes back under the rest. */
+@container sheet (min-width: 400px) and (max-width: 579px) {
+  .sheet-profile {
+    display: none;
+  }
+}
+
+@container sheet (max-width: 399px) {
+  .sheet-side {
+    grid-template-columns: min(44%, 170px) minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+
+  .sheet-profile {
+    grid-column: 1 / -1;
+  }
+
+  .stat-diamond {
+    max-width: 240px;
+    justify-self: center;
+  }
+
+  .sheet-face {
+    grid-row: span 2;
+  }
+
+  .sheet-face .member-art .sprite {
+    scale: 0.7;
+  }
+}
+
+/* What sits in the main column asks that column. A tight strip lets each cell take what its own
+   words need; a phone's stacks each cell and puts a move's number under its words. */
+@container sheet-main (min-width: 400px) and (max-width: 639px) {
+  .sheet-class {
+    grid-template-columns: repeat(3, minmax(0, auto));
+    justify-content: space-between;
+  }
+
+  .sheet-class > div {
+    column-gap: 7px;
+    padding: 0 9px;
+  }
+
+  .sheet-class dd {
+    font-size: 18px;
+  }
 }
 
 .sheet-block {
@@ -4386,130 +5069,707 @@
   white-space: nowrap;
 }
 
-/* The line in one row: the forms behind, this one in a cyan plate, and each way forward. */
-.sheet-lineage {
-  grid-area: lineage;
-  padding: 11px 14px 12px;
+/* A phone's main column, after the base rules it overrides. */
+@container sheet-main (max-width: 399px) {
+  .sheet-name {
+    font-size: 30px;
+  }
+
+  .sheet-class > div {
+    grid-template:
+      "art" auto
+      "label" auto
+      "value" auto / minmax(0, 1fr);
+    justify-items: center;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .sheet-class dd {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .sheet-stats > div {
+    padding: 0 8px;
+  }
+
+  .sheet-stats dd {
+    font-size: 19px;
+  }
+
+  .sheet-move {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .sheet-move-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sheet-move-icon .art-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sheet-move-mark {
+    grid-column: 2;
+    justify-self: start;
+    font-size: 15px;
+  }
 }
 
-.lineage-path,
-.lineage-branch {
+/* The line under the moves, one stage to a column, as a stage of the Digital World (DESIGN.md,
+   "Linha evolutiva"): every form whole on a platform of light, at one height, so a Rookie and an
+   Ultimate come out alike. The forms behind fade; this one stands in a cyan beam with a ring
+   turning round it; the ones ahead wait as holograms; the one that can be taken now is gold. A
+   rail of data runs at the platforms' level and takes the width that is left. Two forms of one
+   stage stand on rows half as tall. */
+.line {
+  --form-w: 132px;
+  --stage-h: 106px;
+  --floor: 94px;
+  --compact-w: 192px;
+  --compact-h: 70px;
+  --compact-floor: 56px;
+  --row-gap: 9px;
+  padding: 12px 14px;
+}
+
+.line-path {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  justify-content: center;
   min-width: 0;
 }
 
-.lineage-leg {
-  display: contents;
+.line-col {
+  display: grid;
+  flex: none;
+  gap: var(--row-gap);
 }
 
-.lineage-branches {
+.line-form {
   display: grid;
-  flex: 1;
+  justify-items: center;
+  width: var(--form-w);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+}
+
+.line-form[data-compact="true"] {
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
   gap: 8px;
+  width: var(--compact-w);
+  height: var(--compact-h);
+  text-align: left;
+}
+
+.line-hole {
+  height: var(--compact-h);
+}
+
+/* The stage: the platform centred on the floor line, the Digimon standing on it. */
+.line-stage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  height: var(--stage-h);
+  padding-bottom: calc(var(--stage-h) - var(--floor));
+}
+
+.line-form[data-compact="true"] .line-stage {
+  align-self: start;
+  height: calc(var(--compact-floor) + 8px);
+  padding-bottom: 8px;
+}
+
+.line-stage .closeup {
+  z-index: 1;
+}
+
+.line-pad {
+  position: absolute;
+  bottom: calc(var(--stage-h) - var(--floor) - 10px);
+  left: 50%;
+  width: 104px;
+  height: 20px;
+  border: 1.5px solid var(--cy-rule);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(95 208 255 / 0.22),
+    rgb(95 208 255 / 0.03) 70%
+  );
+  translate: -50% 0;
+}
+
+.line-form[data-compact="true"] .line-pad {
+  bottom: 2px;
+  width: 58px;
+  height: 12px;
+}
+
+/* A ring of dashes turning round the platform of the form that stands now. */
+.line-pad::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 124%;
+  aspect-ratio: 1;
+  border: 2px dashed transparent;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scaleY(0.2) rotate(0);
+}
+
+/* The beam rising from the platform, wider at the foot. */
+.line-stage::before {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--stage-h) - var(--floor));
+  left: 50%;
+  width: 92px;
+  height: calc(var(--floor) + 4px);
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  translate: -50% 0;
+}
+
+.line-form[data-compact="true"] .line-stage::before {
+  bottom: 8px;
+  width: 52px;
+  height: var(--compact-floor);
+}
+
+.line-text {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+.line-form[data-compact="true"] .line-text {
+  justify-items: stretch;
+  margin-top: 0;
+}
+
+.line-name {
+  max-width: 100%;
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.line-form[data-compact="true"] .line-name {
+  font-size: 14px;
+}
+
+.line-form[data-compact="true"] .line-needs {
   min-width: 0;
 }
 
-.lineage-node {
+.line-sub {
+  display: block;
+  color: var(--ink-dim);
+  font-size: 11px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* What a form ahead still asks for: two thin meters side by side. */
+.line-needs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 112px;
+  text-align: left;
+}
+
+/* A Jogress asks only for a level here: its partner stands on the rail. */
+.line-needs[data-single="true"] {
+  grid-template-columns: minmax(0, 1fr);
+  width: 56px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.line-needs .evolve-need {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 3px;
+  gap: 2px 3px;
+}
+
+.line-needs .evolve-need-mark {
+  grid-area: 1 / 1;
+  font-size: 10px;
+}
+
+.line-needs .evolve-need-count {
+  grid-area: 1 / 2;
+  justify-self: end;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.line-needs .evolve-need-track {
+  grid-area: 2 / 1 / 3 / -1;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* The gold of a form that can be taken now, drawn inside the form that is the real button. */
+.line-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: linear-gradient(var(--gold-hi), var(--gold));
+  color: var(--ink-on-gold);
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.line-go-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+}
+
+/* Behind. */
+.line-form[data-tone="past"] .sprite {
+  filter: saturate(0.5) brightness(0.8);
+  opacity: 0.75;
+}
+
+.line-form[data-tone="past"] .line-pad {
+  border-color: rgb(95 208 255 / 0.2);
+  background: none;
+}
+
+.line-form:is([data-tone="past"], [data-tone="later"]) .line-name {
+  color: var(--ink-dim);
+}
+
+/* Now: the beam and the ring in the sheet's cyan. */
+.line-form[data-tone="current"] .line-stage::before {
+  background: linear-gradient(
+    to top,
+    rgb(95 208 255 / 0.4),
+    rgb(95 208 255 / 0.06) 75%,
+    transparent
+  );
+  opacity: 1;
+  animation: line-beam 3.2s ease-in-out infinite;
+}
+
+.line-form[data-tone="current"] .line-pad {
+  border-color: var(--cy);
+  background: radial-gradient(
+    ellipse at center,
+    rgb(95 208 255 / 0.45),
+    rgb(95 208 255 / 0.06) 70%
+  );
+  box-shadow: 0 0 14px rgb(95 208 255 / 0.45);
+}
+
+.line-form:is([data-tone="current"], [data-tone="ready"]) .line-pad::after {
+  border-color: rgb(95 208 255 / 0.75);
+  animation: line-spin 9s linear infinite;
+}
+
+.line-form[data-tone="current"] .line-sub {
+  color: var(--cy);
+  font-family: var(--head);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Ahead: a silhouette of light that breathes slowly, nothing that could pass for a glitch. */
+.line-form:is([data-tone="wait"], [data-tone="later"]) .sprite {
+  filter: brightness(0) drop-shadow(0 0 1px rgb(95 208 255 / 0.95))
+    drop-shadow(0 0 6px rgb(95 208 255 / 0.35));
+  animation: line-breathe 4s ease-in-out infinite;
+}
+
+.line-form:is([data-tone="wait"], [data-tone="later"]) .line-pad {
+  border-style: dashed;
+  border-color: rgb(95 208 255 / 0.4);
+  background: none;
+}
+
+.line-form[data-tone="later"] .line-stage {
+  opacity: 0.7;
+}
+
+/* Ready: gold, in color, and the button. */
+.line-form[data-tone="ready"] {
+  cursor: pointer;
+}
+
+.line-form[data-tone="ready"] .line-stage::before {
+  background: linear-gradient(
+    to top,
+    rgb(242 194 48 / 0.45),
+    rgb(242 194 48 / 0.06) 75%,
+    transparent
+  );
+  opacity: 1;
+  animation: line-beam 1.6s ease-in-out infinite;
+}
+
+.line-form[data-tone="ready"] .line-pad {
+  border-color: var(--gold);
+  background: radial-gradient(
+    ellipse at center,
+    rgb(242 194 48 / 0.45),
+    rgb(242 194 48 / 0.06) 70%
+  );
+  box-shadow: 0 0 16px rgb(242 194 48 / 0.5);
+}
+
+.line-form[data-tone="ready"] .line-pad::after {
+  border-color: rgb(255 220 120 / 0.85);
+}
+
+.line-form[data-tone="ready"] .line-name {
+  color: var(--gold-hi);
+}
+
+.line-form[data-tone="ready"]:hover .line-go {
+  background: var(--gold-hi);
+}
+
+.line-form:disabled {
+  cursor: default;
+}
+
+/* The rail of data between two stages, at the platforms' level: one a row, or a stem that forks
+   into two. */
+.line-gap {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  gap: var(--row-gap);
+  min-width: 24px;
+  padding-top: calc(var(--floor) - 5px);
+}
+
+.line-gap[data-rows="2"] {
+  padding-top: 0;
+}
+
+.line-gap[data-rows="2"] > * {
+  height: 10px;
+  margin-block: calc(var(--compact-floor) - 5px) calc(var(--compact-h) - var(--compact-floor) - 5px);
+}
+
+.line-gap[data-fork="true"] {
+  padding-left: 12px;
+}
+
+.line-gap[data-fork="true"]::before,
+.line-gap[data-fork="true"]::after {
+  content: "";
+  position: absolute;
+  background: var(--cy-rule);
+}
+
+.line-gap[data-fork="true"]::before {
+  top: var(--compact-floor);
+  bottom: calc(var(--compact-h) - var(--compact-floor));
+  left: 10px;
+  width: 2px;
+}
+
+.line-gap[data-fork="true"]::after {
+  top: calc((var(--compact-floor) * 2 + var(--compact-h) + var(--row-gap)) / 2);
+  left: 0;
+  width: 12px;
+  height: 2px;
+  translate: 0 -50%;
+}
+
+.line-link {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
-
-.lineage-art {
-  display: grid;
-  flex: none;
-  place-items: end center;
-  width: 52px;
-  height: 52px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: radial-gradient(circle at 50% 78%, rgb(95 208 255 / 0.28), transparent 70%), #121a24;
-}
-
-.lineage-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.lineage-name {
-  overflow: hidden;
-  font-family: var(--head);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.lineage-note {
-  color: var(--ink-dim);
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-.lineage-node[data-tone="current"] {
-  padding: 5px 14px 5px 5px;
-  border: 1px solid var(--cy-rule);
-  border-radius: 12px;
-  background: rgb(95 208 255 / 0.08);
-}
-
-.lineage-node[data-tone="current"] .lineage-note {
-  color: var(--cy);
-}
-
-/* A form still ahead waits as a silhouette, like the evolution that is not ready. */
-.lineage-node[data-tone="later"] .sprite {
-  filter: brightness(0) drop-shadow(0 0 1px rgb(95 208 255 / 0.7));
-  opacity: 0.85;
-}
-
-.lineage-node[data-tone="later"] .lineage-name {
-  color: var(--ink-dim);
-}
-
-.lineage-arrow {
-  display: flex;
-  flex: none;
-  padding-right: 3px;
+  height: 10px;
+  padding: 0 8px;
   color: var(--cy-rule);
 }
 
-.lineage-arrow i {
-  width: 8px;
-  height: 8px;
+.line-gap[data-fork="true"] .line-link {
+  padding-left: 0;
+}
+
+/* Off the fork's stem, so the plus is not read as part of it. */
+.line-gap[data-fork="true"] .line-link:has(.line-partner) {
+  padding-left: 6px;
+}
+
+.line-rail {
+  flex: 1;
+  min-width: 6px;
+  height: 2px;
+  background:
+    linear-gradient(90deg, transparent, rgb(95 208 255 / 0.55) 50%, transparent) no-repeat -40% 0 /
+    40% 100%,
+    var(--cy-soft);
+  animation: line-pulse 2.6s linear infinite;
+}
+
+.line-link i {
+  flex: none;
+  width: 7px;
+  height: 7px;
   margin-left: -2px;
   border-top: 2px solid currentcolor;
   border-right: 2px solid currentcolor;
   rotate: 45deg;
 }
 
-.lineage-foot {
+/* A Jogress reads as a sum on the rail: a small plus and the partner standing on it. */
+.line-gap:has(.line-partner) {
+  min-width: 80px;
+}
+
+.line-partner {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
-  gap: 4px 18px;
-  margin: 10px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--cy-soft);
-  color: var(--ink-dim);
-  font-size: 12px;
+  gap: 2px;
+  height: 100%;
 }
 
-.lineage-tamer {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+/* The plus at the figure's waist, so the sum reads across the rail. */
+.line-plus {
+  align-self: flex-end;
+  margin-bottom: 18px;
+  color: var(--cy);
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.lineage-foot strong {
-  color: var(--ink);
+/* Feet on the rail, the body above it. */
+.line-partner .closeup {
+  align-self: flex-end;
+  margin-bottom: 5px;
+}
+
+.line-partner::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 4px;
+  height: 2px;
+  background: var(--cy-soft);
+}
+
+.line-partner[data-met="false"] .sprite {
+  filter: brightness(0) drop-shadow(0 0 1px rgb(95 208 255 / 0.95));
+  opacity: 0.85;
+}
+
+/* The way to a step that can be taken now runs toward it. */
+.line-link[data-lit="true"] {
+  color: var(--gold);
+}
+
+.line-link[data-lit="true"] .line-rail {
+  height: 4px;
+  margin-right: 5px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--gold) 0 8px, rgb(242 194 48 / 0.18) 8px 14px);
+  animation: line-flow 700ms linear infinite;
+}
+
+/* A narrower column takes narrower forms, and a line with two forms in a stage is drawn smaller
+   to fit; the widest lays the Digital floor under the line. */
+@container sheet-main (max-width: 689px) {
+  .line {
+    --compact-w: 176px;
+  }
+
+  .line-path[data-compact-stages="2"] {
+    zoom: 0.9;
+  }
+}
+
+@container sheet-main (max-width: 529px) {
+  /* The sheet stacks its blocks here, so the line gives back every spare pixel of height. */
+  .line {
+    --form-w: 110px;
+    --compact-w: 156px;
+    --stage-h: 102px;
+    padding: 6px 10px;
+  }
+
+  .line-text {
+    margin-top: 2px;
+  }
+
+  .line-gap {
+    min-width: 16px;
+  }
+
+  /* The figure is laid out in px by the close-up: it is drawn smaller rather than run over the
+     rail beside it. */
+  .line-form:not([data-compact="true"]) .closeup {
+    zoom: 0.84;
+  }
+
+  .line-form:not([data-compact="true"]) .line-pad {
+    width: 90px;
+  }
+
+  .line-form:not([data-compact="true"]) .line-stage::before {
+    width: 78px;
+  }
+
+  /* Beside a compact figure there is room for one meter a line. */
+  .line-form[data-compact="true"] .line-needs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .line-path[data-compact-stages="1"] {
+    zoom: 0.93;
+  }
+
+  /* A Jogress line makes room for the partner: narrower forms, a smaller partner, and the rail
+     gives up its margins. */
+  .line:has(.line-partner) {
+    --form-w: 100px;
+    --compact-w: 146px;
+  }
+
+  .line-gap:has(.line-partner) {
+    min-width: 48px;
+  }
+
+  .line-path[data-compact-stages="1"]:has(.line-partner) {
+    zoom: 0.85;
+  }
+
+  .line-link:has(.line-partner) {
+    padding-right: 4px;
+  }
+
+  .line-partner .closeup {
+    zoom: 0.72;
+  }
+
+  .line-plus {
+    margin-bottom: 11px;
+    font-size: 13px;
+  }
+
+  .line-path[data-compact-stages="2"] {
+    zoom: 0.78;
+  }
+}
+
+@container sheet-main (max-width: 399px) {
+  .line-path {
+    zoom: 0.9;
+  }
+
+  .line-path[data-compact-stages="1"] {
+    zoom: 0.8;
+  }
+
+  .line-path[data-compact-stages="1"]:has(.line-partner) {
+    zoom: 0.72;
+  }
+
+  .line-path[data-compact-stages="2"] {
+    zoom: 0.7;
+  }
+}
+
+@container sheet-main (min-width: 690px) {
+  .line::after {
+    content: "";
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    left: 1px;
+    z-index: -1;
+    height: 70%;
+    background-image:
+      linear-gradient(rgb(95 208 255 / 0.5) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(95 208 255 / 0.5) 1px, transparent 1px);
+    background-size: 34px 34px;
+    opacity: 0.22;
+    mask-image: linear-gradient(to top, #000, transparent 85%);
+    transform: perspective(260px) rotateX(58deg);
+    transform-origin: 50% 100%;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-form .line-stage::before,
+  .line-form .line-pad::after,
+  .line-form .sprite {
+    animation: none;
+  }
+}
+
+@keyframes line-pulse {
+  to {
+    background-position-x: 140%;
+  }
+}
+
+@keyframes line-flow {
+  to {
+    background-position-x: 14px;
+  }
+}
+
+@keyframes line-spin {
+  to {
+    transform: translate(-50%, -50%) scaleY(0.2) rotate(360deg);
+  }
+}
+
+@keyframes line-beam {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes line-breathe {
+  50% {
+    opacity: 0.72;
+  }
 }
 
 /* What sets one Digimon apart, as one typeset line split by dots. The list reaches past the
@@ -4557,33 +5817,8 @@
   color: var(--gold);
 }
 
-/* When the skill order counts, drawn instead of told: a full bar and a boss, as plain marks. */
-.sheet-trigger {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: var(--ink-dim);
-  font-family: var(--head);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: help;
-}
-
-.trigger-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.trigger-bar {
-  width: 26px;
-  height: 8px;
-  margin-left: 4px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--energy), #ffe27a);
-  box-shadow: 0 0 8px rgb(242 194 48 / 0.6);
+.digimon-kind-grade {
+  gap: 4px;
 }
 
 /* One evolution as a step up: the next form on its own lit floor and a meter per requirement.
@@ -4616,11 +5851,6 @@ button.evolve {
 
 button.evolve:disabled {
   cursor: default;
-}
-
-.lineage-branch .evolve {
-  flex: 0 1 300px;
-  width: auto;
 }
 
 .evolve[data-ready="true"] {
@@ -4727,6 +5957,997 @@ button.evolve[data-ready="true"]:hover {
   color: var(--hp);
 }
 
+/* An evolution played over the whole window (DESIGN.md, "Evolução"). One timeline of 6.4s: the
+   call, the charge at 0.8s, the swap of shapes at 2.2s, the burst at 3.8s and the reveal after
+   it. The scene is drawn for 720 × 600 and scaled to the window; the words under it keep their
+   own size. */
+.evo {
+  --mid: 50%;
+  --cy: #5fd0ff;
+  --cy-rule: rgb(95 208 255 / 0.4);
+  --cy-soft: rgb(95 208 255 / 0.14);
+  --panel: #1a2738;
+  --cut: 10px;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  border-radius: inherit;
+  background: radial-gradient(ellipse 70% 80% at 50% 62%, #17344d 0%, #0d1825 58%, #070d15 100%);
+  color: var(--ink);
+  animation: evo-in 200ms ease-out;
+}
+
+.evo-floor {
+  position: absolute;
+  right: -30%;
+  bottom: -90px;
+  left: -30%;
+  height: 340px;
+  background-image:
+    linear-gradient(rgb(95 208 255 / 0.5) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, rgb(95 208 255 / 0.5) 1.5px, transparent 1.5px);
+  background-size: 56px 56px;
+  opacity: 0.45;
+  mask-image: linear-gradient(to top, #000 0, transparent 92%);
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: 50% 0;
+}
+
+.evo-streams {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.evo-streams i {
+  position: absolute;
+  bottom: -160px;
+  width: 2px;
+  height: 160px;
+  background: linear-gradient(transparent, #5fd0ff 70%, #fff);
+}
+
+.evo[data-narrow="true"] {
+  --mid: 37%;
+}
+
+/* The scene and the name under it, which move together once the form is revealed. */
+.evo-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.evo-scene {
+  position: absolute;
+  top: var(--mid);
+  left: 50%;
+  width: 720px;
+  height: 600px;
+  scale: var(--fit, 1);
+  translate: -50% -50%;
+}
+
+.evo-beam {
+  position: absolute;
+  bottom: 208px;
+  left: 50%;
+  width: 340px;
+  height: 520px;
+  margin-left: -170px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(95 208 255 / 0.28) 22%,
+    rgb(255 255 255 / 0.92) 50%,
+    rgb(95 208 255 / 0.28) 78%,
+    transparent
+  );
+  opacity: 0;
+  mask-image: linear-gradient(to top, #000 55%, transparent);
+  transform-origin: 50% 100%;
+}
+
+.evo-pad {
+  position: absolute;
+  bottom: 174px;
+  left: 50%;
+  width: 330px;
+  height: 92px;
+  margin-left: -165px;
+  border: 2px solid rgb(95 208 255 / 0.75);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgb(95 208 255 / 0.3), rgb(95 208 255 / 0.05) 68%);
+}
+
+.evo-pad::after {
+  content: "";
+  position: absolute;
+  inset: 14px 40px;
+  border: 1px solid rgb(95 208 255 / 0.45);
+  border-radius: 50%;
+}
+
+/* Both forms stand on the pad's centre and grow from their feet. */
+.evo-form {
+  position: absolute;
+  right: 0;
+  bottom: 220px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  transform-origin: 50% 100%;
+}
+
+.evo-white {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  filter: drop-shadow(0 0 14px rgb(95 208 255 / 0.95));
+}
+
+.evo-white .sprite {
+  filter: brightness(0) invert(1);
+}
+
+.evo-new {
+  opacity: 0;
+}
+
+/* A ring of code seen from the side: whole behind the Digimon, and its near half again in front,
+   cut at the ring's own height. */
+.evo-orbit {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.evo-near {
+  position: absolute;
+  right: -600px;
+  bottom: 0;
+  left: -600px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.evo-near .evo-orbit {
+  top: 0;
+}
+
+.evo-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  opacity: 0;
+  scale: 1 0.28;
+  translate: -50% -50%;
+}
+
+.evo-ring svg {
+  display: block;
+}
+
+.evo-bits {
+  position: absolute;
+  bottom: 200px;
+  left: 50%;
+  width: 260px;
+  height: 230px;
+  margin-left: -130px;
+  opacity: 0;
+}
+
+.evo-bits i {
+  position: absolute;
+  background: #c9efff;
+}
+
+.evo-wave {
+  position: absolute;
+  bottom: 190px;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  margin-left: -110px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* The call and the name share one place under the pad; the gains sit under the name. */
+.evo-words {
+  position: absolute;
+  top: calc(var(--mid) + 128px * var(--fit, 1));
+  right: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 0 20px;
+}
+
+.evo-call,
+.evo-name {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+  opacity: 0;
+}
+
+.evo-call {
+  align-self: center;
+  font-size: 30px;
+  letter-spacing: 0.1em;
+}
+
+.evo-name {
+  min-height: 88px;
+  font-size: 88px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 6px 18px rgb(0 0 0 / 0.55);
+}
+
+.evo-name[data-long="true"] {
+  align-self: center;
+  min-height: 0;
+  font-size: 58px;
+}
+
+/* What changed, in the half the form left: the sheet's own stat strip and move rows. */
+.evo-changes {
+  position: absolute;
+  top: 64px;
+  right: 40px;
+  bottom: 96px;
+  left: 50%;
+  display: grid;
+  align-content: safe center;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.evo-changes {
+  container: sheet-main / inline-size;
+}
+
+.evo-gains > div {
+  padding: 0 10px;
+}
+
+.evo-gains dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.evo-gains dd span {
+  color: var(--hp);
+  font-size: 14px;
+}
+
+.evo-gains dd span[data-fall="true"] {
+  color: var(--danger);
+}
+
+.evo-moves > .sheet-move {
+  font-size: 13px;
+}
+
+.evo-shifts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 2px 0 0;
+}
+
+.evo-shifts > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.evo-shifts dt {
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.evo-shifts dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--head);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.evo-shifts dd > span:first-child {
+  color: var(--ink-dim);
+}
+
+/* The arrow of the line, small. */
+.evo-shifts i {
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid var(--cy);
+  border-right: 2px solid var(--cy);
+  rotate: 45deg;
+}
+
+.evo-shifts b {
+  color: var(--cy);
+}
+
+/* On a phone a move's number is already in its line. */
+.evo[data-narrow="true"] .evo-moves .sheet-move-mark {
+  display: none;
+}
+
+/* Under the form when there is no room beside it: just under the name, which the stage lifted
+   by a fifth of the window and set where the shrunk pad ends. */
+.evo[data-layout="stack"] .evo-changes {
+  top: min(calc(var(--mid) - 22% + var(--rest, 1) * 128px + 76px), calc(100% - 248px));
+  right: 24px;
+  bottom: 88px;
+  left: 24px;
+  align-content: start;
+}
+
+.evo[data-narrow="true"] .evo-changes {
+  top: min(calc(var(--mid) - 22% + var(--rest, 1) * 128px + 54px), calc(100% - 248px));
+  right: 12px;
+  left: 12px;
+}
+
+.evo-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    #fff 0,
+    #fff 26%,
+    rgb(200 238 255 / 0.96) 46%,
+    rgb(95 208 255 / 0.5) 70%,
+    transparent 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The whole window skips; the hint sits in its corner. */
+.evo-skip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 32px 24px;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font-family: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The ring goes on the hint, not around the whole window. */
+.evo-skip:focus-visible {
+  outline: none;
+}
+
+.evo-skip:focus-visible span {
+  border-radius: 4px;
+  outline: 2px solid var(--gold);
+  outline-offset: 6px;
+}
+
+.evo-go {
+  position: absolute;
+  right: 32px;
+  bottom: 24px;
+  min-width: 180px;
+  min-height: 48px;
+  animation: evo-in 300ms ease-out;
+}
+
+.evo[data-narrow="true"] .evo-words {
+  gap: 14px;
+  padding: 0 12px;
+}
+
+.evo[data-narrow="true"] .evo-call {
+  font-size: 22px;
+}
+
+.evo[data-narrow="true"] .evo-name {
+  min-height: 60px;
+  font-size: 60px;
+}
+
+.evo[data-narrow="true"] .evo-name[data-long="true"] {
+  font-size: 34px;
+}
+
+.evo[data-narrow="true"] .evo-go {
+  right: 20px;
+  left: 20px;
+}
+
+.evo[data-phase="run"] .evo-floor {
+  animation:
+    evo-floor-move 500ms linear infinite,
+    evo-floor 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-streams {
+  animation: evo-streams 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-streams i {
+  animation: evo-rise 1.1s linear infinite;
+}
+
+.evo[data-phase="run"] .evo-beam {
+  animation: evo-beam 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-pad {
+  animation: evo-pad 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-old {
+  animation:
+    evo-old 6.4s step-end both,
+    evo-lift 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-old .evo-white {
+  animation: evo-whiten 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-new {
+  animation:
+    evo-new 6.4s step-end both,
+    evo-pop 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-new .evo-color {
+  animation: evo-color 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-new .evo-white {
+  animation: evo-fade-white 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-ring {
+  animation: evo-ring 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-ring svg {
+  animation: evo-spin 2.2s linear infinite;
+}
+
+.evo[data-phase="run"] .evo-ring[data-reverse="true"] svg {
+  animation-duration: 1.6s;
+  animation-direction: reverse;
+}
+
+.evo[data-phase="run"] .evo-bits {
+  animation: evo-bits 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-bits i {
+  animation: evo-bit 1s linear infinite;
+}
+
+.evo[data-phase="run"] .evo-wave {
+  animation: evo-wave 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-flash {
+  animation: evo-flash 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-call {
+  animation: evo-call 6.4s both;
+}
+
+.evo[data-phase="run"] .evo-name {
+  animation: evo-name 6.4s both;
+}
+
+/* The reveal, held: where the timeline ends, and all a skip or reduced motion shows. */
+.evo[data-phase="done"] .evo-old {
+  opacity: 0;
+}
+
+.evo[data-phase="done"] :is(.evo-new, .evo-name) {
+  opacity: 1;
+}
+
+/* After the reveal the form moves aside, or up on a narrow window, and what changed rises in
+   beside it one row at a time: the boss's spoils plate, with the boss band's ease and length. */
+.evo[data-phase="done"] .evo-stage {
+  animation: evo-aside 620ms var(--ease-out) both;
+}
+
+.evo[data-phase="done"][data-layout="side"] .evo-stage {
+  transform: translateX(-24%);
+}
+
+.evo[data-phase="done"][data-layout="stack"] .evo-stage {
+  transform: translateY(-22%);
+}
+
+.evo[data-phase="done"] .evo-scene {
+  scale: var(--rest, 1);
+  animation: evo-rest 620ms var(--ease-out) both;
+}
+
+.evo[data-phase="done"] .evo-words {
+  scale: var(--words, 0.72);
+  translate: 0 calc((var(--rest, 1) - var(--fit, 1)) * 128px);
+  transform-origin: 50% 0;
+  animation: evo-rest-words 620ms var(--ease-out) both;
+}
+
+.evo-changes > :not(.evo-moves),
+.evo-moves > .sheet-move {
+  animation: boss-rise-in 300ms calc(420ms + var(--i) * 110ms) var(--ease-out) both;
+}
+
+/* The moves' panel comes with its first row. */
+.evo-moves {
+  animation: evo-in 300ms 640ms var(--ease-out) both;
+}
+
+.evo[data-calm="true"] :is(.evo-stage, .evo-scene, .evo-words, .evo-changes > *, .evo-moves > *),
+.evo[data-calm="true"] .evo-changes > :not(.evo-moves) {
+  animation: none;
+}
+
+@keyframes evo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes evo-aside {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes evo-rest {
+  from {
+    scale: var(--fit, 1);
+  }
+}
+
+@keyframes evo-rest-words {
+  from {
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes evo-floor-move {
+  to {
+    background-position: 0 56px;
+  }
+}
+
+@keyframes evo-floor {
+  0% {
+    opacity: 0.3;
+  }
+
+  12% {
+    opacity: 0.85;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  76%,
+  100% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes evo-streams {
+  0% {
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.45;
+  }
+
+  34%,
+  59% {
+    opacity: 1;
+  }
+
+  68%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes evo-rise {
+  to {
+    translate: 0 -1100px;
+  }
+}
+
+@keyframes evo-beam {
+  0%,
+  11% {
+    opacity: 0;
+    transform: scaleX(0.02);
+  }
+
+  14% {
+    opacity: 1;
+    transform: scaleX(0.06);
+  }
+
+  22% {
+    opacity: 0.9;
+    transform: scaleX(0.5);
+  }
+
+  34% {
+    opacity: 0.85;
+    transform: scaleX(0.62);
+  }
+
+  46% {
+    opacity: 0.9;
+    transform: scaleX(0.5);
+  }
+
+  58% {
+    opacity: 1;
+    transform: scaleX(0.8);
+  }
+
+  62% {
+    opacity: 1;
+    transform: scaleX(3.4);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scaleX(3.4);
+  }
+}
+
+@keyframes evo-pad {
+  0%,
+  12% {
+    border-color: rgb(95 208 255 / 0.75);
+    scale: 1;
+  }
+
+  22% {
+    border-color: #fff;
+    scale: 1.06;
+  }
+
+  58% {
+    border-color: #fff;
+    opacity: 1;
+    scale: 1.1;
+  }
+
+  62% {
+    opacity: 0.2;
+    scale: 1.5;
+  }
+
+  72%,
+  100% {
+    border-color: rgb(95 208 255 / 0.75);
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes evo-lift {
+  0%,
+  12% {
+    transform: none;
+  }
+
+  22% {
+    transform: translateY(-10px) scale(1.03);
+  }
+
+  34% {
+    transform: translateY(-14px) scale(1.05);
+  }
+
+  59%,
+  100% {
+    transform: translateY(-14px) scale(1.12);
+  }
+}
+
+@keyframes evo-whiten {
+  0%,
+  12.5% {
+    opacity: 0;
+  }
+
+  21%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* The swap: the shape flickers between the two forms, faster each time, as on the virtual pets. */
+@keyframes evo-old {
+  0%,
+  40%,
+  45.5%,
+  50%,
+  53.5%,
+  56%,
+  58% {
+    opacity: 1;
+  }
+
+  37%,
+  43%,
+  48%,
+  52%,
+  55%,
+  57%,
+  58.8%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes evo-new {
+  0%,
+  40%,
+  45.5%,
+  50%,
+  53.5%,
+  56%,
+  58% {
+    opacity: 0;
+  }
+
+  37%,
+  43%,
+  48%,
+  52%,
+  55%,
+  57%,
+  58.8%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes evo-pop {
+  0%,
+  34% {
+    transform: translateY(-14px) scale(0.8);
+  }
+
+  58% {
+    transform: translateY(-14px) scale(1);
+  }
+
+  60% {
+    transform: translateY(-8px) scale(1.2);
+    animation-timing-function: var(--ease-out);
+  }
+
+  70%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes evo-color {
+  0%,
+  59.6% {
+    opacity: 0;
+  }
+
+  60.6%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes evo-fade-white {
+  0%,
+  60% {
+    opacity: 1;
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes evo-ring {
+  0%,
+  12% {
+    opacity: 0;
+    scale: 0.2 0.056;
+  }
+
+  22% {
+    opacity: 1;
+    scale: 1 0.28;
+  }
+
+  34% {
+    opacity: 1;
+    scale: 1.05 0.294;
+  }
+
+  46% {
+    opacity: 1;
+    scale: 0.8 0.224;
+  }
+
+  58% {
+    opacity: 1;
+    scale: 0.62 0.174;
+  }
+
+  63% {
+    opacity: 0.9;
+    scale: 2.6 0.728;
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    scale: 3 0.84;
+  }
+}
+
+@keyframes evo-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes evo-bits {
+  0%,
+  12% {
+    opacity: 0;
+  }
+
+  18%,
+  58% {
+    opacity: 1;
+  }
+
+  62%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes evo-bit {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-250px) scale(0.3);
+  }
+}
+
+@keyframes evo-wave {
+  0%,
+  59% {
+    opacity: 0;
+    scale: 0.2;
+  }
+
+  61% {
+    opacity: 1;
+    scale: 0.6;
+  }
+
+  76%,
+  100% {
+    opacity: 0;
+    scale: 5;
+  }
+}
+
+@keyframes evo-flash {
+  0%,
+  58% {
+    opacity: 0;
+  }
+
+  60%,
+  62% {
+    opacity: 1;
+  }
+
+  72%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes evo-call {
+  0%,
+  2% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  7%,
+  56% {
+    opacity: 1;
+    transform: none;
+  }
+
+  59%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes evo-name {
+  0%,
+  65% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(1.5);
+    animation-timing-function: var(--ease-out);
+  }
+
+  72%,
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
 .fusion-picks,
 .egg-actions,
 .map-actions {
@@ -4736,156 +6957,10 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px;
 }
 
-/* The two team editors: the hand on top with its way out, then what goes in it. */
-.team-edit {
-  align-content: start;
-}
-
+/* A way back at the top of a screen's inner view. */
 .team-edit-back {
   justify-self: start;
   gap: 6px;
-}
-
-.team-edit-hand {
-  grid-template-columns: minmax(0, 1fr) 220px;
-  align-items: center;
-  gap: 16px;
-}
-
-.team-order-head {
-  grid-column: 1 / -1;
-  justify-content: center;
-  margin: 0;
-}
-
-.team-edit-cards {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.team-edit-cards > li {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-}
-
-.team-edit-cards .team-card {
-  min-height: 0;
-}
-
-.team-edit-out {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--danger);
-  color: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
-  opacity: 0;
-  scale: 0.8;
-  transition:
-    opacity 140ms ease-out,
-    scale 140ms var(--ease-out);
-}
-
-.team-card:is(:hover, :focus-visible) .team-edit-out {
-  opacity: 1;
-  scale: 1;
-}
-
-@media (hover: none) {
-  .team-edit-out {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
-.team-edit-actions {
-  display: grid;
-  gap: 10px;
-}
-
-.team-edit-actions .button {
-  height: 48px;
-  font-size: 17px;
-}
-
-.team-edit-slot {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: var(--ink-on-gold);
-  font-size: 15px;
-  font-weight: 800;
-}
-
-/* The skill order: the cards in firing order, a big number over each and an arrow between two to
-   let the later one go first. */
-.skill-order {
-  gap: 48px;
-}
-
-.skill-order-rank {
-  color: var(--gold);
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.skill-order .team-card {
-  width: 150px;
-  cursor: default;
-}
-
-.skill-order-name {
-  max-width: 150px;
-  color: var(--ink-dim);
-  font-family: var(--head);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.skill-order-move {
-  position: absolute;
-  top: 55%;
-  left: -41px;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--rim-strong);
-  border-radius: 50%;
-  background: var(--raised);
-  color: var(--ink);
-  cursor: pointer;
-  transition:
-    background-color 140ms ease-out,
-    color 140ms ease-out;
-}
-
-.skill-order-move:hover {
-  background: var(--raised-hi);
-  color: var(--gold-hi);
-}
-
-.team-order .trigger-bar {
-  margin: 0;
 }
 
 .egg-list {
@@ -6097,6 +8172,12 @@ button.evolve[data-ready="true"]:hover {
   white-space: nowrap;
 }
 
+.hunt-team-name .level-seal {
+  margin-left: 2px;
+  font-size: 11px;
+  vertical-align: 1px;
+}
+
 .hunt-team-hp {
   text-align: right;
 }
@@ -6187,6 +8268,30 @@ button.evolve[data-ready="true"]:hover {
 
 .stage-head .hunt-status .button-danger {
   background: rgb(10 16 24 / 0.8);
+}
+
+/* The stage's head is one line, so its pills never wrap. */
+.stage-head .hunt-status {
+  flex-wrap: nowrap;
+}
+
+.hunt-short {
+  display: none;
+}
+
+/* In the head the rewards' icons say what the words would, and the title keeps its room. A
+   screen reader still gets the words. */
+.stage-head .hunt-rewards .hunt-long {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stage-head .hunt-rewards .hunt-short {
+  display: inline;
 }
 
 .hunt-status .notice {
@@ -6476,10 +8581,10 @@ button.evolve[data-ready="true"]:hover {
     margin-bottom: 6px;
   }
 
-  .tamer-medal-face .sprite {
-    bottom: -62%;
-    scale: 0.56;
-    transform-origin: 50% 100%;
+  /* The medal's inside is half the plate's own 72 px. */
+  .tamer-medal-face .portrait-art {
+    scale: 0.5;
+    transform-origin: 0 0;
   }
 
   .tamer-medal-level {
@@ -6667,22 +8772,79 @@ button.evolve[data-ready="true"]:hover {
 
   .stage-head {
     inset: 10px 12px auto;
+    gap: 8px;
   }
 
-  .stage-map {
+  .stage-head > .stage-map {
     font-size: 20px;
   }
 
   .peek {
     position: static;
-    padding-left: 10px;
+    padding-left: 9px;
   }
 
-  /* The boss line gets its own row, so no rule is left hanging at a wrap. */
-  .boss-coming {
-    flex-basis: 100%;
-    padding-left: 0;
-    border-left: 0;
+  .clock-long {
+    display: none;
+  }
+
+  .stage-head .hunt-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .clock-short,
+  .stage-head .hunt-short {
+    display: inline;
+  }
+
+  .stage-head .hunt-status {
+    gap: 4px;
+  }
+
+  .stage-head .hunt-pill,
+  .stage-head .hunt-pill:first-child {
+    gap: 3px;
+    padding: 2px 7px 2px 5px;
+    font-size: 13px;
+  }
+
+  .stage-head .hunt-pill:first-child {
+    padding-left: 7px;
+  }
+
+  .stage-head .hunt-status .button-small {
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .boss-figure::after {
+    left: 26px;
+  }
+
+  .next-figure {
+    font-size: 22px;
+  }
+
+  .stage-options-toggle {
+    width: 26px;
+    height: 26px;
+    margin: 0 -4px 0 0;
+  }
+
+  .stage-options-toggle .art-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .next-panel {
+    translate: none;
+    animation-name: peek-in;
   }
 
   /* The look spans the field's head instead of hanging off the figure. */
@@ -6728,18 +8890,17 @@ button.evolve[data-ready="true"]:hover {
   }
 
   .peek-trigger {
-    gap: 10px;
+    gap: 9px;
     font-size: 15px;
+  }
+
+  .stage-figure {
+    gap: 4px;
   }
 
   .stage-figure .art-icon {
     width: 20px;
     height: 20px;
-  }
-
-  .next-callout {
-    margin-left: 0;
-    font-size: 13px;
   }
 
   .dock {
@@ -6817,184 +8978,87 @@ button.evolve[data-ready="true"]:hover {
     padding: 12px 14px 20px;
   }
 
-  .team-pick {
+  /* The rail lies down over the sheet: three across, each with its tab under it. */
+  .team-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .team-tabs {
-    gap: 6px;
-  }
-
-  /* Three tabs across a phone: the portrait goes over the name. */
-  .team-tab {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 5px;
-    padding: 6px;
-  }
-
-  .team-tab-text {
-    width: 100%;
-  }
-
-  .team-tab-name {
-    font-size: 13px;
-  }
-
-  .team-tab-level {
-    font-size: 12px;
-  }
-
-  .team-card {
-    width: min(118px, 27vw);
-  }
-
-  .team-edit-hand {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .team-edit-cards {
-    gap: 8px;
-  }
-
-  .team-edit-actions {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .skill-order {
-    gap: 22px;
-  }
-
-  .skill-order .team-card,
-  .skill-order-name {
-    width: min(100px, 25vw);
-    font-size: 13px;
-  }
-
-  .skill-order-move {
-    left: -24px;
-    width: 26px;
-    height: 26px;
-  }
-
-  .preset-list li {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .preset-save {
-    flex-wrap: wrap;
-  }
-
-  .team-pick .dock-action {
-    flex: 1;
-    flex-direction: row;
-    gap: 8px;
-    min-height: 44px;
-    font-size: 16px;
-  }
-
-  /* The sheet in one column: the framed Digimon beside its bars, then everything else. */
-  .sheet {
-    grid-template:
-      "side" auto
-      "main" auto
-      "lineage" auto / minmax(0, 1fr);
     gap: 14px;
   }
 
-  .sheet-side {
-    grid-template-columns: min(44%, 170px) minmax(0, 1fr);
-    align-items: center;
-    gap: 10px 14px;
+  /* Two classes: the tile's own rule comes later in the file. */
+  .digi-tile .digi-tile-name {
+    --name-pad: 4px;
+    --name-max: 13px;
   }
 
-  .sheet-face {
-    grid-row: span 2;
+  .team-rail-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
-  .sheet-face .member-art .sprite {
-    scale: 0.7;
+  .team-rail-slot {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 34px;
+    align-items: stretch;
+    height: 182px;
+  }
+
+  .team-rail-grip {
+    left: calc(50% - 27px);
+  }
+
+  .team-rail-swap {
+    width: auto;
+    height: auto;
+    margin: -2px 0 0;
+    padding: 2px 0 0;
+    border: 1px solid var(--rim-strong);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(var(--raised-lo), var(--raised));
+  }
+
+  .team-rail-swap[aria-expanded="true"] {
+    background: linear-gradient(rgb(242 194 48 / 0.28), rgb(242 194 48 / 0.12)), var(--raised);
+  }
+
+  .team-rail-vacant {
+    width: auto;
+    grid-row: 1 / -1;
+  }
+
+  .team-rail-slot[data-movable="true"] {
+    touch-action: pan-y;
+  }
+
+  .team-picker {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: min(78%, 580px);
+    border-radius: 18px 18px 0 0;
     transform-origin: 50% 100%;
+    animation-name: float-rise;
   }
 
-  .sheet-tools {
-    align-self: start;
-  }
-
-  .sheet-name {
-    font-size: 30px;
-  }
-
-  .sheet-class > div {
-    grid-template:
-      "art" auto
-      "label" auto
-      "value" auto / minmax(0, 1fr);
-    justify-items: center;
-    padding: 0 4px;
-    text-align: center;
-  }
-
-  .sheet-class dd {
-    max-width: 100%;
-    font-size: 16px;
-  }
-
-  .sheet-stats > div {
-    padding: 0 8px;
-  }
-
-  .sheet-stats dd {
+  .team-picker-head h3 {
     font-size: 19px;
   }
 
-  .sheet-move {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    gap: 10px;
-    padding: 10px;
+  /* Last in the block: they are the most specific icon rules in it. */
+  .stage-head .hunt-pill .art-icon {
+    width: 16px;
+    height: 16px;
   }
 
-  .sheet-move-icon {
-    width: 44px;
-    height: 44px;
-  }
-
-  .sheet-move-icon .art-icon {
-    width: 36px;
-    height: 36px;
-  }
-
-  .sheet-move-mark {
-    grid-column: 2;
-    justify-self: start;
-    font-size: 15px;
-  }
-
-  /* The line runs down the screen, each arrow pointing to the form under it. */
-  .lineage-path,
-  .lineage-branch {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-
-  .lineage-arrow {
-    justify-content: center;
-    padding: 0 0 4px;
-    rotate: 90deg;
-  }
-
-  .lineage-branch .evolve {
-    flex: none;
-  }
-
-  .lineage-branches {
-    gap: 14px;
+  .stage-head .hunt-pill .art-icon + .art-icon,
+  .stage-head .hunt-pill .hunt-short + .art-icon {
+    margin-left: 3px;
   }
 }
 
-/* Milestones, presets and the notices of the 0.45 rules. */
+/* Milestones and the notices of the 0.45 rules. */
 
 .milestones {
   display: grid;
@@ -7003,14 +9067,6 @@ button.evolve[data-ready="true"]:hover {
 
 .milestones .subhead {
   margin: 0;
-}
-
-.preset-list {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .milestone-track {
@@ -7456,56 +9512,6 @@ button.evolve[data-ready="true"]:hover {
   }
 }
 
-.preset-list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: rgb(0 0 0 / 0.18);
-}
-
-.preset-faces {
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-
-.preset-faces {
-  display: flex;
-  gap: 4px;
-}
-
-.preset-list li[data-valid="false"] .preset-face {
-  display: grid;
-  place-items: end center;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: radial-gradient(
-    circle at 50% 75%,
-    color-mix(in oklab, var(--c) 50%, transparent),
-    #141c26 75%
-  );
-}
-
-.preset-text {
-  display: grid;
-  min-width: 0;
-}
-
-.preset-save {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.preset-save input {
-  width: 180px;
-}
-
-.sheet-notice,
 .notice {
   grid-column: 1 / -1;
 }
@@ -8360,11 +10366,11 @@ button.evolve[data-ready="true"]:hover {
 
 .collection-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  grid-auto-rows: 136px;
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  grid-auto-rows: 162px;
+  gap: 12px;
   margin: 0;
-  padding: 4px;
+  padding: 4px 4px 8px;
   list-style: none;
 }
 
@@ -8373,112 +10379,245 @@ button.evolve[data-ready="true"]:hover {
   text-align: center;
 }
 
-.collection-tile {
+/* A Digimon the player owns, the one tile of the game (DESIGN.md, "Ladrilho do Digimon"): the
+   affinity's color as a frame cut at two corners like the painted frames of the hand, the close-up
+   on the affinity's field and the name on a dark plate. */
+.digi-tile {
+  --cut: 12px;
+  --frame: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--c) 58%, #fff),
+    var(--c) 42%,
+    color-mix(in oklab, var(--c) 55%, #0b1118)
+  );
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
+  display: block;
+  container-type: inline-size;
   width: 100%;
   height: 100%;
-  padding: 0 6px 8px;
-  overflow: hidden;
-  border: 1px solid var(--rim);
-  border-radius: 14px;
-  background: linear-gradient(var(--raised), var(--raised-lo));
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
   cursor: pointer;
-  transition:
-    translate 160ms var(--ease-out),
-    border-color 120ms ease-out;
+  filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.32));
 }
 
-.collection-tile:disabled {
-  cursor: not-allowed;
-  filter: grayscale(0.7);
-  opacity: 0.4;
+.digi-tile:focus-visible {
+  outline-offset: 3px;
 }
 
-.collection-tile:hover {
-  border-color: var(--rim-strong);
-  translate: 0 -3px;
-}
-
-.collection-tile[aria-pressed="true"] {
-  border-color: var(--gold);
-  box-shadow:
-    inset 0 0 0 1px var(--gold),
-    0 8px 18px rgb(0 0 0 / 0.35);
-}
-
-.collection-tile-level {
+.digi-tile-face {
   position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--c);
-  color: #fff;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 3px;
+  padding: 3px;
+  background: var(--frame);
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - 3px) 0,
+    100% 3px,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    3px 100%,
+    0 calc(100% - 3px),
+    0 var(--cut)
+  );
+  transition: filter 120ms ease-out;
+}
+
+.digi-tile-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  clip-path: polygon(calc(var(--cut) - 1px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--cut) - 1px));
+}
+
+/* The field behind a Digimon: the affinity from light to deep, two glints of glass across it as
+   on the painted frames, and a shade at the foot. */
+.digi-field {
+  overflow: hidden;
+  background:
+    linear-gradient(to top, rgb(6 10 16 / 0.5), transparent 40%),
+    linear-gradient(
+      118deg,
+      transparent 0 20%,
+      rgb(255 255 255 / 0.13) 20% 29%,
+      transparent 29% 33%,
+      rgb(255 255 255 / 0.08) 33% 36%,
+      transparent 36%
+    ),
+    linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--c) 64%, #fff),
+      var(--c) 46%,
+      color-mix(in oklab, var(--c) 50%, #0b1118)
+    );
+}
+
+/* The element's emblem, large and faint, takes the field's own hue. */
+.digi-tile-backdrop {
+  position: absolute;
+  right: -14%;
+  bottom: -26%;
+  width: 78%;
+  height: auto;
+  aspect-ratio: 1;
+  opacity: 0.3;
+  mix-blend-mode: luminosity;
+  rotate: -12deg;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* On the rail, the turn in the skill order stands hollow over the Digimon's corner. */
+.digi-tile-turn {
+  position: absolute;
+  right: 5px;
+  bottom: -9px;
+  color: rgb(8 13 20 / 0.28);
   font-family: var(--head);
-  font-size: 11px;
+  font-size: 78px;
   font-weight: 800;
+  line-height: 1;
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.55));
+  pointer-events: none;
+}
+
+.closeup {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+/* A flex box, so the strip inside takes its own size. */
+.closeup > span {
+  position: absolute;
+  display: flex;
+}
+
+/* A light contour cuts the Digimon out of a field that may be its own color. */
+.digi-field .sprite {
+  filter: drop-shadow(1.2px 0 0 var(--ink)) drop-shadow(-1.2px 0 0 var(--ink))
+    drop-shadow(0 1.2px 0 var(--ink)) drop-shadow(0 -1.2px 0 var(--ink))
+    drop-shadow(0 4px 4px rgb(0 0 0 / 0.38));
+}
+
+.digi-tile .level-seal {
+  position: absolute;
+  top: 8px;
+  left: 9px;
 }
 
 /* The affinity and the element over the grade, down the tile's right corner. */
-.collection-tile-marks {
+.digi-tile-marks {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 7px;
+  right: 7px;
   display: grid;
   justify-items: center;
   gap: 3px;
 }
 
-.collection-tile .grade-gem {
-  width: 20px;
-  height: 22px;
-  font-size: 12px;
+.digi-tile-star {
+  position: absolute;
+  top: 31px;
+  left: 11px;
+  color: var(--gold-hi);
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
 }
 
-.collection-tile-art {
-  display: flex;
-  flex: 1;
-  justify-content: center;
-  align-items: flex-end;
-  min-height: 0;
-}
-
-.collection-tile-name {
-  max-width: 100%;
+.digi-tile-name {
+  --name-pad: 8px;
+  --name-max: 15px;
+  display: block;
+  height: 30px;
+  padding: 0 var(--name-pad);
   overflow: hidden;
+  background: linear-gradient(#1c2836, #121b27);
   font-family: var(--head);
-  font-size: 14px;
+  /* The name is set as large as its length lets it be on this tile: 0.56em is a letter of the
+     condensed caps, 6px the frame around the plate. */
+  font-size: clamp(
+    8.5px,
+    calc((100cqw - 6px - 2 * var(--name-pad)) / (var(--len, 10) * 0.56)),
+    var(--name-max)
+  );
   font-weight: 800;
-  line-height: 1.1;
+  letter-spacing: 0.02em;
+  line-height: 29px;
+  text-align: center;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--cut) + 1px),
+    calc(100% - var(--cut) + 1px) 100%,
+    0 100%
+  );
 }
 
-.collection-tile-team {
-  color: var(--gold);
-  font-family: var(--head);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.collection-tile-team::before {
-  content: "● ";
-}
-
-.collection-tile-star {
+/* Why a tile cannot be picked, across the close-up. */
+.digi-tile-note {
   position: absolute;
-  top: 30px;
-  left: 9px;
-  color: var(--gold);
-  font-size: 14px;
+  top: 44%;
+  left: 50%;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgb(8 13 20 / 0.86);
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+/* Under the pointer the tile lights up and the Digimon comes alive; it does not rise. */
+@media (hover: hover) {
+  .digi-tile:hover:not(:disabled) .digi-tile-face {
+    filter: brightness(1.12);
+  }
+
+  .digi-tile:hover:not(:disabled) .sprite {
+    animation: strip-idle var(--strip-ms) steps(var(--strip-steps)) infinite;
+  }
+}
+
+.digi-tile[aria-pressed="true"] {
+  --frame: linear-gradient(150deg, var(--gold-hi), var(--gold) 45%, var(--gold-deep));
+}
+
+.digi-tile[data-fallen="true"] .closeup {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.digi-tile:disabled {
+  cursor: not-allowed;
+}
+
+.digi-tile:disabled .digi-tile-face > :not(.digi-tile-note) {
+  filter: grayscale(0.85) brightness(0.62);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digi-tile:hover .sprite {
+    animation: none;
+  }
 }
 
 .collection-peek {
@@ -8680,7 +10819,8 @@ button.evolve[data-ready="true"]:hover {
 
   .collection-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 124px;
+    grid-auto-rows: 148px;
+    gap: 8px;
   }
 
   .fusion-formula {
@@ -8847,6 +10987,92 @@ button.evolve[data-ready="true"]:hover {
 
 .account-danger h3 {
   color: #ff9b9b;
+}
+
+/* The portraits the account may wear, in round tiles like the plate's medal. */
+.account-portraits {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  background: var(--well);
+  scroll-margin-top: 8px;
+}
+
+.portraits-title {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.portraits-hint {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.portraits-group {
+  margin: 8px 0 0;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.portrait-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portrait-tile {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--rim-strong);
+  border-radius: 50%;
+  background: radial-gradient(70% 70% at 50% 40%, var(--raised-hi), var(--raised-lo));
+  cursor: pointer;
+  transition:
+    scale 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+
+.portrait-tile:hover {
+  border-color: var(--ink);
+  scale: 1.06;
+}
+
+.portrait-tile[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgb(242 194 48 / 0.35);
+}
+
+/* The tile that follows the active Tamer says so on a band across its foot. */
+.portrait-tile-active > span:last-child {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 1px 0 4px;
+  background: rgb(10 16 24 / 0.82);
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 @media (max-width: 1080px) {

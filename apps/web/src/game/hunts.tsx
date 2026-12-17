@@ -20,12 +20,11 @@ import {
   formatNumber,
   formatSize,
   Icon,
+  LevelSeal,
   Portrait,
 } from '../ui'
-import type { Run } from './Game'
+import type { Act, Run } from './Game'
 import type { Open } from './screens'
-
-type Act = (request: () => Promise<GameState>) => Promise<void>
 
 const words = texts.ui.huntsScreen
 
@@ -354,14 +353,15 @@ function HuntEntry(props: {
                 const species = nameOf(digimon.species)
                 const fallen = digimon.hp === 0
                 return (
-                  <li key={digimon.id} data-fallen={fallen}>
+                  <li
+                    key={digimon.id}
+                    data-fallen={fallen}
+                    data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
+                  >
                     <span className="hunt-slot numeric">{index + 1}</span>
                     <Portrait species={digimon.species} height={40} />
                     <span className="hunt-team-name">
-                      {species}{' '}
-                      <span className="muted numeric">
-                        {fill(texts.ui.team.level, { level: formatNumber(digimon.level) })}
-                      </span>
+                      {species} <LevelSeal level={digimon.level} />
                     </span>
                     <Bar
                       value={digimon.hp}
@@ -468,7 +468,8 @@ function HuntEntry(props: {
 
 /**
  * Where the Hunt under way stands: victories toward the target, what they paid, the tickets left
- * and the way out, which asks first.
+ * and the way out, which asks first. Each pill says itself twice: in words, and short for the one
+ * line of a phone's stage head.
  */
 export function HuntStatus(props: { state: GameState; hunt: HuntView; api: Api; act: Act }) {
   const { state, hunt, api, act } = props
@@ -476,27 +477,48 @@ export function HuntStatus(props: { state: GameState; hunt: HuntView; api: Api; 
   return (
     <div className="hunt-status">
       <span className="hunt-pill numeric">
-        {hunt.target === null
-          ? fill(words.progressAll, { count: formatNumber(hunt.victories) })
-          : fill(words.progress, {
-              count: formatNumber(hunt.victories),
-              target: formatNumber(hunt.target),
-            })}
+        <span className="hunt-long">
+          {hunt.target === null
+            ? fill(words.progressAll, { count: formatNumber(hunt.victories) })
+            : fill(words.progress, {
+                count: formatNumber(hunt.victories),
+                target: formatNumber(hunt.target),
+              })}
+        </span>
+        <span className="hunt-short" aria-hidden="true">
+          {hunt.target === null
+            ? fill(words.progressAllShort, { count: formatNumber(hunt.victories) })
+            : fill(words.progressShort, {
+                count: formatNumber(hunt.victories),
+                target: formatNumber(hunt.target),
+              })}
+        </span>
         {hunt.target === null ? (
-          <span className="hunt-pill-hint">{words.progressAllHint}</span>
+          <span className="hunt-pill-hint hunt-long">{words.progressAllHint}</span>
         ) : null}
       </span>
-      <span className="hunt-pill numeric">
+      <span className="hunt-pill hunt-rewards numeric">
         <ArtIcon name="items" size={20} />
-        <span>{fill(words.rewardChips, { count: formatNumber(hunt.rewards.chips) })}</span>
+        <span className="hunt-long">
+          {fill(words.rewardChips, { count: formatNumber(hunt.rewards.chips) })}
+        </span>
+        <span className="hunt-short" aria-hidden="true">
+          {fill(words.rewardShort, { count: formatNumber(hunt.rewards.chips) })}
+        </span>
         <ArtIcon name="protection" size={20} />
-        <span>
+        <span className="hunt-long">
           {fill(words.rewardProtections, { count: formatNumber(hunt.rewards.protections) })}
+        </span>
+        <span className="hunt-short" aria-hidden="true">
+          {fill(words.rewardShort, { count: formatNumber(hunt.rewards.protections) })}
         </span>
       </span>
       <span className="hunt-pill numeric">
         <ArtIcon name="ticket" size={20} />
-        {ticketsText(state.inventory.tickets)}
+        <span className="hunt-long">{ticketsText(state.inventory.tickets)}</span>
+        <span className="hunt-short" aria-hidden="true">
+          {formatNumber(state.inventory.tickets)}
+        </span>
       </span>
       <button
         className="button button-small button-danger"

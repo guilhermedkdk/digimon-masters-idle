@@ -13,8 +13,6 @@ export interface LineageStep {
 /** A form's place in its line: what came before, and each way forward with what follows it. */
 export interface Lineage {
   before: string[]
-  /** Both parents, when this form comes from a Jogress. */
-  parents?: readonly [string, string]
   next: { step: LineageStep; later: LineageStep[] }[]
 }
 
@@ -50,10 +48,8 @@ export function lineageOf(species: string, world: Paths): Lineage {
   for (let at = previous(species, world); at && !before.includes(at); at = previous(at, world)) {
     before.unshift(at)
   }
-  const parents = world.recipes.find(({ result }) => result === species)?.parents
   return {
     before,
-    ...(parents ? { parents } : {}),
     next: stepsFrom(species, world).map((step) => ({
       step,
       later: stepsFrom(step.species, world),
