@@ -1,7 +1,8 @@
 /** How a texture is fetched and freed; PixiJS in the browser, a fake in tests. */
 export interface SpriteLoader<T> {
   load(url: string): Promise<T>
-  unload(url: string): void
+  /** May take a moment: a load of the same picture waits for it to end. */
+  unload(url: string): void | Promise<void>
 }
 
 /**
@@ -17,6 +18,9 @@ export interface SpriteCache<T> {
 
 export function createSpriteCache<T>(loader: SpriteLoader<T>): SpriteCache<T> {
   const entries = new Map<string, { count: number; bytes: number; texture: Promise<T> }>()
+  // Pictures on their way out. PixiJS hands a load that starts meanwhile the very picture it is
+  // about to destroy, so the next taker waits for the free to end and loads afresh.
+  const leaving = new Map<string, Promise<void>>()
 
   return {
     acquire({ url, bytes }) {
@@ -25,7 +29,8 @@ export function createSpriteCache<T>(loader: SpriteLoader<T>): SpriteCache<T> {
         entry.count += 1
         return entry.texture
       }
-      const texture = loader.load(url)
+      const gone = leaving.get(url)
+      const texture = gone ? gone.then(() => loader.load(url)) : loader.load(url)
       const created = { count: 1, bytes, texture }
       entries.set(url, created)
       // A failed load leaves no entry behind, so the next acquire tries the network again.
@@ -40,7 +45,14 @@ export function createSpriteCache<T>(loader: SpriteLoader<T>): SpriteCache<T> {
       entry.count -= 1
       if (entry.count > 0) return
       entries.delete(url)
-      loader.unload(url)
+      const before = leaving.get(url)
+      const freed = before ? before.then(() => loader.unload(url)) : loader.unload(url)
+      const gone: Promise<void> = Promise.resolve(freed)
+        .catch(() => undefined)
+        .finally(() => {
+          if (leaving.get(url) === gone) leaving.delete(url)
+        })
+      leaving.set(url, gone)
     },
     bytes() {
       let total = 0

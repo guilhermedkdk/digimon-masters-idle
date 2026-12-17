@@ -132,9 +132,30 @@ test('summons the boss of the map for the battle that starts now', async () => {
   expect(after.bosses).toEqual({ forest: server.now() })
 })
 
+test('brings the boss after a short lead of farming, as the clock would', async () => {
+  await admin({ kind: 'tamerLevel', tamer: 'tai', level: 10 })
+  for (const { id } of (await me()).digimon) {
+    await admin({ kind: 'editDigimon', digimon: id, level: 50 })
+  }
+  const soon = await state({ kind: 'bossSoon', seconds: 30 })
+  expect(soon.farm).toMatchObject({ status: 'farming', nextBattleAt: server.now() })
+  expect(soon.farm.bossClocks.forest).toBe(10 * 60_000 - 30_000)
+
+  // The player keeps watching; the boss comes once, after the lead.
+  let bosses = 0
+  for (let step = 0; step < 9; step++) {
+    server.advance(20_000)
+    const { sinceLastVisit } = await me()
+    bosses += sinceLastVisit.bossVictories + sinceLastVisit.bossDefeats
+    if (step < 1) expect(bosses).toBe(0)
+  }
+  expect(bosses).toBe(1)
+})
+
 test('the boss needs a team in combat', async () => {
   await server.db.update(farms).set({ team: [], skillOrder: [] })
   expect((await admin({ kind: 'bossNow' })).json()).toEqual({ error: 'no-team' })
+  expect((await admin({ kind: 'bossSoon', seconds: 30 })).json()).toEqual({ error: 'no-team' })
 })
 
 test('marks a boss as beaten, which opens no map', async () => {
@@ -144,16 +165,11 @@ test('marks a boss as beaten, which opens no map', async () => {
 })
 
 test('the account level opens the maps (PVE20)', async () => {
-  expect((await state({ kind: 'accountLevel', level: 10 })).maps).toEqual([
-    'forest',
-    'mountain',
-    'cave',
-  ])
+  expect((await state({ kind: 'accountLevel', level: 10 })).maps).toEqual(['forest', 'mountain'])
   expect((await state({ kind: 'accountLevel', level: 20 })).maps).toEqual([
     'forest',
     'mountain',
     'glacier',
-    'cave',
   ])
 })
 

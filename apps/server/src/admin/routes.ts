@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import {
   BOSS_CYCLE_MS,
   bossBattleIndex,
+  bossSoon,
   ceilHundredths,
   EGG_LIMIT,
   hasBossClock,
@@ -30,7 +31,14 @@ import {
   inventory,
   tamers,
 } from '../db/schema'
-import { createAccount, eggCount, NOTHING_NEW, readState, settleAccount } from '../game/state'
+import {
+  createAccount,
+  eggCount,
+  NOTHING_NEW,
+  readFarm,
+  readState,
+  settleAccount,
+} from '../game/state'
 import { HttpError } from '../http'
 
 /**
@@ -87,6 +95,7 @@ function itemIds(world: World): Set<string> {
     ...Object.keys(POTIONS).map((kind) => `potion:${kind}`),
     'protection',
     'energy',
+    'ticket',
     ...world.chips.map((chip) => `chip:${chip}`),
   ])
 }
@@ -198,6 +207,25 @@ async function apply(tx: Database, { accountId, now, world }: Target, command: A
         .where(mine)
       return
     }
+    case 'bossSoon': {
+      const [row] = await tx.select().from(farms).where(mine)
+      const map = world.maps.find(({ id }) => id === row?.map)
+      if (!map || !hasBossClock(map)) throw new HttpError(409, 'no-boss')
+      const read = await readFarm(tx, accountId, now, world)
+      if (!read) throw new HttpError(409, 'no-team')
+      const soon = bossSoon({ ...read, world, now, leadMs: command.seconds * 1_000 })
+      await tx
+        .update(farms)
+        .set({
+          status: soon.status,
+          leftAt: soon.leftAt,
+          nextBattleAt: soon.nextBattleAt,
+          battleIndex: soon.battleIndex,
+          bossClocks: soon.bossClocks,
+        })
+        .where(mine)
+      return
+    }
     case 'defeatBoss':
       if (!world.maps.some(({ id }) => id === command.map))
         throw new HttpError(404, 'map-not-found')
@@ -256,6 +284,7 @@ function merge(first: SinceLastVisit, second: SinceLastVisit): SinceLastVisit {
     bossDefeats: first.bossDefeats + second.bossDefeats,
     bits: first.bits + second.bits,
     dna: sum(first.dna, second.dna),
+    tickets: first.tickets + second.tickets,
     chips: sum(first.chips, second.chips),
     protections: first.protections + second.protections,
     potionsUsed: first.potionsUsed + second.potionsUsed,

@@ -44,17 +44,18 @@ test('Tai raises the team ATK by 8% before any other modifier', () => {
 })
 
 test('Matt adds 20% to the damage on a target under a debuff, and nothing otherwise', () => {
-  // Pepper Breath after Blue Blaster's −30% DEF: 2.5 × 35 × 0.58 × 1.2 = 60.9, × 1.2 = 73.1 → 73.
+  // Pepper Breath after Blue Blaster's −22.48% DEF (GC01): 2.5 × 35 × 0.557 × 1.2 = 58.5, × 1.2 =
+  // 70.2 → 70.
   const matt: Passive = { kind: 'damageVsDebuffed', bonus: 0.2 }
-  expect(skillHit(adventure(matt))).toMatchObject({ atMs: 9700, damage: 73 })
+  expect(skillHit(adventure(matt))).toMatchObject({ atMs: 9700, damage: 70 })
   expect(firstOf(farmDuel(matt), 'hit')).toMatchObject({ damage: 39 })
 })
 
 test('Davis adds 5% to the damage of the team', () => {
-  // 60.9 × 1.05 = 63.9 → 64.
+  // 58.5 × 1.05 = 61.4 → 61.
   expect(skillHit(adventure({ kind: 'damage', bonus: 0.05 }))).toMatchObject({
     atMs: 9700,
-    damage: 64,
+    damage: 61,
   })
 })
 

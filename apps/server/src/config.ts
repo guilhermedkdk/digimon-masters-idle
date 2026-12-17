@@ -14,12 +14,16 @@ const configSchema = z
     TRUST_PROXY: z.stringbool().default(false),
     // True wherever the site is served over HTTPS.
     SECURE_COOKIES: z.stringbool().default(false),
-    // Sign-in without Discord, for local development only.
+    // Sign-in by typing any user name, which reaches that user's account: local development only.
     DEV_LOGIN: z.stringbool().default(false),
+    // The guest door: a throwaway account bound to one browser, safe to open on the hosted site.
+    GUEST_LOGIN: z.stringbool().default(false),
     // The admin panel's routes, which rewrite the signed-in account; local development only.
     ADMIN_TOOLS: z.stringbool().default(false),
     NODE_ENV: z.string().optional(),
     DATABASE_URL: z.string().min(1),
+    // Each settlement holds a connection for its transaction; Postgres allows 100 by default.
+    DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(10),
     DISCORD_CLIENT_ID: optionalText,
     DISCORD_CLIENT_SECRET: optionalText,
     DISCORD_REDIRECT_URI: optionalText,

@@ -20,13 +20,13 @@ export interface FrameTrim {
   height: number
 }
 
-/** One prepared animation: a horizontal strip of frames and where the feet stand. */
+/** One prepared animation: a horizontal strip of frames and where it stands on the ground. */
 export interface Strip {
   frameWidth: number
   frameHeight: number
   frames: number
   fps: number
-  /** The feet, in pixels from the frame's top-left corner. */
+  /** The ground point, in pixels from the frame's top-left corner. */
   anchor: { x: number; y: number }
   /** Memory once decoded on the GPU: width × height × 4 bytes. */
   bytes: number
@@ -36,13 +36,22 @@ export interface Strip {
   trim?: FrameTrim[]
 }
 
-/** Where to cut one direction of a sheet whose columns are directions and rows are frames. */
+/** A frame taken from another direction than the cut's own column. */
+export interface SheetCell {
+  column: number
+  row: number
+}
+
+/**
+ * Where to cut one direction of a sheet whose columns are directions and rows are frames. A frame
+ * given as a cell comes from its own column, so a strip can turn through the directions.
+ */
 export interface SheetCut {
   source: string
   columns: number
   rows: number
   column: number
-  frames: readonly number[]
+  frames: readonly (number | SheetCell)[]
 }
 
 interface Cut {
@@ -63,12 +72,10 @@ async function cut(input: SheetCut): Promise<Cut> {
     .toBuffer({ resolveWithObject: true })
   const cellWidth = Math.floor(info.width / input.columns)
   const cellHeight = Math.floor(info.height / input.rows)
-  const cells = input.frames.map((row) => ({
-    left: input.column * cellWidth,
-    top: row * cellHeight,
-    width: cellWidth,
-    height: cellHeight,
-  }))
+  const cells = input.frames.map((frame) => {
+    const { column, row } = typeof frame === 'number' ? { column: input.column, row: frame } : frame
+    return { left: column * cellWidth, top: row * cellHeight, width: cellWidth, height: cellHeight }
+  })
   const relative = cells.flatMap((cell): Box[] => {
     const bounds = alphaBounds(data, info.width, cell)
     return bounds ? [{ ...bounds, left: bounds.left - cell.left, top: bounds.top - cell.top }] : []
@@ -130,7 +137,7 @@ async function outlined(frame: Buffer): Promise<Buffer> {
 /**
  * Cuts one direction of a sheet, crops every frame to the box all of them share, scales it and
  * writes the frames side by side as WebP. The anchor sits at the cell's horizontal centre and at
- * `footY` (cell pixels), or at the bottom of the drawing when the sheet does not say. With
+ * `footY` (cell pixels), or at the bottom of the drawing when nothing says where the ground is. With
  * `outline`, every frame gets a dark rim. With `trim`, each frame keeps only its own drawing and
  * `trim` says where it sits in the full frame: a lunge or a fall then stops paying for the space
  * its other frames cover.
@@ -219,6 +226,126 @@ export async function prepareStrip(
     .webp(WEBP)
     .toFile(input.output)
   return { ...shared, bytes: x * height * 4, trim: placed }
+}
+
+/** The artist's shadows of a sheet: one cell for each cell of the body, lying over it at `rect`. */
+export interface ShadowSheet {
+  source: string
+  /** Where a shadow cell lies over the body's cell, in shares of that cell: x, y, width, height. */
+  rect: readonly [number, number, number, number]
+}
+
+/** The prepared shadows of a strip, frame for frame. */
+export interface Shadow {
+  frameWidth: number
+  frameHeight: number
+  /** The strip's ground point, in pixels from the shadow frame's top-left corner. */
+  anchor: { x: number; y: number }
+  bytes: number
+  scale: number
+}
+
+// The ground starts where the shadow's bulk does: the lowest row that holds this share of the
+// heaviest one. A tail or a ribbon casts a thin shadow further down and never becomes the feet.
+const GROUND_SHARE = 1 / 3
+
+/**
+ * The ground line of one direction of a sheet, read off its shadows: `ground` in the body's cell
+ * pixels, and `reach`, how far below it the drawing's lowest pixel goes. The pack has no foot line
+ * of its own; a sheet that says one (`pe`) means the lowest pixel of its first frame.
+ */
+export async function measureGround(
+  body: SheetCut,
+  shadow: ShadowSheet,
+): Promise<{ ground: number; reach: number }> {
+  const drawing = await cut(body)
+  const cast = await cut({ ...body, source: shadow.source })
+  const rows = new Float64Array(cast.cellHeight)
+  for (const cell of cast.cells) {
+    for (let y = 0; y < cell.height; y++) {
+      for (let x = 0; x < cell.width; x++) {
+        rows[y] =
+          (rows[y] ?? 0) + (cast.data[((cell.top + y) * cast.width + cell.left + x) * 4 + 3] ?? 0)
+      }
+    }
+  }
+  // Three rows at a time, so one stray row neither sets the heaviest nor the lowest.
+  const smooth = Array.from(
+    rows,
+    (row, index) => ((rows[index - 1] ?? 0) + row + (rows[index + 1] ?? 0)) / 3,
+  )
+  const heaviest = Math.max(...smooth)
+  if (heaviest <= 0) throw new Error(`${shadow.source} casts no shadow in column ${body.column}`)
+  const base = smooth.findLastIndex((row) => row >= heaviest * GROUND_SHARE)
+  const [, top, , tall] = shadow.rect
+  const ground = Math.round((top + ((base + 0.5) / cast.cellHeight) * tall) * drawing.cellHeight)
+  return { ground, reach: drawing.box.top + drawing.box.height - ground }
+}
+
+/**
+ * Cuts the shadows of the frames `body` names, crops them to the box they share and writes them
+ * side by side, black on clear. They keep at most `scale` of the art's resolution and never more
+ * than their own sheet has; the anchor is the body's ground point, so both land on one spot.
+ */
+export async function prepareShadow(input: {
+  body: SheetCut
+  shadow: ShadowSheet
+  /** The ground line, in the body's cell pixels. */
+  ground: number
+  scale: number
+  output: string
+}): Promise<Shadow> {
+  const { body, shadow } = input
+  const { width = 0, height = 0 } = await sharp(body.source).metadata()
+  const cellWidth = Math.floor(width / body.columns)
+  const cellHeight = Math.floor(height / body.rows)
+  const cast = await cut({ ...body, source: shadow.source })
+  const { box } = cast
+  const [left, top, wide, tall] = shadow.rect
+  // Art pixels a shadow pixel covers.
+  const stretchX = (wide * cellWidth) / cast.cellWidth
+  const stretchY = (tall * cellHeight) / cast.cellHeight
+  const scale = Math.min(input.scale, 1 / stretchX, 1 / stretchY)
+  const frameWidth = Math.max(1, Math.round(box.width * stretchX * scale))
+  const frameHeight = Math.max(1, Math.round(box.height * stretchY * scale))
+  const raw = { raw: { width: cast.width, height: cast.height, channels: 4 as const } }
+  const frames = await Promise.all(
+    cast.cells.map(async (cell) => {
+      const alpha = await sharp(cast.data, raw)
+        .extract({
+          left: cell.left + box.left,
+          top: cell.top + box.top,
+          width: box.width,
+          height: box.height,
+        })
+        .resize(frameWidth, frameHeight, { fit: 'fill' })
+        .extractChannel('alpha')
+        .png()
+        .toBuffer()
+      return sharp({
+        create: {
+          width: frameWidth,
+          height: frameHeight,
+          channels: 3,
+          background: { r: 0, g: 0, b: 0 },
+        },
+      })
+        .joinChannel(alpha)
+        .png()
+        .toBuffer()
+    }),
+  )
+  await writeStrip(frames, frameWidth, frameHeight, input.output)
+  return {
+    frameWidth,
+    frameHeight,
+    anchor: {
+      x: Math.round((cellWidth / 2 - (left * cellWidth + box.left * stretchX)) * scale),
+      y: Math.round((input.ground - (top * cellHeight + box.top * stretchY)) * scale),
+    },
+    bytes: frameWidth * frames.length * frameHeight * 4,
+    scale,
+  }
 }
 
 /**

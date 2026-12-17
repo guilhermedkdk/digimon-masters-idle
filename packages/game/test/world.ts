@@ -1,7 +1,7 @@
 import type { Digimon, Farm, PotionKind, World } from '../src'
 import { agumon, gabumon } from './fixtures'
 
-/** A small world for farm tests: Gabumon in DNA maps, with and without a boss, and a resource map. */
+/** A small world for farm tests: Gabumon in Farm maps, with and without a boss, and two Hunts. */
 export const testWorld: World = {
   species: {
     agumon: { ...agumon, line: 'agumon', state: 'approved' },
@@ -14,8 +14,7 @@ export const testWorld: World = {
       id: 'forest',
       enemies: ['gabumon'],
       levels: { min: 1, max: 1 },
-      reward: 'dna',
-      stage: 'rookie',
+      ticketChance: 0,
       boss: null,
       unlock: { accountLevel: 1 },
     },
@@ -23,28 +22,41 @@ export const testWorld: World = {
       id: 'lair',
       enemies: ['gabumon'],
       levels: { min: 1, max: 1 },
-      reward: 'dna',
-      stage: 'rookie',
+      ticketChance: 35_000,
       boss: [{ species: 'agumon', level: 5, size: 100 }],
-      unlock: { accountLevel: 1 },
-    },
-    {
-      id: 'cave',
-      enemies: ['gabumon'],
-      levels: { min: 1, max: 1 },
-      reward: 'items',
-      stage: 'rookie',
-      boss: null,
       unlock: { accountLevel: 1 },
     },
     {
       id: 'arena',
       enemies: ['gabumon'],
       levels: { min: 10, max: 10 },
-      reward: 'dna',
-      stage: 'rookie',
+      ticketChance: 0,
       boss: [{ species: 'agumon', level: 50, size: 100 }],
       unlock: { accountLevel: 1 },
+    },
+  ],
+  hunts: [
+    {
+      id: 'trial',
+      stage: 'rookie',
+      affinity: 'vaccine',
+      boss: [
+        { species: 'agumon', level: 1, size: 120 },
+        { species: 'gabumon', level: 1, size: 120 },
+      ],
+      skillOrder: [2, 1],
+      unlock: { accountLevel: 15 },
+    },
+    {
+      id: 'summit',
+      stage: 'champion',
+      affinity: 'data',
+      boss: [
+        { species: 'gabumon', level: 75, size: 120 },
+        { species: 'agumon', level: 75, size: 120 },
+      ],
+      skillOrder: [1, 2],
+      unlock: { accountLevel: 60 },
     },
   ],
   tamers: {
@@ -56,7 +68,7 @@ export const testWorld: World = {
 }
 
 export function digimon(species: string, level: number, overrides: Partial<Digimon> = {}): Digimon {
-  return { species, level, xp: 0, size: 100, origin: null, ...overrides }
+  return { species, level, xp: 0, reserve: 0, size: 100, origin: null, ...overrides }
 }
 
 /** A potion stock, none of a kind unless given. */

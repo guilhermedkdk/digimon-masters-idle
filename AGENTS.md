@@ -58,6 +58,7 @@ Os motivos estão em `docs/DECISIONS.md`.
   Leia antes de mudar comportamento e marque o checklist quando o teste que prova um item passar.
 - `docs/ARCHITECTURE.md`: pacotes, interfaces, assets, servidor, cliente e testes. Leia antes de criar
   ou mover código.
+- `docs/DEPLOY.md`: o servidor de produção, a Cloudflare, o backup e como atualizar.
 - `docs/GLOSSARY.md`: o vocabulário. Termo novo ou renomeado passa pela skill `domain-modeling`.
 - `docs/DECISIONS.md`: armadilhas e escolhas não óbvias. Leia antes de "consertar" algo que parece
   estranho. Aprendizado novo entra no topo, com data.

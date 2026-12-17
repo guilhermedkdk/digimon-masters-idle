@@ -1,7 +1,9 @@
 import type { Grade } from '@dmi/game'
+import type { AccountPortrait, MapEarnings } from '@dmi/protocol'
 import {
   bigint,
   boolean,
+  index,
   integer,
   jsonb,
   numeric,
@@ -12,6 +14,16 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+
+/** A map's earnings before its first battle. */
+export const NO_EARNINGS: MapEarnings = {
+  victories: 0,
+  bossVictories: 0,
+  bits: 0,
+  dna: {},
+  tickets: 0,
+  eggs: 0,
+}
 
 /** A parent of a Jogress as it was when fused (J2). */
 export interface FusionParent {
@@ -36,6 +48,8 @@ export const accounts = pgTable('accounts', {
   nickname: text().notNull().unique(),
   starterGroup: text().notNull(),
   activeTamer: text().notNull(),
+  // What the player picked to stand for the account; null shows the active Tamer.
+  portrait: jsonb().$type<AccountPortrait>(),
   // The account's own progression (GDD 12.46).
   level: integer().notNull().default(1),
   xp: experience().notNull().default(0),
@@ -60,7 +74,7 @@ export const identities = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.provider, t.providerUserId] })],
+  (t) => [primaryKey({ columns: [t.provider, t.providerUserId] }), index().on(t.accountId)],
 )
 
 /** Discord users invited to the alpha; only they can create an account. */
@@ -70,20 +84,31 @@ export const allowlist = pgTable('allowlist', {
 })
 
 /** A signed-in identity with no account yet, waiting for the nickname and the starter group. */
-export const pendingSignups = pgTable('pending_signups', {
-  id: text().primaryKey(),
-  provider: text().notNull(),
-  providerUserId: text().notNull(),
-  expiresAt: timestamp({ withTimezone: true }).notNull(),
-})
+export const pendingSignups = pgTable(
+  'pending_signups',
+  {
+    // The SHA-256 of the cookie token, never the token itself.
+    id: text().primaryKey(),
+    provider: text().notNull(),
+    providerUserId: text().notNull(),
+    suggestedNickname: text(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (t) => [index().on(t.expiresAt)],
+)
 
-export const sessions = pgTable('sessions', {
-  id: text().primaryKey(),
-  accountId: uuid()
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  expiresAt: timestamp({ withTimezone: true }).notNull(),
-})
+export const sessions = pgTable(
+  'sessions',
+  {
+    // The SHA-256 of the cookie token, never the token itself.
+    id: text().primaryKey(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (t) => [index().on(t.accountId), index().on(t.expiresAt)],
+)
 
 /** The Tamers an account owns, each with its own level. */
 export const tamers = pgTable(
@@ -99,52 +124,66 @@ export const tamers = pgTable(
   (t) => [primaryKey({ columns: [t.accountId, t.tamer] })],
 )
 
-export const digimon = pgTable('digimon', {
-  id: uuid().primaryKey().defaultRandom(),
-  // Insertion order, stable even for rows created in the same transaction.
-  seq: integer().generatedAlwaysAsIdentity(),
-  accountId: uuid()
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  species: text().notNull(),
-  level: integer().notNull(),
-  xp: experience().notNull().default(0),
-  // Two decimals (BAL3).
-  size: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
-  originGrade: text({ enum: GRADES }),
-  originUpgrade: smallint(),
-  // Current HP between farm battles; null means full.
-  hp: integer(),
-  // The two parents of a Jogress, kept as they were (J2); null for anything else.
-  provenance: jsonb().$type<FusionParent[]>(),
-  favorite: boolean().notNull().default(false),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-})
+export const digimon = pgTable(
+  'digimon',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // Insertion order, stable even for rows created in the same transaction.
+    seq: integer().generatedAlwaysAsIdentity(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    species: text().notNull(),
+    level: integer().notNull(),
+    xp: experience().notNull().default(0),
+    // Experience past level 100 (XP5).
+    reserve: experience().notNull().default(0),
+    // Two decimals (BAL3).
+    size: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
+    originGrade: text({ enum: GRADES }),
+    originUpgrade: smallint(),
+    // Current HP between farm battles; null means full.
+    hp: integer(),
+    // The two parents of a Jogress, kept as they were (J2); null for anything else.
+    provenance: jsonb().$type<FusionParent[]>(),
+    favorite: boolean().notNull().default(false),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.accountId, t.seq)],
+)
 
-export const eggs = pgTable('eggs', {
-  id: uuid().primaryKey().defaultRandom(),
-  seq: integer().generatedAlwaysAsIdentity(),
-  accountId: uuid()
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  line: text().notNull(),
-  grade: text({ enum: GRADES }).notNull(),
-  upgrade: smallint().notNull().default(0),
-  favorite: boolean().notNull().default(false),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-})
+export const eggs = pgTable(
+  'eggs',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    seq: integer().generatedAlwaysAsIdentity(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    line: text().notNull(),
+    grade: text({ enum: GRADES }).notNull(),
+    upgrade: smallint().notNull().default(0),
+    favorite: boolean().notNull().default(false),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.accountId, t.seq)],
+)
 
 /** Boss eggs waiting, oldest first, for room among the account's eggs (HUNT2, INV17). */
-export const bossEggs = pgTable('boss_eggs', {
-  id: uuid().primaryKey().defaultRandom(),
-  seq: integer().generatedAlwaysAsIdentity(),
-  accountId: uuid()
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  line: text().notNull(),
-  grade: text({ enum: GRADES }).notNull(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-})
+export const bossEggs = pgTable(
+  'boss_eggs',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    seq: integer().generatedAlwaysAsIdentity(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    line: text().notNull(),
+    grade: text({ enum: GRADES }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.accountId, t.seq)],
+)
 
 /** The one incubator of the MVP and the egg in it, if any. */
 export const incubations = pgTable('incubations', {
@@ -158,7 +197,7 @@ export const incubations = pgTable('incubations', {
   readyAt: epochMs('ready_at').notNull(),
 })
 
-/** Countable items: `potion:<kind>`, `protection`, `chip:<id>` and `energy`. */
+/** Countable items: `potion:<kind>`, `protection`, `chip:<id>`, `energy` and `ticket` (HUNT8). */
 export const inventory = pgTable(
   'inventory',
   {
@@ -206,6 +245,34 @@ export const farms = pgTable('farms', {
   // The server day and the offline farm time spent on it, out of the daily quota (PROG14).
   offlineDay: integer().notNull().default(0),
   offlineUsedMs: bigint({ mode: 'number' }).notNull().default(0),
+  // What the farm paid on this map since the team got here; another map starts it over.
+  earnings: jsonb().$type<MapEarnings>().notNull().default(NO_EARNINGS),
+})
+
+/**
+ * The account's Hunt: the sequence under way, or the report of the last one until the next entry
+ * (HUNT10, HUNT12). The team, the skill order and the Tamer are the farm's, locked meanwhile.
+ */
+export const hunts = pgTable('hunts', {
+  accountId: uuid()
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  // Seeds the Hunt's draws; every entry takes a new one.
+  id: uuid().notNull(),
+  hunt: text().notNull(),
+  // Victories wanted; null repeats until the tickets run out.
+  target: integer(),
+  status: text({ enum: ['hunting', 'ended'] }).notNull(),
+  startedAt: epochMs('started_at').notNull(),
+  nextBattleAt: epochMs('next_battle_at').notNull(),
+  battleIndex: integer().notNull().default(0),
+  victories: integer().notNull().default(0),
+  chips: integer().notNull().default(0),
+  protections: integer().notNull().default(0),
+  endedAt: epochMs('ended_at'),
+  result: text({
+    enum: ['target', 'tickets', 'defeat', 'impasse', 'gaveUp', 'disconnected'],
+  }),
 })
 
 /** A boss the account beat at least once, and when it last fell. */
@@ -236,16 +303,20 @@ export const milestoneClaims = pgTable(
 )
 
 /** A saved team and its settings, put back in play outside a battle (INV9, INV14). */
-export const presets = pgTable('presets', {
-  id: uuid().primaryKey().defaultRandom(),
-  seq: integer().generatedAlwaysAsIdentity(),
-  accountId: uuid()
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  name: text().notNull(),
-  team: uuid().array().notNull(),
-  skillOrder: uuid().array().notNull(),
-  tamer: text().notNull(),
-  potionThreshold: smallint().notNull(),
-  autoPotion: boolean().notNull(),
-})
+export const presets = pgTable(
+  'presets',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    seq: integer().generatedAlwaysAsIdentity(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    team: uuid().array().notNull(),
+    skillOrder: uuid().array().notNull(),
+    tamer: text().notNull(),
+    potionThreshold: smallint().notNull(),
+    autoPotion: boolean().notNull(),
+  },
+  (t) => [index().on(t.accountId, t.seq)],
+)

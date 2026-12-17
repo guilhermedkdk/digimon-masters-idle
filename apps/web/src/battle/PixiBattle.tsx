@@ -1,74 +1,105 @@
+// Static shader sync in place of new Function, so the site's CSP can forbid eval.
+import 'pixi.js/unsafe-eval'
 import {
   type Animation,
   type AttackLook,
   type Direction,
   type EffectStrip,
+  fill,
+  hubArt,
+  type MapWalk,
+  mapArt,
+  type ShadowStrip,
   type SpriteStrip,
   sprites,
   texts,
   world,
 } from '@dmi/content'
 import { type Affinity, affinity } from '@dmi/game'
-import {
-  Application,
-  Assets,
-  Container,
-  Graphics,
-  Rectangle,
-  Sprite,
-  Text,
-  type TextStyleOptions,
-  Texture,
-} from 'pixi.js'
+import { Application, Container, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
-import { type BattleScene, type BattleView, refKey } from './scene'
-import { createSpriteCache } from './sprites'
-import { type Float, frameAt, type Mark, type Pose, type Pulse, type Strike } from './staging'
+import { textures as cache } from '../textures'
+import { BossShow } from './BossShow'
+import {
+  alertOver,
+  type Field,
+  fieldOf,
+  plateDrops,
+  plateLift,
+  speciesLook,
+  standAt,
+} from './field'
+import { hopAt, layShadow, type Shade, type Shown, show } from './figure'
+import { createLife, type Life } from './life'
+import { createMapStage, type MapStage } from './mapStage'
+import { createPlate, FONT, loadStatusGlyphs, type Plate } from './plates'
+import {
+  type BattleScene,
+  type BattleView,
+  refKey,
+  type StageEffects,
+  type StageTamer,
+} from './scene'
+import { outroAt, showAt, walkWindow } from './show'
+import {
+  DELETE_DELAY_MS,
+  DELETE_MS,
+  deletingAt,
+  FALL_MS,
+  type Float,
+  frameAt,
+  markedIn,
+  orderAt,
+  type Pose,
+  type Pulse,
+  type StagedFighter,
+  type Strike,
+} from './staging'
+import { createTamer, TAMER_FACING, type TamerFigure } from './tamer'
+import {
+  placeOf,
+  type Shot,
+  shotAhead,
+  shotsAt,
+  spotOf,
+  TRAIL_MS,
+  trailAt,
+  walkAt,
+  walkMsTo,
+} from './walk'
 
 const MAX_FPS = 30
 const FLOATS = 12
 const TAGS = 6
 const EFFECTS = 16
 const GLOWS = 16
-// Art pixels the stage's height spans: a rookie of ~80 px stands a little under a quarter of it.
-const STAGE_IN_ART_PX = 357
-// The widest idle art drawn at full size (Seadramon); longer serpents shrink to it so three allies
-// still fit the field.
-const MAX_ART_WIDE = 220
 const FLASH_MS = 160
 // A projectile flies this long before it lands (staging shows strikes 360 ms ahead).
 const FLIGHT_MS = 320
 const SPARK_MS = 220
-// After the fall plays, the deletion burst takes the body away.
-const DELETE_DELAY_MS = 150
-const DELETE_MS = 700
-// The cast shadow: how dark, how flat on the ground and how far it leans from the light.
-const SHADOW_ALPHA = 0.5
-const SHADOW_FLAT = 0.62
-const SHADOW_SKEW = -1.15
-// The soft dark patch right under the feet that sets every Digimon on the ground.
-const CONTACT_ALPHA = 0.55
-// Below the stage head, so no number or name runs into the map's title.
-const HEAD_PX = 124
-const LABEL_MIN_PX = 64
-// The table's dark well, under every bar the canvas draws.
-const TRACK = 0x141c26
-const FONT = 'Saira Condensed'
-const NAME_STYLE: TextStyleOptions = {
-  fontFamily: FONT,
-  fontSize: 14,
-  fontWeight: '700',
-  fill: 0xffffff,
-  stroke: { color: 0x0b1118, width: 3 },
-  letterSpacing: 0.3,
-}
+// The numbers start this far below the highest line of names, clear of the stage's head.
+const PLATE_TO_FLOATS_PX = 30
+// The VS cut takes the fighters away and gives them back over this long.
+const VEIL_MS = 180
+// A won boss fight: each ally hops twice, one slot after the other, and the Tamer after them.
+const HOP_LEAD_MS = 500
+const HOP_STAGGER_MS = 110
+const TAMER_HOP_SLOT = 4
+// Any other win: the Tamer alone hops, right after the last blow. Both hops end before the team
+// walks on, about 0.9 s after the battle.
+const CHEER_LEAD_MS = 60
+// A blow that lands shakes the stage for an instant: harder when the team's own blow lands.
+const SHAKE_MS = 150
+const SHAKE_ART_PX = { dealt: 3.2, taken: 1.4, most: 4 }
+// The next stretch's art comes in this long before the battle ends: early enough to be there for
+// the walk into it, late enough that a whole battle does not hold two stretches.
+const AHEAD_MS = 2500
+// The enemies notice the team as it arrives: a mark over each, one just after the other.
+const ALERT_MS = 620
+const ALERT_STAGGER_MS = 90
+const ENEMY_SLOTS = 3
 
-const cache = createSpriteCache<Texture>({
-  load: (url) => Assets.load<Texture>(url),
-  unload: (url) => {
-    void Assets.unload(url)
-  },
-})
+const ALL_EFFECTS: StageEffects = { impact: true, ambient: true }
 
 if (import.meta.env.DEV) {
   Object.assign(window, { __dmiSpriteBytes: () => cache.bytes() })
@@ -77,6 +108,8 @@ if (import.meta.env.DEV) {
 interface LoadedStrip {
   strip: SpriteStrip
   frames: Texture[]
+  // The artist's shadows, frame for frame, when the strip brings them.
+  shades?: { strip: ShadowStrip; frames: Texture[] }
 }
 
 interface LoadedEffect {
@@ -90,35 +123,20 @@ interface Actor {
   side: 'ally' | 'enemy'
   slot: number
   size: number
+  // How much its species is drawn off its art (`stageScale`).
+  look: number
   species: string
   affinity: Affinity
-  strips: Partial<Record<Animation, LoadedStrip>>
+  strips: Partial<Record<Animation | 'walk', LoadedStrip>>
   root: Container
   contact: Sprite
   shadow: Sprite
   body: Sprite
   // An additive copy of the body: the white flash of a hit.
   flash: Sprite
-  label: Container
-  hp: Graphics
-}
-
-// Battle positions as fractions of the stage, slot 1 in front. Allies stand lower right, their
-// backs to the camera; enemies upper left, facing it, low enough that the back row's name clears
-// the stage head.
-// Width over height of the field the spots are laid on: the stage of a closed table.
-const FIELD_ASPECT = 1.9
-const SPOTS: Record<'ally' | 'enemy', [number, number][]> = {
-  ally: [
-    [0.6, 0.84],
-    [0.77, 0.73],
-    [0.83, 0.95],
-  ],
-  enemy: [
-    [0.36, 0.6],
-    [0.2, 0.53],
-    [0.17, 0.74],
-  ],
+  plate: Plate
+  // Whether an effect lands on it in this battle: its plate keeps room for the chips throughout.
+  marked: boolean
 }
 
 // Numbers stay white; the outline tells damage, heal and shield apart. An effective blow is
@@ -136,17 +154,6 @@ const TAG_STYLE = {
   resisted: { fill: 0xb8c4d0, stroke: 0x1d2630 },
 } as const
 
-const MARK_COLOR: Record<Mark, number> = {
-  buff: 0x4fd98a,
-  debuff: 0xff5f6d,
-  shield: 0x3d8bfd,
-  control: 0xf2c230,
-  dot: 0x9a6ad6,
-  conversion: 0xf0883e,
-  immunity: 0x8fe8ff,
-  bleed: 0xc0182a,
-  taunt: 0xff7ad9,
-}
 const PULSE_COLOR: Record<Pulse['kind'], number> = {
   heal: 0x5dff8f,
   shield: 0x5aa8ff,
@@ -155,26 +162,6 @@ const PULSE_COLOR: Record<Pulse['kind'], number> = {
   control: 0xffd84a,
   dot: 0xb57dff,
   conversion: 0xff9a3d,
-}
-
-// A 6px glyph per running effect, so each reads by shape as well as by color.
-function drawMark(graphics: Graphics, mark: Mark, x: number, y: number) {
-  const color = MARK_COLOR[mark]
-  if (mark === 'buff' || mark === 'conversion') graphics.poly([x, y + 6, x + 3, y, x + 6, y + 6])
-  else if (mark === 'debuff') graphics.poly([x, y, x + 6, y, x + 3, y + 6])
-  else if (mark === 'shield') graphics.poly([x + 3, y, x + 6, y + 3, x + 3, y + 6, x, y + 3])
-  else if (mark === 'dot') graphics.circle(x + 3, y + 3, 3)
-  else if (mark === 'bleed') graphics.poly([x + 3, y, x + 6, y + 4, x + 3, y + 6, x, y + 4])
-  else if (mark === 'immunity') graphics.rect(x + 2, y, 2, 6).rect(x, y + 2, 6, 2)
-  else if (mark === 'taunt') graphics.rect(x + 2, y, 2, 4).rect(x + 2, y + 5, 2, 1)
-  else graphics.rect(x, y, 6, 6)
-  graphics.fill({ color })
-}
-
-// The energy bar's rhythm: 7px of fill, then a 1px gap.
-function segment(graphics: Graphics, x: number, y: number, width: number, height: number) {
-  for (let gap = x + 7; gap < x + width; gap += 8) graphics.rect(gap, y, 1, height)
-  graphics.fill({ color: TRACK })
 }
 
 // A soft white disc, tinted and scaled for sparks, auras and pulses.
@@ -214,12 +201,38 @@ async function loadStrip(strip: SpriteStrip): Promise<LoadedStrip> {
       frame: new Rectangle(index * strip.frameWidth, 0, strip.frameWidth, strip.frameHeight),
     })
   })
-  return { strip, frames }
+  const { shadow } = strip
+  if (!shadow) return { strip, frames }
+  try {
+    const dark = await cache.acquire({ url: shadow.file, bytes: shadow.bytes })
+    const shades = Array.from(
+      { length: strip.frames },
+      (_, index) =>
+        new Texture({
+          source: dark.source,
+          frame: new Rectangle(index * shadow.frameWidth, 0, shadow.frameWidth, shadow.frameHeight),
+        }),
+    )
+    return { strip, frames, shades: { strip: shadow, frames: shades } }
+  } catch (error) {
+    // The strip never reaches its fighter: let go of the half that did load.
+    freeStrip({ strip, frames })
+    throw error
+  }
 }
 
 function freeStrip(loaded: LoadedStrip) {
   for (const frame of loaded.frames) frame.destroy(false)
   cache.release(loaded.strip.file)
+  if (!loaded.shades) return
+  for (const frame of loaded.shades.frames) frame.destroy(false)
+  cache.release(loaded.shades.strip.file)
+}
+
+// The shadow of frame `index` of a strip that brings its own.
+function shadeOf(loaded: LoadedStrip | undefined, index: number): Shade | undefined {
+  const texture = loaded?.shades?.frames[index]
+  return loaded?.shades && texture ? { strip: loaded.shades.strip, texture } : undefined
 }
 
 async function loadEffect(effect: EffectStrip): Promise<LoadedEffect> {
@@ -244,23 +257,47 @@ function freeActor(actor: Actor) {
   for (const loaded of Object.values(actor.strips)) freeStrip(loaded)
 }
 
+function dispose(actor: Actor) {
+  actor.root.destroy({ children: true })
+  actor.plate.view.destroy({ children: true })
+  freeActor(actor)
+}
+
+// The fighters of a battle the stage moved past, still being deleted.
+interface Leaving {
+  scene: BattleScene
+  actors: Actor[]
+}
+
 interface Layers {
+  // The painted map: its ground under everything, its objects among the fighters.
+  map: MapStage
+  life: Life
+  alerts: Text[]
   actors: Container
   effects: Sprite[]
   glows: Sprite[]
   overlay: Container
   floats: Text[]
   tags: Text[]
-  energy: Graphics
 }
 
 interface FrameRefs {
   layers: Layers | null
   scene: BattleScene | null
   actors: Actor[]
+  tamer: TamerFigure | null
   effects: Map<string, LoadedEffect>
+  leaving: { current: Leaving | null }
   ended: { current: string | null }
-  callbacks: { serverNow: () => number; onEnd: (key: string) => void }
+  // How far the VS cut has taken the fighters away, from 0 to 1.
+  veil: { current: number }
+  callbacks: {
+    serverNow: () => number
+    onEnd: (key: string) => void
+    effects: StageEffects
+    tamer: StageTamer | undefined
+  }
 }
 
 // Hands out pooled display objects for one frame; the rest stay hidden.
@@ -284,16 +321,11 @@ function floatLook(float: Float, attackerOf: (key: string) => Actor | undefined,
   return factor > 1 ? 'effective' : factor < 1 ? 'resisted' : 'damage'
 }
 
-interface Shown {
-  strip: SpriteStrip
-  texture: Texture
-}
-
-// The frame of `pose` at `atMs`. Idle loops on the battle clock; an action plays whole inside
-// its window, sped up or slowed to fit; the fall plays at its own pace.
+// The frame of `pose` at `atMs`. Idle and the walk loop on the clock; an action, the fall
+// included (over FALL_MS), plays whole inside its window, sped up or slowed to fit.
 function frameOf(
   actor: Actor,
-  pose: Pose,
+  pose: Pose | 'walk',
   startedAt: number,
   endsAt: number | null,
   atMs: number,
@@ -307,50 +339,166 @@ function frameOf(
   // instead of a random point of the cycle.
   const step = !own
     ? Math.floor((atMs / 1000) * strip.fps) % strip.frames
-    : pose === 'idle'
+    : pose === 'idle' || pose === 'walk'
       ? Math.floor((elapsed / 1000) * strip.fps) % strip.frames
       : endsAt !== null && endsAt > startedAt
         ? Math.floor((elapsed / (endsAt - startedAt)) * strip.frames)
         : Math.floor((elapsed / 1000) * strip.fps)
   const index = Math.max(0, Math.min(strip.frames - 1, step))
   const texture = loaded.frames[index]
-  return texture ? { strip, texture } : null
+  if (!texture) return null
+  const shade = shadeOf(loaded, index)
+  return shade ? { strip, texture, shade } : { strip, texture }
 }
 
-function show(sprite: Sprite, shown: Shown, artScale: number) {
-  const { strip, texture } = shown
-  sprite.texture = texture
-  sprite.anchor.set(strip.anchor.x / strip.frameWidth, strip.anchor.y / strip.frameHeight)
-  sprite.scale.set(artScale / strip.scale)
+// Where the enemies of battle `index` stand from the team on the walk, and how solid their stretch.
+function standOn(route: MapWalk | undefined, shots: Shot[], index: number, zoom: number) {
+  const place = route ? placeOf(route, index) : null
+  const own = place ? shots.find(({ run }) => run === place.run) : undefined
+  const spot = route && place ? spotOf(route, place) : null
+  const lead =
+    own && spot ? { x: (spot.x - own.x) * zoom, y: (spot.y - own.y) * zoom } : { x: 0, y: 0 }
+  // While two stretches dissolve the enemies fade with the one they stand on.
+  const over = shots.length > 1 ? (shots.at(-1)?.alpha ?? 1) : 1
+  const solid = route && !own ? 0 : shots.length > 1 ? (own === shots.at(-1) ? over : 1 - over) : 1
+  return { lead, solid }
 }
 
-// The shadow is the frame itself, flattened onto the ground and leaning away from the light, so
-// it jumps, strikes and falls with the Digimon. When the drawing leaves the ground the shadow
-// stays on it, thinner, and the dark patch under the feet shrinks.
-function ground(actor: Actor, shown: Shown, artScale: number, idleTall: number, presence: number) {
-  const { strip, texture } = shown
-  const scale = artScale / strip.scale
-  const trim = texture.trim
-  const left = trim ? trim.x : 0
-  const drawn = trim ? trim.width : strip.frameWidth
-  const bottom = trim ? trim.y + trim.height : strip.frameHeight
-  const lift = Math.max(0, strip.anchor.y - bottom)
-  const high = Math.min(1, (lift * scale) / Math.max(1, idleTall * 0.9))
+// What a fighter is drawn against in one frame: its battle and where the team is.
+interface Cast {
+  field: Field
+  now: number
+  // On the clock of the fighter's own battle.
+  battleTime: number
+  index: number
+  lead: { x: number; y: number }
+  solid: number
+  walk: { stop: number; walking: boolean }
+  unveiled: number
+  hopping: number
+  effects: Map<string, LoadedEffect>
+  nextEffect: () => Sprite | undefined
+  nextGlow: () => Sprite | undefined
+}
 
-  const { shadow, contact } = actor
-  shadow.texture = texture
-  shadow.anchor.copyFrom(actor.body.anchor)
-  shadow.scale.set(scale, scale * SHADOW_FLAT)
-  shadow.skew.x = SHADOW_SKEW
-  const squash = scale * SHADOW_FLAT * lift
-  shadow.position.set(Math.sin(SHADOW_SKEW) * squash, Math.cos(SHADOW_SKEW) * squash)
-  shadow.alpha = SHADOW_ALPHA * (1 - high * 0.6) * presence
+function drawActor(actor: Actor, staged: StagedFighter | undefined, cast: Cast) {
+  const { field, now, battleTime, walk } = cast
+  const { zoom, labelScale } = field
+  const idle = actor.strips.idle?.strip
+  const stand = standAt(field, {
+    side: actor.side,
+    slot: actor.slot,
+    size: actor.size,
+    look: actor.look,
+    idle,
+  })
+  const { y, artScale, tall: idleTall, wide: idleWide } = stand
+  if (!staged) {
+    actor.root.visible = false
+    actor.plate.view.visible = false
+    return null
+  }
+  const enemy = actor.side === 'enemy'
+  const coming = enemy ? Math.max(0, cast.index - walk.stop) : 0
+  const x = stand.x + (enemy ? cast.lead.x : 0)
+  const drawnY = y + (enemy ? cast.lead.y : 0)
+  actor.root.position.set(x, drawnY)
+  // Odd, so on one line with a map object the fighter stands in front.
+  actor.root.zIndex = Math.round(drawnY) * 2 + 1
+  actor.root.alpha = cast.unveiled
+  const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
+  const walking =
+    walk.walking && actor.side === 'ally' && staged.pose === 'idle' && actor.strips.walk
+  const shown = walking
+    ? frameOf(actor, 'walk', 0, null, now)
+    : frameOf(actor, staged.pose, staged.poseStartedAt, staged.poseEndsAt, battleTime)
+  if (shown) {
+    show(actor.body, shown, artScale)
+    show(actor.flash, shown, artScale)
+  }
 
-  const centre = (left + drawn / 2 - strip.anchor.x) * scale
-  const wide = drawn * scale * 0.7 * (1 - high * 0.4)
-  contact.position.set(centre, 0)
-  contact.scale.set(wide / 64, (wide * 0.3) / 64)
-  contact.alpha = CONTACT_ALPHA * (1 - high * 0.7) * presence
+  // The fall plays, then the Digimon is deleted in a burst of data.
+  const deleting = staged.pose === 'fall' ? elapsed - FALL_MS - DELETE_DELAY_MS : -1
+  // Far up the path an enemy is only a shape fading into view.
+  const nearing = Math.min(1, Math.max(0, (1 - coming) * 3)) * (enemy ? cast.solid : 1)
+  const presence = (deleting > 0 ? Math.max(0, 1 - deleting / (DELETE_MS * 0.7)) : 1) * nearing
+  actor.body.alpha = presence
+  actor.flash.alpha =
+    staged.hurtAge !== null && staged.hurtAge < FLASH_MS
+      ? 0.75 * (1 - staged.hurtAge / FLASH_MS) * presence
+      : 0
+
+  if (shown) {
+    layShadow(
+      actor,
+      shown,
+      shadeOf(actor.strips.idle, 0),
+      artScale,
+      { tall: idleTall, wide: idleWide },
+      presence,
+    )
+  }
+  const hop =
+    actor.side === 'ally' && staged.pose === 'idle' && !walking
+      ? hopAt(cast.hopping - (actor.slot - 1) * HOP_STAGGER_MS) * zoom
+      : 0
+  actor.body.y = -hop
+  actor.flash.y = -hop
+
+  if (deleting >= 0 && deleting < DELETE_MS) {
+    const effect = cast.effects.get('defeat')
+    const sprite = effect ? cast.nextEffect() : undefined
+    if (effect && sprite) {
+      sprite.texture =
+        effect.frames[
+          Math.min(
+            effect.frames.length - 1,
+            Math.floor((deleting / DELETE_MS) * effect.frames.length),
+          )
+        ] ?? sprite.texture
+      // The fall carries the body away from its spot; the burst follows the drawing.
+      const bounds = actor.body.getBounds()
+      sprite.anchor.set(0.5)
+      sprite.position.set(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+      sprite.scale.set(Math.max(idleTall * 1.3, 70 * zoom) / effect.height)
+      sprite.rotation = 0
+      sprite.alpha = 1
+      sprite.blendMode = 'normal'
+    }
+  }
+
+  // Name and bar float above the idle height, so they hold still through the actions.
+  const top = Math.max(
+    -plateLift(field, { tall: idleTall, effects: actor.marked }),
+    field.plateMin - y,
+  )
+  // An enemy on its way in shows its name and bar only as it arrives.
+  const shownTag = presence * (1 - coming) ** 3 * cast.unveiled
+  const { view } = actor.plate
+  view.visible = shownTag > 0
+  view.alpha = shownTag
+  view.scale.set(labelScale)
+  if (view.visible) actor.plate.draw(staged)
+
+  // A skill gathers light around its user.
+  if (staged.pose === 'skill') {
+    const glow = cast.nextGlow()
+    if (glow) {
+      const pulse = 0.85 + 0.15 * Math.sin(elapsed / 90)
+      glow.tint = 0xffe08a
+      glow.blendMode = 'add'
+      glow.position.set(x, drawnY - idleTall * 0.4)
+      glow.scale.set(((idleTall * 1.6) / 64) * pulse)
+      glow.alpha = 0.55 * Math.min(1, elapsed / 200)
+    }
+  }
+
+  return {
+    chest: { x, y: drawnY - idleTall * 0.5, tall: idleTall, wide: idleWide, foot: drawnY },
+    foot: walking ? { x, y: drawnY, slot: actor.slot } : null,
+    // A fallen fighter keeps its place in the row, so its neighbours' plates hold still.
+    plate: { plate: actor.plate, x, y: drawnY + top },
+  }
 }
 
 function drawFrame(app: Application, refs: FrameRefs) {
@@ -362,144 +510,180 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const nextTag = pool(ready.tags)
   const nextEffect = pool(ready.effects)
   const nextGlow = pool(ready.glows)
+  for (const alert of ready.alerts) alert.visible = false
   if (!current) {
-    ready.energy.clear()
+    // With no battle on, nothing of the map stays in memory (docs/SPEC.md, Arte e leveza).
+    ready.map.clear()
+    ready.life.hide()
+    app.stage.position.set(0, 0)
     return
   }
 
-  const battleTime = Math.max(0, refs.callbacks.serverNow() - current.startsAt)
+  const now = refs.callbacks.serverNow()
+  const battleTime = Math.max(0, now - current.startsAt)
   const frame = frameAt({ log: current.log, atMs: battleTime })
+  // Between battles the team walks along the map's path to the stop where the next enemies wait.
+  const phase = current.staging ? showAt(current, now) : null
+  const route = sprites.walks[current.map]
+  const pace = { in: walkMsTo(route, current.index), out: walkMsTo(route, current.index + 1) }
+  const walk = walkAt({ ...current, ...walkWindow(current, pace.out) }, now, pace)
+  const field = fieldOf(width, height)
+  const { zoom, labelScale } = field
+  // The stretches under the team, and the enemies' own stop on theirs: still up the way while
+  // the team walks there, left behind once it walks on.
+  const shots = route ? shotsAt(route, walk.stop) : []
+  if (route) {
+    ready.map.show({
+      map: current.map,
+      walk: route,
+      shots,
+      ahead: battleTime > current.log.endMs - AHEAD_MS ? shotAhead(route, current.index) : null,
+      field,
+    })
+  } else ready.map.clear()
+  // For checking the walk and the plates from the console.
+  if (import.meta.env.DEV) {
+    Object.assign(window, {
+      __dmiWalk: {
+        stop: walk.stop,
+        shots,
+        key: current.key,
+        battleMs: now - current.startsAt,
+        marks: frame.fighters.flatMap(({ marks }) => marks.map(({ kind }) => kind)),
+        enemies: current.enemies.length,
+        leaving: refs.leaving.current?.actors.length ?? 0,
+      },
+    })
+  }
   if (frame.over && refs.ended.current !== current.key) {
     refs.ended.current = current.key
     refs.callbacks.onEnd(current.key)
   }
 
-  // A short stage (a panel open below) draws its fighters up to a fifth larger: the field's spare
-  // rows above the back line absorb it.
-  const boost = 1 + 0.2 * Math.min(1, Math.max(0, (320 - height) / 120))
-  const unit = (height / STAGE_IN_ART_PX) * boost
-  // The fighters stand on a field no wider than the stage's usual shape, centred: on the short
-  // stage above an open panel they shrink with the height and must close ranks too.
-  const field = Math.min(width, height * FIELD_ASPECT)
-  const fieldLeft = (width - field) / 2
-  // Names and bars shrink a little on a narrow field, so neighbours do not overlap.
-  const labelScale = Math.min(1, Math.max(0.78, field / 560))
   const byKey = new Map(refs.actors.map((actor) => [actor.key, actor]))
-  const spotOf = (side: 'ally' | 'enemy', slot: number) => {
-    const spot = SPOTS[side][slot - 1] ?? [0.5, 0.5]
-    return { x: fieldLeft + spot[0] * field, y: spot[1] * height }
+  const floatMin = field.plateMin + PLATE_TO_FLOATS_PX
+  const veilStep = app.ticker.deltaMS / VEIL_MS
+  refs.veil.current = Math.min(
+    1,
+    Math.max(0, refs.veil.current + (phase?.veiled ? veilStep : -veilStep)),
+  )
+  const unveiled = 1 - refs.veil.current
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  const { effects } = refs.callbacks
+  let shakeX = 0
+  let shakeY = 0
+  if (effects.impact && !still) {
+    for (const strike of frame.strikes) {
+      if (strike.cause === 'dot' || strike.age < 0 || strike.age > SHAKE_MS) continue
+      const power =
+        (strike.target.side === 'enemy' ? SHAKE_ART_PX.dealt : SHAKE_ART_PX.taken) *
+        (1 - strike.age / SHAKE_MS)
+      shakeX += Math.sin(strike.age * 0.19) * power
+      shakeY += Math.cos(strike.age * 0.23) * power * 0.6
+    }
   }
+  const hold = (value: number) =>
+    Math.round(Math.min(SHAKE_ART_PX.most, Math.max(-SHAKE_ART_PX.most, value)) * zoom)
+  app.stage.position.set(hold(shakeX), hold(shakeY))
+  const hopping =
+    current.staging?.outro && current.log.outcome === 'victory' && !still
+      ? now - outroAt(current) + HOP_LEAD_MS
+      : -1
   // Where each fighter's chest is this frame, for effects to land on.
-  const chest = new Map<string, { x: number; y: number; tall: number; wide: number }>()
+  const chest = new Map<
+    string,
+    { x: number; y: number; tall: number; wide: number; foot: number }
+  >()
+  const feet: { x: number; y: number; slot: number }[] = []
+  const plates: { plate: Plate; x: number; y: number; key: string | null }[] = []
 
+  const cast: Cast = {
+    field,
+    now,
+    battleTime,
+    index: current.index,
+    ...standOn(route, shots, current.index, zoom),
+    walk,
+    unveiled,
+    hopping,
+    effects: refs.effects,
+    nextEffect,
+    nextGlow,
+  }
   for (const actor of refs.actors) {
     const staged = frame.fighters.find(({ ref }) => refKey(ref) === actor.key)
-    const spot = spotOf(actor.side, actor.slot)
-    const { y } = spot
-    actor.root.zIndex = Math.round(y)
-    if (!staged) {
-      actor.root.visible = false
-      actor.label.visible = false
-      actor.hp.visible = false
-      continue
-    }
-    const idle = actor.strips.idle?.strip
-    const artWide = idle ? idle.frameWidth / idle.scale : 70
-    const artScale = unit * (actor.size / 100) * Math.min(1, MAX_ART_WIDE / artWide)
-    // A wide body near the edge slides in so none of it leaves the stage.
-    const half = (artWide * artScale) / 2
-    const x = half * 2 < width ? Math.min(Math.max(spot.x, half), width - half) : width / 2
-    actor.root.position.set(x, y)
-    const elapsed = Math.max(0, battleTime - staged.poseStartedAt)
-    const shown = frameOf(actor, staged.pose, staged.poseStartedAt, staged.poseEndsAt, battleTime)
-    if (shown) {
-      show(actor.body, shown, artScale)
-      show(actor.flash, shown, artScale)
-    }
+    const drawn = drawActor(actor, staged, cast)
+    if (!drawn) continue
+    chest.set(actor.key, drawn.chest)
+    if (drawn.foot) feet.push(drawn.foot)
+    plates.push({ ...drawn.plate, key: actor.key })
+  }
 
-    // The fall plays, then the Digimon is deleted in a burst of data.
-    const fallMs =
-      shown && staged.pose === 'fall' ? (shown.strip.frames / shown.strip.fps) * 1000 : 0
-    const deleting = staged.pose === 'fall' ? elapsed - fallMs - DELETE_DELAY_MS : -1
-    const presence = deleting > 0 ? Math.max(0, 1 - deleting / (DELETE_MS * 0.7)) : 1
-    actor.body.alpha = presence
-    actor.flash.alpha =
-      staged.hurtAge !== null && staged.hurtAge < FLASH_MS
-        ? 0.75 * (1 - staged.hurtAge / FLASH_MS) * presence
-        : 0
-
-    const idleTall = (idle ? idle.anchor.y / idle.scale : 70) * artScale
-    const idleWide = artWide * artScale
-    if (shown) ground(actor, shown, artScale, idleTall, presence)
-
-    if (deleting >= 0 && deleting < DELETE_MS) {
-      const effect = refs.effects.get('defeat')
-      const sprite = effect ? nextEffect() : undefined
-      if (effect && sprite) {
-        sprite.texture =
-          effect.frames[
-            Math.min(
-              effect.frames.length - 1,
-              Math.floor((deleting / DELETE_MS) * effect.frames.length),
-            )
-          ] ?? sprite.texture
-        // The fall carries the body away from its spot; the burst follows the drawing.
-        const bounds = actor.body.getBounds()
-        sprite.anchor.set(0.5)
-        sprite.position.set(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
-        sprite.scale.set(Math.max(idleTall * 1.3, 90) / effect.height)
-        sprite.rotation = 0
-        sprite.alpha = 1
-        sprite.blendMode = 'normal'
+  // Whoever was still being deleted when the stage moved on finishes going where it fell.
+  const leaving = refs.leaving.current
+  if (leaving) {
+    const { scene } = leaving
+    const atMs = now - scene.startsAt
+    if (scene.map !== current.map || deletingAt({ log: scene.log, atMs }).length === 0) {
+      for (const actor of leaving.actors) dispose(actor)
+      refs.leaving.current = null
+    } else {
+      const past = frameAt({ log: scene.log, atMs })
+      const then: Cast = {
+        ...cast,
+        battleTime: atMs,
+        index: scene.index,
+        ...standOn(route, shots, scene.index, zoom),
+      }
+      for (const actor of leaving.actors) {
+        const staged = past.fighters.find(({ ref }) => refKey(ref) === actor.key)
+        const drawn = drawActor(actor, staged, then)
+        if (drawn) plates.push({ ...drawn.plate, key: null })
       }
     }
+  }
 
-    // Name and bar float above the idle height, so they hold still through the actions.
-    const top = Math.max(-idleTall - 12, LABEL_MIN_PX - y)
-    chest.set(actor.key, { x, y: y - idleTall * 0.5, tall: idleTall, wide: idleWide })
-    const barWidth = 64
-    const ratio = staged.maxHp > 0 ? staged.hp / staged.maxHp : 0
-    const trail = staged.maxHp > 0 ? staged.trailHp / staged.maxHp : 0
-    actor.hp.visible = presence > 0
-    actor.label.visible = presence > 0
-    actor.hp.alpha = presence
-    actor.label.alpha = presence
-    actor.hp.position.set(x, y + top)
-    actor.hp.scale.set(labelScale)
-    actor.label.scale.set(labelScale)
-    actor.label.position.set(x, y + top - 3 * labelScale)
-    actor.hp.clear()
-    actor.hp.roundRect(-barWidth / 2 - 1, -1, barWidth + 2, 9, 4).fill({ color: TRACK })
-    if (trail > ratio) {
-      actor.hp
-        .roundRect(-barWidth / 2, 0, Math.max(6, barWidth * trail), 7, 3)
-        .fill({ color: 0xfff1c9, alpha: 0.85 })
-    }
-    if (ratio > 0) {
-      actor.hp
-        .roundRect(-barWidth / 2, 0, Math.max(6, barWidth * ratio), 7, 3)
-        .fill({ color: ratio < 0.3 ? 0xff5f6d : actor.side === 'ally' ? 0x4fd98a : 0xf2c230 })
-      actor.hp.rect(-barWidth / 2 + 2, 1, Math.max(2, barWidth * ratio - 4), 2).fill({
-        color: 0xffffff,
-        alpha: 0.25,
-      })
-    }
-    staged.marks.forEach((mark, index) => {
-      drawMark(actor.hp, mark, -barWidth / 2 + index * 9, 10)
+  // The higher plate holds its place; the one below it steps down, clear of its name.
+  plates.sort((a, b) => a.y - b.y)
+  const drops = plateDrops(
+    plates.map(({ plate, x, y }) => ({ x, y, wide: plate.wide })),
+    labelScale,
+  )
+  // Where each plate of this battle ended up, for what hangs on it.
+  const placed = new Map<string, { x: number; y: number }>()
+  plates.forEach(({ plate, x, y, key }, index) => {
+    const dropped = y + (drops[index] ?? 0)
+    plate.view.position.set(x, dropped)
+    if (key) placed.set(key, { x, y: dropped })
+  })
+
+  const { tamer } = refs
+  if (tamer) {
+    // It follows its team a beat late: where the team stood then, and running while it catches up.
+    const then = still
+      ? walk
+      : walkAt({ ...current, ...walkWindow(current, pace.out) }, now - TRAIL_MS, pace)
+    const order = orderAt({ log: current.log, atMs: now - current.startsAt })
+    const called = order ? byKey.get(refKey(order.fighter)) : undefined
+    const won = current.log.outcome === 'victory' && !still
+    tamer.draw({
+      field,
+      now,
+      name: refs.callbacks.tamer?.name ?? '',
+      trail: trailAt(route, walk.stop, then.stop),
+      running: then.walking,
+      cheering:
+        hopping >= 0
+          ? hopping - (TAMER_HOP_SLOT - 1) * HOP_STAGGER_MS
+          : won && !current.staging?.outro
+            ? now - current.startsAt - current.log.endMs - CHEER_LEAD_MS
+            : -1,
+      order:
+        order && called
+          ? { name: texts.species[called.species] ?? called.species, age: order.age }
+          : null,
+      unveiled,
     })
-
-    // A skill gathers light around its user.
-    if (staged.pose === 'skill') {
-      const glow = nextGlow()
-      if (glow) {
-        const pulse = 0.85 + 0.15 * Math.sin(elapsed / 90)
-        glow.tint = 0xffe08a
-        glow.blendMode = 'add'
-        glow.position.set(x, y - idleTall * 0.4)
-        glow.scale.set(((idleTall * 1.6) / 64) * pulse)
-        glow.alpha = 0.55 * Math.min(1, elapsed / 200)
-      }
-    }
   }
 
   const attackLook = (strike: Strike): AttackLook | undefined => {
@@ -527,7 +711,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const look = attackLook(strike)
     const effect = look ? refs.effects.get(look.effect) : undefined
     // Effects are sized against the stage, not the target, so a blow reads the same on anyone.
-    const size = unit * 78 * (look?.scale ?? 1) * (strike.cause === 'skill' ? 1.15 : 1)
+    const size = zoom * 78 * (look?.scale ?? 1) * (strike.cause === 'skill' ? 1.15 : 1)
     if (effect && look) {
       const flying = look.mode === 'projectile' && source && strike.age < 0
       if (flying && strike.age >= -FLIGHT_MS) {
@@ -577,6 +761,36 @@ function drawFrame(app: Application, refs: FrameRefs) {
     }
   }
 
+  const part = walk.stop - Math.floor(walk.stop)
+  const walkMs = walk.stop < current.index ? pace.in : pace.out
+  ready.life.draw({
+    air: mapArt[current.map]?.air ?? 'motes',
+    field,
+    now,
+    travel: walk.stop,
+    ambient: effects.ambient && !still,
+    impact: effects.impact && !still,
+    blows: frame.strikes.flatMap((strike) => {
+      const target = strike.cause === 'dot' ? undefined : chest.get(refKey(strike.target))
+      return target ? [{ x: target.x, y: target.foot, age: strike.age }] : []
+    }),
+    steps: walk.walking && !still ? { feet, walkedMs: part * walkMs, walkMs } : null,
+  })
+
+  // A farm encounter opens with the enemies noticing the team.
+  ready.alerts.forEach((alert, index) => {
+    const plate = placed.get(refKey({ side: 'enemy', slot: index + 1 }))
+    const noticed = now - current.startsAt - index * ALERT_STAGGER_MS
+    if (!plate || current.mode !== 'farm' || noticed < 0 || noticed >= ALERT_MS || still) return
+    const t = noticed / ALERT_MS
+    const pop = Math.min(1, t / 0.25)
+    alert.visible = true
+    alert.alpha = t > 0.75 ? (1 - t) / 0.25 : 1
+    alert.scale.set(labelScale * (0.6 + 0.4 * pop))
+    // Over the name, wherever the plate went: effects' room, a neighbour or the head move it.
+    alert.position.set(plate.x, alertOver(plate.y, labelScale) - (1 - pop) * 8)
+  })
+
   for (const pulse of frame.pulses) {
     const target = chest.get(refKey(pulse.target))
     const glow = target ? nextGlow() : undefined
@@ -597,7 +811,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
     // Numbers rise beside the body at chest height, towards the open side of the field, so they
     // never land on a name.
     const side = actor.side === 'enemy' ? 1 : -1
-    const top = Math.max(anchor.y, HEAD_PX)
+    const top = Math.max(anchor.y, floatMin)
     // Newest first: each older number is pushed above the one after it, so hits close together
     // stack instead of overlapping.
     let ceiling = Number.POSITIVE_INFINITY
@@ -639,37 +853,35 @@ function drawFrame(app: Application, refs: FrameRefs) {
         }
       })
   }
-
-  const { energy } = ready
-  energy.clear()
-  if (current.mode === 'boss') {
-    const drawBar = (x: number, value: number, color: number) => {
-      energy
-        .roundRect(x, 12, 160, 10, 3)
-        .fill({ color: TRACK })
-        .stroke({ width: 1, color: 0x3a4a5c })
-      energy.rect(x + 1, 13, 158 * Math.min(1, value / 1000), 8).fill({ color })
-      segment(energy, x + 1, 13, 158, 8)
-    }
-    drawBar(12, frame.energy.enemy, 0xf0883e)
-    drawBar(width - 172, frame.energy.ally, 0xf2c230)
-  }
 }
 
 /** The battle display, drawn with PixiJS from the scene's log on the server clock. */
-export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
+export const PixiBattle: BattleView = ({
+  scene,
+  serverNow,
+  onEnd,
+  bill,
+  tamer,
+  effects = ALL_EFFECTS,
+}) => {
   const host = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const layers = useRef<Layers | null>(null)
   const sceneRef = useRef<BattleScene | null>(scene)
   const actorsRef = useRef<Actor[]>([])
+  const tamerRef = useRef<{ figure: TamerFigure; strip: LoadedStrip } | null>(null)
   const effectsRef = useRef<Map<string, LoadedEffect>>(new Map())
+  // The scene the fighters in `actorsRef` belong to.
+  const castRef = useRef<BattleScene | null>(null)
+  const leaving = useRef<Leaving | null>(null)
   const glowRef = useRef<Texture | null>(null)
+  const glyphsRef = useRef<ReadonlyMap<string, Texture> | null>(null)
   const ended = useRef<string | null>(null)
+  const veil = useRef(0)
   // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
   const [ready, setReady] = useState(false)
-  const callbacks = useRef({ serverNow, onEnd })
-  callbacks.current = { serverNow, onEnd }
+  const callbacks = useRef({ serverNow, onEnd, effects, tamer })
+  callbacks.current = { serverNow, onEnd, effects, tamer }
   sceneRef.current = scene
 
   // One PixiJS application for the life of the component.
@@ -700,18 +912,27 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
         resolution: window.devicePixelRatio,
       }),
       fonts,
-    ]).then(() => {
+      // Without its sheet a chip still tells help from harm by its frame.
+      loadStatusGlyphs().catch(() => null),
+    ]).then(([, , glyphs]) => {
       if (disposed) {
         app.destroy(true)
         return
       }
       element.appendChild(app.canvas)
       app.ticker.maxFPS = MAX_FPS
+      const groundLayer = new Container()
+      const dustLayer = new Container()
       const actors = new Container()
       actors.sortableChildren = true
+      const shadeLayer = new Container()
+      const airLayer = new Container()
       const glowLayer = new Container()
       const glow = glowTexture()
       glowRef.current = glow
+      glyphsRef.current = glyphs
+      const map = createMapStage({ ground: groundLayer, standing: actors, cache })
+      const life = createLife({ dust: dustLayer, shade: shadeLayer, air: airLayer, glow })
       const glows = Array.from({ length: GLOWS }, () => {
         const sprite = new Sprite(glow)
         sprite.anchor.set(0.5)
@@ -763,9 +984,44 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
         textLayer.addChild(text)
         return text
       })
-      const energy = new Graphics()
-      app.stage.addChild(actors, effectLayer, glowLayer, overlay, textLayer, energy)
-      layers.current = { actors, effects, glows, overlay, floats, tags, energy }
+      const alerts = Array.from({ length: ENEMY_SLOTS }, () => {
+        const alert = new Text({
+          text: '!',
+          style: {
+            fontFamily: FONT,
+            fontSize: 30,
+            fontWeight: '800',
+            fill: 0xffd23f,
+            stroke: { color: 0x6b1410, width: 5 },
+          },
+        })
+        alert.anchor.set(0.5, 1)
+        alert.visible = false
+        textLayer.addChild(alert)
+        return alert
+      })
+      app.stage.addChild(
+        groundLayer,
+        dustLayer,
+        actors,
+        shadeLayer,
+        effectLayer,
+        glowLayer,
+        airLayer,
+        overlay,
+        textLayer,
+      )
+      layers.current = {
+        map,
+        life,
+        alerts,
+        actors,
+        effects,
+        glows,
+        overlay,
+        floats,
+        tags,
+      }
       appRef.current = app
       setReady(true)
       app.ticker.add(() =>
@@ -773,8 +1029,11 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
           layers: layers.current,
           scene: sceneRef.current,
           actors: actorsRef.current,
+          tamer: tamerRef.current?.figure ?? null,
           effects: effectsRef.current,
+          leaving,
           ended,
+          veil,
           callbacks: callbacks.current,
         }),
       )
@@ -787,8 +1046,13 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       document.removeEventListener('visibilitychange', onVisibility)
       for (const actor of actorsRef.current) freeActor(actor)
       actorsRef.current = []
+      for (const actor of leaving.current?.actors ?? []) freeActor(actor)
+      leaving.current = null
+      if (tamerRef.current) freeStrip(tamerRef.current.strip)
+      tamerRef.current = null
       for (const effect of effectsRef.current.values()) freeEffect(effect)
       effectsRef.current = new Map()
+      layers.current?.map.clear()
       if (appRef.current) appRef.current.destroy(true, { children: true })
       appRef.current = null
       layers.current = null
@@ -800,9 +1064,28 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
   const sceneKey = scene?.key
   useEffect(() => {
     let cancelled = false
-    const previous = actorsRef.current
     const previousEffects = effectsRef.current
+    const before = castRef.current
+    // Whoever is still being deleted finishes going on the stage that follows, on the same map.
+    const next = sceneRef.current
+    const deleting =
+      before && next && next.map === before.map
+        ? new Set(
+            deletingAt({
+              log: before.log,
+              atMs: callbacks.current.serverNow() - before.startsAt,
+            }).map(refKey),
+          )
+        : new Set<string>()
+    // Only enemies: an ally is drawn at its slot, which the next battle may hand to someone else.
+    const staying = actorsRef.current.filter(
+      ({ key, side }) => side === 'enemy' && deleting.has(key),
+    )
+    const previous = actorsRef.current.filter((actor) => !staying.includes(actor))
+    for (const actor of leaving.current?.actors ?? []) dispose(actor)
+    leaving.current = before && staying.length > 0 ? { scene: before, actors: staying } : null
     actorsRef.current = []
+    castRef.current = null
     ended.current = null
 
     async function build() {
@@ -822,6 +1105,7 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
         })),
       ]
       const boss = scene.mode === 'boss'
+      const marked = new Set(markedIn(scene.log).map(refKey))
       const animations: Animation[] = boss
         ? ['idle', 'hit', 'skill', 'fall']
         : ['idle', 'hit', 'fall']
@@ -831,9 +1115,10 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
           const set = sprites.species[fighter.species]?.[direction]
           const species = world.species[fighter.species]
           if (!set || !species) return null
-          const strips: Partial<Record<Animation, LoadedStrip>> = {}
+          const strips: Actor['strips'] = {}
           try {
             for (const animation of animations) strips[animation] = await loadStrip(set[animation])
+            if (fighter.side === 'ally' && set.walk) strips.walk = await loadStrip(set.walk)
           } catch {
             // One strip failed: free the ones this fighter holds and stage the battle without it.
             for (const loaded of Object.values(strips)) freeStrip(loaded)
@@ -844,27 +1129,27 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
           contact.anchor.set(0.5)
           contact.tint = 0x000000
           const body = new Sprite(strips.idle?.frames[0] ?? Texture.EMPTY)
-          const shadow = new Sprite(body.texture)
-          shadow.tint = 0x000000
+          const shadow = new Sprite(Texture.EMPTY)
           const flash = new Sprite(body.texture)
           flash.blendMode = 'add'
           flash.alpha = 0
           root.addChild(contact, shadow, body, flash)
 
-          const label = new Container()
-          const name = new Text({
-            text: texts.species[fighter.species] ?? fighter.species,
-            style: NAME_STYLE,
+          const plate = createPlate({
+            name: texts.species[fighter.species] ?? fighter.species,
+            level:
+              fighter.side === 'enemy' && fighter.level
+                ? fill(texts.ui.tamer.level, { level: fighter.level })
+                : null,
+            ally: fighter.side === 'ally',
+            glyphs: glyphsRef.current,
           })
-          name.anchor.set(0.5, 1)
-          name.position.set(0, 2)
-          label.addChild(name)
-          const hp = new Graphics()
           return {
             key: refKey(fighter),
             side: fighter.side,
             slot: fighter.slot,
             size: fighter.size,
+            look: speciesLook(fighter.species),
             species: fighter.species,
             affinity: species.affinity,
             strips,
@@ -873,8 +1158,8 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
             shadow,
             body,
             flash,
-            label,
-            hp,
+            plate,
+            marked: marked.has(refKey(fighter)),
           }
         }),
       )
@@ -907,19 +1192,15 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
       }
       for (const actor of actors) {
         layers.current.actors.addChild(actor.root)
-        layers.current.overlay.addChild(actor.hp, actor.label)
+        layers.current.overlay.addChild(actor.plate.view)
       }
       actorsRef.current = actors
+      castRef.current = scene
       effectsRef.current = effects
     }
 
     void build().then(() => {
-      for (const actor of previous) {
-        actor.root.destroy({ children: true })
-        actor.hp.destroy()
-        actor.label.destroy({ children: true })
-        freeActor(actor)
-      }
+      for (const actor of previous) dispose(actor)
       if (effectsRef.current !== previousEffects) {
         for (const effect of previousEffects.values()) freeEffect(effect)
       }
@@ -929,15 +1210,59 @@ export const PixiBattle: BattleView = ({ scene, serverNow, onEnd }) => {
     }
   }, [sceneKey, ready])
 
-  const background = scene ? sprites.backgrounds[scene.map] : undefined
+  // The Tamer's art stays through the battles of a farm or a Hunt and leaves with the last one:
+  // with no battle on, nothing stays in memory (docs/SPEC.md, Arte e leveza).
+  const tamerId = scene ? tamer?.id : undefined
+  useEffect(() => {
+    const stage = layers.current
+    const art = tamerId ? hubArt.tamers[tamerId] : undefined
+    const strip = art?.facings[TAMER_FACING]
+    if (!ready || !stage || !art || !strip) return
+    let cancelled = false
+    let built: { figure: TamerFigure; strip: LoadedStrip } | null = null
+    void loadStrip(strip)
+      .then((loaded) => {
+        if (cancelled || !layers.current) {
+          freeStrip(loaded)
+          return
+        }
+        const figure = createTamer({
+          art,
+          strip,
+          frames: loaded.frames,
+          glow: glowRef.current ?? Texture.EMPTY,
+        })
+        stage.actors.addChild(figure.root)
+        stage.overlay.addChild(figure.over)
+        built = { figure, strip: loaded }
+        tamerRef.current = built
+      })
+      // Without its art the battle plays on with no Tamer.
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+      // Leaving with the whole stage, the application has already taken the figure.
+      if (!built || tamerRef.current !== built) return
+      tamerRef.current = null
+      built.figure.root.destroy({ children: true })
+      built.figure.over.destroy({ children: true })
+      freeStrip(built.strip)
+    }
+  }, [tamerId, ready])
+
+  // The still ground shows only for a map without a walk.
+  const background = scene && !sprites.walks[scene.map] ? sprites.backgrounds[scene.map] : undefined
   const style = background
     ? ({ '--battle-ground': `url("${background}")` } as CSSProperties)
     : undefined
   return (
-    <div
-      className={`battle-canvas${background ? ' battle-ground' : ''}`}
-      style={style}
-      ref={host}
-    />
+    <>
+      <div
+        className={`battle-canvas${background ? ' battle-ground' : ''}`}
+        style={style}
+        ref={host}
+      />
+      {scene?.staging && bill ? <BossShow scene={scene} serverNow={serverNow} bill={bill} /> : null}
+    </>
   )
 }

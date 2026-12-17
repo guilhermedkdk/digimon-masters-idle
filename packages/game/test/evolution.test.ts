@@ -5,6 +5,7 @@ const agumon: Digimon = {
   species: 'agumon',
   level: 20,
   xp: 12,
+  reserve: 0,
   size: 131,
   origin: { grade: 'S', upgrade: 2 },
 }
@@ -47,8 +48,22 @@ const paildramon = {
   chip: 'evolution',
   chipCost: 180,
 } as const
-const exveemon: Digimon = { species: 'exveemon', level: 75, xp: 5, size: 100, origin: null }
-const stingmon: Digimon = { species: 'stingmon', level: 76, xp: 9, size: 160, origin: null }
+const exveemon: Digimon = {
+  species: 'exveemon',
+  level: 75,
+  xp: 5,
+  reserve: 0,
+  size: 100,
+  origin: null,
+}
+const stingmon: Digimon = {
+  species: 'stingmon',
+  level: 76,
+  xp: 9,
+  reserve: 0,
+  size: 160,
+  origin: null,
+}
 
 test('a Jogress averages the experience gathered and the size, and spends 180 chips', () => {
   // J4, J5 and J8: 100% and 160% make 130%, grade B by the Jogress ranges (J6). Level 75 holds
@@ -60,6 +75,7 @@ test('a Jogress averages the experience gathered and the size, and spends 180 ch
       species: 'paildramon',
       level: 75,
       xp: 35_287,
+      reserve: 0,
       size: 130,
       origin: { grade: 'B', upgrade: 0 },
     },
@@ -99,6 +115,29 @@ test('a Jogress rounds a half cent of experience and of size up (BAL3, J4, J5)',
     chips: 180,
   })
   expect(result).toMatchObject({ digimon: { level: 75, xp: 35_287.02, size: 100.02 } })
+})
+
+test('a Jogress sums the reserves of both into the result, apart from its progression', () => {
+  // J4 caps the average by XP3 and XP5; the reserve of the two goes whole to the result's
+  // (provisional, DEV-47). Level 100 holds C(100) = 4,254,690.
+  const capped = (reserve: number) => ({ level: 100, xp: 0, reserve })
+  expect(
+    fuse({
+      first: { ...exveemon, ...capped(120.5) },
+      second: { ...stingmon, ...capped(30.25) },
+      recipe: paildramon,
+      chips: 180,
+    }),
+  ).toMatchObject({ digimon: { level: 100, xp: 0, reserve: 150.75 } })
+  // 4,254,690 and 1,937,695 average 3,096,192.5, level 89 and 9,592.5 toward 90.
+  expect(
+    fuse({
+      first: { ...exveemon, ...capped(40) },
+      second: { ...stingmon, level: 75, xp: 5, reserve: 2 },
+      recipe: paildramon,
+      chips: 180,
+    }),
+  ).toMatchObject({ digimon: { level: 89, xp: 9592.5, reserve: 42 } })
 })
 
 test('a Jogress needs the recipe species, the level on both and the chips', () => {

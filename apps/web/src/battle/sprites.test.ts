@@ -51,3 +51,30 @@ test('a failed load is forgotten, so the next fighter tries again', async () => 
   await expect(cache.acquire({ url: '/a.webp', bytes: 100 })).resolves.toEqual({ url: '/a.webp' })
   expect(loader.load).toHaveBeenCalledTimes(2)
 })
+
+test('a sprite taken again while it is still being freed loads afresh, after the free', async () => {
+  // Like PixiJS: a load that starts before the free has ended is handed the picture being freed.
+  const held = new Map<string, { url: string; freed: boolean }>()
+  const loader = {
+    load: vi.fn(async (url: string) => {
+      const picture = held.get(url) ?? { url, freed: false }
+      held.set(url, picture)
+      return picture
+    }),
+    unload: vi.fn(async (url: string) => {
+      await Promise.resolve()
+      const picture = held.get(url)
+      if (picture) picture.freed = true
+      held.delete(url)
+    }),
+  }
+  const cache = createSpriteCache(loader)
+  await cache.acquire({ url: '/tamer.webp', bytes: 100 })
+
+  // The battle lets go of the Tamer's strip and the Hub asks for it in the same breath.
+  cache.release('/tamer.webp')
+  const again = await cache.acquire({ url: '/tamer.webp', bytes: 100 })
+
+  expect(again.freed).toBe(false)
+  expect(cache.bytes()).toBe(100)
+})

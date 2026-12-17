@@ -1,4 +1,9 @@
-import { experienceToNext } from './balance'
+import {
+  cumulativeExperience,
+  DIGIMON_EXPERIENCE_CAP,
+  experienceToNext,
+  MAX_DIGIMON_LEVEL,
+} from './balance'
 import type { MapDef, Milestone } from './types'
 
 /**
@@ -24,6 +29,22 @@ export function gainExperience<T extends { level: number; xp: number }>(
     level += 1
   }
   return { ...holder, level, xp: cents / 100 }
+}
+
+/**
+ * A Digimon's gainExperience: progression stops at level 100, and every point past C(100), the
+ * last credit's share included, goes whole to the reserve (XP3, XP5).
+ */
+export function gainDigimonExperience<T extends { level: number; xp: number; reserve: number }>(
+  holder: T,
+  amount: number,
+): T {
+  const cents =
+    Math.round((cumulativeExperience(holder.level) + holder.xp + amount) * 100) -
+    DIGIMON_EXPERIENCE_CAP * 100
+  if (cents < 0) return gainExperience(holder, amount)
+  const reserve = (Math.round(holder.reserve * 100) + cents) / 100
+  return { ...holder, level: MAX_DIGIMON_LEVEL, xp: 0, reserve }
 }
 
 /** The milestones of a track that the level has reached and nobody has claimed yet (PROG5). */
