@@ -38,7 +38,7 @@ test('each effect reads with the numbers this Digimon reaches', () => {
     'DEF −24,8% no primeiro inimigo vivo por 4,5 s',
   ])
   expect(describeEffects(sheet('guilmon'), { ski: 30, level: 1 })).toEqual([
-    'Converte 34,4% da DEF natural em ATK por 6 s',
+    'DEF −34,4% neste Digimon e ATK mais alto nos mesmos pontos, por 6 s',
   ])
   // TT-A: a fixed stun and a heal over time (H14-A).
   expect(describeEffects(sheet('terriermon'), { ski: 55, level: 1 })).toEqual([
@@ -64,10 +64,10 @@ test("each starter Rookie's passive reads with its numbers", () => {
     'Cada básico dá 19 de energia enquanto outro aliado vivo estiver com 50% do HP ou menos',
   )
   expect(describeTrait(sheet('wormmon'))).toBe(
-    'Enquanto este Digimon vive, a equipe leva 8% menos dano dos básicos de inimigos em que ela reduziu Frequência dos básicos',
+    'Enquanto este Digimon vive, a equipe leva 8% menos dano dos básicos de inimigos com Frequência dos básicos↓',
   )
   expect(describeTrait(sheet('stingmon'))).toBe(
-    'Enquanto este Digimon vive, a equipe leva 8% menos dano dos básicos de inimigos em que ela reduziu Frequência dos básicos ou ATK',
+    'Enquanto este Digimon vive, a equipe leva 8% menos dano dos básicos de inimigos com Frequência dos básicos↓ ou ATK↓',
   )
   // GRO-B: 15% at half HP, up to 30% near zero.
   expect(describeTrait(sheet('growlmon'))).toBe(
@@ -76,7 +76,47 @@ test("each starter Rookie's passive reads with its numbers", () => {
   expect(describeTrait(sheet('salamon'))).toMatch(/aliados com escudo levam 10% menos dano direto$/)
   expect(describeTrait(sheet('veemon'))).toMatch(/^\+10% de dano direto/)
   expect(describeTrait(sheet('guilmon'))).toMatch(/^\+15% .* 50% ou menos$/)
-  expect(describeTrait(sheet('metalgreymon'))).toBeNull()
+  // PAS4: a form not migrated yet has no passive.
+  expect(describeTrait(sheet('gotsumon'))).toBeNull()
+})
+
+test('the passives of GDD 1.6 to 1.9 read with their numbers', () => {
+  expect(describeTrait(sheet('metalgreymon'))).toBe(
+    '+10% de dano dos básicos com o próprio HP em 70% ou mais; e leva 10% menos dano dos básicos inimigos',
+  )
+  expect(describeTrait(sheet('wargrowlmon'))).toBe(
+    '+20% de dano dos básicos com o próprio HP em 50% ou menos; com 25% ou menos, leva também 10% menos dano direto',
+  )
+  expect(describeTrait(sheet('rapidmon'))).toBe(
+    'A cada 3 básicos, cura 6% do HP máximo do aliado com menos HP; ou 10% se esse aliado estiver com 30% do HP ou menos',
+  )
+  expect(describeTrait(sheet('palmon'))).toBe(
+    'Cada básico num inimigo com Veneno cura 2% do HP máximo do aliado com menos HP',
+  )
+  expect(describeTrait(sheet('betamon'))).toBe('A cada 3 básicos, o último causa +30% de dano')
+  expect(describeTrait(sheet('goblimon'))).toBe(
+    'A cada 3 básicos recebidos, guarda uma carga: o próximo básico dele causa +30% de dano',
+  )
+  expect(describeTrait(sheet('etemon'))).toBe(
+    'A cada 3 básicos recebidos, contra-ataca o primeiro inimigo vivo com 40% de um básico, no máximo a cada 3 s',
+  )
+  expect(describeTrait(sheet('paildramon'))).toBe(
+    'Ao derrubar um inimigo com básico ou skill, os básicos dele ficam 10% mais frequentes por 4 s',
+  )
+  expect(describeTrait(sheet('seadramon'))).toBe(
+    'A partir do segundo básico seguido no mesmo inimigo, cada básico dá 23 de energia',
+  )
+  expect(describeTrait(sheet('megaseadramon'))).toBe(
+    'Depois de 2 básicos seguidos no alvo da skill, a skill causa +15% de dano',
+  )
+  expect(describeTrait(sheet('megakabuterimon'))).toBe(
+    'Leva 10% menos dano direto de inimigos com a geração de energia reduzida',
+  )
+  expect(traitMark(sheet('impmon'))).toBe('+20%')
+  // Night of Fire grows with SKI for a fixed 6 s (M1R04).
+  expect(describeEffects(sheet('impmon'), { ski: 70, level: 1 })).toEqual([
+    'Dano contínuo de 7,9% do HP máximo a cada 1 s no primeiro inimigo vivo, por 6 s',
+  ])
 })
 
 test('the timing says how long the skill holds the sequence and when it lands', () => {
@@ -117,7 +157,7 @@ test('buffs, debuffs and DoTs read their extra rules', () => {
     /^Frequência dos básicos \+200% em si mesmo por [\d,]+ s; enquanto durar, cada básico deste Digimon dá 6 de energia$/,
   )
   const [dot, debuff] = lines('lillymon')
-  expect(dot).toMatch(/; cada ponto de dano gasta 1,5 ponto de escudo$/)
+  expect(dot).toMatch(/; cada ponto de dano gasta 1,5 ponto de escudo; é Veneno$/)
   expect(debuff).toMatch(/; 50% da cura impedida vai para o aliado com menos HP$/)
 })
 
@@ -180,10 +220,8 @@ test('an evolution shows the new skill, and the basic only when one of its numbe
 
 test('an evolution shows the passive when it reads differently, and never one the new form lacks', () => {
   const at = { ski: 120, level: 45 }
-  // PAS4: MetalGreymon waits for its passive, which is not the same as losing Greymon's.
-  expect(moveChanges('greymon', 'metalgreymon', at).map((change) => change.kind)).not.toContain(
-    'trait',
-  )
+  // PAS4: Golemon waits for its passive, as Gotsumon does.
+  expect(moveChanges('gotsumon', 'golemon', at).map((change) => change.kind)).not.toContain('trait')
   const trait = moveChanges('gabumon', 'garurumon', at).find((change) => change.kind === 'trait')
   expect(trait).toMatchObject({
     name: texts.traits.garurumon,
