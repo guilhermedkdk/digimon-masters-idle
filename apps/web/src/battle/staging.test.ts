@@ -529,3 +529,13 @@ test('a skill that opens the battle is called as the battle starts, and an enemy
   expect(orderAt({ log: early, atMs: 0 })).toEqual({ fighter: ally, age: 0 })
   expect(orderAt({ log: early, atMs: 1900 })).toBeNull()
 })
+
+test('a counter-attack winds up its source like a basic', () => {
+  const log = logOf([
+    { kind: 'hit', atMs: 1500, source: ally, target: enemy, cause: 'counter', damage: 8, hp: 92 },
+  ])
+  const at = frameAt({ log, atMs: 1500 })
+
+  expect(at.fighters[0]).toMatchObject({ pose: 'hit' })
+  expect(at.floats[0]).toMatchObject({ hit: { source: ally, cause: 'basic' } })
+})

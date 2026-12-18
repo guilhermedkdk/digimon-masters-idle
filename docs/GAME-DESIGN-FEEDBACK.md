@@ -521,8 +521,10 @@ Cada item segue este formato:
 - **O que o GDD diz:** M1U03, §5.6.1 e Fórmulas §4.6.
 - **O que o jogo faz hoje (provisório):** conta os básicos seguidos no mesmo inimigo desde a última
   skill; o bônus de 15% vale se, na aplicação, o alvo da skill é esse inimigo e a conta chegou a 2.
-  Trocar de alvo recomeça a conta em 1, e a aplicação da skill a zera.
-- **Pergunta:** é essa a leitura?
+  Trocar de alvo recomeça a conta em 1, e a aplicação da skill a zera. A Glacial Focus (M1C03-R), que
+  também lê básicos seguidos no mesmo inimigo, não zera a conta na skill: um básico logo depois da
+  skill no mesmo alvo já dá a energia extra.
+- **Pergunta:** é essa a leitura? E a skill interrompe a sequência da Glacial Focus?
 
 ### DEV-57 · Retribution e Grudge: ordem e natureza do contra-ataque
 
@@ -537,7 +539,10 @@ Cada item segue este formato:
   atual da Etemon, no primeiro inimigo vivo, sem Provocar: passa por DEF, afinidade, escudo,
   resistência e Sacred Barrier, mas não pelas reduções de básico (Henry, Entangling Threads, Iron
   Courage), e não conta como básico para nenhuma passiva. Na tela, ele é encenado como um básico.
+  Ele sai mesmo com a Etemon atordoada ou no meio de uma skill da equipe. Durante a recarga de 3 s, os
+  básicos recebidos seguem contando até 3, então o primeiro básico depois da recarga já dispara outro.
 - **Pergunta:** o contra-ataque é básico para alguma dessas regras? E qual a ordem dentro do lote?
+  Atordoamento ou skill seguram o contra-ataque? Os básicos recebidos na recarga contam?
 
 ### DEV-58 · Poison e Digital Hazard sob Purificação e imunidade
 
@@ -548,8 +553,11 @@ Cada item segue este formato:
 - **O que o GDD diz:** PAS22, M1R02-R, M1C02-R e Fórmulas §4.5.1.
 - **O que o jogo faz hoje (provisório):** nenhuma purificação ou imunidade toca o Poison. A DEF↓ e o
   ATK↑ são independentes, como no teste do game design: uma imunidade a DEF↓ barra a DEF↓ e deixa o
-  ATK↑.
-- **Pergunta:** quem tira ou barra um Poison? A DEF↓ e o ATK↑ do Digital Hazard se ligam?
+  ATK↑. Pelo mesmo motivo, uma Purificação de DEF de um aliado tira a DEF↓ e o ATK↑ fica; uma DEF↓
+  mais forte já no Guilmon (H10) barra a dele e o ATK↑ entra; e, pela PAS14, o Guilmon conta como
+  "com debuff" para o Matt enquanto a DEF↓ dura.
+- **Pergunta:** quem tira ou barra um Poison? A DEF↓ e o ATK↑ do Digital Hazard se ligam? A DEF↓ que
+  o próprio Digimon se aplica conta como debuff para o Matt?
 
 ### DEV-59 · Emblemas do kit da ficha
 

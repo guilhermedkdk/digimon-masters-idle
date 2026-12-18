@@ -30,8 +30,7 @@ type Effect =
 
 /**
  * An effect still running on a fighter; `hot` is a heal over time and `taunt` marks an enemy
- * whose basics a taunt draws. `left` is the share of
- * its time still to run, from 1 down to 0.
+ * whose basics a taunt draws. `left` is the share of its time still to run, from 1 down to 0.
  */
 export type Mark = Effect & { left: number }
 
@@ -153,7 +152,8 @@ function spansOf(log: BattleLog, ref: FighterRef): Span[] {
     return [{ pose: 'skill', start: event.atMs, endsAt: event.endsAtMs, end }]
   })
   const basics = log.events.flatMap((event): Span[] => {
-    if (event.kind !== 'hit' || event.cause !== 'basic' || !sameRef(event.source, ref)) return []
+    if (event.kind !== 'hit' || strikeCause(event.cause) !== 'basic') return []
+    if (!sameRef(event.source, ref)) return []
     const start = event.atMs - ATTACK_LEAD_MS
     if (skills.some((skill) => start >= skill.start && start < skill.end)) return []
     return [{ pose: 'hit', start, endsAt: start + ATTACK_MS, end: start + ATTACK_MS }]
