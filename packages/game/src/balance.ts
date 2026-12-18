@@ -1,8 +1,6 @@
 import type { Random } from './random'
 import type { Grade, PotionKind, Stage } from './types'
 
-type MapStage = Exclude<Stage, 'ultimate'>
-
 // Every number here comes from docs/game-design/, tagged with its state there.
 // "provisional" marks a value the game design has not defined yet (docs/SPEC.md, Lacunas).
 
@@ -116,6 +114,15 @@ export function experienceToNext(level: number): number {
   return 10 * (level + 9) ** 2
 }
 
+/** Formulas §5: experience gathered from level 1 to reach `level`, C(L), a whole number. */
+export function cumulativeExperience(level: number): number {
+  return (10 * ((level + 8) * (level + 9) * (2 * level + 17) - 1710)) / 6
+}
+
+export const MAX_DIGIMON_LEVEL = 100 // approved (XP3); the account and the Tamer have no cap
+// Approved (XP5): progression past C(100) = 4,254,690 goes to the reserve.
+export const DIGIMON_EXPERIENCE_CAP = cumulativeExperience(MAX_DIGIMON_LEVEL)
+
 export const OFFLINE_REWARD = 0.5 // approved (PROG13): offline farm pays half
 export const OFFLINE_QUOTA_MS = 6 * 3_600_000 // approved (PROG14): offline farm time per server day
 export const ONLINE_GRACE_MS = 2 * 60_000 // provisional (DEV-40): online until this long after a request
@@ -148,13 +155,6 @@ export const DNA_ODDS = [
   { amount: 2, chance: 30_000 },
   { amount: 3, chance: 10_000 },
 ] as const
-// Independent chip and protection rolls per enemy of the resource map, by its stage. GDD 0.53
-// replaces these rates of ECO35 and ECO36 with Hunts by ticket still undefined; the responsible
-// keeps them for the cave meanwhile (provisional, DEV-37).
-export const RESOURCE_DROPS = {
-  rookie: { chip: 15_000, protection: 300 },
-  champion: { chip: 25_000, protection: 400 },
-} as const satisfies Record<MapStage, { chip: number; protection: number }>
 
 /**
  * XP-B (XP10): experience per defeated enemy of `level` for each eligible Digimon, whatever the
@@ -164,6 +164,17 @@ export const RESOURCE_DROPS = {
 export function experiencePerEnemy(level: number): number {
   // (4N² + 84N + 446) / 30 in hundredths, kept whole so the rounding sees no float error.
   return Math.ceil(((4 * level ** 2 + 84 * level + 446) * 10) / 3) / 100
+}
+
+/**
+ * XP-Alpha (XP10, Formulas §5): experience per defeated enemy of `level` for each eligible Digimon,
+ * x(M) / (2.7 + 8.9 · max(0, (M − 5)/95)). Same precision as the XP-B; the account and the Tamer
+ * keep the XP-B (provisional, DEV-47).
+ */
+export function alphaExperiencePerEnemy(level: number): number {
+  // x(M) · 95 / (256.5 + 8.9 · max(0, M − 5)), scaled to whole numbers so the rounding is exact.
+  const numerator = (4 * level ** 2 + 84 * level + 446) * 9500
+  return Math.ceil(numerator / (3 * (2565 + 89 * Math.max(0, level - 5)))) / 100
 }
 
 /** ECO33: bits per defeated enemy, a whole number drawn evenly between the two lines of its level. */
@@ -182,5 +193,19 @@ export const OUT_OF_COMBAT_MS = 10 * 60_000
 // HUNT2 and HUNT3: each member of a farm map's boss pays 5 DNA of its line, a 5% roll for an egg
 // of it, five times the bits and three times the experience of a common enemy of its level.
 export const FARM_BOSS = { dna: 5, eggChance: 5000, bits: 5, experience: 3 } as const
+
+// HUNT11: every Hunt victory rolls the total of generic chips, 1 to 5 at 40/30/15/10/5%, and on
+// its own one egg protection at 33%.
+export const HUNT_CHIP_ODDS = [
+  { amount: 1, chance: 40_000 },
+  { amount: 2, chance: 30_000 },
+  { amount: 3, chance: 15_000 },
+  { amount: 4, chance: 10_000 },
+  { amount: 5, chance: 5_000 },
+] as const
+export const HUNT_PROTECTION_CHANCE = 33_000 // approved (HUNT11), out of DROP_SCALE
+// Provisional (DEV-46): the server sees a disconnection only as missing requests, so a Hunt battle
+// counts if it ends within this long of the last request; the client asks every 10 s meanwhile.
+export const HUNT_LINK_MS = 20_000
 
 export const EGG_LIMIT = 100 // approved (INV2): eggs outside the incubator

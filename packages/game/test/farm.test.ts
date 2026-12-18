@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { maxHp, nextFarmBattle, serverDay, settleFarm, type World } from '../src'
-import { bitsPerEnemy, experiencePerEnemy } from '../src/balance'
+import { alphaExperiencePerEnemy, bitsPerEnemy, experiencePerEnemy } from '../src/balance'
 import { createRandom } from '../src/random'
 import { agumon } from './fixtures'
 import { digimon, farm, potions, testWorld } from './world'
@@ -24,8 +24,7 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     defeated: false,
     bits: expect.any(Number),
     dna: expect.any(Object),
-    chips: {},
-    protections: 0,
+    tickets: 0,
     potionsUsed: 0,
     offlineMs: 0,
     eggs: [],
@@ -35,8 +34,9 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     battleIndex: 2,
     lastSettledAt: 9000,
     status: 'farming',
-    // XP-B of a level-1 enemy: (4 + 84 + 446) / 30 = 17.8 each (XP10).
-    team: [{ digimon: { level: 50, xp: 35.6 }, hp: 362 - 38 }],
+    // XP-Alpha of a level-1 enemy, 17.8 / 2.7 = 6.6, for the Digimon, and its XP-B, (4 + 84 +
+    // 446) / 30 = 17.8, for the Tamer and the account (XP10; provisional, DEV-47).
+    team: [{ digimon: { level: 50, xp: 13.2 }, hp: 362 - 38 }],
     tamer: { level: 1, xp: 35.6 },
     account: { level: 1, xp: 35.6 },
   })
@@ -68,6 +68,16 @@ test('experience per enemy follows the XP-B of its level, with two decimals', ()
   expect(experiencePerEnemy(3)).toBe(24.47)
 })
 
+test('a Digimon earns the XP-Alpha of the enemy level, with two decimals rounded up', () => {
+  // XP10 and Formulas §5: x(M) / (2.7 + 8.9 · max(0, (M − 5)/95)).
+  expect(alphaExperiencePerEnemy(1)).toBe(6.6)
+  expect(alphaExperiencePerEnemy(3)).toBe(9.07)
+  expect(alphaExperiencePerEnemy(5)).toBe(11.93)
+  expect(alphaExperiencePerEnemy(6)).toBe(13.06)
+  expect(alphaExperiencePerEnemy(25)).toBe(36.78)
+  expect(alphaExperiencePerEnemy(100)).toBe(140.37)
+})
+
 test('the Tamer and the account earn the reward once, whatever the team size', () => {
   // XP9: x for each eligible Digimon, and the same x once for the active Tamer and the account.
   const { farm: after } = settleFarm({
@@ -82,8 +92,8 @@ test('the Tamer and the account earn the reward once, whatever the team size', (
     seed: 'farm-1',
   })
 
-  // Two victories of 17.8 experience each.
-  expect(after.team.map((member) => member.digimon.xp)).toEqual([35.6, 35.6])
+  // Two victories: 6.6 XP-Alpha for each Digimon, 17.8 XP-B for the Tamer and the account.
+  expect(after.team.map((member) => member.digimon.xp)).toEqual([13.2, 13.2])
   expect(after.tamer.xp).toBe(35.6)
   expect(after.account.xp).toBe(35.6)
 })
@@ -98,9 +108,9 @@ test('settling in steps gives the same result as settling once', () => {
 })
 
 test('a level up keeps the share of HP the Digimon had, rounded up (VIT1)', () => {
-  // 10 XP short of level 51, Agumon wins its first battle with 343 of 362 HP.
+  // 5 XP short of level 51, Agumon wins its first battle with 343 of 362 HP.
   const { farm: after } = settleFarm({
-    farm: farm({ team: [{ digimon: digimon('agumon', 50, { xp: 34_800 }), hp: 362 }] }),
+    farm: farm({ team: [{ digimon: digimon('agumon', 50, { xp: 34_805 }), hp: 362 }] }),
     now: 2000,
     world: testWorld,
     seed: 'farm-1',
@@ -131,13 +141,14 @@ test('a potion is used between battles once HP falls under the threshold', () =>
 })
 
 test('a Digimon drinks at once until it reaches the threshold, and the rest stays 2 s', () => {
-  // ECO10 and Digi-C11: instant potions, no time added per unit. A level-200 Agumon at 100 HP
-  // needs more than ten Small potions to pass 90%, so it drinks the whole stock.
+  // ECO10 and Digi-C11: instant potions, no time added per unit. A level-100 Agumon of size 180
+  // (1,204 HP) at 100 HP needs more than ten Small potions to pass 95%, so it drinks the whole
+  // stock.
   const { farm: after, potionsUsed } = settleFarm({
     farm: farm({
-      team: [{ digimon: digimon('agumon', 200), hp: 100 }],
+      team: [{ digimon: digimon('agumon', 100, { size: 180 }), hp: 100 }],
       potions: potions({ small: 10 }),
-      potionThreshold: 0.9,
+      potionThreshold: 0.95,
     }),
     now: 3000,
     world: testWorld,
@@ -172,8 +183,8 @@ test('in slot order, each Digimon reaches the threshold before the next one drin
   const { farm: after } = settleFarm({
     farm: farm({
       team: [
-        { digimon: digimon('agumon', 200), hp: 100 },
-        { digimon: digimon('agumon', 200), hp: 100 },
+        { digimon: digimon('agumon', 100), hp: 100 },
+        { digimon: digimon('agumon', 100), hp: 100 },
       ],
       potions: potions({ small: 3 }),
       potionThreshold: 0.9,
@@ -209,8 +220,7 @@ test('an impasse earns nothing and the farm goes on to the next battle', () => {
         id: 'stalemate',
         enemies: ['wall'],
         levels: { min: 1, max: 1 },
-        reward: 'dna',
-        stage: 'rookie',
+        ticketChance: 0,
         boss: null,
         unlock: { accountLevel: 1 },
       },
@@ -244,8 +254,8 @@ test('a Digimon that falls earns its battle and is back with full HP for the nex
 
   // It fell in the first battle and fought the second too.
   expect(after.team[0]?.hp).toBeGreaterThan(0)
-  expect(after.team[0]).toMatchObject({ digimon: { xp: 35.6 } })
-  expect(after.team[1]).toMatchObject({ digimon: { xp: 35.6 } })
+  expect(after.team[0]).toMatchObject({ digimon: { xp: 13.2 } })
+  expect(after.team[1]).toMatchObject({ digimon: { xp: 13.2 } })
 })
 
 test('a fallen Digimon revives with full HP between battles, before any potion', () => {
@@ -294,7 +304,7 @@ test('a stopped farm yields nothing', () => {
 // cycle takes 4 s (2 s of battle, 2 s of rest), so an hour holds 900 battles.
 const strong = () =>
   farm({
-    team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+    team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
     potions: potions({ superior: 1_000 }),
   })
 const hours = 3_600_000
@@ -320,9 +330,9 @@ test('offline battles pay half and spend the offline quota', () => {
   expect(found).toBeGreaterThan(1260)
   expect(found).toBeLessThan(1440)
   expect(offline.dna.gabumon).toBe(Math.floor(found / 2))
-  // 900 × 17.8 online, and half of it offline, to the hundredth.
-  expect(online.farm.team[0]?.digimon.xp).toBe(16_020)
-  expect(offline.farm.team[0]?.digimon.xp).toBe(8010)
+  // At level 100 it all goes to the reserve: 900 × 6.6 online, and half of it offline (XP5).
+  expect(online.farm.team[0]?.digimon).toMatchObject({ level: 100, xp: 0, reserve: 5940 })
+  expect(offline.farm.team[0]?.digimon).toMatchObject({ level: 100, xp: 0, reserve: 2970 })
   expect(offline.farm.offline).toEqual({ day: serverDay(0), usedMs: hours })
 })
 
@@ -374,24 +384,6 @@ test('a return after many days counts only the last three days of quota', () => 
   expect(victories).toBe(3 * 6 * 900)
 })
 
-test('the resource map drops chips and protections instead of DNA', () => {
-  const { dna, chips, protections } = settleFarm({
-    farm: { ...strong(), map: 'cave' },
-    now: 3_600_000,
-    world: testWorld,
-    seed: 'farm-1',
-  })
-
-  // 900 battles in an hour of the Rookie cave: a chip in 15% of them, about 135, and a protection in
-  // 0.3%, about 3 (the rates of ECO35 and ECO36 the responsible keeps, DEV-37).
-  const chipCount = Object.values(chips).reduce((sum, count) => sum + count, 0)
-  expect(dna).toEqual({})
-  expect(Object.keys(chips).every((chip) => testWorld.chips.includes(chip))).toBe(true)
-  expect(chipCount).toBeGreaterThan(100)
-  expect(chipCount).toBeLessThan(170)
-  expect(protections).toBeLessThan(8)
-})
-
 test('the next farm battle is the one the settlement will apply', () => {
   const start = farm()
   const next = nextFarmBattle({ farm: start, world: testWorld, seed: 'farm-1' })
@@ -425,8 +417,7 @@ test('a map with encounter weights meets one to three distinct enemies, more aft
         id: 'woods',
         enemies: ['agumon', 'gabumon', 'target'],
         levels: { min: 1, max: 5 },
-        reward: 'dna',
-        stage: 'rookie',
+        ticketChance: 0,
         boss: null,
         encounters: { beforeHatch: [80, 20, 0], afterHatch: [35, 50, 15] },
         unlock: { accountLevel: 1 },
@@ -439,7 +430,7 @@ test('a map with encounter weights meets one to three distinct enemies, more aft
       const next = nextFarmBattle({
         farm: farm({
           map: 'woods',
-          team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+          team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
           battleIndex,
           firstHatchAt,
         }),
@@ -477,8 +468,7 @@ test('every enemy of a common encounter shares one level drawn from the map rang
         id: 'peaks',
         enemies: ['agumon', 'gabumon', 'target'],
         levels: { min: 10, max: 15 },
-        reward: 'dna',
-        stage: 'rookie',
+        ticketChance: 0,
         boss: null,
         encounters: { beforeHatch: [0, 2, 1], afterHatch: [0, 2, 1] },
         unlock: { accountLevel: 10 },
@@ -490,7 +480,7 @@ test('every enemy of a common encounter shares one level drawn from the map rang
     const next = nextFarmBattle({
       farm: farm({
         map: 'peaks',
-        team: [{ digimon: digimon('agumon', 200), hp: 10_000 }],
+        team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
         battleIndex,
       }),
       world,

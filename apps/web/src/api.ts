@@ -1,9 +1,12 @@
 import type { PotionKind } from '@dmi/game'
 import type {
+  AccountPortrait,
   AdminCommand,
   EvolveResponse,
   GameState,
   HatchResponse,
+  PendingSignup,
+  SignInOptions,
   UpgradeResponse,
 } from '@dmi/protocol'
 
@@ -20,6 +23,11 @@ export class ApiError extends Error {
 /** Everything the site asks the server; `httpApi` in the browser, a fake in tests. */
 export interface Api {
   me(): Promise<GameState>
+  /** The ways in the server has open. */
+  signInOptions(): Promise<SignInOptions>
+  /** The signed-in identity still choosing its nickname. */
+  pendingSignup(): Promise<PendingSignup>
+  guestLogin(): Promise<void>
   createAccount(input: {
     nickname: string
     starterGroup: string
@@ -27,10 +35,17 @@ export interface Api {
   }): Promise<GameState>
   devLogin(user: string): Promise<void>
   logout(): Promise<void>
+  /** Deletes the signed-in account; its nickname, typed again, confirms it. */
+  deleteAccount(nickname: string): Promise<void>
   setTeam(digimon: string[], skillOrder: string[]): Promise<GameState>
   setTamer(tamer: string): Promise<GameState>
+  /** Picks the account's portrait; null goes back to the active Tamer. */
+  setPortrait(portrait: AccountPortrait | null): Promise<GameState>
   farm(map: string): Promise<GameState>
   hub(): Promise<GameState>
+  /** Enters a Hunt with the farm team: a number of victories, or every ticket (HUNT10). */
+  hunt(hunt: string, target: number | 'all'): Promise<GameState>
+  giveUpHunt(): Promise<GameState>
   setPotions(settings: {
     potion?: PotionKind
     threshold?: number
@@ -48,10 +63,6 @@ export interface Api {
   fuse(first: string, second: string): Promise<HatchResponse>
   claimMilestone(track: string, level: number): Promise<GameState>
   claimBossEggs(): Promise<GameState>
-  savePreset(name: string): Promise<GameState>
-  applyPreset(id: string): Promise<GameState>
-  deletePreset(id: string): Promise<GameState>
-  updatePreset(id: string): Promise<GameState>
   /** The admin panel, in development only: a change to the signed-in account. */
   admin(command: AdminCommand): Promise<GameState>
   /** The admin panel: a throwaway account, signed in in place of the current one. */
@@ -89,13 +100,20 @@ async function call<T>(method: string, url: string, body?: object): Promise<T> {
 /** The real server, on the same origin under /api. */
 export const httpApi: Api = {
   me: () => call('GET', '/api/me'),
+  signInOptions: () => call('GET', '/api/auth/options'),
+  pendingSignup: () => call('GET', '/api/auth/signup'),
+  guestLogin: () => call('POST', '/api/auth/guest'),
   createAccount: (input) => call('POST', '/api/account', input),
   devLogin: (user) => call('POST', '/api/auth/dev', { user }),
   logout: () => call('POST', '/api/auth/logout'),
+  deleteAccount: (nickname) => call('DELETE', '/api/account', { nickname }),
   setTeam: (digimon, skillOrder) => call('PUT', '/api/team', { digimon, skillOrder }),
   setTamer: (tamer) => call('PUT', '/api/tamer', { tamer }),
+  setPortrait: (portrait) => call('PUT', '/api/portrait', { portrait }),
   farm: (map) => call('PUT', '/api/farm', { map }),
   hub: () => call('POST', '/api/hub'),
+  hunt: (hunt, target) => call('POST', '/api/hunt', { hunt, target }),
+  giveUpHunt: () => call('POST', '/api/hunt/give-up'),
   setPotions: (settings) => call('PUT', '/api/potions', settings),
   buyPotions: (potion, quantity) => call('POST', '/api/shop/potions', { potion, quantity }),
   convertToEgg: (line) => call('POST', '/api/conversion', { line, reward: 'egg' }),
@@ -110,10 +128,6 @@ export const httpApi: Api = {
   fuse: (first, second) => call('POST', '/api/fusion', { first, second }),
   claimMilestone: (track, level) => call('POST', '/api/milestones', { track, level }),
   claimBossEggs: () => call('POST', '/api/boss-eggs/claim'),
-  savePreset: (name) => call('POST', '/api/presets', { name }),
-  applyPreset: (id) => call('POST', `/api/presets/${id}/apply`),
-  deletePreset: (id) => call('DELETE', `/api/presets/${id}`),
-  updatePreset: (id) => call('PUT', `/api/presets/${id}`),
   admin: (command) => call('POST', '/api/admin/commands', command),
   createTestAccount: (input) => call('POST', '/api/admin/accounts', input),
 }

@@ -46,6 +46,7 @@ test('a hatched rookie starts at level 1 with a size in hundredths drawn from th
     species: 'agumon',
     level: 1,
     xp: 0,
+    reserve: 0,
     size: sizes[1],
     origin: { grade: 'SSS', upgrade: 0 },
   })

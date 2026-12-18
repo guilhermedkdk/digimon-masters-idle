@@ -8,9 +8,11 @@ import {
   hasRepeatedForm,
   hatchDurationMs,
   isBossBattle,
+  openHunts,
   openMaps,
   openMilestones,
   POTIONS,
+  prepareHunt,
   recycleEnergy,
   upgradeEgg,
   type World,
@@ -25,8 +27,10 @@ import {
   fuseRequest,
   type GameState,
   type HatchResponse,
+  huntRequest,
   incubateRequest,
   milestoneRequest,
+  portraitRequest,
   potionsRequest,
   presetRequest,
   recycleRequest,
@@ -39,18 +43,19 @@ import { and, asc, count, eq, inArray, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Deps } from '../app'
-import { requireAccount } from '../auth/sessions'
+import { requireAccount, SESSION_COOKIE } from '../auth/sessions'
 import type { Database } from '../db/client'
 import {
   accounts,
   bossEggs,
-  bossWins,
   digimon,
   dna,
   eggs,
   farms,
+  hunts,
   incubations,
   milestoneClaims,
+  NO_EARNINGS,
   presets,
   tamers,
 } from '../db/schema'
@@ -62,8 +67,12 @@ import {
   eggCount,
   itemCount,
   potionItem,
+  potionStock,
   readState,
   settleAccount,
+  storeHp,
+  storePotions,
+  teamOf,
   toDigimon,
 } from './state'
 
@@ -103,6 +112,18 @@ async function clocksOnDrop(tx: Database, accountId: string, now: number, world:
   return fighting ? others : farm.bossClocks
 }
 
+// The team, the skill order and the Tamer stay as they entered until the Hunt ends (HUNT10).
+async function refuseWhileHunting(tx: Database, accountId: string, digimonIds?: readonly string[]) {
+  const [hunt] = await tx
+    .select({ status: hunts.status })
+    .from(hunts)
+    .where(eq(hunts.accountId, accountId))
+  if (hunt?.status !== 'hunting') return
+  if (digimonIds && !(await farmOf(tx, accountId)).team.some((id) => digimonIds.includes(id)))
+    return
+  throw new HttpError(409, 'hunting')
+}
+
 async function ownedDigimon(tx: Database, accountId: string, id: string) {
   const [row] = await tx
     .select()
@@ -122,6 +143,23 @@ async function ownedEgg(tx: Database, accountId: string, id: string) {
 }
 
 const PRESET_LIMIT = 10 // approved (INV9): presets the account can keep
+
+// Counted per session, across every game route: a player behind a shared address (mobile carriers
+// put many people on one) keeps their own budget. The game polls every 30 s and asks once per
+// battle, so this only stops a flood, which would hold a pool connection for each settlement.
+const GAME_LIMIT = {
+  config: {
+    rateLimit: {
+      max: 300,
+      timeWindow: 60_000,
+      groupId: 'game',
+      keyGenerator: (request: FastifyRequest) => {
+        const session = request.cookies[SESSION_COOKIE]
+        return session ? `session:${session}` : `address:${request.ip}`
+      },
+    },
+  },
+}
 
 // The species of the given Digimon, in the given order; refuses ids the account does not own.
 async function speciesOfTeam(tx: Database, accountId: string, ids: readonly string[]) {
@@ -166,11 +204,12 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   const stateOnly = async <T>(request: FastifyRequest, work?: (play: Play) => Promise<T>) =>
     (await play(request, work)).state
 
-  app.get('/api/me', (request) => stateOnly(request))
+  app.get('/api/me', GAME_LIMIT, (request) => stateOnly(request))
 
-  app.put('/api/team', (request) =>
+  app.put('/api/team', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { digimon: ids, skillOrder = ids } = teamRequest.parse(request.body)
+      await refuseWhileHunting(tx, accountId)
       if (new Set(ids).size !== ids.length) throw new HttpError(409, 'duplicate-digimon')
       if (hasRepeatedForm(await speciesOfTeam(tx, accountId, ids), world.species)) {
         throw new HttpError(409, 'repeated-form')
@@ -184,9 +223,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.put('/api/tamer', (request) =>
+  app.put('/api/tamer', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { tamer } = tamerRequest.parse(request.body)
+      await refuseWhileHunting(tx, accountId)
       const [owned] = await tx
         .select()
         .from(tamers)
@@ -201,22 +241,60 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.put('/api/farm', (request) =>
+  // PROVISIONAL (docs/SPEC.md, Lacunas): the portrait is checked when picked and kept after its
+  // Digimon leaves the collection.
+  app.put('/api/portrait', GAME_LIMIT, (request) =>
+    stateOnly(request, async ({ tx, accountId }) => {
+      const { portrait } = portraitRequest.parse(request.body)
+      if (portrait?.kind === 'tamer') {
+        const [owned] = await tx
+          .select({ tamer: tamers.tamer })
+          .from(tamers)
+          .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, portrait.id)))
+        if (!owned) throw new HttpError(404, 'tamer-not-found')
+      }
+      if (portrait?.kind === 'species') {
+        const [owned] = await tx
+          .select({ id: digimon.id })
+          .from(digimon)
+          .where(and(eq(digimon.accountId, accountId), eq(digimon.species, portrait.id)))
+          .limit(1)
+        if (!owned) throw new HttpError(404, 'digimon-not-found')
+      }
+      await tx.update(accounts).set({ portrait }).where(eq(accounts.id, accountId))
+    }),
+  )
+
+  app.put('/api/farm', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { map } = farmRequest.parse(request.body)
+      await refuseWhileHunting(tx, accountId)
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
       const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      const [here] = await tx
+        .select({ map: farms.map })
+        .from(farms)
+        .where(eq(farms.accountId, accountId))
       await tx
         .update(farms)
         // Each map keeps its own boss clock; the settlement already reset them after an absence.
-        .set({ map, status: 'farming', nextBattleAt: now, leftAt: null, bossClocks })
+        // Its earnings start over only on another map: the Hub and back keeps them.
+        .set({
+          map,
+          status: 'farming',
+          nextBattleAt: now,
+          leftAt: null,
+          bossClocks,
+          ...(here?.map === map ? {} : { earnings: NO_EARNINGS }),
+        })
         .where(eq(farms.accountId, accountId))
     }),
   )
 
   // The Hub has no combat: going there stops the farm and heals every Digimon.
-  app.post('/api/hub', (request) =>
+  app.post('/api/hub', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
+      await refuseWhileHunting(tx, accountId)
       const bossClocks = await clocksOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
@@ -226,7 +304,80 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.put('/api/potions', (request) =>
+  // A Hunt takes the farm team out of the map, as the Hub does, and spends a ticket per victory
+  // only (HUNT8 to HUNT10).
+  app.post('/api/hunt', GAME_LIMIT, (request) =>
+    stateOnly(request, async ({ tx, accountId, now, world }) => {
+      const { hunt, target } = huntRequest.parse(request.body)
+      await refuseWhileHunting(tx, accountId)
+      const owner = await account(tx, accountId)
+      if (!openHunts({ hunts: world.hunts, accountLevel: owner.level }).includes(hunt)) {
+        throw new HttpError(409, 'hunt-locked')
+      }
+      if ((await itemCount(tx, accountId, 'ticket')) < 1) throw new HttpError(409, 'no-tickets')
+      const farm = await farmOf(tx, accountId)
+      const rows = farm.team.length
+        ? await tx
+            .select()
+            .from(digimon)
+            .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, farm.team)))
+        : []
+      const fighting = teamOf(rows, farm, world)
+      if (!fighting) throw new HttpError(409, 'empty-team')
+      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      // A Hunt is a combat zone, so its time does not count toward HUNT6's ten minutes out of
+      // combat; the count starts when the team is back at the Hub.
+      await tx
+        .update(farms)
+        .set({ status: 'stopped', leftAt: null, bossClocks })
+        .where(eq(farms.accountId, accountId))
+      const potions = await potionStock(tx, accountId)
+      const prepared = prepareHunt({ team: fighting.team, potions, world })
+      await storeHp(tx, world, fighting.members, prepared.team)
+      await storePotions(tx, accountId, potions, prepared.potions)
+      const entry = {
+        id: randomUUID(),
+        hunt,
+        target: target === 'all' ? null : target,
+        status: 'hunting' as const,
+        startedAt: now,
+        nextBattleAt: now,
+        battleIndex: 0,
+        victories: 0,
+        chips: 0,
+        protections: 0,
+        endedAt: null,
+        result: null,
+      }
+      await tx
+        .insert(hunts)
+        .values({ accountId, ...entry })
+        .onConflictDoUpdate({ target: hunts.accountId, set: entry })
+    }),
+  )
+
+  // Giving up ends the sequence in the Hub: the battle under way gives nothing and spends no ticket
+  // (HUNT8, HUNT10).
+  app.post('/api/hunt/give-up', GAME_LIMIT, (request) =>
+    stateOnly(request, async ({ tx, accountId, now }) => {
+      const ended = await tx
+        .update(hunts)
+        .set({ status: 'ended', endedAt: now, result: 'gaveUp' })
+        .where(and(eq(hunts.accountId, accountId), eq(hunts.status, 'hunting')))
+        .returning({ id: hunts.id })
+      if (!ended.length) throw new HttpError(409, 'not-hunting')
+      await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
+      const farm = await farmOf(tx, accountId)
+      if (farm.team.length) {
+        await tx
+          .update(digimon)
+          .set({ hp: null })
+          .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, farm.team)))
+      }
+    }),
+  )
+
+  app.put('/api/potions', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const { threshold, auto } = potionsRequest.parse(request.body)
       await tx
@@ -239,7 +390,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.post('/api/shop/potions', (request) =>
+  app.post('/api/shop/potions', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const { potion, quantity } = buyPotionsRequest.parse(request.body)
       await spendBits(tx, accountId, quantity * POTIONS[potion].price)
@@ -247,7 +398,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.post('/api/conversion', (request) =>
+  app.post('/api/conversion', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const conversion = conversionRequest.parse(request.body)
       // A full egg inventory refuses before anything is spent (INV17).
@@ -277,7 +428,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.post('/api/eggs/:id/upgrade', async (request): Promise<UpgradeResponse> => {
+  app.post('/api/eggs/:id/upgrade', GAME_LIMIT, async (request): Promise<UpgradeResponse> => {
     const { id } = idParams.parse(request.params)
     const { protect } = upgradeRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId }) => {
@@ -305,7 +456,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   })
 
   // Recycled eggs give energy by grade; a favorite is kept out of it (INV3, INV4, INV8).
-  app.post('/api/eggs/recycle', (request) =>
+  app.post('/api/eggs/recycle', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const { eggs: ids } = recycleRequest.parse(request.body)
       const rows = await tx
@@ -319,7 +470,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.put('/api/eggs/:id/favorite', (request) =>
+  app.put('/api/eggs/:id/favorite', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const { id } = idParams.parse(request.params)
       const { favorite } = favoriteRequest.parse(request.body)
@@ -329,7 +480,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   )
 
   // Once in, an egg stays until it hatches by itself (INV12).
-  app.post('/api/incubator', (request) =>
+  app.post('/api/incubator', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now }) => {
       const { egg: id } = incubateRequest.parse(request.body)
       const [busy] = await tx.select().from(incubations).where(eq(incubations.accountId, accountId))
@@ -347,10 +498,11 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.post('/api/digimon/:id/evolve', async (request): Promise<EvolveResponse> => {
+  app.post('/api/digimon/:id/evolve', GAME_LIMIT, async (request): Promise<EvolveResponse> => {
     const { id } = idParams.parse(request.params)
     const { to } = evolveRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId, world }) => {
+      await refuseWhileHunting(tx, accountId, [id])
       const row = await ownedDigimon(tx, accountId, id)
       const edge = world.evolutions.find(
         ({ from, to: target }) => from === row.species && target === to,
@@ -377,10 +529,11 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   // A Jogress takes its parents out of the team and of every preset (J11); the new Digimon joins
   // the collection and the player puts it in the team by hand.
-  app.post('/api/fusion', async (request): Promise<HatchResponse> => {
+  app.post('/api/fusion', GAME_LIMIT, async (request): Promise<HatchResponse> => {
     const { first, second } = fuseRequest.parse(request.body)
     const { state, result } = await play(request, async ({ tx, accountId, now, world }) => {
       if (first === second) throw new HttpError(409, 'same-digimon')
+      await refuseWhileHunting(tx, accountId, [first, second])
       const [a, b] = [
         await ownedDigimon(tx, accountId, first),
         await ownedDigimon(tx, accountId, second),
@@ -425,6 +578,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           species: fused.digimon.species,
           level: fused.digimon.level,
           xp: fused.digimon.xp,
+          reserve: fused.digimon.reserve,
           size: fused.digimon.size,
           originGrade: fused.digimon.origin?.grade ?? null,
           originUpgrade: fused.digimon.origin?.upgrade ?? null,
@@ -445,7 +599,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     return { state, result }
   })
 
-  app.put('/api/digimon/:id/favorite', (request) =>
+  app.put('/api/digimon/:id/favorite', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const { id } = idParams.parse(request.params)
       const { favorite } = favoriteRequest.parse(request.body)
@@ -454,7 +608,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.post('/api/boss-eggs/claim', (request) =>
+  app.post('/api/boss-eggs/claim', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const room = EGG_LIMIT - (await eggCount(tx, accountId))
       if (room <= 0) throw new HttpError(409, 'egg-limit')
@@ -477,7 +631,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.post('/api/milestones', (request) =>
+  app.post('/api/milestones', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, world }) => {
       const { track, level } = milestoneRequest.parse(request.body)
       const owner = await account(tx, accountId)
@@ -520,7 +674,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.post('/api/presets', (request) =>
+  app.post('/api/presets', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const { name } = presetRequest.parse(request.body)
       const [held] = await tx
@@ -543,9 +697,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   )
 
   // A preset goes back in play like a new team, outside the battle that was running (INV14).
-  app.post('/api/presets/:id/apply', (request) =>
+  app.post('/api/presets/:id/apply', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       const { id } = idParams.parse(request.params)
+      await refuseWhileHunting(tx, accountId)
       const [preset] = await tx
         .select()
         .from(presets)
@@ -577,7 +732,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   // Editing a preset saves the current team and settings into it, under the same name; it is how a
   // preset blocked by a Jogress or an evolution gets fixed (INV14).
-  app.put('/api/presets/:id', (request) =>
+  app.put('/api/presets/:id', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const { id } = idParams.parse(request.params)
       const owner = await account(tx, accountId)
@@ -597,7 +752,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
     }),
   )
 
-  app.delete('/api/presets/:id', (request) =>
+  app.delete('/api/presets/:id', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId }) => {
       const { id } = idParams.parse(request.params)
       await tx.delete(presets).where(and(eq(presets.accountId, accountId), eq(presets.id, id)))

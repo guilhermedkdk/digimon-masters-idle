@@ -28,11 +28,16 @@ _Evite_: whitelist, convite
 O nome público da conta, único e fixo.
 _Evite_: nick, username, nome do Tamer
 
+**Retrato** (`portrait`):
+A imagem que representa a conta, escolhida entre os Tamers e os Digimon que ela tem. Sem escolha, é
+o Tamer ativo.
+_Evite_: foto de perfil, avatar, ícone
+
 ## Tamers
 
 **Tamer** (`Tamer`):
-Um personagem do anime que acompanha a equipe e dá uma passiva. Não luta. Pertence à conta, com nível
-próprio.
+Um personagem do anime que acompanha a equipe e dá uma passiva. Não luta: em campo, o ativo fica
+atrás da equipe, só como encenação. Pertence à conta, com nível próprio.
 _Evite_: domador, jogador (é a pessoa), treinador, capitão
 
 **Tamer ativo** (`activeTamer`):
@@ -40,7 +45,8 @@ O único Tamer que vale para a equipe: só ele dá a passiva e ganha experiênci
 _Evite_: Tamer equipado, Tamer principal
 
 **Passiva** (`passive`):
-O efeito único e fixo de um Tamer, que não cresce com o nível dele.
+O efeito único e fixo de um Tamer, que não cresce com o nível dele. A de uma forma de Digimon é a
+passiva da forma.
 _Evite_: bônus, perk, habilidade
 
 **Grupo inicial** (`StarterGroup`):
@@ -68,20 +74,46 @@ _Evite_: forma (o game design usa com o mesmo sentido), raça, tipo
 
 **Ficha** (`sheet`):
 A parte da espécie que o combate usa: distribuição dos atributos, intervalo do básico, energia por
-básico e skill.
+básico, skill e passiva da forma.
 _Evite_: stats, card
+
+**Passiva da forma** (`trait`):
+O efeito sempre ativo de uma espécie, num campo próprio, separado da skill: vale no farm e contra
+chefe, e também no inimigo da mesma forma. Por ora só os oito Rookie iniciais têm. O GDD chama de
+passiva.
+_Evite_: talento, traço, habilidade passiva, passiva do Tamer
 
 **Digimon** (`Digimon`):
 Uma cópia de uma espécie que pertence a uma conta, com nível, experiência e tamanho próprios.
 _Evite_: unidade, monstro, pet, parceiro (é o par canônico de um Tamer)
 
+**Reserva de XP** (`reserve`):
+A experiência que um Digimon ganha depois do nível 100, o máximo dele. Fica guardada inteira, sem
+efeito no poder e sem virar nível (XP5).
+_Evite_: excedente, overflow, XP extra
+
 **Linha** (`Line`):
 A família de evolução que começa num Rookie e leva o nome dele. Ovos e DNA são de uma linha.
-_Evite_: árvore, cadeia, família (no GDD, família é a da energia)
+_Evite_: árvore, cadeia, linhagem (o GDD usa as duas), família (no GDD, família é a da energia)
 
 **Estágio** (`Stage`):
 Rookie, Champion ou Ultimate.
 _Evite_: nível (é outro), forma, tier
+
+**Classificação** (`Classification`):
+O elemento e a subespécie de uma espécie, à parte da afinidade. Diz o que ela é e pode mudar na
+evolução; não muda combate, ficha nem economia.
+_Evite_: tipo, categoria, classe
+
+**Elemento** (`Element`):
+Do que a espécie é feita: Fogo, Luz, Gelo, Vento, Raio, Terra, Água, Madeira, Aço, Neutro ou
+Escuridão.
+_Evite_: afinidade (é outra), atributo, natureza, tipo
+
+**Subespécie** (`Subspecies`):
+A criatura que a espécie é: Aquático, Demônio, Inseto, Celestial, Besta, Dragão, Planta, Pedra,
+Pássaro ou Fogo. Fogo é também um elemento; os dois não se confundem.
+_Evite_: sub-raça, raça, família, tipo
 
 **Gabumon Black** (`gabumonblack`):
 A linha Virus de Gabumon Black, Garurumon Black e WereGarurumon Black, à parte da do Gabumon, com DNA
@@ -130,7 +162,7 @@ _Evite_: SKP, spAtk, magia
 
 **Afinidade** (`Affinity`):
 Vaccine, Data, Virus ou Free. Muda só o dano entre um atacante e um alvo.
-_Evite_: atributo (é o nome na franquia e nos dados), tipo, elemento
+_Evite_: atributo (é o nome na franquia e nos dados), tipo, elemento (é outro termo)
 
 **Valor natural** (`natural`):
 O atributo que vem só do Digimon: orçamento, nível, estágio e tamanho.
@@ -237,14 +269,13 @@ _Evite_: região (nos dados, é um conjunto de áreas), zona
 O lugar sem combate de uma área, onde a equipe se cura.
 _Evite_: cidade, base, área inicial
 
-**Mapa** (`Map`):
-Um lugar de uma área onde a equipe farma, com os seus inimigos: um mapa de Farm, com chefe, ou uma
-Hunt.
+**Mapa** (`MapDef`):
+Um lugar de uma área onde a equipe farma, com os seus inimigos e o seu chefe. A Hunt não é mapa.
 _Evite_: fase, zona, bioma (é o cenário)
 
-**Mapa de Farm** (`reward: 'dna'`):
-O mapa convencional, que rende experiência, bits e DNA.
-_Evite_: mapa convencional, mapa de DNA
+**Mapa de Farm**:
+O nome do GDD para o mapa (TERM1): rende experiência, bits e DNA, e o chefe dele rende tickets.
+_Evite_: mapa convencional, mapa de DNA, mapa de recursos
 
 **Montanha** (`mountain`):
 O Mapa 2, de Gotsumon, Hawkmon e Monodramon, com o chefe de dois Dracomon.
@@ -254,12 +285,18 @@ _Evite_: Vento (o mapa provisório que ela substituiu), mapa montanhoso
 O Mapa 3, de Gomamon, Gaomon e Gabumon Black, com o chefe Icemon e Garurumon.
 _Evite_: Terra (o mapa provisório que ela substituiu), mapa glacial
 
-**Hunt** (`reward: 'items'`):
-O mapa de recursos, que rende chips e proteções no lugar do DNA.
-_Evite_: desafio, dungeon, raid
+**Hunt** (`HuntDef`; a sequência em curso, `Hunt`):
+O desafio de entrada por ticket: uma batalha com skills contra uma dupla fixa, repetida até a meta de
+vitórias, o último ticket, a derrota ou a desistência. Cada vitória rende chips e talvez uma proteção.
+_Evite_: desafio, dungeon, raid, caverna, mapa de recursos
+
+**Ticket** (`ticket`):
+O item da conta que paga a Hunt: sai da vitória sobre um chefe de Farm, e cada vitória na Hunt gasta
+um. Derrota e desistência não gastam.
+_Evite_: chave, passe, entrada
 
 **Farm** (`Farm`):
-A equipe lutando sem parar num mapa, de Farm ou Hunt, com o jogador presente ou não.
+A equipe lutando sem parar num mapa, com o jogador presente ou não. A Hunt não é farm.
 _Evite_: expedição, caça, grind
 
 **Farm offline** (`offline`):
@@ -277,12 +314,12 @@ _Evite_: luta, combate (é o sistema), round
 **Reviver**:
 Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. A queda da equipe
 inteira num encontro comum não revive ninguém: a manda ao Hub. Contra um chefe, a equipe inteira
-revive e fica no mapa.
+revive e fica no mapa. Na Hunt, quem cai fica fora até o fim da sequência.
 _Evite_: ressuscitar, renascer (é a Eclosão)
 
 **Chefe** (`Boss`):
 O encontro de um mapa de Farm que aparece a cada 10 minutos de farm online no mapa, numa batalha com
-skills. A Hunt não tem chefe.
+skills. A dupla da Hunt não é chefe: não tem relógio nem as recompensas dele.
 _Evite_: boss (o GDD diz "boss de Farm"), chefão
 
 **Chefe evoluído**:
@@ -292,6 +329,21 @@ _Evite_: boss evoluído, chefe Champion
 **Acerto** (`Settlement`):
 O cálculo, feito pelo servidor, de tudo o que o farm rendeu desde o último acerto.
 _Evite_: coleta, claim, sincronização, tick
+
+**Rendimento do mapa** (`MapEarnings`):
+O que o farm rendeu no mapa atual desde que a equipe chegou nele: vitórias, bits, DNA, tickets e
+ovos. Ir ao Hub e voltar ao mesmo mapa continua somando; trocar de mapa zera.
+_Evite_: sessão, registro do farm, saldo
+
+**Caminho do mapa** (`MapWalk`):
+O que a equipe percorre entre batalhas num mapa: os trechos dele, um depois do outro e de novo do
+primeiro, com uma parada por batalha.
+_Evite_: loop, scroll, rota
+
+**Trecho** (`MapStretch`):
+Um pedaço contínuo do mapa pintado do bioma, com as paradas em linha. No fim de um trecho o seguinte
+surge por cima dele enquanto a equipe caminha.
+_Evite_: cena, sala, fase, tela
 
 **Registro de batalha** (`BattleLog`):
 A sequência de acontecimentos de uma batalha no tempo.
@@ -313,6 +365,11 @@ _Evite_: habilidade, golpe, técnica
 **Efeito** (`Effect`):
 O que uma skill faz, numa de sete categorias: dano, cura, escudo, buff, debuff, controle ou DoT.
 _Evite_: status, condição
+
+**Cura contínua** (`hot`):
+A cura que um efeito dá em ticks depois da aplicação, sempre no mesmo aliado, escolhido na
+aplicação. Só a Terrier Tornado tem. O GDD chama de HoT.
+_Evite_: regeneração, cura ao longo do tempo
 
 **Seletor** (`target`):
 Quem um efeito atinge: o primeiro inimigo vivo, o último, todos, um sorteado, a prioridade de campo,
@@ -409,8 +466,8 @@ A moeda do jogo.
 _Evite_: ouro, gold, moeda
 
 **Drop** (`Drop`):
-O que pode cair numa vitória: DNA nos mapas de Farm, chip ou proteção na Hunt, e ovo do chefe de Farm,
-que vai para a fila de resgate.
+O que pode cair numa vitória: DNA nos mapas de Farm, ovo e ticket do chefe de Farm (o ovo vai para a
+fila de resgate), e chip ou proteção na Hunt.
 _Evite_: loot, recompensa
 
 ## Alfa 2

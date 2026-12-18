@@ -1,5 +1,5 @@
-import { experienceToNext, JOGRESS_GRADES } from './balance'
-import { gainExperience } from './progression'
+import { cumulativeExperience, JOGRESS_GRADES } from './balance'
+import { gainDigimonExperience } from './progression'
 import type { Digimon, Evolution, FusionRecipe, Grade } from './types'
 
 /** What an evolution did: the Digimon in its new species and the chip it spent. */
@@ -34,11 +34,9 @@ export type FuseResult =
   | { kind: 'fused'; digimon: Digimon; chips: number }
   | { kind: 'refused'; reason: 'sameDigimon' | 'wrongSpecies' | 'levelTooLow' | 'missingChip' }
 
-/** Experience gathered since level 1, partial progress included (J4). */
+/** Progression experience gathered since level 1, partial progress included, reserve apart (J4). */
 export function totalExperience(digimon: Pick<Digimon, 'level' | 'xp'>): number {
-  let total = digimon.xp
-  for (let level = 1; level < digimon.level; level++) total += experienceToNext(level)
-  return total
+  return cumulativeExperience(digimon.level) + digimon.xp
 }
 
 /** A persisted fraction raised to its second decimal (BAL3), past float noise in the third. */
@@ -53,8 +51,8 @@ function jogressGrade(size: number): Grade {
 /**
  * Fuses two different Digimon of a recipe, in any order, into its result (J1 to J12). Both must
  * be at the recipe level; it spends the recipe's chips. The result averages the experience
- * gathered since level 1 and the size, takes its grade from that size, and both parents are
- * consumed. The server still checks that the two are distinct rows.
+ * gathered since level 1 and the size, sums the reserves, takes its grade from that size, and both
+ * parents are consumed. The server still checks that the two are distinct rows.
  */
 export function fuse(input: {
   first: Digimon
@@ -73,7 +71,12 @@ export function fuse(input: {
   }
   if (input.chips < recipe.chipCost) return { kind: 'refused', reason: 'missingChip' }
   const experience = ceilHundredths((totalExperience(first) + totalExperience(second)) / 2)
-  const { level, xp } = gainExperience({ level: 1, xp: 0 }, experience)
+  // The average is capped by XP3 and XP5, and the reserves of both add up in the result's
+  // (provisional, DEV-47).
+  const { level, xp, reserve } = gainDigimonExperience(
+    { level: 1, xp: 0, reserve: first.reserve + second.reserve },
+    experience,
+  )
   const size = ceilHundredths((first.size + second.size) / 2)
   return {
     kind: 'fused',
@@ -81,6 +84,7 @@ export function fuse(input: {
       species: recipe.result,
       level,
       xp,
+      reserve,
       size,
       origin: { grade: jogressGrade(size), upgrade: 0 },
     },

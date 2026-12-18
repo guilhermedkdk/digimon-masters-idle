@@ -3,11 +3,19 @@ export {
   BOSS_CYCLE_MS,
   BOSS_START_ENERGY,
   DNA_PER_EGG,
+  DROP_SCALE,
   EGG_LIMIT,
+  ENERGY_CAPACITY,
   experienceToNext,
+  HUNT_CHIP_ODDS,
+  HUNT_LINK_MS,
+  HUNT_PROTECTION_CHANCE,
+  MAX_DIGIMON_LEVEL,
+  MAX_UPGRADE,
   OFFLINE_QUOTA_MS,
   ONLINE_GRACE_MS,
   POTIONS,
+  REST_MS,
   SIZE_RANGES,
   START_BITS,
   START_POTIONS,
@@ -38,14 +46,16 @@ export {
 export {
   bossBattleIndex,
   bossClocksAfterAbsence,
+  bossSoon,
   hasBossClock,
   isBossBattle,
   nextFarmBattle,
   serverDay,
   settleFarm,
 } from './farm'
+export { nextHuntBattle, openHunts, prepareHunt, settleHunt } from './hunt'
 export { openMaps, openMilestones } from './progression'
-export { eln, growth, maxHp, naturalStats } from './stats'
+export { eln, growth, linearIntensity, maxHp, naturalStats } from './stats'
 export { formConflicts, hasRepeatedForm } from './team'
 export type {
   Affinity,
@@ -68,6 +78,11 @@ export type {
   Fragmentation,
   FusionRecipe,
   Grade,
+  Hunt,
+  HuntDef,
+  HuntResult,
+  HuntSettlement,
+  Linear,
   Magnitude,
   MapDef,
   Milestone,
@@ -88,5 +103,6 @@ export type {
   TamerDef,
   TamerState,
   Team,
+  Trait,
   World,
 } from './types'

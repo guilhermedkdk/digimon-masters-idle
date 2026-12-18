@@ -1,0 +1,1 @@
+ALTER TABLE "pending_signups" ADD COLUMN "suggested_nickname" text;

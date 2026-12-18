@@ -152,24 +152,6 @@ Cada item segue este formato:
   propriedade, e mantém a anticura e a supressão, que reduzem. Segue a pergunta: o bônus vale para o
   dano do DoT?
 
-### DEV-13 · DNA de inimigo que não é Rookie
-
-- **Origem:** conferência da 0.43 (PR #14), 2026-12-03.
-- **O que acontece:** os selvagens dão DNA "da própria espécie" e 100 DNA viram um ovo "dessa espécie"
-  (AQ-O1), mas ovo sempre choca um Rookie (AQ-O6). O boss intermitente é um Champion (Greymon,
-  Angemon, Growlmon), e a Hunt de desafio tem dois Champion.
-- **O que o GDD diz:** nada sobre DNA de Champion ou Ultimate.
-- **O que o jogo faz hoje (provisório):** inimigo e boss dão DNA da linha, isto é, do Rookie de onde
-  vem a espécie (o Greymon dá DNA de Agumon). Na fase 9, o boss de Farm dá 5 por integrante (HUNT2),
-  e os de Champion dos Mapas 2 e 3 continuam dando DNA da linha.
-- **Pergunta:** Champion e Ultimate dão DNA de quê? Existe ovo de Champion?
-- **Na 0.51 (fase 10):** a PVE23 responde para o boss de Farm: o integrante evoluído dá DNA e ovo do
-  Rookie de origem, sem ovo de Champion, como o jogo já fazia. Seguem em aberto o aumento da taxa
-  (DEV-33) e o DNA de boss de Hunt.
-- **Na 0.53 (PR #28):** a HUNT4 diz que os chefes de Hunt não seguem as recompensas dos de Farm, e a
-  fase 11 tira o chefe da caverna (decisão do responsável, DEV-37). O DNA de chefe de Hunt fica com o
-  DEV-37.
-
 ### DEV-18 · Registro do inicial
 
 - **Origem:** conferência da 0.45 (PR #16), 2026-12-03.
@@ -296,16 +278,6 @@ Cada item segue este formato:
 - **Na 0.53 (PR #28):** a H4 troca o empate pelo menor slot por sete critérios, e a frequência efetiva
   fica; a fase 11 aplica. Falta a fixação do alvo no efeito "se o alvo sobreviver".
 
-### DEV-37 · Entrada e recompensas das Hunts por ticket
-
-- **Origem:** parcela em aberto do DEV-03, após a revisão 0.53 (PR #28).
-- **O que o GDD diz:** HUNT7 e HR1–HR3/HC1–HC3 definem a estrutura básica de entrada por ticket
-  e seis duplas. HUNT5 limita o relógio de 10 minutos ao Farm.
-- **Pergunta:** como obter, consumir ou reembolsar o ticket, quais são os limites de acesso e quais
-  recompensas a Hunt concede na conclusão? O formato completo da dungeon segue em definição.
-- **O que o jogo faz na fase 11 (decisão do responsável, 2026-12-09):** a caverna segue farmável, com
-  as chances de chip e de proteção por abate da ECO35 e da ECO36, sem relógio nem chefe.
-
 ### DEV-38 · Desbloqueio de mapas após vitória sobre boss de Farm
 
 - **Origem:** parcela em aberto do DEV-03, após a revisão 0.53 (PR #28).
@@ -359,8 +331,191 @@ Cada item segue este formato:
   (J6).
 - **Pergunta:** que grade representa um inimigo e uma Jogress na H4?
 
+### DEV-43 · Família do ovo de cada linha
+
+- **Origem:** tapa visual de ovos e incubadora (feat/visual-overhaul), 2026-12-09.
+- **O que acontece:** a tela de ovos e a incubadora mostram o ovo pintado da linha e o frasco de DNA,
+  e `assets/icones/ovos` traz ovos por família (dragão, fera, pássaro, inseto, planta, aquático,
+  demônio, rocha) e alguns de linha própria (Dracomon, Gaomon, Terriermon, Betamon).
+- **O que o GDD diz:** nada sobre família de linha.
+- **O que o jogo faz hoje (provisório):** `lineArt` em `packages/content/src/art.ts` liga cada uma das
+  20 linhas a uma família escolhida pelo desenvolvimento (Agumon, Veemon e Monodramon dragão; Guilmon
+  e Impmon demônio; Gabumon, Gabumon Black e Salamon fera; Patamon e Hawkmon pássaro; Wormmon e
+  Tentomon inseto; Palmon planta; Gomamon aquático; Gotsumon e Goblimon rocha).
+- **Pergunta:** qual família cada linha tem? Ela pode virar regra mais tarde (bônus ou ovo misterioso
+  por família); por ora só muda a arte.
+
+### DEV-44 · Fichas ALN para o elenco inteiro
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14. O Alfa 1 segue o Alpha do GDD, por decisão
+  do responsável.
+- **O que acontece:** a 1.2 troca a ELN pela ALN (H13 substituída) e pede para não misturar as duas
+  em produção. A 1.4 ratificou GC01 a GC03 e os oito Champion iniciais (CH01 a CH08), e aplicamos
+  isso na fase 13: são 16 formas com configuração Alpha. As outras 48 continuam como referência
+  herdada, com a ELN, e a 1.5 diz que a migração começa pelos Ultimate iniciais.
+- **O que o GDD diz:** ALN1 a ALN7, H13, §5.1.2, §5.1.3, §5.3.1 e §12 (pendências 1.5).
+- **O que o jogo faz hoje (provisório):** as 16 formas iniciais pela ALN; as demais 48 pela ELN
+  herdada, até ter ficha.
+- **Pergunta:** a mistura vale como transição até as 48 fichas chegarem? Em que ordem e com que
+  prazo elas chegam?
+
+### DEV-45 · LC5 a LC13 sem definição
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14.
+- **O que acontece:** o cabeçalho dos dois documentos diz que "ALN1–ALN7, LC5–LC13 e a direção
+  PAS1–PAS4 permanecem vigentes", mas nenhum dos dois define LC5 a LC13. Os ids só aparecem no
+  histórico da 1.1.
+- **O que o GDD diz:** só o rótulo, no cabeçalho e no §14.
+- **O que o jogo faz hoje:** segue as regras da 1.1 com id próprio (XP3, XP5, XP10, E11 e as
+  demais) e ignora os rótulos LC.
+- **Pergunta:** LC5 a LC13 são outro nome desses ids ou regras que ficaram fora do documento?
+
+### DEV-46 · Hunt no Alpha: níveis, acesso e sequência
+
+- **Origem:** conformidade com a 0.54 e a 1.3 (fase 12), 2026-12-14.
+- **O que acontece:** a HUNT7 fixa os chefes de Hunt nos níveis 20 e 75 e a HUNT9 abre as Hunts
+  com conta 15 e 60, "baseline MVP; a revisar no Alpha". No Alpha o Ultimate chega no nível 45 (E11).
+  A HUNT10 deixa a homologar a restituição de poções por falha técnica e se o Digimon desmaiado
+  fica fora das repetições da sequência ("convenção do simulador"). No farm, o jogo revive quem
+  caiu (decisão do responsável, DEV-28).
+- **O que o GDD diz:** HUNT7, HUNT9, HUNT10, B5 e B7.
+- **O que o jogo faz hoje (provisório):** níveis 20 e 75, acesso 15 e 60, desmaiado fora até o fim
+  da sequência, como na convenção do simulador, e nenhuma restituição de poções. O servidor só vê a
+  desconexão pela falta de requisições: conta a batalha que acaba até 20 s depois da última, e o
+  cliente pergunta a cada 10 s. A batalha sem vencedor em 120 s (DEV-05) encerra a sequência como a
+  derrota.
+- **Pergunta:** os níveis e o acesso das Hunts mudam no Alpha? E o desmaiado na sequência fica fora
+  ou volta como no farm?
+
+### DEV-47 · XP de conta e de Tamer, e a Jogress no Alpha
+
+- **Origem:** conformidade com a 1.1 (fase 12), 2026-12-14.
+- **O que acontece:** a XP-Alpha vale para Digimon. Conta e Tamer "não foram recalibrados" (XP9,
+  T12, BAL2). A J4 deixa em aberto o destino da reserva de XP na fusão, e a J7 mantém os
+  componentes de Jogress no nível 75 ("não reduzir automaticamente a 45"), mesmo com o Ultimate
+  convencional no 45 (E11, ECO22).
+- **O que o GDD diz:** XP9, XP10, T12, BAL2, J4 e J7.
+- **O que o jogo faz hoje (provisório):** conta e Tamer recebem a XP-B por abate e os Digimon, a
+  XP-Alpha. A reserva dos componentes de uma Jogress é somada na reserva do resultado, sem virar
+  XP de progressão. A Jogress pede componentes no nível 75.
+- **Pergunta:** a conta e o Tamer passam à XP-Alpha? O que acontece com a reserva na Jogress? O
+  requisito da Jogress muda no Alpha?
+
+### DEV-48 · HoT da TT-A e ordem das passivas
+
+- **Origem:** conformidade com a 1.3 (fase 12), 2026-12-14.
+- **O que acontece:** a TT-A e a Dumdum Uppercut (CH06) deixam a homologar a reaplicação do HoT, a
+  SKI do aplicador entre os ticks e depois da derrota, e as interações simultâneas. A PAS20 e a C14
+  deixam pendente a prioridade entre reações passivas no mesmo instante. Também não dizem se a
+  reação a um básico sai quando esse básico encerra a batalha ou quando o dono da passiva cai no
+  mesmo instante, nem se a apropriação da Lillymon (D64) vale para a cura contínua e a cura de
+  passiva. A PAS21 da 1.4 respondeu as auras da mesma linha (vale a mais forte, aplicado na fase
+  13), mas deixa a homologar a combinação de auras do mesmo tipo de linhas diferentes, a das
+  linhas de Jogress e a interação do TK1 com a D64.
+- **O que o GDD diz:** TT-A, H14-A, CH06, PAS20, PAS21, TK1, C14 e §4.1 e §4.2 das Fórmulas.
+- **O que o jogo faz hoje (provisório):** os valores ficam nas Lacunas da SPEC. Auras do mesmo tipo
+  de linhas diferentes se multiplicam (hoje nenhuma forma do elenco cria esse caso), e a parte da
+  cura que a D64 desvia já leva o bônus do T.K. de quem cura, sem outro bônus na transferência.
+- **Pergunta:** que regras valem para o HoT, para a ordem das reações passivas e para auras de
+  linhas diferentes?
+
+### DEV-49 · D74: 20/40 ou 25/50
+
+- **Origem:** conferência da 1.3 (PR #32), 2026-12-14.
+- **O que acontece:** o §12 da 1.3 diz que a D74 tem "divergência herdada [20/40 vs 25/50] a
+  conferir com responsável". A 0.53 tinha confirmado 20% e 40% (DEV-35).
+- **O que o GDD diz:** D74 e §12.
+- **O que o jogo faz hoje:** 20% de referência e 40% de teto.
+- **Pergunta:** qual par vale?
+
+### DEV-50 · Tamanho na tela por estágio
+
+- **Origem:** batalha de farm no mapa real (`feat/visual-overhaul`), 2026-12-15.
+- **O que acontece:** a arte de cada espécie tem o tamanho que o artista deu, e nela um Agumon ocupa
+  quase a mesma tela que um Greymon; uma evolução não lê como maior que o Rookie dela.
+- **O que o GDD diz:** define o tamanho de nascimento de cada Digimon (BAL3), que escala o desenho, e
+  nada sobre o tamanho relativo entre espécies ou estágios.
+- **O que o jogo faz hoje:** puxa cada espécie em direção a um alvo do estágio, 60% do caminho e no
+  máximo 20% para cada lado; os alvos (54, 80 e 99) saíram da média medida da arte. O tamanho de
+  nascimento multiplica por cima.
+- **Pergunta:** o game design quer definir o tamanho na tela por estágio ou por espécie (por exemplo,
+  uma tabela de alturas), ou fica a regra provisória?
+
+### DEV-51 · Cadastro da classificação por elemento e subespécie
+
+- **Origem:** conferência da 1.5 (PR #33), 2026-12-15.
+- **O que acontece:** a 1.5 aprova o elemento e a subespécie das 64 formas (CLASS01 a CLASS07) e
+  cita o anexo `DMI_Classificacao_Digimon_rev_1.5.md` e o CSV dele, que não vieram no PR. Sem a
+  tabela, o jogo não sabe a classificação de nenhuma forma além das sete decisões do §4.2. Os
+  emblemas chegaram em `docs/game-design/art/emblems/`.
+- **O que o GDD diz:** §4.2 e Fórmulas, Digi-AF5 (Alpha 1.5).
+- **O que o jogo faz hoje:** mostra elemento e subespécie na ficha, na mão e na coleção, com um
+  cadastro provisório (`packages/content/src/classification.ts`): `elemento` e `tipo` de
+  `assets/shared/especies.json`, com as CLASS01 a CLASS07 por cima. Nove formas não tinham
+  subespécie entre as dez e foram escolha do desenvolvimento: Stingmon (Vento, Inseto), Goblimon e
+  Ogremon (Neutro, Besta), Meteormon (Terra, Pedra), Silphymon (Vento, Pássaro), Monodramon
+  (Neutro, Dragão), Strikedramon (Fogo, Dragão), Cyberdramon (Aço, Dragão) e Coredramon Verde
+  (Neutro, Dragão). Nenhuma forma usa a subespécie Fogo.
+- **Pergunta:** o cadastro pode entrar no repositório, em `docs/game-design/`? E a família do ovo de
+  cada linha (DEV-43) pode ser a subespécie do Rookie dela? A lista é quase a mesma, mas a 1.5 põe o
+  Patamon em Besta, e o jogo o pinta como pássaro.
+- **Kit da ficha (2026-12-15):** o kit de referência (molduras, emblemas, exemplo do Agumon) chegou
+  por fora do repositório e está em uso; o anexo da classificação não veio nele. Três pontos da
+  arte: os emblemas de Gelo e Água quase não se distinguem em 22 px (ladrilho da coleção); os de
+  subespécie têm 384 px, um terço dos outros; e as molduras `variable`, `unknown` e `no_data` não
+  têm uso no jogo hoje. O retrato ilustrado da referência só existe para o Agumon: a ficha usa o
+  sprite de batalha das 64 formas. O papel ("DPS Bruiser") da referência ficou fora, porque o GDD só
+  o define para parte das formas.
+
+### DEV-52 · O Tamer pode ficar no Hub enquanto a equipe farma?
+
+- **Origem:** Hub andável (`feat/hub`), 2026-12-15.
+- **O que acontece:** o Hub virou uma cidade onde o Tamer anda e fala com a Loja, os Ovos, as Hunts
+  e os Mapas, e é onde os jogadores devem se encontrar quando houver multiplayer. Hoje ir ao Hub
+  para o farm, então todo tempo passado na cidade não rende nada, e um jogador que quiser conversar
+  ou esperar alguém ali perde o farm.
+- **O que o GDD diz:** nada sobre o Hub além de curar e parar o farm.
+- **O que o jogo faz hoje:** ir ao Hub cura a equipe e para o farm; a cidade só aparece com o farm
+  parado.
+- **Pergunta:** o Tamer pode estar no Hub enquanto a equipe segue farmando? Se pode, a equipe
+  farma no mapa de antes, com as mesmas regras de HP e derrota, e o que cura passa a ser só a
+  chegada dela ao Hub?
+- **Sugestão do desenvolvimento:** separar o lugar do Tamer do da equipe resolveria o multiplayer
+  sem mexer no farm; fica a pergunta em aberto, por decisão do responsável.
+
+### DEV-53 · O Tamer em campo e o retrato da conta
+
+- **Origem:** Tamer na batalha (`feat/visual-overhaul`), 2026-12-16, ideia do responsável.
+- **O que acontece:** o Tamer só aparecia na placa do jogador e na tela de Tamers. Agora o ativo
+  fica em campo em toda batalha, e a conta escolhe um retrato.
+- **O que o GDD diz:** o Tamer não luta (12.18); nada sobre ele em campo nem sobre retrato.
+- **O que o jogo faz hoje:** o Tamer ativo fica atrás da equipe no farm, no chefe e na Hunt, no
+  tamanho do Hub, só como encenação: sem HP, nunca alvo. Chama pelo nome o aliado que
+  começa uma skill, e pula na vitória. O retrato sai dos Tamers e das espécies dos Digimon
+  que a conta tem; sem escolha, é o Tamer ativo; o escolhido fica mesmo depois que o Digimon sai da
+  coleção.
+- **Pergunta:** o game design quer regra para algum destes pontos? Em especial: o retrato de uma
+  espécie que a conta não tem mais continua valendo, ou volta ao Tamer ativo? E o retrato pode vir
+  de outras fontes (marcos, chefes vencidos)?
+
+### DEV-54 · Skins de Tamer e de Digimon
+
+- **Origem:** Tamer na batalha (`feat/visual-overhaul`), 2026-12-16, ideia do responsável.
+- **O que acontece:** com o Tamer em campo e o retrato na placa, o jogo passa a ter lugar para
+  cosméticos: roupa do Tamer, cor do Digimon, moldura ou retrato exclusivo. Nada disso existe.
+- **O que o GDD diz:** nada sobre cosméticos. O MVP não vende nada, e sorte paga não existe em
+  versão nenhuma.
+- **O que o jogo faz hoje:** não há skin, nem loja de cosmético. O retrato só oferece o que a conta
+  já tem.
+- **Pergunta:** haverá skins depois do MVP? Se sim: de quê (Tamer, Digimon, retrato), como se
+  ganham (marco, evento, compra) e, se houver venda, por qual moeda?
+- **Sugestão do desenvolvimento:** só cosmético, sem efeito em combate, e só compra direta do item
+  escolhido, nunca caixa ou sorteio. Não é decisão.
+
 ## Encerrados
 
+- **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.
+- **DEV-13 · DNA de inimigo que não é Rookie:** respondido na 0.54 (HUNT11: a Hunt não rende DNA nem ovo) e na 0.51 (PVE23, para o chefe de Farm), aplicado na fase 12.
 - **DEV-34 · Nível dos inimigos: referência ou nível fixo:** respondido na 0.53 (PVE20: faixa por mapa, um nível por encontro), aplicado na fase 11 (PR #30).
 - **DEV-33 · Quanto sobe a recompensa do chefe evoluído:** respondido na 0.53 (PVE23: as mesmas chances, sem aumento), aplicado na fase 11 (PR #30).
 - **DEV-32 · Receita da Silphymon e ramificação do Gotsumon:** respondido na 0.53 (E7, J7, J8: Silphymon com os requisitos e o custo da Paildramon); o jogo já seguia (PR #30).

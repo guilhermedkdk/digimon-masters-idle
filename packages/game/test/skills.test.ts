@@ -221,10 +221,14 @@ test('a heal aimed at the most hurt ally goes to the lowest share of HP, the exe
 })
 
 test('Digital Hazard moves half of natural DEF into ATK while it lasts, and renewing it never converts twice', () => {
-  // GDD 12.28 (D25): ATK 60 and DEF 40 become 80 and 20 for 4 s at the reference SKI 35. Basics
-  // on the Virus target deal 60 × 0.6 = 36 and, converted, 80 × 0.6 = 48.
+  // GDD 12.28 (D25): ATK 60 and DEF 40 become 80 and 20 for 4 s. Basics on the Virus target deal
+  // 60 × 0.6 = 36 and, converted, 80 × 0.6 = 48.
   const berserk = (energy: number): Sheet => ({
-    ...caster({ kind: 'conversion', fraction: 0.5, durationMs: { reference: 4000, k0: 35 } }),
+    ...caster({
+      kind: 'conversion',
+      fraction: { base: 0.5, perSki: 0, cap: 0.5 },
+      durationMs: 4000,
+    }),
     distribution: { vit: 0.325, atk: 0.3, ski: 0.175, def: 0.2 },
     basic: { intervalMs: 2000, energy, coefficient: 1 },
   })

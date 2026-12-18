@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
-import { type SpriteStrip, sprites, world } from '../src'
+import { lineArt, type SpriteStrip, sprites, world } from '../src'
 
 const PUBLIC = fileURLToPath(new URL('../../../apps/web/public', import.meta.url))
 const MB = 1024 * 1024
@@ -20,11 +20,12 @@ test('every species has the four animations in both battle directions, on disk',
   }
 })
 
-test('every Tamer has its sprite on disk', () => {
+test('every Tamer has its idle and its turn on disk', () => {
   for (const id of Object.keys(world.tamers)) {
-    const strip = sprites.tamers[id]
-    expect(strip, id).toBeDefined()
-    expect(existsSync(`${PUBLIC}${strip?.file}`), `${strip?.file}`).toBe(true)
+    for (const strip of [sprites.tamers[id]?.idle, sprites.tamers[id]?.turn]) {
+      expect(strip, id).toBeDefined()
+      expect(existsSync(`${PUBLIC}${strip?.file}`), `${strip?.file}`).toBe(true)
+    }
   }
 })
 
@@ -49,6 +50,15 @@ test('every map has its battle ground on disk', () => {
   }
 })
 
+test('every line has its egg and its DNA vial on disk', () => {
+  const lines = new Set(Object.values(world.species).map(({ line }) => line))
+  for (const line of lines) {
+    expect(lineArt[line], line).toBeDefined()
+    expect(existsSync(`${PUBLIC}/eggs/${line}.webp`), `egg ${line}`).toBe(true)
+    expect(existsSync(`${PUBLIC}/dna/${line}.webp`), `dna ${line}`).toBe(true)
+  }
+})
+
 test('a Digimon in a farm battle stays near 2 MB of decoded sprites', () => {
   // SPEC, Arte e leveza. A farm battle loads idle, hit and fall; skills only come with bosses.
   const farmBytes = Object.values(sprites.species).flatMap((directions) =>
@@ -61,4 +71,13 @@ test('a Digimon in a farm battle stays near 2 MB of decoded sprites', () => {
 
   expect(average).toBeLessThan(2 * MB)
   expect(Math.max(...farmBytes)).toBeLessThan(3 * MB)
+})
+
+test('every species walks on the allies side only, within its own small budget', () => {
+  for (const [id, { nw, se }] of Object.entries(sprites.species)) {
+    expect(nw.walk, id).toBeDefined()
+    expect(se.walk, id).toBeUndefined()
+    expect(nw.walk?.bytes ?? 0, id).toBeLessThanOrEqual(0.8 * MB)
+    expect(existsSync(`${PUBLIC}${nw.walk?.file}`), id).toBe(true)
+  }
 })

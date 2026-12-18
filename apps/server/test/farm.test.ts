@@ -182,3 +182,44 @@ test('farming stores HP between requests and a fall of the whole team stops the 
   const [row] = await server.db.select().from(farms).where(eq(farms.map, 'glacier'))
   expect(row?.status).toBe('stopped')
 })
+
+test('the map tally adds up what the farm pays there, survives the Hub and starts over on another map', async () => {
+  const { browser } = await newPlayer(server, 'taichi')
+  await fixSeed()
+  await server.db.update(accounts).set({ level: 40 })
+  await server.db.update(digimon).set({ level: 40 })
+  const me = async () => (await browser.request('GET', '/api/me')).json<GameState>()
+  expect((await me()).farm.earnings).toEqual({
+    victories: 0,
+    bossVictories: 0,
+    bits: 0,
+    dna: {},
+    tickets: 0,
+    eggs: 0,
+  })
+
+  let bits = 0
+  let victories = 0
+  for (let step = 0; step < 6; step++) {
+    server.advance(30_000)
+    const state = await me()
+    bits += state.sinceLastVisit.bits
+    victories += state.sinceLastVisit.victories
+  }
+  const forest = (await me()).farm.earnings
+  expect(forest.victories).toBe(victories)
+  expect(forest.victories).toBeGreaterThan(0)
+  expect(forest.bits).toBe(bits)
+  expect(Object.keys(forest.dna).length).toBeGreaterThan(0)
+
+  // The Hub and back to the same map keeps the tally.
+  await browser.request('POST', '/api/hub')
+  const back = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
+  expect(back.farm.earnings).toEqual(forest)
+
+  const mountain = (
+    await browser.request('PUT', '/api/farm', { map: 'mountain' })
+  ).json<GameState>()
+  expect(mountain.farm.earnings.victories).toBe(0)
+  expect(mountain.farm.earnings.bits).toBe(0)
+})
