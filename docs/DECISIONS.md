@@ -1,5 +1,18 @@
 # Decisões e aprendizados
 
+### 2026-12-17 — Conformidade com o GDD 1.9: DoT em duas formas, reações depois do lote
+
+**Armadilha:** o DoT da ALN (intensidade linear, duração fixa) e o herdado (fração fixa, duração pela
+ELN) têm o mesmo `kind: 'dot'`. O `z.discriminatedUnion` do Zod 4 recusa dois membros com o mesmo
+discriminador ("Duplicate discriminator value") e não aceita uma `z.union` como membro no tipo; por
+isso o `effect` do schema virou `z.union` simples.
+**Escolha, minha:** a carga do Grudge e o contra-ataque da Retribution só armam ou saem depois de
+todos os básicos do instante, para não fortalecer um básico simultâneo (a convenção de teste do
+GDD); a ordem entre eles está no DEV-57. O contra-ataque tem causa própria (`counter`) no registro e
+a encenação o mostra como um básico.
+**Armadilha de processo:** trocar a base de um PR com `gh pr edit --base` não dispara o CI (o evento
+`edited` não está no workflow). Fechar e reabrir o PR dispara.
+
 ### 2026-12-17 — A Jogress se lê no trilho, e o losango volta quadrado
 
 **Escolha do responsável:** o "+" com o rosto do parceiro num círculo ficou "uma bola grande, feio";
