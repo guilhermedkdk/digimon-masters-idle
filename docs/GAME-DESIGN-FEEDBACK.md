@@ -134,6 +134,9 @@ Cada item segue este formato:
 - **Na 0.53 (PR #28):** a H4 dá o desempate depois de qualquer seletor, o EHP do Paildramon incluído;
   a fase 11 aplica. A combinação do Digital Hazard com debuff de DEF e com o Tai segue "a homologar"
   (H10, H32).
+- **Na 1.8 (PR #34):** a PAS22 troca a conversão por DEF↓ e ATK↑ comuns no próprio Guilmon. A DEF↓
+  segue a H10 com a do Blue Blaster (vale a maior, sem somar), e a fase 14 aplica. O ATK↑ entra
+  como qualquer buff, depois dos +8% do Tai; falta o game design confirmar essa ordem.
 
 ### DEV-10 · Bônus de Matt no DoT
 
@@ -344,6 +347,10 @@ Cada item segue este formato:
   Tentomon inseto; Palmon planta; Gomamon aquático; Gotsumon e Goblimon rocha).
 - **Pergunta:** qual família cada linha tem? Ela pode virar regra mais tarde (bônus ou ovo misterioso
   por família); por ora só muda a arte.
+- **Na 1.9 (PR #34):** o cadastro dá a subespécie de cada forma. A família pode ser a subespécie do
+  Rookie da linha? A lista é quase a mesma, mas o cadastro põe o Patamon em Besta e o Goblimon em
+  Demônio, e o jogo pinta o ovo do Patamon como pássaro e o do Goblimon como rocha. A 1.6 diz que o
+  DNA continua por espécie, nunca por subespécie, e não fala do ovo.
 
 ### DEV-44 · Fichas ALN para o elenco inteiro
 
@@ -358,6 +365,10 @@ Cada item segue este formato:
   herdada, até ter ficha.
 - **Pergunta:** a mistura vale como transição até as 48 fichas chegarem? Em que ordem e com que
   prazo elas chegam?
+- **Da 1.6 à 1.9 (PR #34):** chegaram os sete Ultimate iniciais e as quinze formas do Mapa 1 (UT01 a
+  UT07, M1R01 a M1R05, M1C01 a M1C05, M1U01 a M1U05), aplicados na fase 14: 38 formas pela ALN e 26
+  pela ELN herdada. O próximo grupo indicado são os Rookie do Mapa 2, sem prazo. Segue a pergunta:
+  até lá, as 26 continuam pela ELN no jogo, ou a 1.x quer outra coisa delas?
 
 ### DEV-45 · LC5 a LC13 sem definição
 
@@ -418,6 +429,10 @@ Cada item segue este formato:
   cura que a D64 desvia já leva o bônus do T.K. de quem cura, sem outro bônus na transferência.
 - **Pergunta:** que regras valem para o HoT, para a ordem das reações passivas e para auras de
   linhas diferentes?
+- **Na 1.9 (PR #34):** o TK1 vale para a cura que a D64 desvia, pelo T.K. da equipe da Lillymon,
+  sem repetir o bônus de quem curou; a fase 14 aplica. Seguem abertos o HoT (também o da Rapidmon,
+  UT05), a ordem das reações passivas (agora com TEN-A, PAL-A, GOB-B e ETE-A reagindo no mesmo
+  instante) e as auras de linhas diferentes.
 
 ### DEV-49 · D74: 20/40 ou 25/50
 
@@ -440,32 +455,6 @@ Cada item segue este formato:
   nascimento multiplica por cima.
 - **Pergunta:** o game design quer definir o tamanho na tela por estágio ou por espécie (por exemplo,
   uma tabela de alturas), ou fica a regra provisória?
-
-### DEV-51 · Cadastro da classificação por elemento e subespécie
-
-- **Origem:** conferência da 1.5 (PR #33), 2026-12-15.
-- **O que acontece:** a 1.5 aprova o elemento e a subespécie das 64 formas (CLASS01 a CLASS07) e
-  cita o anexo `DMI_Classificacao_Digimon_rev_1.5.md` e o CSV dele, que não vieram no PR. Sem a
-  tabela, o jogo não sabe a classificação de nenhuma forma além das sete decisões do §4.2. Os
-  emblemas chegaram em `docs/game-design/art/emblems/`.
-- **O que o GDD diz:** §4.2 e Fórmulas, Digi-AF5 (Alpha 1.5).
-- **O que o jogo faz hoje:** mostra elemento e subespécie na ficha, na mão e na coleção, com um
-  cadastro provisório (`packages/content/src/classification.ts`): `elemento` e `tipo` de
-  `assets/shared/especies.json`, com as CLASS01 a CLASS07 por cima. Nove formas não tinham
-  subespécie entre as dez e foram escolha do desenvolvimento: Stingmon (Vento, Inseto), Goblimon e
-  Ogremon (Neutro, Besta), Meteormon (Terra, Pedra), Silphymon (Vento, Pássaro), Monodramon
-  (Neutro, Dragão), Strikedramon (Fogo, Dragão), Cyberdramon (Aço, Dragão) e Coredramon Verde
-  (Neutro, Dragão). Nenhuma forma usa a subespécie Fogo.
-- **Pergunta:** o cadastro pode entrar no repositório, em `docs/game-design/`? E a família do ovo de
-  cada linha (DEV-43) pode ser a subespécie do Rookie dela? A lista é quase a mesma, mas a 1.5 põe o
-  Patamon em Besta, e o jogo o pinta como pássaro.
-- **Kit da ficha (2026-12-15):** o kit de referência (molduras, emblemas, exemplo do Agumon) chegou
-  por fora do repositório e está em uso; o anexo da classificação não veio nele. Três pontos da
-  arte: os emblemas de Gelo e Água quase não se distinguem em 22 px (ladrilho da coleção); os de
-  subespécie têm 384 px, um terço dos outros; e as molduras `variable`, `unknown` e `no_data` não
-  têm uso no jogo hoje. O retrato ilustrado da referência só existe para o Agumon: a ficha usa o
-  sprite de batalha das 64 formas. O papel ("DPS Bruiser") da referência ficou fora, porque o GDD só
-  o define para parte das formas.
 
 ### DEV-52 · O Tamer pode ficar no Hub enquanto a equipe farma?
 
@@ -512,8 +501,71 @@ Cada item segue este formato:
 - **Sugestão do desenvolvimento:** só cosmético, sem efeito em combate, e só compra direta do item
   escolhido, nunca caixa ou sorteio. Não é decisão.
 
+### DEV-55 · EHP "com resistências" na Sting Strike
+
+- **Origem:** conformidade com a 1.6 (fase 14), 2026-12-17.
+- **O que acontece:** a UT03 diz que o EHP do seletor da Paildramon "considera resistências elegíveis
+  e escudo, com homologação do seletor pendente".
+- **O que o GDD diz:** UT03, §5.5.2 e Fórmulas §4.3.
+- **O que o jogo faz hoje (provisório):** EHP = (HP + escudo) dividido pelo que passa de um ponto de
+  dano da skill: DEF, afinidade, bônus de dano do Tamer, passiva de dano da Paildramon, resistência
+  a dano direto, Sacred Barrier e as guardas próprias do alvo (WGR-B, MKA-B). Empate pela H4.
+- **Pergunta:** é essa a lista de resistências elegíveis?
+
+### DEV-56 · Thunder Focus: contra quem contam os dois básicos
+
+- **Origem:** conformidade com a 1.9 (fase 14), 2026-12-17.
+- **O que acontece:** a M1U03 pede "pelo menos dois básicos consecutivos contra o alvo da skill desde a
+  última aplicação de skill". O alvo da skill só existe na aplicação (o primeiro inimigo vivo), e os
+  básicos podem ter ido a outro inimigo por Provocar ou porque o primeiro caiu.
+- **O que o GDD diz:** M1U03, §5.6.1 e Fórmulas §4.6.
+- **O que o jogo faz hoje (provisório):** conta os básicos seguidos no mesmo inimigo desde a última
+  skill; o bônus de 15% vale se, na aplicação, o alvo da skill é esse inimigo e a conta chegou a 2.
+  Trocar de alvo recomeça a conta em 1, e a aplicação da skill a zera.
+- **Pergunta:** é essa a leitura?
+
+### DEV-57 · Retribution e Grudge: ordem e natureza do contra-ataque
+
+- **Origem:** conformidade com a 1.7 e a 1.9 (fase 14), 2026-12-17.
+- **O que acontece:** a ETE-A contra-ataca com "40% do dano bruto de básico normal", e a GOB-B e a
+  OGR-A armam uma carga, ambas "após o lote de básicos" como convenção de teste. Não está dito se o
+  contra-ataque é um básico para as outras regras (Henry, Entangling Threads, Iron Courage, Matt) nem
+  a ordem quando a Etemon e o Goblimon ou o Ogremon estão na mesma equipe.
+- **O que o GDD diz:** M1U05, GOB-B, OGR-A, C14 e H20 (a homologar).
+- **O que o jogo faz hoje (provisório):** depois de todos os básicos do instante, as cargas armam e os
+  contra-ataques saem, aliados antes, na ordem de campo. O contra-ataque é dano direto com o ATK
+  atual da Etemon, no primeiro inimigo vivo, sem Provocar: passa por DEF, afinidade, escudo,
+  resistência e Sacred Barrier, mas não pelas reduções de básico (Henry, Entangling Threads, Iron
+  Courage), e não conta como básico para nenhuma passiva. Na tela, ele é encenado como um básico.
+- **Pergunta:** o contra-ataque é básico para alguma dessas regras? E qual a ordem dentro do lote?
+
+### DEV-58 · Poison e Digital Hazard sob Purificação e imunidade
+
+- **Origem:** conformidade com a 1.8 (fase 14), 2026-12-17.
+- **O que acontece:** a 1.8 cria o Poison como categoria de DoT e pede "imunidades e Cleanse da
+  categoria" para a DEF↓ e o ATK↑ do Digital Hazard, mas nenhuma regra diz o que uma purificação ou
+  uma imunidade faz com um Poison, e a PAS22 deixa em aberto se a DEF↓ e o ATK↑ ficam ligados.
+- **O que o GDD diz:** PAS22, M1R02-R, M1C02-R e Fórmulas §4.5.1.
+- **O que o jogo faz hoje (provisório):** nenhuma purificação ou imunidade toca o Poison. A DEF↓ e o
+  ATK↑ são independentes, como no teste do game design: uma imunidade a DEF↓ barra a DEF↓ e deixa o
+  ATK↑.
+- **Pergunta:** quem tira ou barra um Poison? A DEF↓ e o ATK↑ do Digital Hazard se ligam?
+
+### DEV-59 · Emblemas do kit da ficha
+
+- **Origem:** kit da ficha (conferência da 1.5), 2026-12-15; separado do DEV-51 na fase 14.
+- **O que acontece:** os emblemas de Gelo e Água quase não se distinguem em 22 px (ladrilho da
+  coleção); os de subespécie têm 384 px, um terço dos outros; e as molduras `variable`, `unknown` e
+  `no_data` não têm uso no jogo. O retrato ilustrado da referência só existe para o Agumon, e a ficha
+  usa o sprite de batalha. O papel ("DPS Bruiser") da referência ficou fora, porque o GDD só o define
+  para parte das formas.
+- **O que o GDD diz:** `docs/game-design/art/emblems/`.
+- **O que o jogo faz hoje:** usa os emblemas como vieram, sem molduras extras nem papel.
+- **Pergunta:** a arte pode ser revista nesses três pontos? O papel vai ser definido para as 64 formas?
+
 ## Encerrados
 
+- **DEV-51 · Cadastro da classificação por elemento e subespécie:** respondido na 1.9 (o cadastro das 64 formas em `docs/game-design/DMI_Classificacao_Digimon.md`, PR #34), aplicado na fase 14: 20 formas mudaram em relação ao provisório. A família do ovo segue no DEV-43 e os pontos da arte dos emblemas, no DEV-59.
 - **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.
 - **DEV-13 · DNA de inimigo que não é Rookie:** respondido na 0.54 (HUNT11: a Hunt não rende DNA nem ovo) e na 0.51 (PVE23, para o chefe de Farm), aplicado na fase 12.
 - **DEV-34 · Nível dos inimigos: referência ou nível fixo:** respondido na 0.53 (PVE20: faixa por mapa, um nível por encontro), aplicado na fase 11 (PR #30).
