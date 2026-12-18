@@ -179,6 +179,21 @@ export interface ImmunityEffect {
   durationMs: Scaled
 }
 
+/**
+ * Each tick deals a fraction of the target's original max HP, through DEF and affinity (GDD H9):
+ * a fixed one for a duration the ELN scales, or, in the Alpha sheets, one that grows with the
+ * applicator's SKI at each tick for a fixed duration (ALN3, H15).
+ */
+export type DotEffect = {
+  kind: 'dot'
+  target: EnemyTarget
+  tickMs: number
+  /** How many shield points each point of a tick takes before HP (H19); 1 when omitted. */
+  shieldBonus?: number
+  /** A Poison, the DoT category some passives look for (M1R02-R). */
+  poison?: boolean
+} & ({ fractionOfMaxHp: number; durationMs: Scaled } | { intensity: Linear; durationMs: number })
+
 /** One thing a skill does, in one of seven categories (GDD H1, H14). */
 export type Effect =
   | {
@@ -232,19 +247,10 @@ export type Effect =
    * tick after the application, on the ally chosen then (H14-A).
    */
   | { kind: 'hot'; target: AllyTarget; coefficient: number; tickMs: number; ticks: number }
-  /** Each tick deals a fraction of the target's max HP, through DEF and affinity (GDD H9). */
-  | {
-      kind: 'dot'
-      target: EnemyTarget
-      fractionOfMaxHp: number
-      tickMs: number
-      durationMs: Scaled
-      /** How many shield points each point of a tick takes before HP (H19); 1 when omitted. */
-      shieldBonus?: number
-    }
+  | DotEffect
   /**
-   * A buff on the executor that moves `fraction` of its natural DEF into ATK; renewing it never
-   * converts twice (GDD 12.28, Digital Hazard).
+   * Digital Hazard: a DEF↓ of `fraction` on the executor and an ATK↑ worth the same share of its
+   * natural DEF, two ordinary statuses for `durationMs` (PAS22).
    */
   | { kind: 'conversion'; fraction: Linear; durationMs: number }
   /** Enemy basics go to the executor for a fixed time; skills are not affected (H20). */
@@ -305,19 +311,48 @@ export type Passive = {
 
 /**
  * A form's passive, apart from its skill and always on, for enemies too (PAS3, PAS17). An HP
- * share is HP over the max HP Fragmentation leaves (H23, H28). Own basics, or own basics and
- * skills against a target, deal `factor` times while the share holds (AG-C, GU-A, VE-E), or
- * `perMissing` times the missing share more (GRO-B); a basic that hits may debuff a surviving
- * target (GA-C3); every `every` basics heal the ally with the lowest share (TE-B); basics give
- * `energy` while another ally is wounded (PA-B); and, while the holder lives, its side takes
- * `factor` times the basics of an attacker under one of `debuffs` from its side (WO-B, ST-A) or
- * the direct damage on a shielded ally (SA-C).
+ * share is HP over the max HP Fragmentation leaves (H23, H28), and a status counts whatever its
+ * origin (PAS14).
+ *
+ * Damage: own basics, or own basics and skills against a target, deal `factor` times while the
+ * share holds (AG-C, GU-A, VE-E, MG-B, WGR-B), or `perMissing` times the missing share more
+ * (GRO-B); basics deal `factor` times on a target at `share` or less (IMP-B), on every `every`-th
+ * basic (BET-B), or once a charge built from `every` basics taken is spent (GOB-B); the skill
+ * deals `factor` times after `basics` basics in a row on its target (MSEA-A).
+ *
+ * Reactions: a basic that hits may debuff a surviving target (GA-C3, TEN-A); every `every`
+ * basics heal the ally with the lowest share (TE-B, RAP-B); a basic on a poisoned target heals
+ * it too (PAL-A); a kill by its own direct damage hastens it (PD-B); every `every` basics taken
+ * strike back (ETE-A).
+ *
+ * Energy: basics give `energy` while another ally is wounded (PA-B) or from the second basic in
+ * a row on one enemy (SEA-B).
+ *
+ * Guards: while the holder lives, its side takes `factor` times the basics of an attacker under
+ * one of `debuffs` (WO-B, ST-A) or the direct damage on a shielded ally (SA-C); the holder takes
+ * `factor` times the direct damage of a suppressed attacker (MKA-B).
  */
 export type Trait =
-  | { kind: 'basicDamageWhileHealthy'; share: number; factor: number }
-  | { kind: 'basicDamageWhileWounded'; share: number; factor: number }
+  | {
+      kind: 'basicDamageWhileHealthy'
+      share: number
+      factor: number
+      /** The enemy basics it takes are multiplied by this while the share holds (MG-B). */
+      basicTaken?: number
+    }
+  | {
+      kind: 'basicDamageWhileWounded'
+      share: number
+      factor: number
+      /** The direct damage it takes at `share` or less is multiplied by `factor` (WGR-B). */
+      directTaken?: { share: number; factor: number }
+    }
   | { kind: 'basicDamageByMissingHp'; share: number; perMissing: number }
   | { kind: 'damageVsHealthy'; share: number; factor: number }
+  | { kind: 'basicDamageVsWounded'; share: number; factor: number }
+  | { kind: 'rhythm'; every: number; factor: number }
+  | { kind: 'grudge'; every: number; factor: number }
+  | { kind: 'focusedSkill'; basics: number; factor: number }
   | {
       kind: 'basicDebuff'
       chance: number
@@ -325,10 +360,21 @@ export type Trait =
       intensity: number
       durationMs: number
     }
-  | { kind: 'basicHeal'; every: number; share: number }
+  | {
+      kind: 'basicHeal'
+      every: number
+      share: number
+      /** A larger share for a recipient at `share` of its HP or less (RAP-B). */
+      low?: { share: number; heal: number }
+    }
+  | { kind: 'poisonFeed'; share: number }
+  | { kind: 'hasteOnKill'; intensity: number; durationMs: number }
+  | { kind: 'counter'; every: number; share: number; cooldownMs: number }
   | { kind: 'energyWhileAllyWounded'; share: number; energy: number }
+  | { kind: 'focusEnergy'; energy: number }
   | { kind: 'debuffedAttackerGuard'; debuffs: readonly Modifiable[]; factor: number }
   | { kind: 'shieldedGuard'; factor: number }
+  | { kind: 'suppressedAttackerGuard'; factor: number }
 
 /**
  * A species' special action, used only in boss battles in the MVP. Its effects land together, in
@@ -402,7 +448,7 @@ export type BattleEvent =
       atMs: number
       source: FighterRef
       target: FighterRef
-      cause: 'basic' | 'skill' | 'dot' | 'bleed'
+      cause: 'basic' | 'skill' | 'dot' | 'bleed' | 'counter'
       damage: number
       /**
        * The shield points the hit spent, present only when it spent some; above `damage` when a
@@ -443,7 +489,6 @@ export type BattleEvent =
   /** A heal over time began on the target; each tick is a `heal` (H14-A). */
   | { kind: 'hot'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'bleed'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
-  | { kind: 'conversion'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'taunt'; atMs: number; source: FighterRef; target: FighterRef; untilMs: number }
   | { kind: 'mark'; atMs: number; source: FighterRef; target: FighterRef }
   | {
