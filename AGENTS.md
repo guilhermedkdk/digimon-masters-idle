@@ -11,7 +11,7 @@ e `tools/assets` (preparo dos sprites).
 
 O trabalho corre em duas frentes paralelas, cada uma com seu responsável e seu agente:
 
-- **Game design** decide regras e números e escreve só os dois documentos vigentes de
+- **Game design** decide regras e números e escreve só os documentos vigentes de
   `docs/game-design/`. Para publicar uma revisão, siga `.agents/skills/game-design-revision/SKILL.md`.
 - **Desenvolvimento** escreve todo o resto. Para conferir um PR de game design e levar a revisão ao
   jogo, siga `.agents/skills/game-design-review/SKILL.md`.
@@ -62,8 +62,9 @@ Os motivos estão em `docs/DECISIONS.md`.
 - `docs/GLOSSARY.md`: o vocabulário. Termo novo ou renomeado passa pela skill `domain-modeling`.
 - `docs/DECISIONS.md`: armadilhas e escolhas não óbvias. Leia antes de "consertar" algo que parece
   estranho. Aprendizado novo entra no topo, com data.
-- `docs/game-design/`: o GDD (`Digimon_Game_Design_Consolidado.md`) e as fórmulas
-  (`Digimon_Formulas_Universais_Transicao.md`). O cabeçalho de cada um diz a revisão e a seção
+- `docs/game-design/`: o GDD (`Digimon_Game_Design_Consolidado.md`), as fórmulas
+  (`Digimon_Formulas_Universais_Transicao.md`) e o cadastro de classificação das formas
+  (`DMI_Classificacao_Digimon.md`). O cabeçalho de cada um diz a revisão e a seção
   vigente; seção marcada como histórica ou substituída não vale como regra. `archive/` guarda uma
   cópia congelada de cada revisão substituída (`..._rev_X.YY.md`), fora da busca padrão (`.ignore`);
   o que vale é só o vigente.

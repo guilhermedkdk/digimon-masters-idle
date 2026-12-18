@@ -68,7 +68,7 @@ Parâmetros aprovados para balanceamento inicial: $K_{D0}=40$, $\gamma=0{,}90$, 
 
 **Digi-AF5** — **Aprovado.** Sem afinidade elemental no MVP.
 
-**Alpha 1.5 — Classificação ratificada.** Elemento e subespécie são propriedades independentes da afinidade, conforme GDD §4.2 e [cadastro das 64 formas](DMI_Classificacao_Digimon_rev_1.9.md). Não aplicar multiplicador, resistência, bônus de composição ou efeito econômico por essas propriedades até aprovação de regras específicas.
+**Alpha 1.5 — Classificação ratificada.** Elemento e subespécie são propriedades independentes da afinidade, conforme GDD §4.2 e [cadastro das 64 formas](DMI_Classificacao_Digimon.md). Não aplicar multiplicador, resistência, bônus de composição ou efeito econômico por essas propriedades até aprovação de regras específicas.
 
 **Digi-AF6** — **Aprovado.** Modelo recíproco para convencionais, não Free.
 
