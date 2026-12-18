@@ -44,7 +44,6 @@ function toneOf(kind: Mark['kind']): number {
     case 'buff':
     case 'shield':
     case 'hot':
-    case 'conversion':
       return TONE.help
     case 'debuff':
     case 'control':

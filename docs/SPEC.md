@@ -41,7 +41,8 @@ design não define segue as decisões do responsável registradas aqui. O que ni
 **provisório** e está nas Lacunas. Furo, ambiguidade ou valor que falta vira item em
 `docs/GAME-DESIGN-FEEDBACK.md`, que o game design responde numa revisão.
 
-**Revisão seguida:** GDD e fórmulas 1.5, conferidas na fase 13 (2026-12-15), passando pela 1.4.
+**Revisão seguida:** GDD e fórmulas 1.9, conferidas na fase 14 (2026-12-17), passando pela 1.6, 1.7
+e 1.8. O cadastro da classificação das 64 formas está em `docs/game-design/DMI_Classificacao_Digimon.md`.
 
 **Numeração do game design** (desde a 1.3): 0.x é o MVP do game design, congelado na 0.54, e 1.x é o
 Alpha/Beta. O Alfa 1 deste projeto segue o **Alpha** do GDD, a série 1.x, por decisão do responsável
@@ -147,10 +148,15 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Champion iniciais da 1.4: skills e passivas CH01 a CH08, em aliados e inimigos (GDD 5.3.1)                                                                          | 13   | `traits.test.ts` (jogo), `world.test.ts` (conteúdo), `skill.test.ts`                                                                |
 | [x] | T.K. amplia também a cura das passivas em combate (TK1)                                                                                                             | 13   | `traits.test.ts` (jogo)                                                                                                             |
 | [x] | Auras de passiva da mesma linha não somam: vale a mais forte elegível (PAS21)                                                                                       | 13   | `traits.test.ts` (jogo)                                                                                                             |
-| [x] | Elemento e subespécie das 64 formas, com os emblemas (CLASS01 a CLASS07)                                                                                            | 13   | cadastro provisório até o anexo do game design (DEV-51)                                                                             |
+| [x] | Elemento e subespécie das 64 formas, com os emblemas (CLASS01 a CLASS07; cadastro da 1.9)                                                                           | 13   | `classification.test.ts` (conteúdo), com o cadastro do game design                                                                  |
 | [x] | Tamer ativo em campo em toda batalha (farm, chefe e Hunt): atrás da equipe, chama o Digimon pelo nome e comemora a vitória; só encenação                            | —    | `field.test.ts`, `walk.test.ts`, `staging.test.ts`; conferido no navegador em 1440×900 e 390×844                                    |
 | [x] | Retrato da conta: escolhido entre os Tamers e os Digimon que ela tem, guardado e validado no servidor                                                               | —    | `portrait.test.ts` (servidor), `App.test.tsx`; migration `0025_portrait`                                                            |
-| [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 14   |                                                                                                                                     |
+| [x] | Ultimate iniciais da 1.6: skills e passivas UT01 a UT07, com a cura contínua da Rapidmon no lugar do dano                                                           | 14   | `map1.test.ts` (jogo), `world.test.ts` (conteúdo), `skill.test.ts`                                                                  |
+| [x] | Mapa 1 da 1.7 à 1.9: skills e passivas M1R01 a M1R05, M1C01 a M1C05 e M1U01 a M1U05, com as curvas ALN                                                              | 14   | `map1.test.ts` (jogo), `world.test.ts` (conteúdo), `skill.test.ts`                                                                  |
+| [x] | DoT linear da ALN, que lê o SKI a cada tick, e o Veneno como categoria (H15, M1R02-R, M1C02-R)                                                                      | 14   | `map1.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                                   |
+| [x] | Condições de passiva leem status de qualquer origem (PAS14) e o Digital Hazard vira DEF↓ e ATK↑ (PAS22)                                                             | 14   | `map1.test.ts`, `aln.test.ts`, `skills.test.ts` (jogo)                                                                              |
+| [x] | A cura desviada pela Lillymon leva o T.K. da equipe dela (TK1 na D64)                                                                                               | 14   | `map1.test.ts` (jogo)                                                                                                               |
+| [ ] | No ar para os testers do Alfa 1                                                                                                                                     | 15   |                                                                                                                                     |
 
 ## Conta e acesso
 
@@ -275,18 +281,22 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   seletor: primeiro inimigo vivo, último, todos, um sorteado, a prioridade de campo 2 → 1 → 3, o
   menor EHP (com cadeia que repete 20% mais fraca a cada derrota), o inimigo em cast, o de básicos
   mais frequentes ou, entre aliados, o primeiro, todos, os outros, o executor, o de menor % de HP e
-  o de menos pontos de HP. O efeito "se o alvo sobreviver" cai no alvo do dano. O Digital Hazard é
-  um buff próprio que converte parte da DEF natural em ATK (D21). Dano, cura e escudo são lineares
-  no SKI (ALN2).
+  o de menos pontos de HP. O efeito "se o alvo sobreviver" cai no alvo do dano. O Digital Hazard põe
+  no próprio Guilmon uma DEF↓ e um ATK↑ comuns, pelas regras de status (PAS22). Dano, cura e escudo
+  são lineares no SKI (ALN2).
 - Efeito limitado, pela ALN nas fichas Alpha (ALN1 a ALN5): intensidade em pontos percentuais
   `min(I_max, I_0 + k × SKI efetiva)`, duração fixa, sem normalizar por nível nem tamanho. Os
   Rookie iniciais já estão nela: Blue Blaster DEF↓ `min(60; 18,256 + 0,065028 × SKI)` por 4,5 s
   (GC01), Sticky Net Slow `min(60; 18,698 + 0,062988 × SKI)` por 4 s (GC02) e Digital Hazard
-  `min(85; 29,419 + 0,165759 × SKI)`% da DEF natural em ATK por 6 s (GC03), aprovados na 1.4. Os
-  Champion iniciais também (CH01 a CH08): Fox Fire DEF↓ `min(60; 21 + 0,045 × SKI)` em todos por
-  5 s, Spiking Strike ATK↓ `min(60; 18 + 0,04 × SKI)` por 5 s e Crimson Roar ATK↑ próprio
-  `min(40; 15 + 0,065 × SKI)` por 6 s, sem conversão de DEF. As outras 48 formas seguem a ficha
-  herdada até o game design migrá-las (DEV-44): SKI escala só a intensidade ou só a duração, pela ELN (H13, fórmulas 3.22):
+  DEF↓ de `c = min(85; 29,419 + 0,165759 × SKI)` no próprio Guilmon e ATK↑ de `c × DEF natural / ATK
+  natural`, os dois sobre os atributos naturais escalados, por 6 s (GC03, PAS22). Os Champion
+  iniciais também (CH01 a CH08): Fox Fire DEF↓ `min(60; 21 + 0,045 × SKI)` em todos por 5 s,
+  Spiking Strike ATK↓ `min(60; 18 + 0,04 × SKI)` por 5 s e Crimson Roar ATK↑ próprio
+  `min(40; 15 + 0,065 × SKI)` por 6 s. Da 1.6 à 1.9 entram os Ultimate iniciais (UT01 a UT07) e as
+  quinze formas do Mapa 1 (M1R01 a M1R05, M1C01 a M1C05, M1U01 a M1U05), com os coeficientes
+  exatos das Fórmulas §4.3 a §4.6 em `packages/content/src/world.ts`. O DoT da ALN tem duração fixa
+  e intensidade em % do HP máximo original que lê o SKI do aplicador a cada tick (H15). As outras
+  26 formas seguem a ficha herdada até o game design migrá-las (DEV-44): SKI escala só a intensidade ou só a duração, pela ELN (H13, fórmulas 3.22):
   `V = V_ref × F(r)`, com `r = SKI / (K0 × G(N)) × [1 + 0,10 × (1 − 1/G(N))]`, `F(r) = r` até 1,8 e
   teto suave abaixo de 2 depois disso.
 - Terrier Tornado (TT-A, H14-A): Stun fixo de 1,2 s no primeiro inimigo vivo e cura contínua no
@@ -294,9 +304,10 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   3 s da aplicação, de 15% do SKI efetivo cada, × 1,20 com o T.K. (T26, TK1), sob anticura e até o
   HP que falta, sem reviver; acaba com a batalha. A Dumdum Uppercut (Gargomon, CH06) é igual, com
   Stun fixo de 1,5 s.
-- Passivas (PAS3): uma por forma, num campo próprio, separado da skill; por ora só os oito Rookie
-  iniciais e os Champion deles têm. Valem no farm e contra chefe, e nos inimigos da mesma forma (PAS17). O % de HP das
-  condições é sobre o HP máximo depois da Fragmentação (H23, H28).
+- Passivas (PAS3): uma por forma, num campo próprio, separado da skill; por ora só as 38 formas
+  migradas têm. Valem no farm e contra chefe, e nos inimigos da mesma forma (PAS17). O % de HP das
+  condições é sobre o HP máximo depois da Fragmentação (H23, H28). Uma condição que pede um status
+  reconhece o status de qualquer origem, até o que o próprio afetado aplicou (PAS14).
   - Fighting Spirit (Agumon): básicos +10% com o próprio HP em 70% ou mais.
   - Piercing Instinct (Gabumon): cada básico que acerta sorteia 40%; no sucesso, o alvo que
     sobrevive leva DEF −10% por 4 s, depois do dano do básico (PAS20). É DEF↓ como a do Blue
@@ -304,7 +315,7 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   - First Impact (V-mon): dano direto próprio, de básico e skill, +10% em alvo com 70% do HP ou
     mais; DoT e Sangramento fora.
   - Entangling Threads (Wormmon): com ele vivo, a equipe leva 8% menos dano dos básicos de um
-    atacante sob Slow aplicado por ela.
+    atacante sob Slow.
   - Bloodlust (Guilmon): básicos +15% com o próprio HP em 50% ou menos.
   - Gentle Breeze (Terriermon): a cada três básicos concluídos na batalha, cura 5% do HP máximo do
     aliado vivo de menor % de HP, o executor incluído; sem SKI, × 1,20 com o T.K. (TK1: 6%), com
@@ -316,10 +327,32 @@ As regras estão no GDD (seção 3) e nas fórmulas (seções 1 a 3.11), que sã
   - Champion iniciais (GDD 5.3.1): Fighting Spirit (Greymon) e First Impact (ExVeemon) com +15%;
     Piercing Fangs (Garurumon) com DEF −12% por 4 s; Gentle Breeze (Gargomon) com 6% (7,2% com o
     T.K.); Call of Hope (Angemon) com 20 de energia; Sacred Barrier (Gatomon) com 12%.
-  - Entangling Threads (Stingmon): como a do Wormmon, com o atacante sob Slow ou ATK↓ aplicado pela
-    equipe; uma redução só, mesmo com os dois.
+  - Entangling Threads (Stingmon): como a do Wormmon, com o atacante sob Slow ou ATK↓; uma redução
+    só, mesmo com os dois.
   - Unleashed Fury (Growlmon): com o próprio HP em 50% ou menos, básicos × (1 + 0,30 × (1 − H)):
     +15% no limiar, perto de +30% com o HP perto de zero.
+  - Ultimate iniciais (GDD 5.5.2): Iron Courage (MetalGreymon), básicos +10% e −10% de dano dos
+    básicos recebidos com o próprio HP em 70% ou mais; Piercing Claws (WereGarurumon), como a
+    Piercing Fangs com DEF −15%; Relentless Momentum (Paildramon), +10% de frequência por 4 s depois
+    de derrubar um inimigo com básico ou skill, renovando sem somar; Last Stand (WarGrowlmon),
+    básicos +20% com o próprio HP em 50% ou menos e −10% de dano direto recebido em 25% ou menos;
+    Emergency Breeze (Rapidmon), a cada três básicos cura 6% do HP máximo do aliado de menor % de HP,
+    ou 10% se ele estiver em 30% ou menos; Call of Hope (MagnaAngemon) com 21 de energia; Sacred
+    Barrier (Angewomon) com 15%.
+  - Mapa 1 (GDD 5.2.1, 5.4.1, 5.6.1): Static Interference (Tentomon 30%, Kabuterimon 40%), cada
+    básico que acerta pode suprimir 15% da energia gerada pelo alvo por 3 s, só em batalha com
+    energia; Parasitic Vines (Palmon 2%, Togemon 3%, Lillymon 4%), o básico num inimigo que já estava
+    sob Veneno cura o aliado de menor % de HP; Electric Rhythm (Betamon), cada terceiro básico +30%;
+    Cruel Intent (Impmon 20%, Devimon 25%, Mephistomon 30%), básicos a mais em alvo com 50% do HP ou
+    menos antes do impacto; Grudge (Goblimon 30%, Ogremon 40%), três básicos recebidos armam uma
+    carga que fortalece o próximo básico próprio, sem contar os recebidos enquanto armada; Glacial
+    Focus (Seadramon), 23 de energia a partir do segundo básico seguido no mesmo inimigo;
+    Electrostatic Armor (MegaKabuterimon), −10% de dano direto de inimigo com a energia suprimida;
+    Thunder Focus (MegaSeadramon), skill +15% depois de dois básicos seguidos no alvo dela;
+    Retribution (Etemon), a cada três básicos recebidos, contra-ataque de 40% de um básico no
+    primeiro inimigo vivo, no máximo a cada 3 s, com a contagem parada em três enquanto espera.
+  - Veneno (M1R02-R, M1C02-R): Poison Ivy, Needle Spray e Temptation são Veneno; Night of Fire,
+    Death Claw e Death Cloud são DoT sem Veneno.
   - Auras da mesma linha não somam (PAS21): entre as Entangling Threads, ou entre as Sacred Barrier,
     de formas da mesma linha, vale só o dono vivo mais forte cuja condição vale no evento (Salamon e
     Gatomon com escudo: 12%, nem 22% nem 20,8%); o mais fraco volta quando o mais forte deixa de valer.
@@ -765,12 +798,15 @@ o game design decidir.
 | Pontos de partida                | Iniciais no nível 5 e grade C, com aprimoramento +0 (DEV-18)                                                                                                                                                                                                                                                                                                                                   |
 | Forma repetida na equipe         | Quem sai abre a vaga no fim e os de trás sobem uma posição (DEV-19)                                                                                                                                                                                                                                                                                                                            |
 | Limite na equipe                 | Na borda do limite, empate total tira todos os empatados: com Dracomon de nível 22, 20 e 20, saem os dois de 20 (H24)                                                                                                                                                                                                                                                                          |
-| Formas sem ficha Alpha           | As 48 formas fora dos Rookie e Champion iniciais seguem com a ELN herdada até o game design migrá-las (DEV-44)                                                                                                                                                                                                                                                                                 |
+| Formas sem ficha Alpha           | As 26 formas fora dos iniciais e do Mapa 1 seguem com a ELN herdada até o game design migrá-las (DEV-44)                                                                                                                                                                                                                                                                                       |
 | Cura contínua da TT-A            | Cada tick lê a SKI efetiva do aplicador vivo e, depois da derrota dele, a SKI natural escalada, sem modificador temporário, como o DoT da Digi-H9. Uma nova TT-A do mesmo Terriermon no mesmo alvo substitui a anterior, com três ticks novos. Os ticks do instante vêm antes de tudo, com as curas, aliados primeiro (DEV-48)                                                                 |
 | Reações das passivas             | A reação a um básico (DEF↓ do Piercing Instinct, cura do Gentle Breeze) sai logo depois do dano e da energia desse básico, na ordem da C14 (aliados primeiro, depois a frequência e o slot); não sai se a batalha acabou nesse básico nem se o dono caiu. As condições de HP leem o HP do momento em que o dano se resolve (DEV-48)                                                            |
 | Auras das passivas               | Na mesma linha vale a mais forte (PAS21). Auras do mesmo tipo de linhas diferentes se multiplicam, e com Henry, Vínculo e resistência a dano direto (DEV-48, DEV-35)                                                                                                                                                                                                                           |
-| Cura das passivas                | Cura contínua e cura de passiva arredondam como a de skill; sem HP faltante, não registram cura. A anticura com apropriação (D64) desvia a parte impedida delas também, já com o bônus do T.K. de quem cura; a transferência não recebe outro bônus (TK1, DEV-48)                                                                                                                              |
-| Elemento e subespécie            | A 1.5 aprova a classificação das 64 formas (CLASS01 a CLASS07), mas o cadastro dela não veio. A tabela do jogo (`classification.ts`) parte de `assets/shared/especies.json`, com as sete decisões por cima e nove formas escolhidas pelo desenvolvimento; troca pelo anexo quando ele chegar (DEV-51)                                                                                          |
+| Cura das passivas                | Cura contínua e cura de passiva arredondam como a de skill; sem HP faltante, não registram cura. A anticura com apropriação (D64) desvia a parte impedida delas também; a transferência é uma cura nova, com o T.K. da equipe da Lillymon e sem o bônus de quem curou (TK1)                                                                                                                    |
+| EHP da Sting Strike              | O EHP passa por DEF, afinidade, bônus de dano, a passiva de dano da Paildramon, resistência a dano direto, Sacred Barrier e as guardas próprias do alvo; o escudo soma ao HP (DEV-55)                                                                                                                                                                                                          |
+| Thunder Focus                    | Conta os básicos seguidos no mesmo inimigo desde a última skill; vale se o alvo da skill, na aplicação, é esse inimigo e a conta chegou a 2. Trocar de alvo recomeça em 1 e a skill zera (DEV-56)                                                                                                                                                                                              |
+| Contra-ataque e carga            | Depois de todos os básicos do instante, as cargas do Grudge armam e os contra-ataques da Retribution saem, aliados antes, na ordem de campo. O contra-ataque é dano direto no primeiro inimigo vivo, sem Provocar, fora das reduções de básico, e não conta como básico para passiva nenhuma (DEV-57)                                                                                          |
+| Veneno e Digital Hazard          | Nenhuma purificação ou imunidade toca o Veneno. A DEF↓ e o ATK↑ do Digital Hazard são independentes: uma imunidade a DEF↓ barra a DEF↓ e deixa o ATK↑ (DEV-58)                                                                                                                                                                                                                                 |
 
 ## Fases de construção
 
@@ -805,7 +841,11 @@ Cada fase termina num PR para `main` e deixa o projeto com testes verdes.
 13. **Conformidade com o GDD 1.5:** GC01 a GC03 aprovados, as skills e passivas dos Champion
     iniciais (CH01 a CH08), o T.K. nas curas de passiva (TK1) e as auras por linha (PAS21) da 1.4; a
     classificação por elemento e subespécie da 1.5 entra na ficha com um cadastro provisório (DEV-51).
-14. **Alfa 1:** hospedagem e os testers jogando.
+14. **Conformidade com o GDD 1.9:** os Ultimate iniciais da 1.6 (UT01 a UT07) e as quinze formas do
+    Mapa 1 da 1.7 à 1.9 (M1R, M1C e M1U), com o DoT linear e o Veneno; status de qualquer origem nas
+    passivas (PAS14), o Digital Hazard como DEF↓ e ATK↑ (PAS22), o T.K. na cura desviada (TK1 na
+    D64) e o cadastro oficial da classificação.
+15. **Alfa 1:** hospedagem e os testers jogando.
 
 ## Roteiro depois do MVP
 

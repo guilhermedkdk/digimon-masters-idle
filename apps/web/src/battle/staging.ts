@@ -7,6 +7,8 @@ import {
   type Side,
 } from '@dmi/game'
 
+type Hit = Extract<BattleEvent, { kind: 'hit' }>
+
 /** What a fighter is doing in the frame. */
 export type Pose = 'idle' | 'hit' | 'skill' | 'fall'
 
@@ -19,18 +21,16 @@ type MarkKind =
   | 'control'
   | 'dot'
   | 'bleed'
-  | 'conversion'
   | 'taunt'
 
 // What a mark is, apart from its time: a buff, a debuff and an immunity name their property.
 type Effect =
   | { kind: 'buff' | 'debuff' | 'immunity'; property: Modifiable }
-  | { kind: 'shield' | 'hot' | 'control' | 'dot' | 'bleed' | 'conversion' | 'taunt' }
+  | { kind: 'shield' | 'hot' | 'control' | 'dot' | 'bleed' | 'taunt' }
 
 /**
- * An effect still running on a fighter; `hot` is a heal over time, `conversion` is Digital
- * Hazard's Berserk and `taunt` marks an enemy whose basics a taunt draws. `left` is the share of
- * its time still to run, from 1 down to 0.
+ * An effect still running on a fighter; `hot` is a heal over time and `taunt` marks an enemy
+ * whose basics a taunt draws. `left` is the share of its time still to run, from 1 down to 0.
  */
 export type Mark = Effect & { left: number }
 
@@ -43,7 +43,6 @@ const MARKS: readonly MarkKind[] = [
   'control',
   'dot',
   'bleed',
-  'conversion',
   'taunt',
 ]
 
@@ -91,7 +90,7 @@ export interface Strike {
 /** A support effect or a running effect just applied to a fighter, for its flourish. */
 export interface Pulse {
   target: FighterRef
-  kind: 'heal' | 'shield' | 'buff' | 'debuff' | 'control' | 'dot' | 'conversion'
+  kind: 'heal' | 'shield' | 'buff' | 'debuff' | 'control' | 'dot'
   age: number
 }
 
@@ -153,7 +152,8 @@ function spansOf(log: BattleLog, ref: FighterRef): Span[] {
     return [{ pose: 'skill', start: event.atMs, endsAt: event.endsAtMs, end }]
   })
   const basics = log.events.flatMap((event): Span[] => {
-    if (event.kind !== 'hit' || event.cause !== 'basic' || !sameRef(event.source, ref)) return []
+    if (event.kind !== 'hit' || strikeCause(event.cause) !== 'basic') return []
+    if (!sameRef(event.source, ref)) return []
     const start = event.atMs - ATTACK_LEAD_MS
     if (skills.some((skill) => start >= skill.start && start < skill.end)) return []
     return [{ pose: 'hit', start, endsAt: start + ATTACK_MS, end: start + ATTACK_MS }]
@@ -176,9 +176,11 @@ function poseAt(
   return { pose: 'idle', startedAt: before?.end ?? 0, endsAt: null }
 }
 
-// A Bleed strikes without an attack of its own, so it plays like a DoT tick.
-function strikeCause(cause: 'basic' | 'skill' | 'dot' | 'bleed'): 'basic' | 'skill' | 'dot' {
-  return cause === 'bleed' ? 'dot' : cause
+// A Bleed strikes without an attack of its own, so it plays like a DoT tick; a strike back plays
+// like a basic.
+function strikeCause(cause: Hit['cause']): 'basic' | 'skill' | 'dot' {
+  if (cause === 'bleed') return 'dot'
+  return cause === 'counter' ? 'basic' : cause
 }
 
 // The effects on `ref` still running at `atMs`, and its shield points. A shield also ends once
@@ -225,7 +227,6 @@ function effectsOn(
       case 'dot':
       case 'hot':
       case 'bleed':
-      case 'conversion':
         running.push({ effect: { kind: event.kind }, ...span })
         break
     }
@@ -254,7 +255,6 @@ const EFFECT_KINDS: ReadonlySet<BattleEvent['kind']> = new Set([
   'dot',
   'hot',
   'bleed',
-  'conversion',
   'taunt',
   'immunity',
 ])
@@ -362,7 +362,7 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
     // A heal over time starts with the flourish of a heal; its ticks bring their own.
     if (event.kind === 'hot') return [{ target: event.target, kind: 'heal', age }]
     if (event.kind === 'modifier') return [{ target: event.target, kind: event.direction, age }]
-    if (event.kind === 'control' || event.kind === 'dot' || event.kind === 'conversion') {
+    if (event.kind === 'control' || event.kind === 'dot') {
       return [{ target: event.target, kind: event.kind, age }]
     }
     return []

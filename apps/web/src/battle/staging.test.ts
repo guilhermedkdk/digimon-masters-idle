@@ -203,7 +203,7 @@ test('each effect marks its fighter while it lasts, and a shield until it is spe
       intensity: 0.2,
       untilMs: 3000,
     },
-    { kind: 'conversion', atMs: 500, source: ally, target: ally, untilMs: 4000 },
+    { kind: 'hot', atMs: 500, source: ally, target: ally, untilMs: 4000 },
     {
       kind: 'modifier',
       atMs: 500,
@@ -231,20 +231,20 @@ test('each effect marks its fighter while it lasts, and a shield until it is spe
   const marks = (atMs: number) => frameAt({ log, atMs }).fighters.map(kindsOf)
 
   expect(marks(800)).toEqual([
-    ['buff', 'shield', 'conversion'],
+    ['buff', 'shield', 'hot'],
     ['debuff', 'control', 'dot'],
   ])
   expect(marks(1100)).toEqual([
-    ['buff', 'conversion'],
+    ['buff', 'hot'],
     ['debuff', 'dot'],
   ])
-  expect(marks(2500)).toEqual([['buff', 'conversion'], []])
+  expect(marks(2500)).toEqual([['buff', 'hot'], []])
   expect(frameAt({ log, atMs: 800 }).floats).toEqual([
     { target: ally, amount: 20, kind: 'shield', age: 100 },
   ])
   expect(frameAt({ log, atMs: 800 }).pulses).toEqual([
     { target: ally, kind: 'buff', age: 300 },
-    { target: ally, kind: 'conversion', age: 300 },
+    { target: ally, kind: 'heal', age: 300 },
     { target: enemy, kind: 'debuff', age: 300 },
     { target: enemy, kind: 'dot', age: 300 },
     { target: enemy, kind: 'control', age: 200 },
@@ -528,4 +528,14 @@ test('a skill that opens the battle is called as the battle starts, and an enemy
   ])
   expect(orderAt({ log: early, atMs: 0 })).toEqual({ fighter: ally, age: 0 })
   expect(orderAt({ log: early, atMs: 1900 })).toBeNull()
+})
+
+test('a counter-attack winds up its source like a basic', () => {
+  const log = logOf([
+    { kind: 'hit', atMs: 1500, source: ally, target: enemy, cause: 'counter', damage: 8, hp: 92 },
+  ])
+  const at = frameAt({ log, atMs: 1500 })
+
+  expect(at.fighters[0]).toMatchObject({ pose: 'hit' })
+  expect(at.floats[0]).toMatchObject({ hit: { source: ally, cause: 'basic' } })
 })

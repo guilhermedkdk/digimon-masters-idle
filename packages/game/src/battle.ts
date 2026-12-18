@@ -13,6 +13,7 @@ import type {
   FighterRef,
   Fragmentation,
   Grade,
+  Linear,
   Magnitude,
   Modifiable,
   Passive,
@@ -38,7 +39,9 @@ interface Modifier {
 
 interface Dot {
   source: Fighter
-  fraction: number
+  // A fixed share of max HP, or one read from the applicator's SKI at each tick (H15).
+  fraction: number | Linear
+  poison: boolean
   shieldBonus: number
   tickMs: number
   nextTickAt: number
@@ -81,8 +84,6 @@ interface Fighter {
   basicProgress: number
   modifiers: Modifier[]
   shield: { amount: number; expiresAt: number } | null
-  // Digital Hazard's share of natural DEF moved into ATK, while it lasts.
-  conversion: { fraction: number; expiresAt: number } | null
   stunnedUntil: number
   dots: Dot[]
   hots: Hot[]
@@ -90,8 +91,18 @@ interface Fighter {
   immunities: { property: Modifiable; expiresAt: number }[]
   // Raw damage stored for its next retaliating skill (H35).
   retaliation: number
-  // Basics it completed in this battle, for Gentle Breeze (TE-B).
+  // Basics it completed in this battle, for Gentle Breeze (TE-B) and Electric Rhythm (BET-B).
   basics: number
+  // Its last basic's target and the basics in a row on it, in all and since its last skill
+  // (SEA-B, MSEA-A).
+  streak: { target: Fighter | null; count: number; sinceSkill: number }
+  // The target its skill landing now on gets Thunder Focus (MSEA-A).
+  focused: Fighter | null
+  // Basics taken toward the next charge or strike back, and the state of either (GOB-B, ETE-A).
+  taken: number
+  charge: 'none' | 'arming' | 'armed'
+  counterReadyAt: number
+  countering: boolean
 }
 
 interface Execution {
@@ -150,7 +161,6 @@ function createFighter(combatant: Combatant, side: Side, index: number): Fighter
     basicProgress: 0,
     modifiers: [],
     shield: null,
-    conversion: null,
     stunnedUntil: 0,
     dots: [],
     hots: [],
@@ -158,6 +168,12 @@ function createFighter(combatant: Combatant, side: Side, index: number): Fighter
     immunities: [],
     retaliation: 0,
     basics: 0,
+    streak: { target: null, count: 0, sinceSkill: 0 },
+    focused: null,
+    taken: 0,
+    charge: 'none',
+    counterReadyAt: 0,
+    countering: false,
   }
 }
 
@@ -310,15 +326,11 @@ export function simulateBattle(input: {
     )
   }
 
-  // A conversion moves natural DEF into ATK before the Tamer's ATK bonus, which comes before
-  // every other modifier (GDD T15, 12.28).
+  // The Tamer's ATK bonus comes before every other modifier (GDD T15).
   function effective(fighter: Fighter, stat: 'atk' | 'ski' | 'def') {
-    const { natural, conversion } = fighter
-    const moved = conversion && conversion.expiresAt > now ? conversion.fraction * natural.def : 0
-    if (stat === 'atk') {
-      return modified(fighter, stat, (natural.atk + moved) * (1 + bonus(fighter, 'atk')))
-    }
-    return modified(fighter, stat, stat === 'def' ? natural.def - moved : natural[stat])
+    const { natural } = fighter
+    const base = stat === 'atk' ? natural.atk * (1 + bonus(fighter, 'atk')) : natural[stat]
+    return modified(fighter, stat, base)
   }
 
   const isImmune = (fighter: Fighter, property: Modifiable) =>
@@ -349,7 +361,8 @@ export function simulateBattle(input: {
   const shieldOf = (fighter: Fighter) =>
     fighter.shield && fighter.shield.expiresAt > now ? fighter.shield.amount : 0
 
-  // The raw skill damage `source` needs to fell `target` (GDD 12.44).
+  // The raw skill damage `source` needs to fell `target`, through every resistance of the target
+  // (GDD 12.44, UT03; the list is provisional, DEV-55).
   const effectiveHp = (source: Fighter, target: Fighter) =>
     (target.hp + shieldOf(target)) /
     (damageFactor(source, target) *
@@ -489,38 +502,52 @@ export function simulateBattle(input: {
     return [...strongest.values()].reduce((product, factor) => product * factor, 1)
   }
 
-  // The attacker carries one of these debuffs from that side (WO-B, ST-A).
-  function debuffedBySide(attacker: Fighter, side: Side, debuffs: readonly Modifiable[]) {
-    return debuffs.some(
-      (property) => strongestModifier(attacker, property, 'debuff')?.source.ref.side === side,
-    )
-  }
+  // A status counts whatever its origin (PAS14).
+  const carries = (fighter: Fighter, property: Modifiable) =>
+    strongestModifier(fighter, property, 'debuff') !== undefined
 
-  // Henry, a bond and Entangling Threads soften enemy basics only, after DEF and affinity and
-  // before the shield (GDD 12.28, H27, WO-B); together they multiply (provisional, DEV-35).
+  // Henry, a bond, Entangling Threads and Iron Courage soften enemy basics only, after DEF and
+  // affinity and before the shield (GDD 12.28, H27, WO-B, MG-B); together they multiply
+  // (provisional, DEV-35).
   function basicGuard(source: Fighter, target: Fighter) {
     const bond = target.sheet.bond
     const bonded = bond && standsWith(target, bond.partner) ? bond.basicDamageTaken : 1
     const entangled = auraFactor(target, 'debuffedAttackerGuard', ({ debuffs }) =>
-      debuffedBySide(source, target.ref.side, debuffs),
+      debuffs.some((property) => carries(source, property)),
     )
-    return (1 - bonus(target, 'basicDamageReduction')) * bonded * entangled
+    const courage = traitOf(target, 'basicDamageWhileHealthy')
+    const steady =
+      courage?.basicTaken !== undefined && hpShare(target) >= courage.share ? courage.basicTaken : 1
+    return (1 - bonus(target, 'basicDamageReduction')) * bonded * entangled * steady
   }
 
-  // Direct resistance and Sacred Barrier cut basics and skill damage only, before the shield
-  // (H32, SA-C); with Henry and a bond they multiply (provisional, DEV-35).
+  // The holder's own cut on direct damage: at a low share (WGR-B) or from a suppressed attacker
+  // (MKA-B).
+  function selfGuard(source: Fighter, target: Fighter) {
+    const stand = traitOf(target, 'basicDamageWhileWounded')?.directTaken
+    const armor = traitOf(target, 'suppressedAttackerGuard')
+    return (
+      (stand && hpShare(target) <= stand.share ? stand.factor : 1) *
+      (armor && carries(source, 'energyGain') ? armor.factor : 1)
+    )
+  }
+
+  // Direct resistance, Sacred Barrier and the holder's own guard cut basics, skill damage and a
+  // strike back only, before the shield (H32, SA-C); with Henry and a bond they multiply
+  // (provisional, DEV-35).
   function guardOf(source: Fighter, target: Fighter, cause: Hit['cause']) {
     if (cause === 'dot' || cause === 'bleed') return 1
     const barrier = auraFactor(target, 'shieldedGuard', () => shieldOf(target) > 0)
-    const resisted = (1 - strongest(target, 'directResistance', 'buff')) * barrier
+    const resisted =
+      (1 - strongest(target, 'directResistance', 'buff')) * barrier * selfGuard(source, target)
     return cause === 'basic' ? basicGuard(source, target) * resisted : resisted
   }
 
   // The attacker's own passive on its direct damage, read from the HP of this instant (AG-C,
-  // GU-A, VE-E, GRO-B).
+  // GU-A, VE-E, GRO-B, IMP-B, BET-B, GOB-B, MSEA-A).
   function traitDamage(source: Fighter, target: Fighter, cause: Hit['cause']) {
     const { trait } = source.sheet
-    if (!trait || cause === 'dot' || cause === 'bleed') return 1
+    if (!trait || (cause !== 'basic' && cause !== 'skill')) return 1
     switch (trait.kind) {
       case 'basicDamageWhileHealthy':
         return cause === 'basic' && hpShare(source) >= trait.share ? trait.factor : 1
@@ -532,6 +559,14 @@ export function simulateBattle(input: {
           : 1
       case 'damageVsHealthy':
         return hpShare(target) >= trait.share ? trait.factor : 1
+      case 'basicDamageVsWounded':
+        return cause === 'basic' && hpShare(target) <= trait.share ? trait.factor : 1
+      case 'rhythm':
+        return cause === 'basic' && (source.basics + 1) % trait.every === 0 ? trait.factor : 1
+      case 'grudge':
+        return cause === 'basic' && source.charge === 'armed' ? trait.factor : 1
+      case 'focusedSkill':
+        return cause === 'skill' && source.focused === target ? trait.factor : 1
       default:
         return 1
     }
@@ -565,6 +600,7 @@ export function simulateBattle(input: {
     const lost = Math.min(target.hp, Math.max(0, Math.round(damage - absorbed / shieldBonus)))
     target.hp -= lost
     if (cause === 'basic' || cause === 'skill') retaliate(target, lost)
+    if (cause === 'basic') takeBasic(target)
     events.push({
       kind: 'hit',
       atMs: now,
@@ -575,7 +611,44 @@ export function simulateBattle(input: {
       ...(absorbed > 0 ? { absorbed } : {}),
       hp: target.hp,
     })
-    if (target.hp === 0) defeat(target)
+    if (target.hp === 0) {
+      defeat(target)
+      if (cause === 'basic' || cause === 'skill') hasten(source)
+    }
+  }
+
+  // A kill by its own direct damage hastens the killer; a new one renews it, never adding up
+  // (PD-B, H25, H10).
+  function hasten(fighter: Fighter) {
+    const haste = traitOf(fighter, 'hasteOnKill')
+    if (!haste || !isAlive(fighter) || isOver()) return
+    applyModifier(
+      fighter,
+      fighter,
+      { property: 'basicRate', direction: 'buff', intensity: haste.intensity },
+      haste.durationMs,
+    )
+  }
+
+  // A basic the holder survives counts toward its charge or its strike back; what completes one
+  // takes effect after the basics of the instant (GOB-B, ETE-A).
+  function takeBasic(fighter: Fighter) {
+    if (!isAlive(fighter)) return
+    const grudge = traitOf(fighter, 'grudge')
+    if (grudge && fighter.charge === 'none') {
+      fighter.taken += 1
+      if (fighter.taken >= grudge.every) fighter.charge = 'arming'
+    }
+    const counter = traitOf(fighter, 'counter')
+    if (counter) {
+      // The count stops at `every` while the strike back waits out its interval.
+      fighter.taken = Math.min(counter.every, fighter.taken + 1)
+      if (fighter.taken >= counter.every && now >= fighter.counterReadyAt) {
+        fighter.taken = 0
+        fighter.counterReadyAt = now + counter.cooldownMs
+        fighter.countering = true
+      }
+    }
   }
 
   // A retaliating sheet stores part of the direct damage its fighter loses, overkill aside, with
@@ -600,7 +673,8 @@ export function simulateBattle(input: {
   }
 
   // The fighter's own buff may set the energy of its basics while it lasts (D93.1); otherwise
-  // Call of Hope raises it while another living ally is wounded (PA-B).
+  // Call of Hope raises it while another living ally is wounded (PA-B), and Glacial Focus from
+  // the second basic in a row on one enemy (SEA-B).
   function basicEnergy(fighter: Fighter) {
     const override = fighter.modifiers.findLast(
       (each) => each.energyPerBasic !== undefined && isActive(each),
@@ -612,7 +686,9 @@ export function simulateBattle(input: {
       sideOf(fighter).fighters.some(
         (each) => each !== fighter && isAlive(each) && hpShare(each) <= hope.share,
       )
-    return hope && wounded ? hope.energy : fighter.sheet.basic.energy
+    if (hope && wounded) return hope.energy
+    const focus = traitOf(fighter, 'focusEnergy')
+    return focus && fighter.streak.count >= 2 ? focus.energy : fighter.sheet.basic.energy
   }
 
   function gainEnergy(fighter: Fighter) {
@@ -745,9 +821,11 @@ export function simulateBattle(input: {
     if (prevented <= 0) return
     const [recipient] = allyTargets(anticure.source, 'lowestHpAlly')
     if (!recipient) return
+    // A new heal of the anticure's side: its T.K. raises it, not the original healer's (TK1).
+    const offeredAgain = anticure.appropriation * prevented * (1 + bonus(anticure.source, 'heal'))
     const amount = Math.min(
       availableMaxHp(recipient) - recipient.hp,
-      Math.round(modified(recipient, 'healReceived', anticure.appropriation * prevented)),
+      Math.round(modified(recipient, 'healReceived', offeredAgain)),
     )
     if (amount > 0) heal(anticure.source, recipient, amount)
   }
@@ -915,12 +993,16 @@ export function simulateBattle(input: {
         return
       }
       case 'dot': {
-        const durationMs = Math.round(eln(effect.durationMs, executor))
+        const durationMs =
+          typeof effect.durationMs === 'number'
+            ? effect.durationMs
+            : Math.round(eln(effect.durationMs, executor))
         for (const target of enemyTargets(source, effect.target)) {
           // Each application ticks on its own clock (formulas 3.1.3).
           target.dots.push({
             source,
-            fraction: effect.fractionOfMaxHp,
+            fraction: 'intensity' in effect ? effect.intensity : effect.fractionOfMaxHp,
+            poison: effect.poison ?? false,
             shieldBonus: effect.shieldBonus ?? 1,
             tickMs: effect.tickMs,
             nextTickAt: now + effect.tickMs,
@@ -955,16 +1037,22 @@ export function simulateBattle(input: {
         return
       case 'conversion': {
         if (!isAlive(source)) return
-        const untilMs = now + effect.durationMs
-        // A new one renews the current, always from natural DEF, so it never converts twice.
-        source.conversion = { fraction: linearIntensity(effect.fraction, ski), expiresAt: untilMs }
-        events.push({
-          kind: 'conversion',
-          atMs: now,
-          source: source.ref,
-          target: source.ref,
-          untilMs,
-        })
+        // Both read natural stats, never a DEF already cut; each follows H10 on its own, so an
+        // immunity may stop the DEF↓ and leave the ATK↑ (PAS22; link pending, DEV-58).
+        const fraction = linearIntensity(effect.fraction, ski)
+        const { def, atk } = source.natural
+        applyModifier(
+          source,
+          source,
+          { property: 'def', direction: 'debuff', intensity: fraction },
+          effect.durationMs,
+        )
+        applyModifier(
+          source,
+          source,
+          { property: 'atk', direction: 'buff', intensity: (fraction * def) / atk },
+          effect.durationMs,
+        )
         return
       }
       case 'taunt':
@@ -1110,12 +1198,18 @@ export function simulateBattle(input: {
       if (isOver() || execution.applied) continue
       execution.applied = true
       const source = execution.fighter
+      // Thunder Focus reads the basics in a row on the enemy its skill hits, then starts over
+      // (MSEA-A; the target of the count is provisional, DEV-56).
+      const focus = traitOf(source, 'focusedSkill')
+      if (focus && source.streak.sinceSkill >= focus.basics) source.focused = source.streak.target
       pinning = true
       pinned.clear()
       for (const effect of source.sheet.skill.effects) {
         if (!isSupport(effect)) applyEffect(source, effect)
       }
       pinning = false
+      source.focused = null
+      source.streak.sinceSkill = 0
     }
     for (const side of sides) if (side.current?.endsAt === now) startNextSkill(side)
   }
@@ -1139,25 +1233,56 @@ export function simulateBattle(input: {
     }
   }
 
+  // A share of the recipient's max HP, with no SKI, raised by T.K. (PAS18.1, TK1).
+  function healLowest(fighter: Fighter, share: (recipient: Fighter) => number) {
+    const [recipient] = allyTargets(fighter, 'lowestHpAlly')
+    if (!recipient) return
+    const offered = share(recipient) * availableMaxHp(recipient) * (1 + bonus(fighter, 'heal'))
+    restore(fighter, recipient, offered)
+  }
+
   // What a holder's passive does after its own basic, once the basic and its energy resolved:
   // never back into that basic (PAS20), and not once the battle is over or the holder fell
-  // (provisional, DEV-48).
-  function react(fighter: Fighter, target: Fighter) {
+  // (provisional, DEV-48). `poisoned` is the target's state before the basic (M1R02-R).
+  function react(fighter: Fighter, target: Fighter, poisoned: boolean) {
     const { trait } = fighter.sheet
     if (!trait || isOver() || !isAlive(fighter)) return
     if (trait.kind === 'basicDebuff') {
+      // A farm battle has no energy, so a suppression is never drawn there (TEN-A).
+      if (input.mode === 'farm' && trait.property === 'energyGain') return
       // One draw per basic that hits; the debuff needs a survivor (GA-C3).
       if (random.next() < trait.chance && isAlive(target)) {
         const { property, intensity, durationMs } = trait
         applyModifier(fighter, target, { property, direction: 'debuff', intensity }, durationMs)
       }
     } else if (trait.kind === 'basicHeal' && fighter.basics % trait.every === 0) {
-      // A share of the target's max HP, with no SKI, raised by T.K. (TE-B, PAS18.1, TK1).
-      const [recipient] = allyTargets(fighter, 'lowestHpAlly')
-      if (recipient) {
-        const offered = trait.share * availableMaxHp(recipient) * (1 + bonus(fighter, 'heal'))
-        restore(fighter, recipient, offered)
-      }
+      // A recipient low enough may get a larger share (TE-B, RAP-B).
+      const { low } = trait
+      healLowest(fighter, (recipient) =>
+        low && hpShare(recipient) <= low.share ? low.heal : trait.share,
+      )
+    } else if (trait.kind === 'poisonFeed' && poisoned) {
+      // The target need not survive (PAL-A).
+      healLowest(fighter, () => trait.share)
+    }
+  }
+
+  const isPoisoned = (fighter: Fighter) =>
+    fighter.dots.some((dot) => dot.poison && dot.nextTickAt <= dot.expiresAt)
+
+  // A charge armed by this instant's basics serves the holder's next basic, and a strike back
+  // lands on the first living enemy with a share of its raw basic, as direct damage that sets off
+  // no passive of a basic (GOB-B, ETE-A; provisional order, DEV-57).
+  function settleReactions() {
+    for (const fighter of [...allies.fighters, ...enemies.fighters]) {
+      if (fighter.charge === 'arming') fighter.charge = 'armed'
+      if (!fighter.countering) continue
+      fighter.countering = false
+      const counter = traitOf(fighter, 'counter')
+      const [target] = enemyTargets(fighter, 'firstEnemy')
+      if (!counter || !target || isOver() || !isAlive(fighter)) continue
+      const raw = strike(() => effective(fighter, 'atk')) * fighter.sheet.basic.coefficient
+      hit(fighter, target, raw * counter.share, 'counter')
     }
   }
 
@@ -1170,9 +1295,17 @@ export function simulateBattle(input: {
         if (dot.source.ref.side !== (side === allies ? 'ally' : 'enemy')) continue
         if (dot.nextTickAt !== now) continue
         dot.nextTickAt += dot.tickMs
-        hit(dot.source, target, dot.fraction * target.maxHp, 'dot', {
-          shieldBonus: dot.shieldBonus,
-        })
+        // A linear DoT reads the applicator's SKI of this instant, or its natural one once it
+        // fell (H15).
+        const { source } = dot
+        const fraction =
+          typeof dot.fraction === 'number'
+            ? dot.fraction
+            : linearIntensity(
+                dot.fraction,
+                isAlive(source) ? strike(() => effective(source, 'ski')) : source.natural.ski,
+              )
+        hit(source, target, fraction * target.maxHp, 'dot', { shieldBonus: dot.shieldBonus })
       }
       target.dots = target.dots.filter((dot) => dot.nextTickAt <= dot.expiresAt)
     }
@@ -1208,11 +1341,24 @@ export function simulateBattle(input: {
       const target = basicTarget(fighter)
       fighter.basicProgress = 0
       if (!target) continue
+      const poisoned = isPoisoned(target)
+      const { streak } = fighter
+      if (streak.target === target) {
+        streak.count += 1
+        streak.sinceSkill += 1
+      } else {
+        fighter.streak = { target, count: 1, sinceSkill: 1 }
+      }
       const atk = strike(() => effective(fighter, 'atk'))
       hit(fighter, target, atk * fighter.sheet.basic.coefficient, 'basic')
       fighter.basics += 1
+      // The charge is spent by this basic, and counting starts over (GOB-B).
+      if (fighter.charge === 'armed') {
+        fighter.charge = 'none'
+        fighter.taken = 0
+      }
       if (input.mode === 'boss' && isAlive(fighter)) gainEnergy(fighter)
-      react(fighter, target)
+      react(fighter, target, poisoned)
       // The completed basic, energy included, comes before each Bleed it triggers; one exactly
       // at the expiry triggers nothing (H33; provisional, DEV-35).
       for (const bleed of fighter.bleeds) {
@@ -1225,6 +1371,7 @@ export function simulateBattle(input: {
         }
       }
     }
+    settleReactions()
   }
 
   function nextEventAt(): number {

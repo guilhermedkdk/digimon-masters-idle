@@ -94,6 +94,10 @@ export function traitMark(sheet: Sheet): string | null {
     case 'basicDamageWhileHealthy':
     case 'basicDamageWhileWounded':
     case 'damageVsHealthy':
+    case 'basicDamageVsWounded':
+    case 'rhythm':
+    case 'grudge':
+    case 'focusedSkill':
       return fill(texts.ui.sheet.traitMark, { percent: percent(trait.factor - 1) })
     default:
       return null
@@ -243,15 +247,20 @@ function describeEffect(effect: Effect, executor: Executor): string {
     case 'dot':
       return withClauses(
         fill(effects.dot, {
-          percent: percent(effect.fractionOfMaxHp),
+          percent: percent(
+            'intensity' in effect
+              ? linearIntensity(effect.intensity, executor.ski)
+              : effect.fractionOfMaxHp,
+          ),
           target: targets[effect.target],
           tick: seconds(effect.tickMs),
-          seconds: seconds(eln(effect.durationMs, executor)),
+          seconds: seconds(durationOf(effect.durationMs, executor)),
         }),
         [
           effect.shieldBonus !== undefined &&
             effect.shieldBonus !== 1 &&
             fill(clauses.shieldBonus, { bonus: decimal.format(effect.shieldBonus) }),
+          effect.poison === true && clauses.poison,
         ],
       )
     case 'conversion':
@@ -312,12 +321,66 @@ export function describeTrait(sheet: Sheet): string | null {
   const { traitEffects, properties, or } = texts.ui.sheet
   switch (trait.kind) {
     case 'basicDamageWhileHealthy':
+      return withClauses(
+        fill(traitEffects.basicDamageWhileHealthy, {
+          percent: percent(trait.factor - 1),
+          share: percent(trait.share),
+        }),
+        [
+          trait.basicTaken !== undefined &&
+            fill(traitEffects.basicTaken, { percent: percent(1 - trait.basicTaken) }),
+        ],
+      )
     case 'basicDamageWhileWounded':
+      return withClauses(
+        fill(traitEffects.basicDamageWhileWounded, {
+          percent: percent(trait.factor - 1),
+          share: percent(trait.share),
+        }),
+        [
+          trait.directTaken !== undefined &&
+            fill(traitEffects.directTaken, {
+              share: percent(trait.directTaken.share),
+              percent: percent(1 - trait.directTaken.factor),
+            }),
+        ],
+      )
     case 'damageVsHealthy':
+    case 'basicDamageVsWounded':
       return fill(traitEffects[trait.kind], {
         percent: percent(trait.factor - 1),
         share: percent(trait.share),
       })
+    case 'rhythm':
+    case 'grudge':
+      return fill(traitEffects[trait.kind], {
+        every: String(trait.every),
+        percent: percent(trait.factor - 1),
+      })
+    case 'focusedSkill':
+      return fill(traitEffects.focusedSkill, {
+        basics: String(trait.basics),
+        percent: percent(trait.factor - 1),
+      })
+    case 'poisonFeed':
+      return fill(traitEffects.poisonFeed, { percent: percent(trait.share) })
+    case 'hasteOnKill':
+      return fill(traitEffects.hasteOnKill, {
+        percent: percent(trait.intensity),
+        seconds: seconds(trait.durationMs),
+      })
+    case 'counter':
+      return fill(traitEffects.counter, {
+        every: String(trait.every),
+        percent: percent(trait.share),
+        seconds: seconds(trait.cooldownMs),
+      })
+    case 'focusEnergy':
+      return fill(traitEffects.focusEnergy, {
+        energy: decimal.format(trait.energy / ENERGY_TENTHS),
+      })
+    case 'suppressedAttackerGuard':
+      return fill(traitEffects.suppressedAttackerGuard, { percent: percent(1 - trait.factor) })
     case 'basicDamageByMissingHp':
       return fill(traitEffects.basicDamageByMissingHp, {
         low: percent(trait.perMissing * (1 - trait.share)),
@@ -332,10 +395,19 @@ export function describeTrait(sheet: Sheet): string | null {
         seconds: seconds(trait.durationMs),
       })
     case 'basicHeal':
-      return fill(traitEffects.basicHeal, {
-        every: String(trait.every),
-        percent: percent(trait.share),
-      })
+      return withClauses(
+        fill(traitEffects.basicHeal, {
+          every: String(trait.every),
+          percent: percent(trait.share),
+        }),
+        [
+          trait.low !== undefined &&
+            fill(traitEffects.basicHealLow, {
+              percent: percent(trait.low.heal),
+              share: percent(trait.low.share),
+            }),
+        ],
+      )
     case 'energyWhileAllyWounded':
       return fill(traitEffects.energyWhileAllyWounded, {
         energy: decimal.format(trait.energy / ENERGY_TENTHS),
@@ -344,7 +416,7 @@ export function describeTrait(sheet: Sheet): string | null {
     case 'debuffedAttackerGuard':
       return fill(traitEffects.debuffedAttackerGuard, {
         percent: percent(1 - trait.factor),
-        debuffs: trait.debuffs.map((property) => properties[property]).join(or),
+        debuffs: trait.debuffs.map((property) => `${properties[property]}↓`).join(or),
       })
     case 'shieldedGuard':
       return fill(traitEffects.shieldedGuard, { percent: percent(1 - trait.factor) })

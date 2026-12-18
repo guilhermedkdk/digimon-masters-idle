@@ -108,9 +108,10 @@ test('Blue Blaster GC01 cuts DEF by 18.256 + 0.065028 × SKI points for a fixed 
   expect(blaster?.kind === 'modifier' && blaster.intensity).toBeCloseTo(0.2248282, 9)
 })
 
-test('Digital Hazard GC03 moves 29.419 + 0.165759 × SKI percent of natural DEF into ATK for 6 s', () => {
-  // At SKI 30, 34.39% of DEF 30 = 10.3 more ATK: basics on the Virus target go from 85 × 0.5 =
-  // 42.5 → 43 to 95.3 × 0.5 = 47.7 → 48. The second basic, at 4.4 s, fills the bar.
+test('Digital Hazard GC03 puts DEF↓ of 29.419 + 0.165759 × SKI percent and an equal ATK↑ on Guilmon for 6 s (PAS22)', () => {
+  // At SKI 30, DEF↓ 34.39% of DEF 30 and ATK↑ of the same 10.3 points, 12.14% of ATK 85: basics
+  // on the Virus target go from 85 × 0.5 = 42.5 → 43 to 95.3 × 0.5 = 47.7 → 48. The second
+  // basic, at 4.4 s, fills the bar.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(guilmon)],
@@ -123,13 +124,19 @@ test('Digital Hazard GC03 moves 29.419 + 0.165759 × SKI percent of natural DEF 
       : [],
   )
 
-  expect(log.events.find((event) => event.kind === 'conversion')).toEqual({
-    kind: 'conversion',
-    atMs: 5300,
-    source: ally(1),
-    target: ally(1),
-    untilMs: 11_300,
-  })
+  const statuses = log.events.filter((event) => event.kind === 'modifier')
+  expect(statuses).toMatchObject([
+    { atMs: 5300, source: ally(1), target: ally(1), property: 'def', direction: 'debuff' },
+    { atMs: 5300, source: ally(1), target: ally(1), property: 'atk', direction: 'buff' },
+  ])
+  expect(statuses.map((event) => event.kind === 'modifier' && event.untilMs)).toEqual([
+    11_300, 11_300,
+  ])
+  const [defDown, atkUp] = statuses.map((event) =>
+    event.kind === 'modifier' ? event.intensity : 0,
+  )
+  expect(defDown).toBeCloseTo(0.3439177, 6)
+  expect(atkUp).toBeCloseTo((0.3439177 * 30) / 85, 6)
   expect(basics.slice(0, 5)).toEqual([
     [2200, 43],
     [4400, 43],

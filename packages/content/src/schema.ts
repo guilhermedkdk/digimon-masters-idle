@@ -67,7 +67,21 @@ const immunity = z.object({
   durationMs: scaled,
 })
 
-const effect = z.discriminatedUnion('kind', [
+// A DoT with a fixed share for an ELN duration, or a linear share for a fixed one (ALN3).
+const dotBase = {
+  kind: z.literal('dot'),
+  target: enemyTarget,
+  tickMs: positiveMs,
+  shieldBonus: z.number().min(1).exactOptional(),
+  poison: z.boolean().exactOptional(),
+}
+const dot = z.union([
+  z.object({ ...dotBase, fractionOfMaxHp: fraction, durationMs: scaled }).strict(),
+  z.object({ ...dotBase, intensity: linear, durationMs: positiveMs }).strict(),
+])
+
+// A plain union: the two shapes of a DoT share one kind.
+const effect = z.union([
   z.object({
     kind: z.literal('damage'),
     target: enemyTarget,
@@ -110,14 +124,7 @@ const effect = z.discriminatedUnion('kind', [
     tickMs: positiveMs,
     ticks: z.number().int().min(1),
   }),
-  z.object({
-    kind: z.literal('dot'),
-    target: enemyTarget,
-    fractionOfMaxHp: fraction,
-    tickMs: positiveMs,
-    durationMs: scaled,
-    shieldBonus: z.number().min(1).exactOptional(),
-  }),
+  ...dot.options,
   z.object({ kind: z.literal('conversion'), fraction: linear, durationMs: positiveMs }),
   z.object({ kind: z.literal('taunt'), target: enemyTarget, durationMs: positiveMs }),
   z.object({ kind: z.literal('mark'), target: enemyTarget }),
@@ -158,11 +165,26 @@ const skill = z
   })
 
 const share = z.number().gt(0).max(1)
+const factor = z.number().positive()
 const trait = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('basicDamageWhileHealthy'), share, factor: z.number().positive() }),
-  z.object({ kind: z.literal('basicDamageWhileWounded'), share, factor: z.number().positive() }),
+  z.object({
+    kind: z.literal('basicDamageWhileHealthy'),
+    share,
+    factor,
+    basicTaken: fraction.exactOptional(),
+  }),
+  z.object({
+    kind: z.literal('basicDamageWhileWounded'),
+    share,
+    factor,
+    directTaken: z.object({ share, factor: fraction }).exactOptional(),
+  }),
   z.object({ kind: z.literal('basicDamageByMissingHp'), share, perMissing: z.number().positive() }),
-  z.object({ kind: z.literal('damageVsHealthy'), share, factor: z.number().positive() }),
+  z.object({ kind: z.literal('damageVsHealthy'), share, factor }),
+  z.object({ kind: z.literal('basicDamageVsWounded'), share, factor }),
+  z.object({ kind: z.literal('rhythm'), every: z.number().int().min(2), factor }),
+  z.object({ kind: z.literal('grudge'), every: z.number().int().min(1), factor }),
+  z.object({ kind: z.literal('focusedSkill'), basics: z.number().int().min(1), factor }),
   z.object({
     kind: z.literal('basicDebuff'),
     chance: share,
@@ -170,7 +192,20 @@ const trait = z.discriminatedUnion('kind', [
     intensity: share,
     durationMs: positiveMs,
   }),
-  z.object({ kind: z.literal('basicHeal'), every: z.number().int().min(1), share }),
+  z.object({
+    kind: z.literal('basicHeal'),
+    every: z.number().int().min(1),
+    share,
+    low: z.object({ share, heal: share }).exactOptional(),
+  }),
+  z.object({ kind: z.literal('poisonFeed'), share }),
+  z.object({ kind: z.literal('hasteOnKill'), intensity: share, durationMs: positiveMs }),
+  z.object({
+    kind: z.literal('counter'),
+    every: z.number().int().min(1),
+    share,
+    cooldownMs: z.number().int().min(0),
+  }),
   z.object({ kind: z.literal('energyWhileAllyWounded'), share, energy: z.number().int().min(0) }),
   z.object({
     kind: z.literal('debuffedAttackerGuard'),
@@ -178,6 +213,8 @@ const trait = z.discriminatedUnion('kind', [
     factor: fraction,
   }),
   z.object({ kind: z.literal('shieldedGuard'), factor: fraction }),
+  z.object({ kind: z.literal('focusEnergy'), energy: z.number().int().min(0) }),
+  z.object({ kind: z.literal('suppressedAttackerGuard'), factor: fraction }),
 ])
 
 const designState = z.enum(['approved', 'candidate', 'provisional'])

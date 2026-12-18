@@ -161,7 +161,6 @@ const PULSE_COLOR: Record<Pulse['kind'], number> = {
   debuff: 0xff6b7a,
   control: 0xffd84a,
   dot: 0xb57dff,
-  conversion: 0xff9a3d,
 }
 
 // A soft white disc, tinted and scaled for sparks, auras and pulses.

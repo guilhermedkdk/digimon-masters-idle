@@ -220,9 +220,9 @@ test('a heal aimed at the most hurt ally goes to the lowest share of HP, the exe
   })
 })
 
-test('Digital Hazard moves half of natural DEF into ATK while it lasts, and renewing it never converts twice', () => {
-  // GDD 12.28 (D25): ATK 60 and DEF 40 become 80 and 20 for 4 s. Basics on the Virus target deal
-  // 60 × 0.6 = 36 and, converted, 80 × 0.6 = 48.
+test('Digital Hazard trades half of natural DEF for ATK while it lasts, and renewing it never trades twice', () => {
+  // PAS22: DEF↓ 50% and ATK↑ 33.3% turn ATK 60 and DEF 40 into 80 and 20 for 4 s. Basics on the
+  // Virus target deal 60 × 0.6 = 36 and, traded, 80 × 0.6 = 48.
   const berserk = (energy: number): Sheet => ({
     ...caster({
       kind: 'conversion',
@@ -247,21 +247,22 @@ test('Digital Hazard moves half of natural DEF into ATK while it lasts, and rene
       )
       .slice(0, 4)
 
-  // Every second basic fills the bar: the conversion lands at 5 s and is over by 9.5 s.
+  // Every second basic fills the bar: the trade lands at 5 s and is over by 9.5 s.
   expect(basics(500)).toEqual([
     [2000, 36],
     [4000, 36],
     [7500, 48],
     [9500, 36],
   ])
-  expect(run(500).events.find((event) => event.kind === 'conversion')).toEqual({
-    kind: 'conversion',
-    atMs: 5000,
-    source: ally(1),
-    target: ally(1),
-    untilMs: 9000,
-  })
-  // Every basic fills the bar: each recast renews the conversion, still at 80 ATK.
+  expect(
+    run(500)
+      .events.filter((event) => event.kind === 'modifier')
+      .slice(0, 2),
+  ).toMatchObject([
+    { atMs: 5000, target: ally(1), property: 'def', direction: 'debuff', untilMs: 9000 },
+    { atMs: 5000, target: ally(1), property: 'atk', direction: 'buff', untilMs: 9000 },
+  ])
+  // Every basic fills the bar: each recast renews the trade, still at 80 ATK.
   expect(basics(1000).slice(0, 3)).toEqual([
     [2000, 36],
     [5500, 48],

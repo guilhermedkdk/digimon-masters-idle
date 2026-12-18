@@ -368,7 +368,7 @@ _Evite_: status, condição
 
 **Cura contínua** (`hot`):
 A cura que um efeito dá em ticks depois da aplicação, sempre no mesmo aliado, escolhido na
-aplicação. Só a Terrier Tornado tem. O GDD chama de HoT.
+aplicação. A Terrier Tornado, a Dumdum Uppercut e a Golden Triangle têm. O GDD chama de HoT.
 _Evite_: regeneração, cura ao longo do tempo
 
 **Seletor** (`target`):
@@ -403,6 +403,11 @@ _Evite_: foco, alvo fixo
 O corte do HP máximo de quem sobrevive a um dano, até o fim da batalha. A cumulativa soma até um teto.
 _Evite_: redução de vida, HP máximo baixo
 
+**Veneno** (`poison`):
+A categoria de DoT que algumas passivas procuram, como a Parasitic Vines. Poison Ivy, Needle Spray
+e Temptation são Veneno; os outros DoT não. O GDD chama de Poison.
+_Evite_: toxina, DoT (é qualquer dano por tempo)
+
 **Sangramento** (`bleed`):
 O efeito que fere o inimigo depois de cada básico que ele completa. O GDD chama de Bleed.
 _Evite_: hemorragia, DoT (esse é por tempo)
@@ -423,7 +428,17 @@ _Evite_: defesa, redução de dano (é a passiva do Henry)
 **Retaliação** (`retaliation`):
 A parte do HP que o executor perde para básicos e skills, guardada e somada ao dano da próxima skill
 dele.
-_Evite_: contra-ataque, revide, espinhos
+_Evite_: revide, espinhos, contra-ataque (é o da Etemon)
+
+**Contra-ataque** (`counter`):
+O golpe da Etemon depois de cada três básicos recebidos: parte de um básico dela no primeiro inimigo
+vivo, com um intervalo mínimo. Não é básico nem skill.
+_Evite_: revide, retaliação (é a que soma na skill), espinhos
+
+**Carga** (`grudge`):
+O que três básicos recebidos guardam no Goblimon e no Ogremon: o próximo básico deles sai mais
+forte e a gasta. Uma por vez.
+_Evite_: acúmulo, stack, fúria
 
 **Vínculo Dracônico** (`bond`):
 Com o par vivo na equipe, cada um leva menos dano dos básicos inimigos: Coredramon Azul com

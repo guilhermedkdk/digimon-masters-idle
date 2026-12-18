@@ -92,7 +92,6 @@ export const statusArt = {
   directResistance: 'glifos/escudo',
   shield: 'protecao-ovo',
   hot: 'glifos/mais',
-  conversion: 'glifos/explosao',
   immunity: 'glifos/cadeado-fechado',
   control: 'glifos/alerta',
   dot: 'glifos/fogo',
