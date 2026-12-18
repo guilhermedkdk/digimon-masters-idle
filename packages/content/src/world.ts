@@ -68,6 +68,13 @@ const byDuration = (intensity: number, reference: number, k0: number, minimum?: 
   durationMs: { reference, k0, ...(minimum === undefined ? {} : { minimum }) },
 })
 
+// The fixed anticure of Needle Spray and Temptation while their Poison runs (M1C02, M1U02).
+const halfFor5s = {
+  scales: 'linear' as const,
+  intensity: { base: 0.5, perSki: 0, cap: 0.5 },
+  durationMs: 5000,
+}
+
 const skill = (executionMs: number, applicationMs: number, ...effects: [Effect, ...Effect[]]) => ({
   executionMs,
   applicationMs,
@@ -157,7 +164,8 @@ const speciesList = {
     trait: { kind: 'debuffedAttackerGuard', debuffs: ['basicRate'], factor: 0.92 },
     state: 'approved',
   }),
-  // Digital Hazard (GC03, D21): part of natural DEF into ATK for 6 s. Bloodlust (GU-A, approved).
+  // Digital Hazard (GC03, PAS22): its own DEF↓ and an equal ATK↑ for 6 s. Bloodlust (GU-A,
+  // approved).
   guilmon: species({
     line: 'guilmon',
     stage: 'rookie',
@@ -356,9 +364,11 @@ const speciesList = {
     state: 'approved',
   }),
 
-  // Ultimate, approved (GDD 12.44): 450 points, 675 for the Jogress.
+  // Ultimate, approved (GDD 12.44): 450 points, 675 for the Jogress. The Alpha skills and passives
+  // of GDD 5.5.2 (UT01 to UT07).
 
-  // Giga Destroyer: 200% SKI on every enemy, then 100% more on the field priority.
+  // Giga Destroyer: 200% SKI on every enemy, then 100% more on the field priority. Iron Courage
+  // (MG-B): +10% own basics and −10% basics taken from 70% of its HP up (UT01).
   metalgreymon: species({
     line: 'agumon',
     stage: 'ultimate',
@@ -371,10 +381,11 @@ const speciesList = {
       { kind: 'damage', target: 'allEnemies', coefficient: 2 },
       { kind: 'damage', target: 'priorityEnemy', coefficient: 1 },
     ),
+    trait: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.1, basicTaken: 0.9 },
     state: 'approved',
   }),
-  // Kaiser Nail: DEF −20% on every enemy and −30% on the field priority, for 5.5 s at the
-  // reference SKI. The stronger debuff wins on the priority target, so it never stacks to −50%.
+  // Kaiser Nail: DEF↓ on every enemy and 10 points more on the field priority, for 5.5 s; the
+  // stronger one wins on the priority, a single DEF↓. Piercing Claws (WG-A, UT02).
   weregarurumon: species({
     line: 'gabumon',
     stage: 'ultimate',
@@ -388,19 +399,28 @@ const speciesList = {
         kind: 'debuff',
         target: 'allEnemies',
         property: 'def',
-        magnitude: { scales: 'duration', intensity: 0.2, durationMs: { reference: 5500, k0: 140 } },
+        magnitude: {
+          scales: 'linear',
+          intensity: { base: 0.19, perSki: 0.00032, cap: 0.6 },
+          durationMs: 5500,
+        },
       },
       {
         kind: 'debuff',
         target: 'priorityEnemy',
         property: 'def',
-        magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 5500, k0: 140 } },
+        magnitude: {
+          scales: 'linear',
+          intensity: { base: 0.29, perSki: 0.00032, cap: 0.6 },
+          durationMs: 5500,
+        },
       },
     ),
+    trait: { kind: 'basicDebuff', chance: 0.4, property: 'def', intensity: 0.15, durationMs: 4000 },
     state: 'approved',
   }),
   // Sting Strike: 180% SKI on the lowest EHP, repeating 20% weaker on each kill. The only
-  // Jogress, from ExVeemon and Stingmon (D49, J1).
+  // Jogress, from ExVeemon and Stingmon (D49, J1). Relentless Momentum (PD-B, UT03).
   paildramon: species({
     line: 'veemon',
     stage: 'ultimate',
@@ -414,9 +434,10 @@ const speciesList = {
       coefficient: 1.8,
       chain: 0.8,
     }),
+    trait: { kind: 'hasteOnKill', intensity: 0.1, durationMs: 4000 },
     state: 'approved',
   }),
-  // Controlled Power: its own ATK +25% and DEF +7.5% at the reference SKI, both for 6 s.
+  // Assault Balancer: its own ATK↑ and DEF↑ for 6 s. Last Stand (WGR-B, UT04).
   wargrowlmon: species({
     line: 'guilmon',
     stage: 'ultimate',
@@ -431,8 +452,8 @@ const speciesList = {
         target: 'self',
         property: 'atk',
         magnitude: {
-          scales: 'intensity',
-          intensity: { reference: 0.25, k0: 65 },
+          scales: 'linear',
+          intensity: { base: 0.18, perSki: 0.0005, cap: 0.5 },
           durationMs: 6000,
         },
       },
@@ -441,16 +462,22 @@ const speciesList = {
         target: 'self',
         property: 'def',
         magnitude: {
-          scales: 'intensity',
-          intensity: { reference: 0.075, k0: 65 },
+          scales: 'linear',
+          intensity: { base: 0.05, perSki: 0.00012, cap: 0.15 },
           durationMs: 6000,
         },
       },
     ),
+    trait: {
+      kind: 'basicDamageWhileWounded',
+      share: 0.5,
+      factor: 1.2,
+      directTaken: { share: 0.25, factor: 0.9 },
+    },
     state: 'approved',
   }),
-  // Golden Triangle: 80% SKI on every enemy, then stuns the one casting, else the first, for
-  // 1.5 s at the reference SKI.
+  // Golden Triangle: stuns the enemy casting, else the first, for 1.7 s and heals the most
+  // wounded ally 3 × 15% SKI over 3 s, with no damage. Emergency Breeze (RAP-B, UT05).
   rapidmon: species({
     line: 'terriermon',
     stage: 'ultimate',
@@ -460,12 +487,14 @@ const speciesList = {
     skill: skill(
       1500,
       900,
-      { kind: 'damage', target: 'allEnemies', coefficient: 0.8 },
-      { kind: 'control', target: 'castingEnemy', durationMs: { reference: 1500, k0: 130 } },
+      { kind: 'control', target: 'castingEnemy', durationMs: 1700 },
+      { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },
     ),
+    trait: { kind: 'basicHeal', every: 3, share: 0.06, low: { share: 0.3, heal: 0.1 } },
     state: 'approved',
   }),
-  // Heaven's Gate: 120% SKI on the first enemy, then 40% SKI of healing on every ally.
+  // Heaven's Gate: 120% SKI on the first enemy, then 40% SKI of healing on every ally. Call of
+  // Hope (MA-A, UT06): 21 energy instead of 16.
   magnaangemon: species({
     line: 'patamon',
     stage: 'ultimate',
@@ -478,9 +507,11 @@ const speciesList = {
       { kind: 'damage', target: 'firstEnemy', coefficient: 1.2 },
       { kind: 'heal', target: 'allAllies', coefficient: 0.4 },
     ),
+    trait: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 210 },
     state: 'approved',
   }),
   // Heaven's Charm: 140% SKI on the first enemy, then a shield of 40% SKI on every ally for 5 s.
+  // Sacred Barrier (AW-A, UT07).
   angewomon: species({
     line: 'salamon',
     stage: 'ultimate',
@@ -493,13 +524,14 @@ const speciesList = {
       { kind: 'damage', target: 'firstEnemy', coefficient: 1.4 },
       { kind: 'shield', target: 'allAllies', coefficient: 0.4, durationMs: 5000 },
     ),
+    trait: { kind: 'shieldedGuard', factor: 0.85 },
     state: 'approved',
   }),
 
-  // Map 1 of GDD 0.46 (D52 to D56, Impmon by D55.1 to D55.3) and its Champions of 0.47 (D57 to
-  // D61). D52 to D54 and D56 are continuity references the design did not ratify one by one.
+  // Map 1 of GDD 0.46 and its Champions of 0.47, on the Alpha skills and passives of GDD 5.2.1
+  // and 5.4.1 (M1R01 to M1R05, M1C01 to M1C05).
 
-  // Super Shocker: 180% SKI on the first enemy.
+  // Super Shocker: 180% SKI on the first enemy. Static Interference (TEN-A, M1R01).
   tentomon: species({
     line: 'tentomon',
     stage: 'rookie',
@@ -507,9 +539,16 @@ const speciesList = {
     points: points(75, 35, 35, 55),
     basic: { intervalMs: 1800, energy: 120 },
     skill: skill(1300, 800, { kind: 'damage', target: 'firstEnemy', coefficient: 1.8 }),
+    trait: {
+      kind: 'basicDebuff',
+      chance: 0.3,
+      property: 'energyGain',
+      intensity: 0.15,
+      durationMs: 3000,
+    },
     state: 'approved',
   }),
-  // Poison Ivy: 5% of max HP a second on the first enemy, 5 s at the reference SKI.
+  // Poison Ivy (GC05): a Poison on the first enemy for 5 s. Parasitic Vines (PAL-A, M1R02).
   palmon: species({
     line: 'palmon',
     stage: 'rookie',
@@ -519,13 +558,15 @@ const speciesList = {
     skill: skill(1200, 800, {
       kind: 'dot',
       target: 'firstEnemy',
-      fractionOfMaxHp: 0.05,
+      intensity: { base: 0.03302340620941, perSki: 0.00009563006417, cap: 0.1 },
       tickMs: 1000,
-      durationMs: { reference: 5000, k0: 65 },
+      durationMs: 5000,
+      poison: true,
     }),
+    trait: { kind: 'poisonFeed', share: 0.02 },
     state: 'approved',
   }),
-  // Electric Shock: 170% SKI on the first enemy.
+  // Electric Shock: 170% SKI on the first enemy. Electric Rhythm (BET-B, M1R03).
   betamon: species({
     line: 'betamon',
     stage: 'rookie',
@@ -533,9 +574,10 @@ const speciesList = {
     points: points(50, 60, 50, 40),
     basic: { intervalMs: 1400, energy: 100 },
     skill: skill(1400, 900, { kind: 'damage', target: 'firstEnemy', coefficient: 1.7 }),
+    trait: { kind: 'rhythm', every: 3, factor: 1.3 },
     state: 'approved',
   }),
-  // Night of Fire: 8% of max HP a second on the first enemy, 6 s at the reference SKI.
+  // Night of Fire, revised: a DoT on the first enemy for 6 s. Cruel Intent (IMP-B, M1R04).
   impmon: species({
     line: 'impmon',
     stage: 'rookie',
@@ -545,13 +587,14 @@ const speciesList = {
     skill: skill(1200, 800, {
       kind: 'dot',
       target: 'firstEnemy',
-      fractionOfMaxHp: 0.08,
+      intensity: { base: 0.07302340620941, perSki: 0.0000887993453, cap: 0.13 },
       tickMs: 1000,
-      durationMs: { reference: 6000, k0: 70 },
+      durationMs: 6000,
     }),
+    trait: { kind: 'basicDamageVsWounded', share: 0.5, factor: 1.2 },
     state: 'approved',
   }),
-  // Goblin Strike: ATK −35% on the first enemy at the reference SKI, for 5 s.
+  // Goblin Strike: ATK↓ on the first enemy for 5 s. Grudge (GOB-B, M1R05).
   goblimon: species({
     line: 'goblimon',
     stage: 'rookie',
@@ -562,11 +605,17 @@ const speciesList = {
       kind: 'debuff',
       target: 'firstEnemy',
       property: 'atk',
-      magnitude: { scales: 'intensity', intensity: { reference: 0.35, k0: 30 }, durationMs: 5000 },
+      magnitude: {
+        scales: 'linear',
+        intensity: { base: 0.30814043725646, perSki: 0.00124319083427, cap: 0.7 },
+        durationMs: 5000,
+      },
     }),
+    trait: { kind: 'grudge', every: 3, factor: 1.3 },
     state: 'approved',
   }),
-  // Electro Shocker: 160% SKI, and the target adds half the energy for 5 s, at least 1 s (H16).
+  // Electro Shocker: 160% SKI, then a survivor adds less energy for 5 s (GC06, H16). Static
+  // Interference (KAB-A, M1C01).
   kabuterimon: species({
     line: 'tentomon',
     stage: 'champion',
@@ -582,15 +631,23 @@ const speciesList = {
         target: 'firstEnemy',
         property: 'energyGain',
         magnitude: {
-          scales: 'duration',
-          intensity: 0.5,
-          durationMs: { reference: 5000, k0: 50, minimum: 1000 },
+          scales: 'linear',
+          intensity: { base: 0.313986, perSki: 0.00056767, cap: 0.6 },
+          durationMs: 5000,
         },
       },
     ),
+    trait: {
+      kind: 'basicDebuff',
+      chance: 0.4,
+      property: 'energyGain',
+      intensity: 0.15,
+      durationMs: 3000,
+    },
     state: 'approved',
   }),
-  // Needle Spray: 8% of max HP a second and half the healing received while it lasts (H17).
+  // Needle Spray: a Poison for 5 s and half the healing received while it lasts (H17).
+  // Parasitic Vines (TOG-A, M1C02).
   togemon: species({
     line: 'palmon',
     stage: 'champion',
@@ -603,24 +660,17 @@ const speciesList = {
       {
         kind: 'dot',
         target: 'firstEnemy',
-        fractionOfMaxHp: 0.08,
+        intensity: { base: 0.06619585830148, perSki: 0.00008109638214, cap: 0.14 },
         tickMs: 1000,
-        durationMs: { reference: 5000, k0: 105, minimum: 1000 },
+        durationMs: 5000,
+        poison: true,
       },
-      {
-        kind: 'debuff',
-        target: 'firstEnemy',
-        property: 'healReceived',
-        magnitude: {
-          scales: 'duration',
-          intensity: 0.5,
-          durationMs: { reference: 5000, k0: 105, minimum: 1000 },
-        },
-      },
+      { kind: 'debuff', target: 'firstEnemy', property: 'healReceived', magnitude: halfFor5s },
     ),
+    trait: { kind: 'poisonFeed', share: 0.03 },
     state: 'approved',
   }),
-  // Ice Arrow: 200% SKI on the first enemy.
+  // Ice Arrow: 200% SKI on the first enemy. Glacial Focus (SEA-B, M1C03).
   seadramon: species({
     line: 'betamon',
     stage: 'champion',
@@ -628,9 +678,10 @@ const speciesList = {
     points: points(80, 75, 95, 50),
     basic: { intervalMs: 1600, energy: 200 },
     skill: skill(1500, 1000, { kind: 'damage', target: 'firstEnemy', coefficient: 2 }),
+    trait: { kind: 'focusEnergy', energy: 230 },
     state: 'approved',
   }),
-  // Death Claw: 8% of max HP a second on every enemy, 6 s at the reference SKI.
+  // Death Claw: a DoT on every enemy for 6 s, no Poison. Cruel Intent (DEV-A, M1C04).
   devimon: species({
     line: 'impmon',
     stage: 'champion',
@@ -640,13 +691,14 @@ const speciesList = {
     skill: skill(1500, 1000, {
       kind: 'dot',
       target: 'allEnemies',
-      fractionOfMaxHp: 0.08,
+      intensity: { base: 0.06849654858456, perSki: 0.00006450848579, cap: 0.13 },
       tickMs: 1000,
-      durationMs: { reference: 6000, k0: 110 },
+      durationMs: 6000,
     }),
+    trait: { kind: 'basicDamageVsWounded', share: 0.5, factor: 1.25 },
     state: 'approved',
   }),
-  // Pummel Whack: 140% SKI, then ATK −30% at the reference SKI for 5 s.
+  // Pummel Whack: 140% SKI, then ATK↓ on a survivor for 5 s. Grudge (OGR-A, M1C05).
   ogremon: species({
     line: 'goblimon',
     stage: 'champion',
@@ -662,19 +714,20 @@ const speciesList = {
         target: 'firstEnemy',
         property: 'atk',
         magnitude: {
-          scales: 'intensity',
-          intensity: { reference: 0.3, k0: 50 },
+          scales: 'linear',
+          intensity: { base: 0.23098, perSki: 0.0008515, cap: 0.6 },
           durationMs: 5000,
         },
       },
     ),
+    trait: { kind: 'grudge', every: 3, factor: 1.4 },
     state: 'approved',
   }),
 
-  // Ultimate of Map 1 (GDD 12.55, D63 to D67).
+  // Ultimate of Map 1, on the Alpha skills and passives of GDD 5.6.1 (M1U01 to M1U05).
 
-  // Horn Buster (D63): 160% SKI on the first enemy and 20 energy off the enemy bar; a survivor
-  // adds half the energy for 5 s at the reference SKI, at least 1 s.
+  // Horn Buster: 160% SKI on the first enemy and 20 energy off the enemy bar; a survivor adds
+  // less energy for 5 s. Electrostatic Armor (MKA-B, M1U01).
   megakabuterimon: species({
     line: 'tentomon',
     stage: 'ultimate',
@@ -690,13 +743,18 @@ const speciesList = {
         kind: 'debuff',
         target: 'firstEnemy',
         property: 'energyGain',
-        magnitude: byDuration(0.5, 5000, 75, 1000),
+        magnitude: {
+          scales: 'linear',
+          intensity: { base: 0.3495646, perSki: 0.00051950384, cap: 0.7 },
+          durationMs: 5000,
+        },
       },
     ),
+    trait: { kind: 'suppressedAttackerGuard', factor: 0.9 },
     state: 'approved',
   }),
-  // Temptation (D64): 8% of max HP a second, 1.5× against shields, and half the healing received,
-  // half of what it prevents going to Lillymon's most wounded ally; 5 s, at least 1 s.
+  // Temptation: a Poison for 5 s, 1.5× against shields, and half the healing received, half of
+  // what it prevents going to Lillymon's most wounded ally (D64). Parasitic Vines (LIL-A, M1U02).
   lillymon: species({
     line: 'palmon',
     stage: 'ultimate',
@@ -709,22 +767,25 @@ const speciesList = {
       {
         kind: 'dot',
         target: 'firstEnemy',
-        fractionOfMaxHp: 0.08,
+        intensity: { base: 0.06989115, perSki: 0.00005729822, cap: 0.16 },
         tickMs: 1000,
-        durationMs: { reference: 5000, k0: 170, minimum: 1000 },
+        durationMs: 5000,
         shieldBonus: 1.5,
+        poison: true,
       },
       {
         kind: 'debuff',
         target: 'firstEnemy',
         property: 'healReceived',
-        magnitude: byDuration(0.5, 5000, 170, 1000),
+        magnitude: halfFor5s,
         appropriation: 0.5,
       },
     ),
+    trait: { kind: 'poisonFeed', share: 0.04 },
     state: 'approved',
   }),
-  // Thunder Javelin (D65): 300% SKI on the first enemy, ignoring 10% of its DEF.
+  // Thunder Javelin: 300% SKI on the first enemy, ignoring 10% of its DEF. Thunder Focus
+  // (MSEA-A, M1U03).
   megaseadramon: species({
     line: 'betamon',
     stage: 'ultimate',
@@ -737,10 +798,11 @@ const speciesList = {
       coefficient: 3,
       penetration: 0.1,
     }),
+    trait: { kind: 'focusedSkill', basics: 2, factor: 1.15 },
     state: 'approved',
   }),
-  // Death Cloud (D66): 10% of max HP a second on every enemy for 6 s, and a mark on the last one
-  // that draws Mephistomon's basics.
+  // Death Cloud: a DoT on every enemy for 6 s, and a mark on the last one that draws
+  // Mephistomon's basics. Cruel Intent (MEP-A, M1U04).
   mephistomon: species({
     line: 'impmon',
     stage: 'ultimate',
@@ -753,15 +815,17 @@ const speciesList = {
       {
         kind: 'dot',
         target: 'allEnemies',
-        fractionOfMaxHp: 0.1,
+        intensity: { base: 0.07991292, perSki: 0.00004329199, cap: 0.15 },
         tickMs: 1000,
-        durationMs: { reference: 6000, k0: 180 },
+        durationMs: 6000,
       },
       { kind: 'mark', target: 'lastEnemy' },
     ),
+    trait: { kind: 'basicDamageVsWounded', share: 0.5, factor: 1.3 },
     state: 'approved',
   }),
-  // Love Serenade (D67): ATK −25% on every enemy for 5 s, and their basics on Etemon for 3 s.
+  // Love Serenade: ATK↓ on every enemy for 5 s, and their basics on Etemon for 3 s.
+  // Retribution (ETE-A, M1U05).
   etemon: species({
     line: 'goblimon',
     stage: 'ultimate',
@@ -775,10 +839,15 @@ const speciesList = {
         kind: 'debuff',
         target: 'allEnemies',
         property: 'atk',
-        magnitude: byDuration(0.25, 5000, 55),
+        magnitude: {
+          scales: 'linear',
+          intensity: { base: 0.09934691, perSki: 0.00106262148, cap: 0.6 },
+          durationMs: 5000,
+        },
       },
       { kind: 'taunt', target: 'allEnemies', durationMs: 3000 },
     ),
+    trait: { kind: 'counter', every: 3, share: 0.4, cooldownMs: 3000 },
     state: 'approved',
   }),
 

@@ -115,8 +115,9 @@ test('the schema checks a passive: shares, chances and factors in range', () => 
   expect(worldSchema.safeParse(broken).success).toBe(false)
 })
 
-test('the starter Rookies and their Champions have the Alpha passives and skills of GDD 1.5', () => {
-  // GDD 5.1.2 and 5.3.1: PAS3, one passive per form; formulas 4.1 and 4.2 for the numbers.
+test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () => {
+  // GDD 5.1.2, 5.2.1, 5.3.1, 5.4.1, 5.5.2 and 5.6.1: PAS3, one passive per form; formulas 4.1 to
+  // 4.6 for the numbers. The other 26 forms wait for their migration (PAS4).
   const traits = Object.fromEntries(
     Object.entries(world.species).flatMap(([id, each]) => (each.trait ? [[id, each.trait]] : [])),
   )
@@ -149,7 +150,74 @@ test('the starter Rookies and their Champions have the Alpha passives and skills
     gargomon: { kind: 'basicHeal', every: 3, share: 0.06 },
     angemon: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 200 },
     gatomon: { kind: 'shieldedGuard', factor: 0.88 },
+    metalgreymon: { kind: 'basicDamageWhileHealthy', share: 0.7, factor: 1.1, basicTaken: 0.9 },
+    weregarurumon: {
+      kind: 'basicDebuff',
+      chance: 0.4,
+      property: 'def',
+      intensity: 0.15,
+      durationMs: 4000,
+    },
+    paildramon: { kind: 'hasteOnKill', intensity: 0.1, durationMs: 4000 },
+    wargrowlmon: {
+      kind: 'basicDamageWhileWounded',
+      share: 0.5,
+      factor: 1.2,
+      directTaken: { share: 0.25, factor: 0.9 },
+    },
+    rapidmon: { kind: 'basicHeal', every: 3, share: 0.06, low: { share: 0.3, heal: 0.1 } },
+    magnaangemon: { kind: 'energyWhileAllyWounded', share: 0.5, energy: 210 },
+    angewomon: { kind: 'shieldedGuard', factor: 0.85 },
+    tentomon: {
+      kind: 'basicDebuff',
+      chance: 0.3,
+      property: 'energyGain',
+      intensity: 0.15,
+      durationMs: 3000,
+    },
+    palmon: { kind: 'poisonFeed', share: 0.02 },
+    betamon: { kind: 'rhythm', every: 3, factor: 1.3 },
+    impmon: { kind: 'basicDamageVsWounded', share: 0.5, factor: 1.2 },
+    goblimon: { kind: 'grudge', every: 3, factor: 1.3 },
+    kabuterimon: {
+      kind: 'basicDebuff',
+      chance: 0.4,
+      property: 'energyGain',
+      intensity: 0.15,
+      durationMs: 3000,
+    },
+    togemon: { kind: 'poisonFeed', share: 0.03 },
+    seadramon: { kind: 'focusEnergy', energy: 230 },
+    devimon: { kind: 'basicDamageVsWounded', share: 0.5, factor: 1.25 },
+    ogremon: { kind: 'grudge', every: 3, factor: 1.4 },
+    megakabuterimon: { kind: 'suppressedAttackerGuard', factor: 0.9 },
+    lillymon: { kind: 'poisonFeed', share: 0.04 },
+    megaseadramon: { kind: 'focusedSkill', basics: 2, factor: 1.15 },
+    mephistomon: { kind: 'basicDamageVsWounded', share: 0.5, factor: 1.3 },
+    etemon: { kind: 'counter', every: 3, share: 0.4, cooldownMs: 3000 },
   })
+
+  // UT05: the HoT replaces Golden Triangle's damage, never adds to it.
+  expect(world.species.rapidmon?.skill.effects).toEqual([
+    { kind: 'control', target: 'castingEnemy', durationMs: 1700 },
+    { kind: 'hot', target: 'lowestHpAlly', coefficient: 0.15, tickMs: 1000, ticks: 3 },
+  ])
+  // Poison Ivy, Needle Spray and Temptation are Poison; Night of Fire, Death Claw and Death Cloud
+  // are not (M1R02-R, M1C02-R).
+  const poisons = Object.entries(world.species).flatMap(([id, each]) =>
+    each.skill.effects.some((effect) => effect.kind === 'dot' && effect.poison) ? [id] : [],
+  )
+  expect(poisons).toEqual(['palmon', 'togemon', 'lillymon'])
+  expect(world.species.palmon?.skill.effects).toEqual([
+    {
+      kind: 'dot',
+      target: 'firstEnemy',
+      intensity: { base: 0.03302340620941, perSki: 0.00009563006417, cap: 0.1 },
+      tickMs: 1000,
+      durationMs: 5000,
+      poison: true,
+    },
+  ])
 
   // CH01 to CH08 (GDD 5.3.1): Greymon, ExVeemon, Angemon and Gatomon keep their skills.
   const linear = (base: number, perSki: number, cap: number, durationMs: number) =>
@@ -890,7 +958,9 @@ test('the first boss falls to every starter group in some of its eight setups, a
   // orders) and asks for no forced defeat. The engine gave 8, 7, 6 and 4 until GDD 0.53: Patamon
   // turned Vaccine (D30–D32) and the combat of D13, C14 and H10 changed, so the light and the
   // adventure02 groups now win all eight. The passives and Alpha skills of GDD 1.3 (5.1.2, 5.1.3)
-  // bring the tamers group to eight as well.
+  // bring the tamers group to eight as well. The Alpha sheets of Goblimon and Impmon (GDD 1.7,
+  // M1R04 and M1R05) take two setups from adventure02; the design measured a stronger boss with
+  // the revised Night of Fire too (471 of 480).
   const map = world.maps[0]
   const setup = map?.bossSetup
   if (!map?.boss || !setup) throw new Error('the first map needs a boss with its setup')
@@ -936,7 +1006,7 @@ test('the first boss falls to every starter group in some of its eight setups, a
     return [group.id, count] as const
   })
 
-  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 8, tamers: 8, light: 8 })
+  expect(Object.fromEntries(wins)).toEqual({ adventure: 8, adventure02: 6, tamers: 8, light: 8 })
 })
 
 test('every species, map, Hunt, Tamer, group, chip and passive has a name', () => {

@@ -496,7 +496,7 @@ const ui = {
       debuff: '{property} −{percent}% {target} por {seconds}',
       control: 'Atordoamento {target} por {seconds}',
       dot: 'Dano contínuo de {percent}% do HP máximo a cada {tick} {target}, por {seconds}',
-      conversion: 'Converte {percent}% da DEF natural em ATK por {seconds}',
+      conversion: 'DEF −{percent}% neste Digimon e ATK mais alto nos mesmos pontos, por {seconds}',
       hot: 'Cura contínua {target}: {percent}% do SKI a cada {tick}, {ticks} vezes',
       taunt: 'Provoca {target} por {seconds}: os básicos deles vão para este Digimon',
       mark: 'Marca {target}: os básicos deste Digimon vão para ele enquanto o dano contínuo dele durar',
@@ -523,6 +523,7 @@ const ui = {
       retaliation:
         'soma a Retaliação: {percent}% do HP que este Digimon perde para básicos e skills, até {cap}% do SKI',
       shieldBonus: 'cada ponto de dano gasta {bonus} ponto de escudo',
+      poison: 'é Veneno',
       appropriation: '{percent}% da cura impedida vai para o aliado com menos HP',
       perApplication: '+{step} pontos a cada uso na batalha, até {cap}%',
       energyPerBasic: 'enquanto durar, cada básico deste Digimon dá {energy} de energia',
@@ -534,6 +535,25 @@ const ui = {
     traitEffects: {
       basicDamageWhileHealthy:
         '+{percent}% de dano dos básicos com o próprio HP em {share}% ou mais',
+      basicTaken: 'e leva {percent}% menos dano dos básicos inimigos',
+      directTaken: 'com {share}% ou menos, leva também {percent}% menos dano direto',
+      basicDamageVsWounded: '+{percent}% de dano dos básicos em alvos com {share}% do HP ou menos',
+      rhythm: 'A cada {every} básicos, o último causa +{percent}% de dano',
+      grudge:
+        'A cada {every} básicos recebidos, guarda uma carga: o próximo básico dele causa +{percent}% de dano',
+      focusedSkill:
+        'Depois de {basics} básicos seguidos no alvo da skill, a skill causa +{percent}% de dano',
+      basicHealLow: 'ou {percent}% se esse aliado estiver com {share}% do HP ou menos',
+      poisonFeed:
+        'Cada básico num inimigo com Veneno cura {percent}% do HP máximo do aliado com menos HP',
+      hasteOnKill:
+        'Ao derrubar um inimigo com básico ou skill, os básicos dele ficam {percent}% mais frequentes por {seconds}',
+      counter:
+        'A cada {every} básicos recebidos, contra-ataca o primeiro inimigo vivo com {percent}% de um básico, no máximo a cada {seconds}',
+      focusEnergy:
+        'A partir do segundo básico seguido no mesmo inimigo, cada básico dá {energy} de energia',
+      suppressedAttackerGuard:
+        'Leva {percent}% menos dano direto de inimigos com a geração de energia reduzida',
       basicDamageWhileWounded:
         '+{percent}% de dano dos básicos com o próprio HP em {share}% ou menos',
       basicDamageByMissingHp:
@@ -546,7 +566,7 @@ const ui = {
       energyWhileAllyWounded:
         'Cada básico dá {energy} de energia enquanto outro aliado vivo estiver com {share}% do HP ou menos',
       debuffedAttackerGuard:
-        'Enquanto este Digimon vive, a equipe leva {percent}% menos dano dos básicos de inimigos em que ela reduziu {debuffs}',
+        'Enquanto este Digimon vive, a equipe leva {percent}% menos dano dos básicos de inimigos com {debuffs}',
       shieldedGuard:
         'Enquanto este Digimon vive, aliados com escudo levam {percent}% menos dano direto',
     },
@@ -951,7 +971,7 @@ const ui = {
   },
 } as const
 
-// Names of the forms' passives (GDD 5.1.2, 5.3.1), keyed by species like the skills.
+// Names of the forms' passives (GDD 5.1.2 to 5.6.1), keyed by species like the skills.
 const traits: Names = {
   agumon: 'Fighting Spirit',
   gabumon: 'Piercing Instinct',
@@ -969,6 +989,28 @@ const traits: Names = {
   gargomon: 'Gentle Breeze',
   angemon: 'Call of Hope',
   gatomon: 'Sacred Barrier',
+  metalgreymon: 'Iron Courage',
+  weregarurumon: 'Piercing Claws',
+  paildramon: 'Relentless Momentum',
+  wargrowlmon: 'Last Stand',
+  rapidmon: 'Emergency Breeze',
+  magnaangemon: 'Call of Hope',
+  angewomon: 'Sacred Barrier',
+  tentomon: 'Static Interference',
+  palmon: 'Parasitic Vines',
+  betamon: 'Electric Rhythm',
+  impmon: 'Cruel Intent',
+  goblimon: 'Grudge',
+  kabuterimon: 'Static Interference',
+  togemon: 'Parasitic Vines',
+  seadramon: 'Glacial Focus',
+  devimon: 'Cruel Intent',
+  ogremon: 'Grudge',
+  megakabuterimon: 'Electrostatic Armor',
+  lillymon: 'Parasitic Vines',
+  megaseadramon: 'Thunder Focus',
+  mephistomon: 'Cruel Intent',
+  etemon: 'Retribution',
 }
 
 // Skill names from the game design (GDD 0.53).
@@ -992,7 +1034,7 @@ const skills: Names = {
   metalgreymon: 'Giga Destroyer',
   weregarurumon: 'Kaiser Nail',
   paildramon: 'Sting Strike',
-  wargrowlmon: 'Controlled Power',
+  wargrowlmon: 'Assault Balancer',
   rapidmon: 'Golden Triangle',
   magnaangemon: "Heaven's Gate",
   angewomon: "Heaven's Charm",
