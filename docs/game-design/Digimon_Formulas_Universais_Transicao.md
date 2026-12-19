@@ -1,12 +1,12 @@
 # Digital Masters Idle — Fórmulas Universais
 
-**Revisão 1.9 | 16/12/2026 | Alpha/Beta — Ultimate do Mapa 1 ratificados**
+**Revisão 1.12 | 19/12/2026 | Alpha/Beta — Ultimate convencionais do Mapa 2 ratificados**
 
-Base: [Fórmulas 1.8](archive/Digimon_Formulas_Universais_rev_1.8.md) e [GDD 1.8](archive/Digimon_Game_Design_rev_1.8.md). Referência complementar: [GDD 1.9](Digimon_Game_Design_Consolidado.md). Fichas e parâmetros individuais vigentes estão na seção 5 do GDD, pelos IDs de habilidade; não duplicar ficha. As expressões abaixo preservam os limites e estados de aprovação da origem; identidades analíticas não são novas regras. Estados: aprovado, candidato, proposta, em aberto, substituído, adiado. Toda duração em segundos, salvo indicação de minutos/horas; porcentagens como frações nas equações; pp = pontos percentuais. Nível inteiro N≥1; tamanho s em porcentagem, não fração. Coeficientes de ATK/SKI adimensionais; HP/dano/escudo/atributos em pontos; energia por ação em pontos de barra; frequências em ações/s. Variáveis naturais não incluem efeitos temporários.
+Base: Fórmulas 1.11 (pacote anterior preservado separadamente). Referência complementar: [GDD 1.12](Digimon_Game_Design_Consolidado.md). Fichas e parâmetros individuais vigentes estão na seção 5 do GDD, pelos IDs de habilidade; não duplicar ficha. As expressões abaixo preservam os limites e estados de aprovação da origem; identidades analíticas não são novas regras. Estados: aprovado, candidato, proposta, em aberto, substituído, adiado. Toda duração em segundos, salvo indicação de minutos/horas; porcentagens como frações nas equações; pp = pontos percentuais. Nível inteiro N≥1; tamanho s em porcentagem, não fração. Coeficientes de ATK/SKI adimensionais; HP/dano/escudo/atributos em pontos; energia por ação em pontos de barra; frequências em ações/s. Variáveis naturais não incluem efeitos temporários.
 
 ## 1. Atributos, nível, tamanho, evolução e mitigação
 
-**Versionamento e escopo:** 0.x = MVP (baseline congelada 0.54); 1.x = Alpha/Beta. Rev. 1.4 ratifica GC01–GC03, CH01–CH08, TK1 (Modelo B) e PAS21 revisada por linhagem. A rev. 1.6 ratificou UT01–UT07; a rev. 1.7 ratificou M1R01–M1R05; a rev. 1.8 ratifica M1C01–M1C05, revisa PAS14, formaliza PAS22 e restringe PAL-A/TOG-A a Poison (M1R02-R/M1C02-R). A rev. 1.9 ratifica M1U01–M1U05 e TK1 na apropriação de cura. As 23 formas iniciais e as quinze formas do Mapa 1 têm configuração Alpha aprovada (§5.1, §5.2.1, §5.3, §5.4.1, §5.5 e §5.6.1 do GDD), totalizando 38/64 formas (59,375%); as 26 restantes são referências herdadas para migração, não solução de produção com ELN. Permanecem LC5–LC13, ALN1–ALN7, PAS1–PAS4 e PAS10–PAS20/PAS18.1, H14-A. Conta/Tamer (exceto TK1), economia, mapas, Hunts, Jogress específicas e Mega não recalibrados. Farm offline segue hipótese. A revisão 1.5 ratifica a classificação elemental e de subespécies das 64 formas, com CLASS01–CLASS07 e substituição de Mutante por Celestial. A classificação é estrutural; nenhum efeito novo de combate, loot ou economia foi aprovado.
+**Versionamento e escopo:** 0.x = MVP (baseline congelada 0.54); 1.x = Alpha/Beta. Rev. 1.4 ratifica GC01–GC03, CH01–CH08, TK1 (Modelo B) e PAS21 revisada por linhagem. A rev. 1.6 ratificou UT01–UT07; a rev. 1.7 ratificou M1R01–M1R05; a rev. 1.8 ratifica M1C01–M1C05, revisa PAS14, formaliza PAS22 e restringe PAL-A/TOG-A a Poison (M1R02-R/M1C02-R). A rev. 1.9 ratifica M1U01–M1U05 e TK1 na apropriação de cura. A rev. 1.10 ratifica M2R01–M2R04. A rev. 1.11 ratifica M2C01–M2C05 e ALN8. A rev. 1.12 ratifica M2U01–M2U05. As 23 formas iniciais, as quinze do Mapa 1 e catorze do Mapa 2 têm configuração Alpha aprovada (§5 do GDD), totalizando 52/64 formas (81,25%); as 12 restantes são referências herdadas para migração, não solução de produção com ELN. Permanecem LC5–LC13, ALN1–ALN8, PAS1–PAS4 e PAS10–PAS20/PAS18.1, H14-A. Conta/Tamer (exceto TK1), economia, mapas, Hunts, Jogress específicas e Mega não recalibrados. Farm offline segue hipótese. A revisão 1.5 ratifica a classificação elemental e de subespécies das 64 formas, com CLASS01–CLASS07 e substituição de Mutante por Celestial. A classificação é estrutural; nenhum efeito novo de combate, loot ou economia foi aprovado.
 
 **Digi-P1** — **Aprovado (Alpha/Beta).** Nível de Digimon inteiro de 1 a 100; MVP 0.54 ilimitado. Conta/Tamer fora da alteração.
 
@@ -68,7 +68,7 @@ Parâmetros aprovados para balanceamento inicial: $K_{D0}=40$, $\gamma=0{,}90$, 
 
 **Digi-AF5** — **Aprovado.** Sem afinidade elemental no MVP.
 
-**Alpha 1.5 — Classificação ratificada.** Elemento e subespécie são propriedades independentes da afinidade, conforme GDD §4.2 e [cadastro das 64 formas](DMI_Classificacao_Digimon.md). Não aplicar multiplicador, resistência, bônus de composição ou efeito econômico por essas propriedades até aprovação de regras específicas.
+**Alpha 1.5 — Classificação ratificada.** Elemento e subespécie são propriedades independentes da afinidade, conforme GDD §4.2 e [cadastro das 64 formas, Apêndice A do GDD](Digimon_Game_Design_Consolidado.md). Não aplicar multiplicador, resistência, bônus de composição ou efeito econômico por essas propriedades até aprovação de regras específicas.
 
 **Digi-AF6** — **Aprovado.** Modelo recíproco para convencionais, não Free.
 
@@ -131,6 +131,8 @@ C13/C15/C16: progresso normalizado q preservado durante pausa; efeitos reais nã
 
 **ALN3** — **Aprovado (Alpha).** Modelos permitidos para intensidade percentual (em pontos percentuais): $I=k\,SKI_{ef}$ ou $I=I_0+k\,SKI_{ef}$; com limite quando aplicável, $I=\min(I_{max}, I_0+k\,SKI_{ef})$. $k$ em pp por ponto de SKI; $I_0$ e $I_{max}$ em pp. Para usar como fração multiplicativa, dividir I por 100. Coeficientes não negativos, calibrados por ficha; não há coeficiente universal. Aplicação de modificadores e persistência conforme categoria; DoT/Bleed recalculados conforme H15/H33.
 
+**ALN8 — Aprovado (Alpha, 1.11).** Intensidades percentuais em pp: base I0 arredondada ao inteiro mais próximo (HALF_UP); coeficiente k em pp por ponto de SKI truncado para quatro casas decimais, k'=floor(10000k)/10000; teto inteiro preservado. Usar exatamente esses coeficientes no motor e na interface, dividindo a intensidade por 100 apenas para obter fração. Sem arredondamento intermediário obrigatório da intensidade calculada. Coeficientes diretos de dano/cura/escudo já padronizados não mudam. Âncoras antigas são referências de calibragem, não fórmulas operacionais. Aplicação retroativa a todas as fichas Alpha; baseline MVP 0.54 e resultados históricos preservados.
+
 **ALN4** — **Aprovado (Alpha).** Durações fixas em segundos por habilidade/efeito; não escalar automaticamente com SKI, tamanho ou nível. Podem mudar por estágio mediante aprovação. Preservar efeitos definidos até fim da batalha e regras de ticks/expiração.
 
 **ALN5** — **Aprovado (Alpha).** Limites específicos por categoria para segurança; GC01–GC03, CH02/CH04/CH05, UT02/UT04, M1R02/M1R04/M1R05 e M1C01/M1C02/M1C04/M1C05 ratificados por ficha; GC05 ratificado em M1R02, GC06 ratificado em M1C01 (5 s); GC07–GC10 não ratificados; GC04 não selecionado. Preservar cap acumulado 75% de Fragmentação (H28). Evitar saturação precoce na calibragem de efeitos ordinários. ALN6/ALN7 no GDD.
@@ -155,7 +157,7 @@ Para cura sob H17, sejam $h$ a cura bruta após modificadores do aplicador, $F$ 
 
 D63: se barra coletiva inimiga tem energia $e$, imediatamente $e'=\max(0,e-20)$; não iniciar/cancelar sequência por essa drenagem. H16: contribuição de cada básico do alvo suprimido $g'=g(1-0,5)$; frações preservadas. D67: $ATK_{ef}$ recebe o debuff de 25% segundo as regras universais de modificadores, enquanto o seletor de básico é alterado somente durante Provocar. Seleção no momento do básico; regras de eventos simultâneos C14 e empates H4; múltiplos provocadores H20 em homologação.
 
-H21–H22 (GDD): contador de aplicações bem-sucedidas por combate; D72: +min(0,70;0,30+0,10(n−1)) DEF própria; D77: +min(0,80;0,40+0,10(n−1)) DEF própria, aliados metade, n≥1; duração ELN da ficha. Multihit fixo não redistribui se morto, aleatório re-sorteia vivos, cada hit resolve M2/afinidade/escudo, sem energia adicional.
+H21–H22 (GDD; referências MVP para D72/D77, curvas Alpha nas seções de configuração): contador de aplicações bem-sucedidas por combate; D72: +min(0,70;0,30+0,10(n−1)) DEF própria; D77: +min(0,80;0,40+0,10(n−1)) DEF própria, aliados metade, n≥1; duração ELN da ficha. Multihit fixo não redistribui se morto, aleatório re-sorteia vivos, cada hit resolve M2/afinidade/escudo, sem energia adicional.
 
 H23/H28 (GDD): F_c=max(aplicações convencionais), F_a'=min(0,75,F_a+f), F_ef=max(F_c,F_a), HP_disponível=HP_original(1−F_ef), HP_atual'=min(HP_atual,HP_disponível). Clamp não é dano, não passa por escudo; cura limitada, VIT/escudo inalterados. Fim combate restaura máximo sem cura automática. D70 ref.10%/teto20%; D74 ref.20%/teto40%, K0=55; D79 f=0,20 F_ELN(r), K0=85, teto por aplicação 40%, cap agregado75%.
 
@@ -204,7 +206,7 @@ Sem anticura, $r_{anticura}=0$. Usar HP máximo disponível, não original; sem 
 
 **TK1 — Aprovado (Alpha, Modelo B).** Multiplicar cura de skills e passivas durante combate por 1,20 antes de H17. Não afeta poções, Hub ou recuperação entre encontros; não altera Kari/T27. Aplica-se também à nova cura por apropriação D64 (revisão 1.9).
 
-**GC01–GC03 — Aprovados (Alpha).** GDD §5.1.3: Blue Blaster DEF↓ min(60;18,256+0,065028 SKI) pp por 4,5 s; Sticky Net Slow min(60;18,698+0,062988 SKI) pp por 4 s; Digital Hazard conversão min(85;29,419+0,165759 SKI) pp da DEF natural escalada para ATK por 6 s. Dividir por 100 ao usar como fração. GC04 preterido por TT-A; GC05 ratificado em M1R02; GC06 ratificado em M1C01 (5 s); GC07–GC10 candidatos. A aprovação é por ficha, não por categoria.
+**GC01–GC03 — Aprovados (Alpha).** GDD §5.1.3: Blue Blaster DEF↓ min(60;18 + 0,0650 × SKI) pp por 4,5 s; Sticky Net Slow min(60;19 + 0,0629 × SKI) pp por 4 s; Digital Hazard conversão min(85;29 + 0,1657 × SKI) pp da DEF natural escalada para ATK por 6 s. Dividir por 100 ao usar como fração. GC04 preterido por TT-A; GC05 ratificado em M1R02; GC06 ratificado em M1C01 (5 s); GC07–GC10 candidatos. A aprovação é por ficha, não por categoria.
 
 ### 4.2. Champion iniciais — CH01–CH08 (Alpha 1.4)
 
@@ -213,10 +215,10 @@ Fichas canônicas GDD §5.3.1. H representa HP percentual disponível em fraçã
 | ID | Fórmula ativa | Fórmula passiva |
 | --- | --- | --- |
 | CH01 | D=1,80 SKI por inimigo vivo | m=1,15 para básico próprio se H≥0,70 |
-| CH02 | DEF↓ min(60;21+0,045 SKI) pp, 5 s, coletivo | Bernoulli(0,40) por básico válido; DEF↓ 0,12 por 4 s no alvo sobrevivente, após dano |
+| CH02 | DEF↓ min(60;21 + 0,0450 × SKI) pp, 5 s, coletivo | Bernoulli(0,40) por básico válido; DEF↓ 0,12 por 4 s no alvo sobrevivente, após dano |
 | CH03 | D=2,20 SKI, primeiro inimigo vivo | m=1,15 dano direto próprio se H do alvo≥0,70 |
-| CH04 | ATK↓ min(60;18+0,04 SKI) pp, 5 s, primeiro inimigo vivo | m=0,92 básico recebido se Stingmon vivo e atacante sob Slow ou ATK↓ de qualquer origem; uma aplicação mesmo com ambos |
-| CH05 | ATK↑ min(40;15+0,065 SKI) pp, 6 s próprio | m=1+0,30(1−H) se 0<H≤0,50; caso contrário 1; apenas básicos próprios |
+| CH04 | ATK↓ min(60;18 + 0,0400 × SKI) pp, 5 s, primeiro inimigo vivo | m=0,92 básico recebido se Stingmon vivo e atacante sob Slow ou ATK↓ de qualquer origem; uma aplicação mesmo com ambos |
+| CH05 | ATK↑ min(40;15 + 0,0650 × SKI) pp, 6 s próprio | m=1+0,30(1−H) se 0<H≤0,50; caso contrário 1; apenas básicos próprios |
 | CH06 | Stun 1,5 s; 3 ticks de h=0,15 SKI × m_TK no mesmo aliado escolhido; H17 | Cada 3 básicos, PAS18 com q=0,06, aliado vivo de menor H; q×m_TK=0,072 com TK1 |
 | CH07 | D=1,00 SKI + h=0,525 SKI por aliado vivo, aplicar TK1/H17 | e=(16+4·indicador de outro aliado vivo H≤0,50)·(1−r_supressão); H16; sem energia no Farm |
 | CH08 | D=1,20 SKI + escudo=0,525 SKI por aliado vivo, 5 s; T27 | m=0,88 dano direto recebido se Gatomon viva e alvo com escudo ativo; H32 |
@@ -230,9 +232,9 @@ Fichas canônicas GDD §5.5.2; H em fração do HP máximo disponível, SKI efet
 | ID | Fórmula ativa | Fórmula passiva |
 | --- | --- | --- |
 | UT01 | D=2,00 SKI por inimigo vivo + 1,00 SKI ao sobrevivente prioritário 2→1→3 | m_out=1,10 e m_in=0,90 para básicos próprios/recebidos se H≥0,70 |
-| UT02 | DEF↓ geral min(60;19+0,032 SKI) pp; prioritário min(60;29+0,032 SKI) pp; 5,5 s | Bernoulli(0,40) por básico válido; DEF↓ 0,15 por 4 s no alvo sobrevivente após dano; H10/PAS19/PAS20 |
+| UT02 | DEF↓ geral min(60;19 + 0,0320 × SKI) pp; prioritário min(60;29 + 0,0320 × SKI) pp; 5,5 s | Bernoulli(0,40) por básico válido; DEF↓ 0,15 por 4 s no alvo sobrevivente após dano; H10/PAS19/PAS20 |
 | UT03 | D_n=1,80 SKI×0,8^(n−1), D50 | b_freq=0,10 por 4 s após eliminação pessoal direta; H25/H10; I=1,8/1,10≈1,63636 s sem outros modificadores; energia por básico 25 antes de H16 |
-| UT04 | ATK↑ min(50;18+0,05 SKI) pp; DEF↑ min(15;5+0,012 SKI) pp, 6 s | m_out=1,20 para básico próprio se H≤0,50; m_in=0,90 para dano direto recebido se H≤0,25 |
+| UT04 | ATK↑ min(50;18 + 0,0500 × SKI) pp; DEF↑ min(15;5 + 0,0120 × SKI) pp, 6 s | m_out=1,20 para básico próprio se H≤0,50; m_in=0,90 para dano direto recebido se H≤0,25 |
 | UT05 | Stun 1,7 s; HoT 3 ticks de h=0,15 SKI×m_TK no mesmo aliado escolhido; H17 | Cada 3 básicos, PAS18 com q=0,10 se H do alvo≤0,30, senão q=0,06; TK1 e H17 |
 | UT06 | D=1,20 SKI + h=0,40 SKI por aliado vivo, TK1/H17 | e=(16+5·indicador de outro aliado vivo H≤0,50)·(1−r_supressão); H16; sem energia no Farm |
 | UT07 | D=1,40 SKI + escudo=0,40 SKI por aliado vivo, 5 s; T27 | m=0,85 dano direto recebido se Angewomon viva e alvo com escudo ativo; H32/PAS21 |
@@ -246,12 +248,12 @@ Fichas canônicas GDD §5.2.1. SKI efetiva, H = fração de HP máximo disponív
 | ID | Fórmula ativa | Fórmula passiva |
 | --- | --- | --- |
 | M1R01 | D=1,80 SKI | Bernoulli(0,30) após básico válido; supressão r=0,15 por 3 s no alvo sobrevivente; e_gerada=e_vigente×(1−r), H16/H10/PAS19/PAS20 |
-| M1R02 | I=min(10;3,302340620941+0,009563006417 SKI) pp; D_tick=HP0×I/100; 5 ticks nominais de 1 s | C=0,02 HPmax_disponível do aliado vivo de menor H se básico contra inimigo sob Poison de qualquer origem (M1R02-R); com TK1 C=0,024 HPmax_disponível antes de anticura e limite de HP faltante |
+| M1R02 | I=min(10;3 + 0,0095 × SKI) pp; D_tick=HP0×I/100; 5 ticks nominais de 1 s | C=0,02 HPmax_disponível do aliado vivo de menor H se básico contra inimigo sob Poison de qualquer origem (M1R02-R); com TK1 C=0,024 HPmax_disponível antes de anticura e limite de HP faltante |
 | M1R03 | D=1,70 SKI | n=contador de básicos válidos da batalha; m_basic=1,30 se n múltiplo de 3, senão 1; sem alteração de energia/frequência |
-| M1R04 | I=min(13;7,302340620941+0,008879934530 SKI) pp; D_tick=HP0×I/100; 6 ticks nominais de 1 s | m_basic=1,20 se H_alvo≤0,50 antes do impacto, senão 1 |
-| M1R05 | I=min(70;30,814043725646+0,124319083427 SKI) pp; ATK↓ por 5 s, sem dano | 3 básicos recebidos geram 1 carga; m_basic=1,30 ao consumir, senão 1; máximo 1 carga, recebimentos enquanto armado descartados; sem golpe/energia extra |
+| M1R04 | I=min(13;7 + 0,0088 × SKI) pp; D_tick=HP0×I/100; 6 ticks nominais de 1 s | m_basic=1,20 se H_alvo≤0,50 antes do impacto, senão 1 |
+| M1R05 | I=min(70;31 + 0,1243 × SKI) pp; ATK↓ por 5 s, sem dano | 3 básicos recebidos geram 1 carga; m_basic=1,30 ao consumir, senão 1; máximo 1 carga, recebimentos enquanto armado descartados; sem golpe/energia extra |
 
-**Calibragem ALN exata (para reprodução):** G(N) conforme curva de poder vigente. Para cada curva, use SKI natural S da ficha, x=S×G(5), y=S×G(100), k=(b−a)/(y−x), base=a−kx, em pp; tamanho 100% nas âncoras. Aplicar I=min(cap;base+k×SKI efetiva), sem normalização por nível em combate. A tabela abaixo permite obter coeficientes com precisão integral de cálculo, sem arredondamento dos intermediários.
+**Calibragem histórica pré-ALN8 (não operacional):** G(N) conforme curva de poder vigente. Para cada curva, use SKI natural S da ficha, x=S×G(5), y=S×G(100), k=(b−a)/(y−x), base=a−kx, em pp; tamanho 100% nas âncoras. Aplicar I=min(cap;base+k×SKI efetiva), sem normalização por nível em combate. A tabela abaixo documenta as âncoras históricas; para operação, usar coeficientes ALN8 vigentes.
 
 | Skill | S | a (Nv5) | b (Nv100) | cap | I em Nv100 / tamanho160% |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -267,29 +269,29 @@ GDD §5.4.1 é canônico. SKI efetiva; H conforme PAS18.1; HP0 = HP máximo orig
 
 | ID | Fórmula ativa | Fórmula passiva |
 | --- | --- | --- |
-| M1C01 | D=1,60 SKI; sobrevivente: r=min(60;31,3986+0,056767 SKI)/100 por 5 s | Bernoulli(0,40) por básico válido, r=0,15 por 3 s após o dano; H10/H16 |
-| M1C02 | I=min(14;6,619585830148+0,008109638214 SKI); D_tick=HP0×I/100, 5 ticks de 1 s; r_anticura=0,50 enquanto Poison ativo | q=0,03 do HP máximo disponível do aliado vivo de menor H, se básico contra alvo sob Poison de qualquer origem; q=0,036 com T.K. antes de anticura |
+| M1C01 | D=1,60 SKI; sobrevivente: r=min(60;31 + 0,0567 × SKI)/100 por 5 s | Bernoulli(0,40) por básico válido, r=0,15 por 3 s após o dano; H10/H16 |
+| M1C02 | I=min(14;7 + 0,0081 × SKI); D_tick=HP0×I/100, 5 ticks de 1 s; r_anticura=0,50 enquanto Poison ativo | q=0,03 do HP máximo disponível do aliado vivo de menor H, se básico contra alvo sob Poison de qualquer origem; q=0,036 com T.K. antes de anticura |
 | M1C03 | D=2,00 SKI | e_vigente=20+3×indicador de último básico válido contra o mesmo indivíduo; e_gerada=e_vigente(1−r_supressao); reiniciar por batalha ou troca de alvo |
-| M1C04 | I=min(13;6,849654858456+0,006450848579 SKI); D_tick=HP0×I/100, 6 ticks de 1 s por inimigo vivo na aplicação | m_basic=1,25 se H_alvo≤0,50 antes do impacto, senão 1 |
-| M1C05 | D=1,40 SKI; sobrevivente: ATK↓ min(60;23,098+0,08515 SKI) pp, 5 s | Após 3 básicos recebidos, 1 carga; m_basic=1,40 ao consumir, senão 1. Máximo 1 carga; recebimentos enquanto armado descartados |
+| M1C04 | I=min(13;7 + 0,0064 × SKI); D_tick=HP0×I/100, 6 ticks de 1 s por inimigo vivo na aplicação | m_basic=1,25 se H_alvo≤0,50 antes do impacto, senão 1 |
+| M1C05 | D=1,40 SKI; sobrevivente: ATK↓ min(60;23 + 0,0851 × SKI) pp, 5 s | Após 3 básicos recebidos, 1 carga; m_basic=1,40 ao consumir, senão 1. Máximo 1 carga; recebimentos enquanto armado descartados |
 
-Coeficientes exatos das duas curvas revisadas: para S natural de SKI, x=S×G(20), y=S×G(100), k=(b−8)/(y−x), base=8−kx; Needle Spray S=105, b=11, cap=14; Death Claw S=110, b=10,5, cap=13. Electro Shocker e Pummel Whack usam os coeficientes decimais explícitos da tabela, como no motor testado. H15, PAS16/PAS18, PAS19/PAS20; contadores por batalha, sem energia no Farm convencional. Não homologar prioridades simultâneas por analogia.
+Calibragem histórica pré-ALN8 das duas curvas revisadas: para S natural de SKI, x=S×G(20), y=S×G(100), k=(b−8)/(y−x), base=8−kx; Needle Spray S=105, b=11, cap=14; Death Claw S=110, b=10,5, cap=13. Electro Shocker e Pummel Whack usam os coeficientes ALN8 da tabela vigente. H15, PAS16/PAS18, PAS19/PAS20; contadores por batalha, sem energia no Farm convencional. Não homologar prioridades simultâneas por analogia.
 
 #### 4.5.1. PAS14, PAS22 e Poison (revisão 1.8)
 
 Condições de presença de status não filtram origem, mas preservam a categoria; exigências de ação pessoal permanecem. PAL-A e TOG-A exigem exclusivamente Poison ativo, com q=0,02/0,03; Poison Ivy e Needle Spray são Poison; demais DoTs não ativam essas passivas, salvo categoria explicitamente definida. Temptation será Poison quando migrada.
 
-Digital Hazard: c=min(85;29,419+0,165759 SKI)/100; por 6 s aplicar DEF↓ de c e ATK↑ de c×DEF_natural_escalada/ATK_natural_escalado (atributos naturais escalados sem buffs). Ambas categorias H10; não empilhar a DEF↓ com Blue Blaster. Matt reconhece DEF↓ autoaplicada. No teste, imunidade/Cleanse de DEF↓ não remove ATK↑; homologar se haverá vínculo entre os efeitos quando a Black for migrada. Crimson Roar: ATK↑ próprio; Assault Balancer: ATK↑ e DEF↑ próprios, conforme coeficientes CH05/UT04 existentes; status comuns, sem alterar intensidades. Ver GDD PAS22. Não alterar passivas GU-A/GRO-B/WGR-B.
+Digital Hazard: c=min(85;29 + 0,1657 × SKI)/100; por 6 s aplicar DEF↓ de c e ATK↑ de c×DEF_natural_escalada/ATK_natural_escalado (atributos naturais escalados sem buffs). Ambas categorias H10; não empilhar a DEF↓ com Blue Blaster. Matt reconhece DEF↓ autoaplicada. No teste, imunidade/Cleanse de DEF↓ não remove ATK↑; homologar se haverá vínculo entre os efeitos quando a Black for migrada. Crimson Roar: ATK↑ próprio; Assault Balancer: ATK↑ e DEF↑ próprios, conforme coeficientes CH05/UT04 existentes; status comuns, sem alterar intensidades. Ver GDD PAS22. Não alterar passivas GU-A/GRO-B/WGR-B.
 
 ### 4.6. Ultimate do Mapa 1 — M1U01–M1U05 (Alpha 1.9)
 
 M1U01–M1U05 substituem os efeitos herdados D63–D67 no Alpha; atributos, afinidades, tempos e energia dessas fichas permanecem. F=1, orçamento 450. SKI efetiva; intensidades abaixo em percentuais.
 
-- **M1U01 — MegaKabuterimon (MKA-B, Electrostatic Armor):** Horn Buster: 160% SKI ao primeiro inimigo vivo; drena até 20 de energia coletiva mesmo se o alvo morrer, sem transferência ou cancelamento de sequência. Sobrevivente: supressão individual min(70;34,95646+0,051950384×SKI)%, 5 s. Passiva: recebe 10% menos dano direto de inimigos sob supressão energética de qualquer origem.
-- **M1U02 — Lillymon (LIL-A, Parasitic Vines):** Temptation: Poison no primeiro inimigo vivo, 5 s, ticks de 1 s, min(16;6,989115+0,005729822×SKI)% do HP máximo original por tick; +50% efetividade exclusivamente contra escudos (H19), anticura 50% enquanto ativo, apropriação de 50% da cura efetivamente impedida conforme D64/H17 e TK1 revisada. Básico contra alvo sob Poison de qualquer origem cura 4% do HP máximo disponível do aliado vivo de menor H, inclui executora; TK1/PAS14/16/18/18.1 e H4. Condição anterior ao básico; sem reviver ou curar após fim da batalha.
+- **M1U01 — MegaKabuterimon (MKA-B, Electrostatic Armor):** Horn Buster: 160% SKI ao primeiro inimigo vivo; drena até 20 de energia coletiva mesmo se o alvo morrer, sem transferência ou cancelamento de sequência. Sobrevivente: supressão individual min(70;35 + 0,0519 × SKI)%, 5 s. Passiva: recebe 10% menos dano direto de inimigos sob supressão energética de qualquer origem.
+- **M1U02 — Lillymon (LIL-A, Parasitic Vines):** Temptation: Poison no primeiro inimigo vivo, 5 s, ticks de 1 s, min(16;7 + 0,0057 × SKI)% do HP máximo original por tick; +50% efetividade exclusivamente contra escudos (H19), anticura 50% enquanto ativo, apropriação de 50% da cura efetivamente impedida conforme D64/H17 e TK1 revisada. Básico contra alvo sob Poison de qualquer origem cura 4% do HP máximo disponível do aliado vivo de menor H, inclui executora; TK1/PAS14/16/18/18.1 e H4. Condição anterior ao básico; sem reviver ou curar após fim da batalha.
 - **M1U03 — MegaSeadramon (MSEA-A, Thunder Focus):** Thunder Javelin: 300% SKI primeiro inimigo vivo, penetração de 10% da DEF efetiva nesse impacto. Após pelo menos dois básicos consecutivos contra o alvo da skill desde a última aplicação de skill, +15% de dano da skill (345% SKI); consome condição na skill. Contador reinicia na troca de alvo ou aplicação de skill.
-- **M1U04 — Mephistomon (MEP-A, Cruel Intent):** Death Cloud: todos os inimigos vivos na aplicação, DoT 6 s, ticks de 1 s, min(15;7,991292+0,004329199×SKI)% do HP máximo original por alvo, sem dano inicial. Marca somente último inimigo vivo; redireciona exclusivamente próprios básicos enquanto marca e DoT ativos e ambos vivos; Provocar prevalece, marca retorna se válida; sem remarcação automática, sem afetar skills ou aliados. Passiva: +30% dano básico contra alvo com H≤0,50 antes do impacto.
-- **M1U05 — Etemon (ETE-A revisada, Retribution):** Love Serenade: ATK↓ coletivo min(60;9,934691+0,106262148×SKI)%, 5 s; Provocar coletivo 3 s somente básicos, sem dano direto; Provocar termina na derrota de Etemon, ATK↓ permanece. A cada três básicos recebidos, contra-ataca primeiro inimigo vivo (prioridade 1→2→3) com 40% do dano bruto de básico normal; intervalo mínimo 3 s. Contador satura em três durante cooldown; próximo impacto elegível após intervalo pode disparar reação. Sem energia, alteração do temporizador natural ou disparo de outros contra-ataques/passivas de básico; Etemon e alvo vivos; afinidade, mitigação e escudos normais. Processamento após lote de básicos é convenção aceita para teste; homologação geral C14/H20 permanece pendente.
+- **M1U04 — Mephistomon (MEP-A, Cruel Intent):** Death Cloud: todos os inimigos vivos na aplicação, DoT 6 s, ticks de 1 s, min(15;8 + 0,0043 × SKI)% do HP máximo original por alvo, sem dano inicial. Marca somente último inimigo vivo; redireciona exclusivamente próprios básicos enquanto marca e DoT ativos e ambos vivos; Provocar prevalece, marca retorna se válida; sem remarcação automática, sem afetar skills ou aliados. Passiva: +30% dano básico contra alvo com H≤0,50 antes do impacto.
+- **M1U05 — Etemon (ETE-A revisada, Retribution):** Love Serenade: ATK↓ coletivo min(60;10 + 0,1062 × SKI)%, 5 s; Provocar coletivo 3 s somente básicos, sem dano direto; Provocar termina na derrota de Etemon, ATK↓ permanece. A cada três básicos recebidos, contra-ataca primeiro inimigo vivo (prioridade 1→2→3) com 40% do dano bruto de básico normal; intervalo mínimo 3 s. Contador satura em três durante cooldown; próximo impacto elegível após intervalo pode disparar reação. Sem energia, alteração do temporizador natural ou disparo de outros contra-ataques/passivas de básico; Etemon e alvo vivos; afinidade, mitigação e escudos normais. Processamento após lote de básicos é convenção aceita para teste; homologação geral C14/H20 permanece pendente.
 
 **Evidência e ratificação:** PS15.1, 3.168 combates, pool 38, 5 KOs mútuos, zero timeouts conforme relatório experimental. Passivas bilaterais. M1U01–05 ratificadas em 16/12/2026; PS15.2 dispensada pela equipe. TK1 na apropriação foi corrigida após a bateria e não ressimulada. Não promover triagem a homologação integral. Pendências gerais de concorrência, C14/H20 e PAS21 preservadas.
 
@@ -410,3 +412,94 @@ Ver GDD §12 para pendências. Em aberto para Desenvolvimento/QA: homologação 
 **Complemento 1.8 (Alpha):** M1C01–M1C05 ratificados e PAS14/PAS22/M1R02-R/M1C02-R consolidados em §4.5. Evidência e ressalvas no GDD §5.4.1. Nenhuma nova simulação nesta consolidação.
 
 **Complemento 1.9 (Alpha):** M1U01–M1U05 e TK1 na apropriação ratificados; PS15.2 dispensada. Nenhuma nova simulação nesta consolidação.
+
+## Complemento 1.10 — M2R01–M2R04
+
+#### 5.2.3. Configuração Alpha — M2R01–M2R04 ratificadas (1.10)
+
+D68–D71 permanecem referências MVP; esta seção prevalece no Alpha. Atributos, classificação, intervalos, energia e tempos preservados. F=1, orçamento 200. SKI efetiva; I em pontos percentuais.
+
+| ID / forma | Skill ativa Alpha | Passiva Alpha |
+| --- | --- | --- |
+| M2R01 Gotsumon | Stone Guard: DEF própria +min(60;26 + 0,1491 × SKI)%, 5 s | GOT-B — Crystalline Shell: a cada três impactos básicos recebidos, reduz em 30% o dano do próximo básico; uma camada, impacto protegido não conta para próxima camada |
+| M2R02 Hawkmon | Feather Slash: dois impactos de 85% SKI, primeiro inimigo vivo fixado na aplicação; descartar restantes se morrer | HAW-B — Swift Wings: a cada quatro básicos naturais concluídos, básico adicional imediato contra primeiro inimigo vivo, 50% dano e energia (6 pontos nominais), sem reiniciar relógio nem incrementar contador próprio |
+| M2R03 Monodramon | Crack Bite: 120% SKI ao primeiro inimigo vivo; sobrevivente recebe Fragmentação convencional min(20;9 + 0,0310 × SKI)%, até fim do combate | MON-B — Relentless Assault: +5% ATK após cada básico consecutivo contra mesmo indivíduo, até 15%; primeiro básico sem bônus; reinicia antes de atacar outro alvo; skill não reinicia sequência; H10, maior buff prevalece |
+| M2R04 Dracomon | Baby Breath: 180% SKI ao primeiro inimigo vivo | DRA-A — Draconic Bond: permite até dois Dracomon na equipe; +30% dano de Baby Breath se outro Dracomon aliado vivo na aplicação; sem benefício de básicos/energia, outras formas não ativam |
+
+Contadores reiniciam por combate. GOT-B coexiste com Stone Guard; mitigação multiplicativa antes do escudo, impactos absorvidos contam. HAW-B usa snapshot de ATK da ação natural; impacto adicional elegível para reações por impacto, não é nova ação natural para Bleed; sem alvo vivo não executa. Energia sujeita às regras gerais. MON-B não soma com buff externo de ATK; prevalece o maior, cargas vinculadas ao alvo. DRA-A legalidade na montagem, não permite três; não duplicar multiplicador na skill. ALN: âncoras históricas anteriores a ALN8, Nv5/Nv100 tamanho 100% de 30/45% (Gotsumon) e 10/15% (Monodramon), respectivamente.
+
+**Evidência:** PS16, 1.792 cenários × 5 configurações, 8.960 combates, 87 KOs mútuos, zero censuras reportadas. Pool 17 Rookie, sem estágios mistos; controle bilateral. Configuração A ratificada pela equipe; HAW-A e MON-C arquivadas como alternativas não selecionadas, HAW-C descartada por proximidade com Paildramon. Sem alteração de atributos. Testes determinísticos parciais; C14/H20/PAS21, concorrência, autonomia, poções e TK1 com Lillymon não homologados nesta bateria. Convenções experimentais não constituem novas regras universais.
+
+
+
+## Complemento 1.11 — ALN8 e Champion Mapa 2
+
+| Forma | Skill | Componente | Base vigente (pp) | k vigente (pp/SKI) |
+| --- | --- | --- | ---: | ---: |
+| Gabumon | Blue Blaster | i | 18 | 0,0650 |
+| Wormmon | Sticky Net | i | 19 | 0,0629 |
+| Guilmon | Digital Hazard | i | 29 | 0,1657 |
+| Terriermon | Terrier Tornado | i | 0 | 0,0000 |
+| Garurumon | Fox Fire | i | 21 | 0,0450 |
+| Stingmon | Spiking Strike | i | 18 | 0,0400 |
+| Growlmon | Crimson Roar | i | 15 | 0,0650 |
+| Gargomon | Dumdum Uppercut | i | 0 | 0,0000 |
+| WereGarurumon | Kaiser Nail | i | 19 | 0,0320 |
+| WarGrowlmon | Assault Balancer | i | 18 | 0,0500 |
+| WarGrowlmon | Assault Balancer | def | 5 | 0,0120 |
+| Palmon | Poison Ivy | i | 3 | 0,0095 |
+| Impmon | Night of Fire | i | 7 | 0,0088 |
+| Goblimon | Goblin Strike | i | 31 | 0,1243 |
+| Kabuterimon | Electro Shocker | i | 31 | 0,0567 |
+| Togemon | Needle Spray | i | 7 | 0,0081 |
+| Devimon | Death Claw | i | 7 | 0,0064 |
+| Ogremon | Pummel Whack | i | 23 | 0,0851 |
+| Gotsumon | Stone Guard | i | 26 | 0,1491 |
+| Monodramon | Crack Bite | i | 9 | 0,0310 |
+| MegaKabuterimon | Horn Buster | i | 35 | 0,0519 |
+| Lillymon | Temptation | i | 7 | 0,0057 |
+| MegaSeadramon | Thunder Javelin | i | 0 | 0,0000 |
+| Mephistomon | Death Cloud | i | 8 | 0,0043 |
+| Etemon | Love Serenade | i | 10 | 0,1062 |
+| Golemon | Rock Guard | i | 26 | 0,1065 |
+| Strikedramon | Strike Fang | i | 22 | 0,0452 |
+| Coredramon Azul | Blue Flare Breath | i | 21 | 0,0355 |
+
+#### 5.4.2. Configuração Alpha — M2C01–M2C05 ratificadas (1.11)
+
+D72–D76 são referências MVP. Esta seção prevalece no Alpha; atributos naturais, afinidade, classificação, intervalo, energia e tempos herdados preservados. SKI efetiva, I em pp, H=HP atual/HP máximo disponível. F=1, orçamento 300.
+
+| ID / forma | Skill ativa Alpha | Passiva Alpha |
+| --- | --- | --- |
+| M2C01 Golemon | Rock Guard: DEF própria +min(70; 26 + 0,1065 × SKI + 10c)%, 5 s; c=aplicações bem-sucedidas anteriores, H21 | GOL-A / GOT-B — Crystalline Shell: três impactos básicos recebidos formam uma camada; reduz em 30% o próximo básico recebido; consumo não conta para próximo ciclo |
+| M2C02 Aquilamon | Blast Rings: quatro impactos de 50% SKI, sorteio independente uniforme entre inimigos vivos, repetição permitida, H22 | AQU-B revisada — Aerial Barrage: após quatro básicos naturais concluídos, dois impactos adicionais de 25% do dano básico e 25% da energia nominal cada (3 pontos cada); primeiro frontal prioritário, segundo aleatório uniforme entre vivos, inclusive primeiro se vivo |
+| M2C03 Strikedramon | Strike Fang: 160% SKI primeiro inimigo vivo; sobrevivente recebe Fragmentação convencional min(50; 22 + 0,0452 × SKI)%, até fim do combate, H28 | STR-B — Relentless Assault: +5 pp de ATK após cada básico consecutivo contra mesmo indivíduo, máximo 20%; primeiro sem bônus, quinto atinge teto; troca de alvo zera antes do impacto, skill não reinicia; H10 maior buff prevalece |
+| M2C04 Coredramon Azul | Blue Flare Breath: 180% SKI primeiro inimigo vivo; frequência própria de básicos +min(50; 21 + 0,0355 × SKI)% por 5 s, H25 | COR-A — Draconic Bond: 15% menos dano básico recebido enquanto parceiro Coredramon Verde vivo na equipe |
+| M2C05 Coredramon Verde | Green Flare Breath: SKI × [1,6 + 1,6(1−H)] primeiro inimigo vivo, H26, H avaliado na aplicação | COR-A — Draconic Bond: 15% menos dano básico recebido enquanto parceiro Coredramon Azul vivo na equipe |
+
+GOL-A preserva GOT-B integralmente: impactos absorvidos por escudo contam, uma camada, mitigação multiplicativa antes do escudo, coexistência com Rock Guard. Contadores por batalha. AQU-B: primeiro impacto respeita prioridade universal Taunt/Mark; segundo respeita Taunt, sorteia entre sobreviventes após o primeiro; se nenhum vivo, descartar impacto e energia respectivos. Snapshot ATK da ação natural; cada impacto elegível a reações de básico, sem nova ação natural/contador/relógio. RNG independente para o sorteio na PS17. Energia conforme regras gerais. STR-B não soma com buffs externos de ATK; H10. COR-A desmembra SIN3 exclusivamente para os dois Champion: ambos vivos e com passiva ativa; não beneficia terceiro, não acumula, não mitiga skills/DoT/Bleed, cessa na derrota de parceiro; multiplicador 0,85 após mitigação/afinidade e antes de escudos. Ultimate D80/D81 migrados na 1.12 por DRU-A; sem transferência automática entre estágios. D74 divergência histórica 20/40 versus 25/50 resolvida para Alpha pela ratificação da curva com teto 50; baseline congelada intacta.
+
+Evidência e ressalvas PS17 no GDD §5.4.2. Nenhuma nova simulação nesta consolidação.
+
+## Complemento 1.12 — Ultimate Mapa 2 (Alpha)
+
+### Referência GDD §5.6.2 — Configuração Alpha — Ultimate Mapa 2 (1.12)
+
+Ratificação em 19/12/2026. D77–D81 permanecem referências MVP; esta seção prevalece no Alpha. F=1, orçamento 450 por forma. Atributos VIT/ATK/SKI/DEF em N1, tamanho 100%; SKI nas expressões é efetiva, I em pp, H=HP atual/HP máximo disponível. Classificação do Apêndice A, intervalo, energia e tempos herdados preservados.
+
+| ID / forma | Atributos | Básico (s / energia) | Skill ativa Alpha (exec./aplic. s) | Passiva ratificada |
+| --- | --- | --- | --- | --- |
+| M2U01 Gogmamon | 165/50/65/170 | 2,0 / 12 | Crystal Guard (1,6/1,0): DEF própria +min(80; 36 + 0,0745 × SKI + 10c)%, aliados vivos recebem metade, 6 s; c=aplicações bem-sucedidas anteriores, H21 | GOG-B — Guardian Shell: três impactos básicos recebidos por Gogmamon formam camada própria de 30% e uma camada de 15% para cada aliado vivo |
+| M2U02 Garudamon | 100/135/145/70 | 1,5 / 12 | Wing Blade (1,7/1,1): seis impactos aleatórios independentes entre inimigos vivos, n-ésimo por alvo na execução = 0,40 SKI × [1+0,10(n−1)] | GAR-B — Aerial Barrage: quarto básico natural concluído gera dois impactos adicionais, cada um 25% de dano básico e energia, ambos com sorteio independente entre inimigos vivos |
+| M2U03 Cyberdramon | 125/150/85/90 | 1,8 / 10 | Erase Claw (1,7/1,1): 200% SKI primeiro inimigo vivo; sobrevivente recebe Fragmentação cumulativa min(40; 17 + 0,0292 × SKI)%, cap cumulativo 75%, até fim do combate, H28 | CYB-B — Relentless Assault: +5 pp ATK após cada básico consecutivo contra mesmo indivíduo, teto 25%; primeiro sem bônus, sexto atinge teto; mudança de alvo zera, skill não reinicia, H10 |
+| M2U04 Wingdramon | 110/100/165/75 | 1,3 / 14 | Blaze Sonic Breath (1,6/1,0): 200% SKI primeiro inimigo vivo; frequência própria +min(60; 31 + 0,0226 × SKI)% por 6 s, H25 | DRU-A — Draconic Bond: 15% menos dano básico recebido enquanto Groundramon aliado vivo com passiva ativa |
+| M2U05 Groundramon | 145/145/80/80 | 2,0 / 11 | Blaze Terra Breath (1,7/1,1): SKI × [2 + 1,8(1−H)] primeiro inimigo vivo, H26 | DRU-A — Draconic Bond: 15% menos dano básico recebido enquanto Wingdramon aliado vivo com passiva ativa |
+
+**GOG-B:** somente os impactos básicos recebidos pelo próprio Gogmamon alimentam o contador; impactos absorvidos por escudo contam. Ao terceiro impacto não protegido, armar camada própria e uma por aliado vivo, sem empilhar ou renovar camada já armada. Cada beneficiário consome sua camada no próximo impacto básico recebido; multiplicadores 0,70 próprio e 0,85 aliado, após mitigação/afinidade e antes do escudo. O impacto que consome a camada própria não conta para o próximo ciclo. Benefício aliado exige fonte viva; desaparece funcionalmente na derrota de Gogmamon. Não mitiga skill/DoT/Bleed. Contadores por combate. Coexistência com Crystal Guard; sobreposição de linhagens segue PAS21, não homologada nesta bateria. GOG-A (camadas independentes) foi testada, mas não selecionada.
+
+**GAR-B:** dois extras após cada quarto básico natural concluído (100% + 25% + 25%); sorteios uniformes independentes entre sobreviventes, Taunt prevalece; alvo pode repetir. Snapshot de ATK da ação natural; 3 pontos nominais de energia por extra, sujeitos a modificadores e regras gerais; sem energia em Farm comum, sem energia para impacto descartado. Cada extra elegível a reações por impacto, não constitui ação natural adicional para Bleed; não incrementa contador natural nem reinicia relógio. **CYB-B:** H10 maior buff de ATK prevalece; H28 estados convencional e cumulativo não somam, prevalece maior. **DRU-A:** SIN3/H27 desmembrado, 0,85 somente para básicos dos dois parceiros vivos com passiva ativa, inclusive extras e contra-ataques elegíveis e Farm; não beneficia terceiro, não acumula, não protege skills/DoT/Bleed, não cruza estágios. Perda do parceiro encerra proteção. ALN8 vigente; sem mudanças de economia, aquisição ou conteúdo.
+
+
+**Expressões operacionais:** I em pp, converter I/100 para fração. GOG-B multiplica dano básico pré-escudo por 0,70 (próprio) ou 0,85 (aliado) quando camada armada e fonte viva; caso contrário 1. GAR-B: dano bruto de cada extra = 0,25 ATK_snapshot; energia nominal extra = 0,25 × 12 = 3. CYB-B: buff de ATK em fração = min(0,25; 0,05c), c = básicos anteriores consecutivos contra o mesmo alvo. DRU-A: multiplicador 0,85 quando condição satisfeita, senão 1. H28: F_a' = min(0,75; F_a + I/100), F_ef=max(F_a,F_c).
+
+Evidência PS18 e verificação complementar no GDD §5.6.2.
